@@ -465,3 +465,64 @@ ADR-020.
 
 The numbered epics in the implementation plan (`fbcaf6a`) are the provisional
 roadmap.
+
+## Phase 0 rulings (issue #4)
+
+### D29. Real-data exception for the F4 extension
+
+**Decision:** a narrow exception to D25 for the F4 extension of proof 0A. The
+Leviathan 2026-07-15 MES MBO development fixture may be read **locally**,
+under these limits:
+
+- stock PyPI `nautilus_trader==2.0.0rc9` only, with no engine changes;
+- no data purchases and no Databento API calls;
+- the STRAT-004 May lockbox (`glbx-mes-mbo-may2026`) is never opened;
+- only aggregates are published: code, configuration, counts, unitless ratios
+  and verdicts, the input's SHA-256, the contract and the date. No prices,
+  sizes, timestamps, order IDs, tick-level data or charts.
+
+*Approved before the 2026-11-27 run and first recorded in the
+[spike README](../../spikes/00a/README.md); added here on 2026-12-01 so the
+log stays complete.*
+
+### D30. F4 ruling: Clipper size cap and conservative fill settings
+
+**Decision (2026-12-01):** option 1 of the F4 ruling on issue #4. NautilusTrader
+is **not** modified or forked. The evidence is in the spike README, in F4,
+F4-real and stages A–C.
+
+**Clipper rules, enforced by the gate** (ADR-013 mechanism (b)):
+- **Size cap.** The gate releases an aggressive order for at most **3× the
+  aggregate displayed size** of the opposite best level at release. It slices
+  larger intents across later eligible events. On the real MES tape, 3× was
+  exact on all 60 probes at L2 and L3, and 5× was not (stage C).
+- **Pinned engine settings:** `liquidity_consumption=True` and
+  `queue_position=True`. Consumption never over-fills the synthetic fixtures
+  and made no difference on the real tape. Queue position is exact for
+  passive orders at every level.
+- **Trade ordering.** Trades are supplied ahead of the book updates they
+  cause. For Databento MBO they come from an independent decoder, because the
+  rc9 MBO decode drops them (F12).
+- **Labelling.** Under these settings, partial fills that fall short of the
+  displayed liquidity are reported as **conservative under-fills**, not as
+  exact simulation.
+
+**Upstream.** Clipper reports identity-blind liquidity consumption to
+NautilusTrader with the synthetic fixtures. The maintainer reviews the draft
+before it is filed.
+
+**Proof 0A.** This ruling resolves the 0A escalation, and **0B may start**.
+- Check 3 stays recorded as **FAIL** on `partial_fills`, as a known engine
+  limitation. Nothing is relaxed, and D1 and D13 are unchanged. Under D30's
+  settings, that fixture fills 100 of the documented 300 in both backtest and
+  sandbox. It under-fills consistently instead of over-filling.
+- **Backtest-to-paper partial-fill parity** is an open Alpha-R release gate.
+
+**Known limits:**
+- The evidence covers one contract-day, horizons of 5 s or less, and L2/L3
+  data. On L1, decisions differ from truth and even 3× is not exact (28 of 30),
+  so fill quantities from L1 data (including free sources under D5) are
+  indicative only.
+- The cap is revisited when more licensed data or longer horizons are tested.
+- Recording the cap and settings in ADR-013 is part of Epic 00E (D28).
+- F2, F9 and F10–F13 bind on the implementation (Epic 02), not on this ruling.

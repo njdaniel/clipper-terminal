@@ -107,7 +107,15 @@ rule and the fixture. They were not taken from engine output.
 
 ## Results
 
-### Verdict: **0A is NO-GO as specified. Escalated for a maintainer ruling.**
+### Verdict: **0A is NO-GO as specified. Escalation resolved by D30 (2026-12-01); 0B may start.**
+
+> **Ruling (D30, [maintainer-decisions.md](../../docs/architecture/maintainer-decisions.md#d30-f4-ruling-clipper-size-cap-and-conservative-fill-settings)):**
+> F4 option 1, with no engine modification or fork. The gate caps each aggressive release at 3× the aggregate
+> displayed size of the opposite best level and slices larger intents. `liquidity_consumption=True` and
+> `queue_position=True` are pinned, and trades precede the book updates they cause. Under-fills are labelled
+> conservative. Check 3 stays recorded as FAIL on `partial_fills`, a known engine limitation; under D30's
+> settings that fixture fills 100 in both contexts. Partial-fill parity is an open Alpha-R release gate. The
+> upstream report is drafted in [`upstream-report-draft.md`](upstream-report-draft.md) for maintainer review.
 
 | Check | Verdict | One line |
 |---|---|---|
@@ -118,7 +126,7 @@ rule and the fixture. They were not taken from engine output.
 
 The issue's acceptance criteria require checks 1–4 to PASS, and one timing mechanism to pass **every** case
 in both contexts. That is not met because of `partial_fills`. Per D13 and issue #4, this is reported and
-escalated. Nothing was relaxed, and no downstream phase may treat 0A as a go.
+escalated. Nothing was relaxed. The maintainer ruled under D30 (above).
 
 ### Check 1: simulation-only build
 
@@ -253,7 +261,7 @@ documented rule.
 | displayed size changes 100→150→200 | ✗ 200 at one quote, then 100 | ✓ 100/150/50 | ✓ 100/150/50 | ✓ 100/150/50 |
 | price moves away and back | ✗ 200 at one quote, then 100 | ✗ 100 total | **✓** 100/100/100 | ✗ 100 total |
 
-### Escalation: maintainer ruling needed (D13, D22; issue #4)
+### Escalation: maintainer ruling needed (D13, D22; issue #4). *Resolved by D30.*
 
 The blocking case is `partial_fills` (F4). The options, with my recommendation first:
 
@@ -400,7 +408,7 @@ as conditional, not proven.
 | F12 | The rc9 MBO decode returns deltas only: trade (`T`) and fill (`F`) records are dropped. `load_trades` fails on an MBO file. | Trade-driven matching and queue tracking on MBO need trades from another decoder, supplied before the matching updates. |
 | F13 | The sandbox runs on the wall clock, so replaying historical futures data rejects orders as "contract has expired". | Paper replays of historical tape need clock-consistent instrument metadata, which is a design point for Alpha-P's replay feed. |
 
-### Revised recommendation for the F4 ruling
+### Revised recommendation for the F4 ruling (*option 1 adopted as D30*)
 
 Evidence now rules out "use higher-resolution data" and "change an existing option" as fixes for
 aggressive orders well above displayed size. The options, recommended first:
