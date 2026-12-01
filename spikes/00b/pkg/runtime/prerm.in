@@ -1,0 +1,25 @@
+#!/bin/sh
+# clipper-runtime-@VERSION@ prerm (proof 0B, ADR-017): refuse removal while the runtime prefix is in use.
+# "In use" = some process executes a file under the prefix or has one mapped (scanned as root).
+set -e
+P=/opt/clipper/@VERSION@/
+case "$1" in
+  remove|upgrade|deconfigure)
+    users=""
+    for d in /proc/[0-9]*; do
+      pid=${d#/proc/}
+      exe=$(readlink "$d/exe" 2>/dev/null || true)
+      case "$exe" in "$P"*) users="$users $pid"; continue ;; esac
+      if grep -qF "$P" "$d/maps" 2>/dev/null; then users="$users $pid"; fi
+    done
+    if [ -n "$users" ]; then
+      echo "clipper-runtime-@VERSION@: refusing '$1': $P is in use by PID(s):$users" >&2
+      for pid in $users; do
+        printf '  %s %s\n' "$pid" "$(tr '\0' ' ' < /proc/$pid/cmdline 2>/dev/null | cut -c1-160)" >&2
+      done
+      echo "Let those jobs or sessions end, then run 'clipper runtime prune'." >&2
+      exit 1
+    fi
+    ;;
+esac
+exit 0

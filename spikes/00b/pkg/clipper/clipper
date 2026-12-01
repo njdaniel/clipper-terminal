@@ -1,0 +1,4 @@
+#!/bin/sh
+# clipper CLI launcher: runs under the resolved runtime, by absolute path, isolated (-I).
+v=$(/usr/lib/clipper/resolve-runtime) || exit 1
+exec "/opt/clipper/$v/venv/bin/python" -I -m clipper_spike.cli "$@"

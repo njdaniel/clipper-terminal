@@ -1,0 +1,11 @@
+Package: clipper-runtime-@VERSION@
+Version: @VERSION@
+Architecture: amd64
+Maintainer: Clipper proof 0B spike <noreply@example.invalid>
+Section: misc
+Priority: optional
+Depends: libc6 (>= @GLIBC@)
+Installed-Size: @SIZE@
+Description: Clipper runtime @VERSION@ (proof 0B spike; disposable)
+ Standalone CPython 3.13, the simulation-only NautilusTrader build and the spike service, built at
+ /opt/clipper/@VERSION@/. Installs side by side with other runtime versions (D23).

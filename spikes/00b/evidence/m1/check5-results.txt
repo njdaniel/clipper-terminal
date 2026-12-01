@@ -1,0 +1,12 @@
+RESULT PASS   5.3a offline install without a compiler succeeds
+RESULT PASS   5.3b first launch offline: service, shell and a worker run with no download
+RESULT PASS   5.2a runtime 0.0.1 and launchers verify (symlinks, pyvenv.cfg, sys paths, ldd, no build paths)
+RESULT PASS   5.4a v1 files remain and the v1 worker keeps running through the upgrade
+RESULT PASS   5.4b activation deferred while v1 is in use (service, state file and launchers stay on 0.0.1)
+RESULT PASS   5.5a prerm refuses removal while the runtime is in use
+RESULT PASS   5.4c activation behind the fence: request refused while fenced, daemon-reload ran, service and launchers on 0.0.2
+RESULT PASS   5.4d new workers start on the activated runtime
+RESULT PASS   5.2b both runtimes and launchers verify
+RESULT PASS   5.5b clipper runtime prune removes the unused runtime and keeps the active one
+RESULT PASS   5.6a uninstall while the service runs is refused as a whole (nothing half-removed)
+RESULT PASS   5.6b after stopping the service, purge removes everything and keeps user data

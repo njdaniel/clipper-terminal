@@ -1,0 +1,4 @@
+#!/bin/sh
+# clipper-mcp launcher (host configuration names only this path and a grant file; overview §8).
+v=$(/usr/lib/clipper/resolve-runtime) || exit 1
+exec "/opt/clipper/$v/venv/bin/python" -I -m clipper_spike.mcp_stub "$@"

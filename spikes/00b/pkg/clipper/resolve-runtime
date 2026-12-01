@@ -1,0 +1,12 @@
+#!/bin/sh
+# Print the runtime version a launcher should use (overview §4, D23): the user's active runtime from the
+# service's state file when it is installed, else this package's default.
+state="${XDG_STATE_HOME:-$HOME/.local/state}/clipper/runtime.json"
+v=""
+if [ -r "$state" ]; then
+  v=$(sed -n 's/.*"active": *"\([^"]*\)".*/\1/p' "$state")
+fi
+if [ -z "$v" ] || [ ! -x "/opt/clipper/$v/venv/bin/python" ] || [ ! -f "/opt/clipper/$v/RUNTIME.json" ]; then
+  v=$(cat /usr/lib/clipper/default-runtime)
+fi
+printf '%s\n' "$v"

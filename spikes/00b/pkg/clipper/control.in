@@ -1,0 +1,11 @@
+Package: clipper
+Version: @VERSION@
+Architecture: amd64
+Maintainer: Clipper proof 0B spike <noreply@example.invalid>
+Section: misc
+Priority: optional
+Depends: clipper-runtime-@VERSION@, @SHLIBDEPS@, libayatana-appindicator3-1
+Installed-Size: @SIZE@
+Description: Clipper shell, launchers and user units (proof 0B spike; disposable)
+ Tauri shell, /usr/bin/clipper and /usr/bin/clipper-mcp launchers and the clipper.service user unit.
+ Launchers resolve the active runtime through the per-user state file (D23).

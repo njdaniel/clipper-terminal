@@ -1,0 +1,7 @@
+#!/bin/sh
+# clipper-runtime-@VERSION@ postrm: remove anything left under the prefix (it is ours alone).
+set -e
+case "$1" in
+  remove|purge) rm -rf /opt/clipper/@VERSION@ ;;
+esac
+exit 0

@@ -1,0 +1,20 @@
+[package]
+name = "clipper-shell"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "AGPL-3.0-only"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "=2.12.7", features = ["tray-icon", "image-png"] }
+tauri-plugin-single-instance = "~2.5"
+
+[features]
+# production build: assets embedded and served by the shell's own protocol
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+strip = "debuginfo"

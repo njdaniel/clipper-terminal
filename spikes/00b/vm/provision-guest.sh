@@ -6,7 +6,8 @@
 #   * passwordless sudo for `clipper` (automation only; the product never uses sudo except dpkg);
 #   * user `intruder` (wrong-UID tests, check 6.1);
 #   * the 2 GiB data disk formatted ext4 but NOT mounted (mounted only for the disk-full tests, check 9.7);
-#   * lingering enabled, matching the reference (Linger=yes); check 8.7 toggles it.
+#   * lingering enabled, matching the reference (Linger=yes); check 8.7 toggles it;
+#   * sleep targets masked: the desktop otherwise auto-suspends the idle guest mid-test (found in M1).
 # No developer toolchain and no test packages are installed here: check 5.3 needs a clean guest.
 set -euo pipefail
 
@@ -27,6 +28,10 @@ sudo mkdir -p /mnt/clipper-data
 echo "## lingering"
 sudo loginctl enable-linger clipper
 loginctl show-user clipper -p Linger
+
+echo "## sleep (harness: no idle suspend)"
+sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target >/dev/null 2>&1
+systemctl is-enabled suspend.target || true
 
 echo "## versions"
 . /etc/os-release; echo "os: $PRETTY_NAME ($VERSION_ID)"

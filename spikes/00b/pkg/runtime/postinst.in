@@ -1,0 +1,7 @@
+#!/bin/sh
+# clipper-runtime-@VERSION@ postinst. Activation is the per-user service's job (admission fence), not dpkg's.
+set -e
+case "$1" in
+  configure|abort-remove|abort-upgrade|abort-deconfigure) ;;
+esac
+exit 0

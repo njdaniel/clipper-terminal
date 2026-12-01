@@ -1,6 +1,6 @@
 # Phase 0 · proof 0B: packages, channels, lifecycle and durability (plan)
 
-**Status:** plan approved 2026-12-01 (D31). **M0 complete**; M1 next.
+**Status:** plan approved 2026-12-01 (D31). **M0 complete. M1 complete: check 5 PASS** (one documented exception, below). M2 next.
 **Issue:** #5 (parent #3; architecture #1 / PR #2).
 **Specification:** the [pinned revision-4 validation spec](https://github.com/njdaniel/clipper-terminal/blob/899859b8465be65121a6887d217ef20a68cf3d5f/docs/architecture/desktop-validation.md#0b-package-channels-lifecycle-and-durability),
 checks 5–9. It is authoritative. Later accepted changes that bear on 0B are listed under
@@ -223,6 +223,94 @@ Snapshot **`m0-base`** holds this state.
   install keeps it.
 - **M0-2:** the graphical login is a COSMIC `wayland` session on `seat0`. Second logins for check 8 come from
   SSH (`class=user`, `type=tty`).
+
+## M1 results: packages and check 5 (2026-12-01)
+
+### Verdict: **check 5 PASS**: 12 of 12 sub-checks, in one clean run from snapshot `m1-notoolchain`
+
+[`evidence/m1/check5-run.log`](evidence/m1/check5-run.log) has every command and its raw output, and
+[`evidence/m1/check5-results.txt`](evidence/m1/check5-results.txt) has the verdicts. The driver is
+[`check5/run-check5.sh`](check5/run-check5.sh) and the guest-side verifier is
+[`check5/verify-install.sh`](check5/verify-install.sh).
+
+| # | Sub-check | Result |
+|---|---|---|
+| 5.1 | v1, v2 and `clipper` built in the pinned 22.04 image, each runtime at `/opt/clipper/<v>/` | **PASS**. Built from pinned inputs: the image digest, Rust 1.99.1, uv 0.11.27, a hash-locked wheel set, and an engine wheel checked against its recorded SHA-256. Bit-identical rebuilds of the `.deb` files were not tested and are not claimed. |
+| 5.2a/b | Every runtime and launcher: interpreter symlinks, `pyvenv.cfg`, `sys.executable`/`sys.base_prefix` (directly, via `clipper`, `clipper-mcp`, the service and each worker), `ldd`, native imports, build-path scan | **PASS** with one documented exception (SBOM provenance, below) |
+| 5.3a | Offline install with no compiler on the guest | **PASS**. apt reported nothing to fetch, and the firewall blocked every download. |
+| 5.3b | First launch offline: service, shell window and a worker | **PASS**. Screenshot: [`check5-shell-first-launch.png`](evidence/m1/check5-shell-first-launch.png) |
+| 5.4a | Upgrade to v2 while a v1 worker runs: v1 files remain and the worker keeps running | **PASS**. Same PID, heartbeat advancing, 0 of v1's files missing. |
+| 5.4b | Activation deferred while v1 is in use | **PASS**. The service, state file and launchers stay on 0.0.1 with 0.0.2 pending. |
+| 5.4c | Activation behind the admission fence, user `daemon-reload` | **PASS**. Timeline below. |
+| 5.4d | New workers start on the activated runtime | **PASS** |
+| 5.5a | `prerm` refuses removal of a runtime in use | **PASS**. The worker kept running. |
+| 5.5b | `clipper runtime prune` removes the unused runtime and keeps the active one | **PASS** |
+| 5.6a | Uninstall while the service runs is refused as a whole | **PASS** (needed fix M1-3) |
+| 5.6b | After stopping the service, purge removes everything and keeps user data | **PASS**. All 11 user-data files unchanged by checksum. |
+
+**Fence timeline** (from the service's `fence.log`, seconds after the v1 service started):
+
+| t | Event |
+|---|---|
+| 40.0 s | `activation_pending`: 0.0.2 installed, v1 worker still running |
+| 182.4 s | Worker ended → `fence_closed` (test hold of 8 s, set in `~/.config/clipper/spike.json`) |
+| 183.0, 183.4 s | Two job requests refused: `admission_fenced` |
+| 190.4 s | State file switched to 0.0.2 |
+| 190.5 s | `systemctl --user daemon-reload` (exit 0), then exit 75 |
+| 191.3 s | systemd restarts the service under 0.0.2 (`RestartForceExitStatus=75`) |
+
+### Build
+
+| Artifact | Result |
+|---|---|
+| Restricted engine (0A's `build_engine.sh`, unchanged, on 22.04) | `manylinux_2_34`, so the **glibc floor drops from 0A's 2.39 to 2.34**. The patch and prune, the Cargo crate list and the feature graph are identical to 0A's. 843 s. Wheel SHA-256 `59b17616…4f27`. Build-host paths are remapped (finding M1-5). |
+| Shell (Tauri) | `tauri` 2.12.7, `tauri-build` 2.7.6, `tauri-plugin-single-instance` 2.5.5, `wry` 0.57.4. glibc floor 2.34. Built against WebKitGTK 2.50.4 headers. |
+| Runtime | CPython 3.13.14 (python-build-standalone), SQLite 3.53.1. FastAPI 0.165.0, Pydantic 2.14.4, uvicorn 0.55.0, httpx 0.29.0 ([`pkg/runtime/requirements.lock`](pkg/runtime/requirements.lock)). No pip in the runtime. |
+| Packages | `clipper-runtime-<v>` (Depends `libc6 (>= 2.34)`) and `clipper` (Depends from `dpkg-shlibdeps`, plus `libayatana-appindicator3-1`, which is loaded at runtime with `dlopen`). Checksums: [`evidence/m1/packages/SHA256SUMS`](evidence/m1/packages/SHA256SUMS) |
+
+### Design choices made for check 5 (spike, for review)
+
+- **Activation.** The per-user service polls for a newer complete runtime (one with a `RUNTIME.json`). When no
+  job is running it closes admission, re-checks, writes the state file atomically, runs `daemon-reload` and
+  exits 75, and systemd restarts it under the new runtime. While fenced, job requests get a retryable
+  `admission_fenced`.
+- **Launchers.** `/usr/lib/clipper/resolve-runtime` reads the user's state file. If the runtime it names isn't
+  installed, it falls back to the `clipper` package's default.
+- **`prerm` (runtime).** Refuses `remove` while any process executes or maps the prefix.
+- **`prerm` (`clipper`).** Refuses `remove`, but not `upgrade`, while any Clipper runtime is in use (M1-3).
+- **Prune.** `clipper runtime prune --yes` purges unused runtimes through `sudo apt-get purge`. The runtime's
+  `prerm` stays the authoritative check.
+
+### Findings
+
+| ID | Finding | Resolution |
+|---|---|---|
+| M1-1 | Pop!_OS ships `build-essential`, and also `gcc-14` and arch-prefixed compiler drivers as separate packages. | 5.3 used a snapshot with every C, C++ and Rust compiler removed ([`toolchain-removal.txt`](evidence/m1/toolchain-removal.txt)). The arch-prefixed `as` and `ld` from `binutils-x86-64-linux-gnu` remain, but they can't build anything without a compiler. |
+| M1-2 | uv rewrites CPython's `_sysconfigdata` for its install directory, so **copying** a uv-managed interpreter into place leaves the staging path behind. | uv installs CPython **directly under the final prefix** (`/opt/clipper/<v>/python/`). |
+| M1-3 | Uninstalling both packages while the service runs removed `clipper` (launchers and unit file) first, then failed on the in-use runtime. That left a running service with no unit file. | `clipper` now has a `prerm` that refuses removal while any runtime is in use, so the whole transaction is refused (5.6a). |
+| M1-4 | Installing a local wheel file records its staging path in `direct_url.json`. | Wheels are installed **by name** from a local `--find-links` directory. |
+| M1-5 | Rust binaries embed Cargo-registry and source paths. The engine sets its own Linux rustflags (lld, gc-sections), and an environment `RUSTFLAGS` would **replace** them. | `--remap-path-prefix`, passed to the engine through `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS`, which Cargo **joins** with the engine's flags. The feature graph is unchanged. |
+| M1-6 | The guest desktop auto-suspends when idle, which stalled one run. | Harness: sleep targets masked in the guest. |
+| M1-7 | `apt-get install --no-download` with local `.deb` files fails with an internal apt error. | "Offline" is enforced by a guest firewall that drops all outbound traffic except the SSH control connection. A full link cut would also cut control, because both share one NIC. |
+
+**Exception for maintainer review: SBOM provenance paths.** Two CycloneDX SBOMs record the directories their
+wheels were built in:
+- the engine's (`/work/engine/nt-build/...`, our container);
+- pydantic-core's (upstream CI paths).
+
+Nothing reads them at runtime. The verifier lists them as an explicit exception rather than a failure. The
+alternative is to strip `dist-info/sboms/`, which loses the provenance.
+
+**Informational:** `/root/` and `/home/` strings appear only in hash-locked third-party PyPI files
+(pydantic-core's binary and FastAPI's README text); the verifier fails such strings in any file Clipper builds.
+`_tkinter` needs the runtime's bundled Tcl/Tk, which `ldd` alone can't resolve. `import _tkinter` under the
+runtime succeeds.
+
+**Harness corrections made during M1**, recorded because they briefly produced wrong verdicts:
+- An early driver masked remote exit codes behind a filter, giving a **false PASS** for 5.3a and 5.6. All
+  remote commands now run with `pipefail`, and 5.6 requires that the packages were actually installed first.
+- A host-side `grep` scan missed hits the in-guest verifier later found. Only the in-guest verifier's output
+  counts as evidence.
 
 ## Maintainer answers (2026-12-01)
 

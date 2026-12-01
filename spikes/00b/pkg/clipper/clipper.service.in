@@ -1,0 +1,10 @@
+[Unit]
+Description=Clipper service (proof 0B spike, clipper package @VERSION@)
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/clipper/clipper-service
+Restart=on-failure
+# 75 = the service exits to re-exec under a newly activated runtime (admission fence, D23)
+RestartForceExitStatus=75
+TimeoutStopSec=30

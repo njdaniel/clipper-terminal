@@ -1,0 +1,4 @@
+#!/bin/sh
+# ExecStart of clipper.service: the service runs under the resolved runtime.
+v=$(/usr/lib/clipper/resolve-runtime) || exit 1
+exec "/opt/clipper/$v/venv/bin/python" -I -m clipper_spike.service
