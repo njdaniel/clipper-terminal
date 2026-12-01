@@ -426,9 +426,67 @@ uv venv --python 3.13 $W/dbn-venv && uv pip install --python $W/dbn-venv/bin/pyt
 mkdir -p $W/f4/config && cp <leviathan>/engine/backtests/v2/publishers.json $W/f4/config/
 cd spikes/00a/harness
 $W/dbn-venv/bin/python -I f4_real_extract.py $W/f4 MESU6                 # independent decode (local)
+$STOCK/bin/python f4_real_inventory.py $W/f4 $W/f4/config/publishers.json   # input SHA-256 (needed by the publish steps)
 $STOCK/bin/python f4_real_experiment.py truth  $W/f4
 $STOCK/bin/python f4_real_experiment.py engine $W/f4 L3 consumption queue $W/f4/config/publishers.json   # x12 configs
 $STOCK/bin/python f4_real_experiment.py score  $W/f4
 $STOCK/bin/python f4_real_parity.py backtest|sandbox $W/f4 L3 consumption queue $W/f4/config/publishers.json
 $STOCK/bin/python f4_real_publish.py $W/f4 ../evidence/f4/real-mbo-aggregates.json   # D29 filter
+```
+
+### Stage C: size-multiple sweep, 3×/5×/10×/20× (2026-12-01)
+
+**Request:** locate the over-fill threshold between the validated 3× point and the failing 20× point
+before the F4 ruling. Same D29 input, stock rc9 and guard as stage B; no engine changes.
+
+**Method:**
+- `F4_PROBESET=mult` adds a fresh probe set; the default (stage B) set is unchanged.
+- 120 aggressive probes: one every 15 s in the order 3×, 5×, 10×, 20× the opposite best level's
+  aggregate displayed size, 10 of each per window, sides alternating. No passive probes.
+- **One horizon for every multiple,** run twice: 5 s (the validated 3× setting) and 2 s (the original
+  20× setting). In stage B, multiple and horizon were confounded.
+- All 12 configurations per horizon (24 runs, 0 errors). Two new unitless columns: the worst single-probe
+  engine/truth ratio, and the share of requested quantity that truth fills.
+- **Checks:** the rebuilt workspace reproduces the published stage B `L3_liq_q` aggregate exactly, and
+  every 3× probe here equals the corresponding stage B 3× probe in truth and engine (30/30).
+
+**L2 and L3** (identical to each other; `liquidity_consumption` and `queue_position` change only the 20×
+ratio, shown as a range) — [`evidence/f4/real-mbo-multiples.json`](evidence/f4/real-mbo-multiples.json):
+
+| Multiple | 5 s: exact / over | 5 s: ratio, worst probe | 2 s: exact / over | 2 s: ratio, worst probe | Truth fills (5 s / 2 s) |
+|---|---|---|---|---|---|
+| 3× | **30 / 0** | 1.000, 1.00 | **30 / 0** | 1.000, 1.00 | 100% / 100% |
+| 5× | 29 / 1 | 1.005, 1.24 | 29 / 1 | 1.005, 1.24 | 99% / 99% |
+| 10× | 26 / 4 | 1.106, 7.32 | 20 / 10 | 1.162, 7.32 | 90% / 86% |
+| 20× | 22 / 8 | 1.128–1.134, 3.2–3.8 | 9 / 21 | 1.793–1.804, 5.2–6.5 | 88% / 55% |
+
+L1 is worse at every multiple (3× 28/30, 5× 24/30, 10× 23 and 18/30, 20× 16 and 8/30) and its decisions
+differ from truth on 6–12 probes per multiple; indicative only, as in stage B.
+
+**What the sweep shows:**
+- **The threshold is between 3× and 5×.** 3× is exact on all 60 probes across both horizons; 5× already
+  over-fills one probe (by 24%), and 10× over-fills 4–10 of 30 with a worst probe at 7.3× truth.
+- **Same mechanism as F4-real, not a new defect.** Inspected locally: every over-filled probe is entirely
+  book-side; the engine takes roughly the whole displayed level again on each update milliseconds apart and
+  completes the order within about 0.1–0.5 s, where order identity allows only the few newly added lots.
+- **Over-fill is front-loaded.** The engine fills too much too soon; truth catches up as genuinely new
+  orders arrive, so a longer horizon shrinks the total-fill gap (20×: 1.80 at 2 s, 1.13 at 5 s) without
+  removing it. Fill *timing* is wrong even where totals eventually converge.
+- **Limits:** one contract-day, 30 probes per multiple per horizon, horizons ≤ 5 s, release on the first
+  later event batch. A one-probe result at 5× doesn't establish a 5× rate; it rules 5× out as "exact".
+
+**Effect on the ruling:** the option 1 cap stays at **3× aggregate displayed size**, the largest multiple
+exact on this tape; 5× is not a safe default. Nothing here argues for a fork: the defect remains confined to
+orders well above displayed liquidity, which the gate cap avoids.
+
+### Reproducing stage C (local only; after stage B's extract and inventory)
+
+```bash
+for H in 5 2; do
+  mkdir -p $W/m$H && ln -sf $W/f4/front_mbo.bin $W/m$H/front_mbo.bin
+  F4_PROBESET=mult F4_MULT_H=$H $STOCK/bin/python f4_real_experiment.py truth $W/m$H
+  F4_PROBESET=mult F4_MULT_H=$H $STOCK/bin/python f4_real_experiment.py engine $W/m$H L3 consumption queue $W/f4/config/publishers.json  # x12 configs
+  F4_PROBESET=mult F4_MULT_H=$H $STOCK/bin/python f4_real_experiment.py score $W/m$H
+done
+F4_PROBESET=mult $STOCK/bin/python f4_real_publish_mult.py $W/f4 ../evidence/f4/real-mbo-multiples.json 5=$W/m5 2=$W/m2   # D29 filter
 ```

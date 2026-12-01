@@ -1,0 +1,1040 @@
+{
+ "input_sha256": "49456bda2b7ab92991354526241a97ae5cb148af1fdc4fd4a5bcc57edcebfcb5",
+ "contract": "MESU6 (Nautilus id MESU26.GLBX), GLBX.MDP3 mbo, MES.FUT parent",
+ "date": "2026-07-15",
+ "config": {
+  "engine": "stock PyPI nautilus_trader 2.0.0rc9",
+  "probe_set": "F4_PROBESET=mult",
+  "windows_utc": [
+   "13:35-13:45",
+   "16:00-16:10",
+   "19:45-19:55"
+  ],
+  "probes_per_window": {
+   "x3": 10,
+   "x5": 10,
+   "x10": 10,
+   "x20": 10
+  },
+  "probe": "aggressive limit at the opposite best, qty = multiple x that level's aggregate displayed size; one probe every 15 s in the order x3, x5, x10, x20; sides alternate; cancelled at the horizon",
+  "gate": "release on first strictly later event batch; cancel at horizon",
+  "venue": "MARGIN/NETTING, zero fees, FillModel(), latency 0, trade_execution on",
+  "trades": "from databento-dbn decode at ts_recv-1ns (Nautilus MBO decode drops T/F records)",
+  "instrument": "constructed from public CME spec (tick 0.25, multiplier 5)"
+ },
+ "counts_by_config": {
+  "horizon_5s": {
+   "L1_liq_noq": {
+    "x3": {
+     "n": 30,
+     "exact": 28,
+     "over": 1,
+     "under": 1,
+     "decision_mismatch": 6,
+     "ratio_engine_over_truth": 1.003,
+     "max_probe_ratio": 1.2414,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 24,
+     "over": 3,
+     "under": 3,
+     "decision_mismatch": 9,
+     "ratio_engine_over_truth": 1.0025,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 23,
+     "over": 6,
+     "under": 1,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.1057,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.9044
+    },
+    "x20": {
+     "n": 30,
+     "exact": 16,
+     "over": 12,
+     "under": 2,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.1489,
+     "max_probe_ratio": 3.2162,
+     "truth_fill_fraction": 0.8821
+    }
+   },
+   "L1_liq_q": {
+    "x3": {
+     "n": 30,
+     "exact": 28,
+     "over": 1,
+     "under": 1,
+     "decision_mismatch": 6,
+     "ratio_engine_over_truth": 1.003,
+     "max_probe_ratio": 1.2414,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 24,
+     "over": 3,
+     "under": 3,
+     "decision_mismatch": 9,
+     "ratio_engine_over_truth": 1.0025,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 23,
+     "over": 6,
+     "under": 1,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.1057,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.9044
+    },
+    "x20": {
+     "n": 30,
+     "exact": 16,
+     "over": 12,
+     "under": 2,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.1489,
+     "max_probe_ratio": 3.2162,
+     "truth_fill_fraction": 0.8821
+    }
+   },
+   "L1_noliq_noq": {
+    "x3": {
+     "n": 30,
+     "exact": 28,
+     "over": 1,
+     "under": 1,
+     "decision_mismatch": 6,
+     "ratio_engine_over_truth": 1.003,
+     "max_probe_ratio": 1.2414,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 24,
+     "over": 3,
+     "under": 3,
+     "decision_mismatch": 9,
+     "ratio_engine_over_truth": 1.0025,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 23,
+     "over": 6,
+     "under": 1,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.1057,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.9044
+    },
+    "x20": {
+     "n": 30,
+     "exact": 16,
+     "over": 12,
+     "under": 2,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.1528,
+     "max_probe_ratio": 3.5811,
+     "truth_fill_fraction": 0.8821
+    }
+   },
+   "L1_noliq_q": {
+    "x3": {
+     "n": 30,
+     "exact": 28,
+     "over": 1,
+     "under": 1,
+     "decision_mismatch": 6,
+     "ratio_engine_over_truth": 1.003,
+     "max_probe_ratio": 1.2414,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 24,
+     "over": 3,
+     "under": 3,
+     "decision_mismatch": 9,
+     "ratio_engine_over_truth": 1.0025,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 23,
+     "over": 6,
+     "under": 1,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.1057,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.9044
+    },
+    "x20": {
+     "n": 30,
+     "exact": 16,
+     "over": 12,
+     "under": 2,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.1528,
+     "max_probe_ratio": 3.5811,
+     "truth_fill_fraction": 0.8821
+    }
+   },
+   "L2_liq_noq": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 26,
+     "over": 4,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1057,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.9044
+    },
+    "x20": {
+     "n": 30,
+     "exact": 22,
+     "over": 8,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1277,
+     "max_probe_ratio": 3.2095,
+     "truth_fill_fraction": 0.8821
+    }
+   },
+   "L2_liq_q": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 26,
+     "over": 4,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1057,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.9044
+    },
+    "x20": {
+     "n": 30,
+     "exact": 22,
+     "over": 8,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1277,
+     "max_probe_ratio": 3.2095,
+     "truth_fill_fraction": 0.8821
+    }
+   },
+   "L2_noliq_noq": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 26,
+     "over": 4,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1057,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.9044
+    },
+    "x20": {
+     "n": 30,
+     "exact": 22,
+     "over": 8,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1337,
+     "max_probe_ratio": 3.7838,
+     "truth_fill_fraction": 0.8821
+    }
+   },
+   "L2_noliq_q": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 26,
+     "over": 4,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1057,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.9044
+    },
+    "x20": {
+     "n": 30,
+     "exact": 22,
+     "over": 8,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1337,
+     "max_probe_ratio": 3.7838,
+     "truth_fill_fraction": 0.8821
+    }
+   },
+   "L3_liq_noq": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 26,
+     "over": 4,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1057,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.9044
+    },
+    "x20": {
+     "n": 30,
+     "exact": 22,
+     "over": 8,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1277,
+     "max_probe_ratio": 3.2095,
+     "truth_fill_fraction": 0.8821
+    }
+   },
+   "L3_liq_q": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 26,
+     "over": 4,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1057,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.9044
+    },
+    "x20": {
+     "n": 30,
+     "exact": 22,
+     "over": 8,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1277,
+     "max_probe_ratio": 3.2095,
+     "truth_fill_fraction": 0.8821
+    }
+   },
+   "L3_noliq_noq": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 26,
+     "over": 4,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1057,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.9044
+    },
+    "x20": {
+     "n": 30,
+     "exact": 22,
+     "over": 8,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1337,
+     "max_probe_ratio": 3.7838,
+     "truth_fill_fraction": 0.8821
+    }
+   },
+   "L3_noliq_q": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 26,
+     "over": 4,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1057,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.9044
+    },
+    "x20": {
+     "n": 30,
+     "exact": 22,
+     "over": 8,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1337,
+     "max_probe_ratio": 3.7838,
+     "truth_fill_fraction": 0.8821
+    }
+   }
+  },
+  "horizon_2s": {
+   "L1_liq_noq": {
+    "x3": {
+     "n": 30,
+     "exact": 28,
+     "over": 1,
+     "under": 1,
+     "decision_mismatch": 6,
+     "ratio_engine_over_truth": 1.003,
+     "max_probe_ratio": 1.2414,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 24,
+     "over": 3,
+     "under": 3,
+     "decision_mismatch": 9,
+     "ratio_engine_over_truth": 1.0025,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 18,
+     "over": 11,
+     "under": 1,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.1615,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.8609
+    },
+    "x20": {
+     "n": 30,
+     "exact": 8,
+     "over": 21,
+     "under": 1,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.8267,
+     "max_probe_ratio": 5.2597,
+     "truth_fill_fraction": 0.5524
+    }
+   },
+   "L1_liq_q": {
+    "x3": {
+     "n": 30,
+     "exact": 28,
+     "over": 1,
+     "under": 1,
+     "decision_mismatch": 6,
+     "ratio_engine_over_truth": 1.003,
+     "max_probe_ratio": 1.2414,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 24,
+     "over": 3,
+     "under": 3,
+     "decision_mismatch": 9,
+     "ratio_engine_over_truth": 1.0025,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 18,
+     "over": 11,
+     "under": 1,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.1615,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.8609
+    },
+    "x20": {
+     "n": 30,
+     "exact": 8,
+     "over": 21,
+     "under": 1,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.8267,
+     "max_probe_ratio": 5.2597,
+     "truth_fill_fraction": 0.5524
+    }
+   },
+   "L1_noliq_noq": {
+    "x3": {
+     "n": 30,
+     "exact": 28,
+     "over": 1,
+     "under": 1,
+     "decision_mismatch": 6,
+     "ratio_engine_over_truth": 1.003,
+     "max_probe_ratio": 1.2414,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 24,
+     "over": 3,
+     "under": 3,
+     "decision_mismatch": 9,
+     "ratio_engine_over_truth": 1.0025,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 18,
+     "over": 11,
+     "under": 1,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.1615,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.8609
+    },
+    "x20": {
+     "n": 30,
+     "exact": 8,
+     "over": 21,
+     "under": 1,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.8328,
+     "max_probe_ratio": 5.961,
+     "truth_fill_fraction": 0.5524
+    }
+   },
+   "L1_noliq_q": {
+    "x3": {
+     "n": 30,
+     "exact": 28,
+     "over": 1,
+     "under": 1,
+     "decision_mismatch": 6,
+     "ratio_engine_over_truth": 1.003,
+     "max_probe_ratio": 1.2414,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 24,
+     "over": 3,
+     "under": 3,
+     "decision_mismatch": 9,
+     "ratio_engine_over_truth": 1.0025,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 18,
+     "over": 11,
+     "under": 1,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.1615,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.8609
+    },
+    "x20": {
+     "n": 30,
+     "exact": 8,
+     "over": 21,
+     "under": 1,
+     "decision_mismatch": 12,
+     "ratio_engine_over_truth": 1.8328,
+     "max_probe_ratio": 5.961,
+     "truth_fill_fraction": 0.5524
+    }
+   },
+   "L2_liq_noq": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 20,
+     "over": 10,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1615,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.8609
+    },
+    "x20": {
+     "n": 30,
+     "exact": 9,
+     "over": 21,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.7928,
+     "max_probe_ratio": 5.2468,
+     "truth_fill_fraction": 0.5524
+    }
+   },
+   "L2_liq_q": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 20,
+     "over": 10,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1615,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.8609
+    },
+    "x20": {
+     "n": 30,
+     "exact": 9,
+     "over": 21,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.7928,
+     "max_probe_ratio": 5.2468,
+     "truth_fill_fraction": 0.5524
+    }
+   },
+   "L2_noliq_noq": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 20,
+     "over": 10,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1615,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.8609
+    },
+    "x20": {
+     "n": 30,
+     "exact": 9,
+     "over": 21,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.8041,
+     "max_probe_ratio": 6.5455,
+     "truth_fill_fraction": 0.5524
+    }
+   },
+   "L2_noliq_q": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 20,
+     "over": 10,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1615,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.8609
+    },
+    "x20": {
+     "n": 30,
+     "exact": 9,
+     "over": 21,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.8036,
+     "max_probe_ratio": 6.4935,
+     "truth_fill_fraction": 0.5524
+    }
+   },
+   "L3_liq_noq": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 20,
+     "over": 10,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1615,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.8609
+    },
+    "x20": {
+     "n": 30,
+     "exact": 9,
+     "over": 21,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.7928,
+     "max_probe_ratio": 5.2468,
+     "truth_fill_fraction": 0.5524
+    }
+   },
+   "L3_liq_q": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 20,
+     "over": 10,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1615,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.8609
+    },
+    "x20": {
+     "n": 30,
+     "exact": 9,
+     "over": 21,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.7928,
+     "max_probe_ratio": 5.2468,
+     "truth_fill_fraction": 0.5524
+    }
+   },
+   "L3_noliq_noq": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 20,
+     "over": 10,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1615,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.8609
+    },
+    "x20": {
+     "n": 30,
+     "exact": 9,
+     "over": 21,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.8041,
+     "max_probe_ratio": 6.5455,
+     "truth_fill_fraction": 0.5524
+    }
+   },
+   "L3_noliq_q": {
+    "x3": {
+     "n": 30,
+     "exact": 30,
+     "over": 0,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0,
+     "max_probe_ratio": 1.0,
+     "truth_fill_fraction": 1.0
+    },
+    "x5": {
+     "n": 30,
+     "exact": 29,
+     "over": 1,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.0054,
+     "max_probe_ratio": 1.2393,
+     "truth_fill_fraction": 0.9946
+    },
+    "x10": {
+     "n": 30,
+     "exact": 20,
+     "over": 10,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.1615,
+     "max_probe_ratio": 7.3171,
+     "truth_fill_fraction": 0.8609
+    },
+    "x20": {
+     "n": 30,
+     "exact": 9,
+     "over": 21,
+     "under": 0,
+     "decision_mismatch": 0,
+     "ratio_engine_over_truth": 1.8036,
+     "max_probe_ratio": 6.4935,
+     "truth_fill_fraction": 0.5524
+    }
+   }
+  }
+ },
+ "notes": "Truth = order-identity model from raw records (independent decoder). Aggregates only per D29. max_probe_ratio = largest per-probe engine/truth fill ratio; truth_fill_fraction = truth fills / requested quantity, summed over the probes of that kind."
+}

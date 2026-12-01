@@ -19,6 +19,7 @@ Only aggregates leave the machine (f4_real_guard.publishable).
 from __future__ import annotations
 
 import json
+import os
 import pickle
 import struct
 import sys
@@ -36,16 +37,37 @@ F_LAST = 128
 WINDOWS_UTC = [(13, 35), (16, 0), (19, 45)]  # 2026-07-15, EDT RTH; 10 minutes each
 DAY0 = 1_784_073_600 * SEC  # 2026-07-15T00:00:00Z
 AGG_H, PAS_H, BIG_H = 5 * SEC, 25 * SEC, 2 * SEC
-MULT = {"aggr": 3, "big": 20}
+# F4_PROBESET=base (default; the published 90-probe set) or mult (size-multiple sweep: aggressive limits at
+# 3x/5x/10x/20x displayed size, all with one horizon F4_MULT_H seconds, default 5; no passive probes).
+PROBESET = os.environ.get("F4_PROBESET", "base")
+if PROBESET == "base":
+    MULT = {"aggr": 3, "big": 20}
+elif PROBESET == "mult":
+    MULT = {"x3": 3, "x5": 5, "x10": 10, "x20": 20}
+    MULT_H = int(os.environ.get("F4_MULT_H", "5")) * SEC
+else:
+    raise ValueError(f"F4_PROBESET must be base or mult, got {PROBESET!r}")
 
 
 def horizon(kind: str) -> int:
+    if PROBESET == "mult":
+        return MULT_H
     return {"aggr": AGG_H, "big": BIG_H, "pass": PAS_H}[kind]
 FRONT = "MESU26.GLBX"
 
 
 def probe_schedule() -> list[dict]:
     out = []
+    if PROBESET == "mult":
+        # one probe per kind every 15 s (x3 at :00 mirrors the base 'aggr' probe); sides alternate per minute
+        for w, (h, m) in enumerate(WINDOWS_UTC):
+            start = DAY0 + (h * 3600 + m * 60) * SEC
+            for k in range(10):
+                for j, kind in enumerate(MULT):
+                    buy = (k + j) % 2 == 0
+                    out.append({"id": f"w{w}{kind}_{k}", "kind": kind, "t": start + (k * 60 + 15 * j) * SEC,
+                                "side": "BUY" if buy else "SELL"})
+        return out
     for w, (h, m) in enumerate(WINDOWS_UTC):
         start = DAY0 + (h * 3600 + m * 60) * SEC
         for k in range(10):
@@ -133,7 +155,7 @@ def truth(local: Path) -> dict:
                 rem = a["qty"] - a["filled"]
                 if rem <= 0:
                     break
-                if a["kind"] in ("aggr", "big"):
+                if a["kind"] in MULT:
                     # an opposite aggressor at or through our limit meets our resting order first
                     if (a["side"] == "BUY" and tside == b"A" and tpx <= a["limit"]) or \
                        (a["side"] == "SELL" and tside == b"B" and tpx >= a["limit"]):
@@ -157,7 +179,7 @@ def truth(local: Path) -> dict:
             book.apply(r)
         # 3) aggressive probes take newly available liquidity at/through limit (by order identity)
         for a in active:
-            if a["state"] != "live" or a["kind"] not in ("aggr", "big"):
+            if a["state"] != "live" or a["kind"] not in MULT:
                 continue
             opp = b"A" if a["side"] == "BUY" else b"B"
             ok = (lambda p: p <= a["limit"]) if a["side"] == "BUY" else (lambda p: p >= a["limit"])
@@ -194,7 +216,7 @@ def truth(local: Path) -> dict:
                 else:
                     pass  # initial take happens at step 3 of the NEXT batch? no: take now, below
         for a in active:
-            if a["state"] == "live" and a["kind"] in ("aggr", "big") and a.get("initial") is None:
+            if a["state"] == "live" and a["kind"] in MULT and a.get("initial") is None:
                 a["initial"] = True
                 opp = b"A" if a["side"] == "BUY" else b"B"
                 ok = (lambda p: p <= a["limit"]) if a["side"] == "BUY" else (lambda p: p >= a["limit"])
@@ -217,7 +239,7 @@ def truth(local: Path) -> dict:
                 p["state"] = "skipped"
                 results[p["id"]] = p
                 continue
-            if p["kind"] in ("aggr", "big"):
+            if p["kind"] in MULT:
                 p["limit"] = ba if p["side"] == "BUY" else bb
                 p["qty"] = MULT[p["kind"]] * book.level_size(b"A" if p["side"] == "BUY" else b"B", p["limit"])
             else:
@@ -430,7 +452,7 @@ def make_gate(schedule, level, inst, offset_fn=None):
                     continue
                 bb, ba, bsz, asz = top
                 side = OrderSide.BUY if p["side"] == "BUY" else OrderSide.SELL
-                if p["kind"] in ("aggr", "big"):
+                if p["kind"] in MULT:
                     m = MULT[p["kind"]]
                     limit, qty = (ba, m * asz) if p["side"] == "BUY" else (bb, m * bsz)
                 else:
@@ -525,14 +547,19 @@ def restamp(obj, ts: int):
 
 
 # ======================================================================= scoring
+PUB_SCORE_KEYS = ("n", "exact", "over", "under", "decision_mismatch", "ratio_engine_over_truth") + \
+    (("max_probe_ratio", "truth_fill_fraction") if PROBESET == "mult" else ())
+
+
 def score(local: Path) -> dict:
     tru = json.loads((local / "truth.json").read_text())
     rows, publish = [], {}
     for f in sorted(local.glob("engine_*_*_*.json")):
         cfg = f.stem.replace("engine_", "")
         eng = json.loads(f.read_text())["probes"]
-        agg = {k: {"n": 0, "exact": 0, "over": 0, "under": 0, "eng": 0, "tru": 0, "decision_mismatch": 0}
-               for k in ("aggr", "big", "pass")}
+        kinds = list(dict.fromkeys(p["kind"] for p in probe_schedule()))
+        agg = {k: {"n": 0, "exact": 0, "over": 0, "under": 0, "eng": 0, "tru": 0, "qty": 0, "decision_mismatch": 0,
+                   "max_probe_ratio": None} for k in kinds}
         for pid, t in tru.items():
             if t["state"] == "skipped" or pid not in eng:
                 continue
@@ -543,6 +570,10 @@ def score(local: Path) -> dict:
                 a["decision_mismatch"] += 1
             a["eng"] += e["filled"]
             a["tru"] += t["filled"]
+            a["qty"] += t["qty"] or 0
+            if t["filled"]:
+                r = e["filled"] / t["filled"]
+                a["max_probe_ratio"] = round(max(a["max_probe_ratio"] or 0, r), 4)
             if e["filled"] == t["filled"]:
                 a["exact"] += 1
             elif e["filled"] > t["filled"]:
@@ -551,8 +582,9 @@ def score(local: Path) -> dict:
                 a["under"] += 1
         for k in agg:
             agg[k]["ratio_engine_over_truth"] = round(agg[k]["eng"] / agg[k]["tru"], 4) if agg[k]["tru"] else None
+            agg[k]["truth_fill_fraction"] = round(agg[k]["tru"] / agg[k]["qty"], 4) if agg[k]["qty"] else None
         rows.append((cfg, agg))
-        publish[cfg] = {k: {kk: v[kk] for kk in ("n", "exact", "over", "under", "decision_mismatch", "ratio_engine_over_truth")}
+        publish[cfg] = {k: {kk: v[kk] for kk in PUB_SCORE_KEYS}
                         for k, v in agg.items()}
     (local / "scores_LOCAL.json").write_text(json.dumps(dict(rows), indent=1))
     return publish
