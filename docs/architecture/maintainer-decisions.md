@@ -526,3 +526,24 @@ before it is filed.
 - The cap is revisited when more licensed data or longer horizons are tested.
 - Recording the cap and settings in ADR-013 is part of Epic 00E (D28).
 - F2, F9 and F10–F13 bind on the implementation (Epic 02), not on this ruling.
+
+### D31. Proof 0B runs in a disposable VM
+
+**Decision (2026-12-01):** proof 0B (issue #5) runs in a disposable libvirt/KVM
+guest running **Pop!_OS 24.04**, not on the reference machine. Builds run in an
+Ubuntu 22.04 container. Nothing is installed on the workstation. The plan is in
+[`spikes/00b/README.md`](../../spikes/00b/README.md).
+
+**Why:** checks 5–9 install packages, add a second login, log out, reboot, cut
+power and fill disks. A guest with snapshots keeps all of that off the
+maintainer's machine and makes each test repeatable.
+
+**Limits and conditions:**
+- Each check records the guest's OS, kernel, systemd, WebKitGTK and SQLite
+  versions next to the reference values (§13).
+- If a check-6 webview result may depend on the WebKitGTK version, the
+  maintainer confirms it with a one-time install on the workstation. Until then
+  it is reported as *pending reference confirmation*.
+- GPU, display and memory stay on the reference machine in 0C.
+- Check 6 gets an independent security review by a fresh Claude reviewer,
+  given the code, spec and raw evidence only.
