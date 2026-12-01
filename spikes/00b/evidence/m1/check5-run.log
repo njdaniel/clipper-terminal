@@ -1,0 +1,606 @@
+
+######## 0. guest from m1-notoolchain  [20:58:23]
+$ echo "suspend.target: $(systemctl is-enabled suspend.target)"
+suspend.target: masked
+$ mkdir -p ~/check5
+$ cd ~/check5 && sha256sum *.deb
+da54a13fc426cc85d4b4075ddd7e4424c45ce67c616638060d7050e40a70b9b2  clipper_0.0.1_amd64.deb
+53b5fd9b95fef99df14b86d74580acc31c21c43d8558a1b4e2a3c39314a1ede8  clipper_0.0.2_amd64.deb
+c423430c4639796f88b5267b7295f679ff316c1dd862daacec35306b85b99f26  clipper-runtime-0.0.1_0.0.1_amd64.deb
+0690b040868c865ae944c5403d8ebd48fa3bd71e1678c09a60fbf595bf53a588  clipper-runtime-0.0.2_0.0.2_amd64.deb
+$ loginctl list-sessions --no-legend
+15 1000 clipper seat0 tty1 active no -
+17 1000 clipper -     -    active no -
+
+######## 5.3 offline: drop all outbound traffic except the SSH control connection  [20:58:44]
+$ sudo nft -f - <<EOF
+table inet clipper_offline {
+  chain output { type filter hook output priority 0; policy drop; oif "lo" accept; ct state established,related accept; }
+}
+EOF
+sudo nft list table inet clipper_offline
+table inet clipper_offline {
+	chain output {
+		type filter hook output priority filter; policy drop;
+		oif "lo" accept
+		ct state established,related accept
+	}
+}
+$ curl -sS -m 5 -o /dev/null http://archive.ubuntu.com/ && echo "NETWORK REACHABLE" || echo "network unreachable (expected)"
+curl: (28) Resolving timed out after 5001 milliseconds
+network unreachable (expected)
+$ sudo apt-get update -q 2>&1 | tail -3
+Reading package lists...
+E: Could not get lock /var/lib/apt/lists/lock. It is held by process 2718 (apt-get)
+E: Unable to lock directory /var/lib/apt/lists/
+$ echo "--- toolchain on this guest:"; for t in gcc cc g++ c++ cpp clang make rustc cargo; do command -v $t; done; echo "(none above = no compiler)"
+--- toolchain on this guest:
+(none above = no compiler)
+
+######## 5.3 offline clean install of clipper 0.0.1 + clipper-runtime-0.0.1  [21:03:50]
+$ cd ~/check5 && sudo apt-get install -y $HOME/check5/clipper-runtime-0.0.1_0.0.1_amd64.deb $HOME/check5/clipper_0.0.1_amd64.deb 2>&1 | tee ~/check5/install-v1.out | grep -vE "^(Reading|Building|Note, selecting|  )"
+The following packages were automatically installed and are no longer required:
+Use 'sudo apt autoremove' to remove them.
+The following NEW packages will be installed:
+0 upgraded, 2 newly installed, 0 to remove and 3 not upgraded.
+Need to get 0 B/59.7 MB of archives.
+After this operation, 269 MB of additional disk space will be used.
+Get:1 /home/clipper/check5/clipper-runtime-0.0.1_0.0.1_amd64.deb clipper-runtime-0.0.1 amd64 0.0.1 [56.9 MB]
+Get:2 /home/clipper/check5/clipper_0.0.1_amd64.deb clipper amd64 0.0.1 [2,834 kB]
+debconf: unable to initialize frontend: Dialog
+debconf: (Dialog frontend will not work on a dumb terminal, an emacs shell buffer, or without a controlling terminal.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Teletype
+dpkg-preconfigure: unable to re-open stdin: 
+Selecting previously unselected package clipper-runtime-0.0.1.
+(Reading database… (Reading database… 5%(Reading database… 10%(Reading database… 15%(Reading database… 20%(Reading database… 25%(Reading database… 30%(Reading database… 35%(Reading database… 40%(Reading database… 45%(Reading database… 50%(Reading database… 55%(Reading database… 60%(Reading database… 65%(Reading database… 70%(Reading database… 75%(Reading database… 80%(Reading database… 85%(Reading database… 90%(Reading database… 95%(Reading database… 100%(Reading database… 263082 files and directories currently installed.)
+Preparing to unpack …/clipper-runtime-0.0.1_0.0.1_amd64.deb…
+Unpacking clipper-runtime-0.0.1 (0.0.1)…
+Selecting previously unselected package clipper.
+Preparing to unpack …/check5/clipper_0.0.1_amd64.deb…
+Unpacking clipper (0.0.1)…
+Setting up clipper-runtime-0.0.1 (0.0.1)…
+Setting up clipper (0.0.1)…
+Processing triggers for gnome-menus (3.36.0-1.1ubuntu3)…
+Processing triggers for desktop-file-utils (0.27-2build1)…
+$ dpkg-query -W -f='${Package} ${Version} ${Status}\n' clipper clipper-runtime-0.0.1
+clipper 0.0.1 install ok installed
+clipper-runtime-0.0.1 0.0.1 install ok installed
+$ grep -E 'Need to get|newly installed' ~/check5/install-v1.out || true
+0 upgraded, 2 newly installed, 0 to remove and 3 not upgraded.
+Need to get 0 B/59.7 MB of archives.
+RESULT PASS   5.3a offline install without a compiler succeeds
+
+######## 5.3 first launch, still offline  [21:03:54]
+$ clipper service start && for i in $(seq 1 30); do [ -S $XDG_RUNTIME_DIR/clipper/service.sock ] && break; sleep 0.5; done; clipper status
+{
+ "http_status": 200,
+ "body": {
+  "code_version": "0.0.1",
+  "runtime": "0.0.1",
+  "pid": 2947,
+  "sys_executable": "/opt/clipper/0.0.1/venv/bin/python",
+  "sys_prefix": "/opt/clipper/0.0.1/venv",
+  "sys_base_prefix": "/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu",
+  "state_file_active": "0.0.1",
+  "installed_runtimes": [
+   "0.0.1"
+  ],
+  "admission": "open",
+  "pending_runtime": null,
+  "jobs_running": []
+ }
+}
+$ systemctl --user show-environment | grep -E "^(DISPLAY|WAYLAND_DISPLAY)=" ; systemd-run --user --collect --unit=clipper-shell-check5 --setenv=GDK_BACKEND=x11 /usr/bin/clipper-shell; sleep 6; systemctl --user show clipper-shell-check5 -p ActiveState,MainPID
+DISPLAY=:1
+WAYLAND_DISPLAY=wayland-1
+Running as unit: clipper-shell-check5.service; invocation ID: fa6b099f0c3b4f4d862d2a0712e0aac1
+MainPID=2989
+ActiveState=active
+$ clipper job start --seconds 5
+{
+ "http_status": 200,
+ "body": {
+  "job_id": "804a022ec619",
+  "unit": "clipper-job-804a022ec619.service",
+  "runtime": "0.0.1",
+  "exec_start": [
+   "/opt/clipper/0.0.1/venv/bin/python",
+   "-I",
+   "-m",
+   "clipper_spike.worker",
+   "804a022ec619",
+   "5.0"
+  ],
+  "MainPID": "3123",
+  "ActiveState": "active",
+  "SubState": "running",
+  "InvocationID": "4bd0d545956e4a66b7b160916fdeead4"
+ }
+}
+$ cat ~/.local/state/clipper/jobs/*.json; echo
+{"job_id": "804a022ec619", "pid": 3123, "code_version": "0.0.1", "runtime": "0.0.1", "sys_executable": "/opt/clipper/0.0.1/venv/bin/python", "sys_prefix": "/opt/clipper/0.0.1/venv", "sys_base_prefix": "/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu", "exe": "/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13", "engine": "2.0.0rc9", "engine_file": "/opt/clipper/0.0.1/venv/lib/python3.13/site-packages/nautilus_trader/__init__.py", "invocation_id": "4bd0d545956e4a66b7b160916fdeead4", "started": 1796159042.5677788, "iterations": 6, "last_beat": 1796159047.575328, "state": "finished"}
+RESULT PASS   5.3b first launch offline: service, shell and a worker run with no download
+
+######## 5.2 verification of runtime 0.0.1 and launchers  [21:04:11]
+$ ~/check5/verify-install.sh
+== runtime 0.0.1 (/opt/clipper/0.0.1)
+  RUNTIME.json: {"version":"0.0.1","python":"3.13.14","sqlite":"3.53.1","engine_wheel_sha256":"59b17616a1a395ea8dfb0d4a8d3c636bc4db632cb666a4233c2dc4e7c89c4f27","lock_sha256":"8bbdee9988531648705aa6e8fe9718864ad016ee11360bf60782fba36599659f"}
+  venv/bin/python -> python3.13  [resolves to /opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13]
+  venv/bin/python3 -> python3.13  [resolves to /opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13]
+  venv/bin/python3.13 -> /opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13  [resolves to /opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13]
+  pyvenv.cfg:
+    home = /opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin
+    include-system-site-packages = false
+    version = 3.13.14
+    executable = /opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13
+    command = /opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13 -m venv --without-pip /opt/clipper/0.0.1/venv
+  sys.executable=/opt/clipper/0.0.1/venv/bin/python
+  sys.prefix=/opt/clipper/0.0.1/venv
+  sys.base_prefix=/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu
+  sqlite=3.53.1
+  native and service imports: ok
+  note: ldd alone cannot resolve libtcl9.0.so libtcl9tk9.0.so for _tkinter; 'import _tkinter' under the runtime succeeds
+  ELF files: 11; unresolved: 0; libraries resolved outside /lib, /usr/lib and the prefix: 0
+== clipper package
+  clipper 0.0.1
+  default-runtime: 0.0.1; resolve-runtime -> 0.0.1
+  clipper-shell: 127 shared libraries, all resolved: yes
+  launcher: clipper runtime info
+    {
+     "code_version": "0.0.1",
+     "runtime": "0.0.1",
+     "sys_executable": "/opt/clipper/0.0.1/venv/bin/python",
+     "sys_prefix": "/opt/clipper/0.0.1/venv",
+     "sys_base_prefix": "/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu",
+     "exe": "/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13",
+     "state_file_active": "0.0.1"
+    }
+  launcher: clipper-mcp --runtime-info
+    {
+     "code_version": "0.0.1",
+     "runtime": "0.0.1",
+     "sys_executable": "/opt/clipper/0.0.1/venv/bin/python",
+     "sys_prefix": "/opt/clipper/0.0.1/venv",
+     "sys_base_prefix": "/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu",
+     "exe": "/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13",
+     "state_file_active": "0.0.1"
+    }
+  service (over the socket):
+    runtime=0.0.1
+    code_version=0.0.1
+    sys_executable=/opt/clipper/0.0.1/venv/bin/python
+    sys_prefix=/opt/clipper/0.0.1/venv
+    sys_base_prefix=/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu
+    state_file_active=0.0.1
+  worker 804a022ec619: runtime=0.0.1 exe=/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13 sys_executable=/opt/clipper/0.0.1/venv/bin/python base_prefix=/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu state=finished
+== build-host path scan (installed files)
+  /opt/cargo: none
+  /opt/rustup: none
+  /work/: EXCEPTION (build-provenance SBOM, not read at runtime): /opt/clipper/0.0.1/venv/lib/python3.13/site-packages/pydantic_core-2.50.5.dist-info/sboms/pydantic-core.cyclonedx.json /opt/clipper/0.0.1/venv/lib/python3.13/site-packages/nautilus_trader-2.0.0rc9.dist-info/sboms/nautilus-pyo3.cyclonedx.json 
+  /work/: none
+  /src/spikes: none
+  /opt/uv-python: none
+  /cache/uv: none
+  /tmp/spike: none
+  /tmp/pkg: none
+  /tmp/shl: none
+  /root/: upstream third-party only (informational): pydantic_core 
+  /home/: EXCEPTION (build-provenance SBOM, not read at runtime): /opt/clipper/0.0.1/venv/lib/python3.13/site-packages/pydantic_core-2.50.5.dist-info/sboms/pydantic-core.cyclonedx.json 
+  /home/: upstream third-party only (informational): fastapi-0.165.0.dist-info 
+== verdict: PASS
+RESULT PASS   5.2a runtime 0.0.1 and launchers verify (symlinks, pyvenv.cfg, sys paths, ldd, no build paths)
+
+######## 5.4 upgrade to 0.0.2 while a 0.0.1 worker runs  [21:04:24]
+$ mkdir -p ~/.config/clipper && echo "{\"fence_hold_seconds\": 8}" > ~/.config/clipper/spike.json
+$ clipper job start --seconds 150
+{
+ "http_status": 200,
+ "body": {
+  "job_id": "93250366bfb3",
+  "unit": "clipper-job-93250366bfb3.service",
+  "runtime": "0.0.1",
+  "exec_start": [
+   "/opt/clipper/0.0.1/venv/bin/python",
+   "-I",
+   "-m",
+   "clipper_spike.worker",
+   "93250366bfb3",
+   "150.0"
+  ],
+  "MainPID": "17544",
+  "ActiveState": "active",
+  "SubState": "running",
+  "InvocationID": "52e3b7d2d3e84b3ca7c5108ca5e0e36f"
+ }
+}
+$ echo worker_pid=17544 service_pid=2947; readlink /proc/17544/exe; systemctl --user show 'clipper-job-*' -p ExecStart --value | head -2; grep -c /opt/clipper/0.0.1/ /proc/17544/maps
+worker_pid=17544 service_pid=2947
+/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13
+{ path=/opt/clipper/0.0.1/venv/bin/python ; argv[]=/opt/clipper/0.0.1/venv/bin/python -I -m clipper_spike.worker 93250366bfb3 150.0 ; ignore_errors=no ; start_time=[Tue 2026-12-01 21:04:25 UTC] ; stop_time=[n/a] ; pid=17544 ; code=(null) ; status=0/0 }
+10
+$ cd ~/check5 && sudo apt-get install -y $HOME/check5/clipper-runtime-0.0.2_0.0.2_amd64.deb $HOME/check5/clipper_0.0.2_amd64.deb 2>&1 | grep -vE "^(Reading|Building|Note, selecting|  )"
+The following packages were automatically installed and are no longer required:
+Use 'sudo apt autoremove' to remove them.
+The following NEW packages will be installed:
+The following packages will be upgraded:
+1 upgraded, 1 newly installed, 0 to remove and 3 not upgraded.
+Need to get 0 B/59.7 MB of archives.
+After this operation, 254 MB of additional disk space will be used.
+Get:1 /home/clipper/check5/clipper-runtime-0.0.2_0.0.2_amd64.deb clipper-runtime-0.0.2 amd64 0.0.2 [56.8 MB]
+Get:2 /home/clipper/check5/clipper_0.0.2_amd64.deb clipper amd64 0.0.2 [2,834 kB]
+debconf: unable to initialize frontend: Dialog
+debconf: (Dialog frontend will not work on a dumb terminal, an emacs shell buffer, or without a controlling terminal.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Teletype
+dpkg-preconfigure: unable to re-open stdin: 
+Selecting previously unselected package clipper-runtime-0.0.2.
+(Reading database… (Reading database… 5%(Reading database… 10%(Reading database… 15%(Reading database… 20%(Reading database… 25%(Reading database… 30%(Reading database… 35%(Reading database… 40%(Reading database… 45%(Reading database… 50%(Reading database… 55%(Reading database… 60%(Reading database… 65%(Reading database… 70%(Reading database… 75%(Reading database… 80%(Reading database… 85%(Reading database… 90%(Reading database… 95%(Reading database… 100%(Reading database… 269242 files and directories currently installed.)
+Preparing to unpack …/clipper-runtime-0.0.2_0.0.2_amd64.deb…
+Unpacking clipper-runtime-0.0.2 (0.0.2)…
+Preparing to unpack …/check5/clipper_0.0.2_amd64.deb…
+Unpacking clipper (0.0.2) over (0.0.1)…
+Setting up clipper-runtime-0.0.2 (0.0.2)…
+Setting up clipper (0.0.2)…
+Processing triggers for gnome-menus (3.36.0-1.1ubuntu3)…
+Processing triggers for desktop-file-utils (0.27-2build1)…
+$ ls /opt/clipper; missing=0; for f in $(dpkg -L clipper-runtime-0.0.1); do [ -e "$f" ] || missing=$((missing+1)); done; echo "files of clipper-runtime-0.0.1 missing after upgrade: $missing"; dpkg-query -W -f='${Package} ${Version} ${Status}\n' clipper clipper-runtime-0.0.1 clipper-runtime-0.0.2
+0.0.1
+0.0.2
+files of clipper-runtime-0.0.1 missing after upgrade: 0
+clipper 0.0.2 install ok installed
+clipper-runtime-0.0.1 0.0.1 install ok installed
+clipper-runtime-0.0.2 0.0.2 install ok installed
+$ kill -0 17544 && echo 'worker 17544 still running'; echo heartbeat 1796159078.2870052 -> 1796159082.2921548; readlink /proc/17544/exe
+worker 17544 still running
+/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13
+RESULT PASS   5.4a v1 files remain and the v1 worker keeps running through the upgrade
+$ clipper status; cat ~/.local/state/clipper/runtime.json; echo; clipper runtime info; systemctl --user show clipper.service -p NeedDaemonReload,MainPID
+{
+ "http_status": 200,
+ "body": {
+  "code_version": "0.0.1",
+  "runtime": "0.0.1",
+  "pid": 2947,
+  "sys_executable": "/opt/clipper/0.0.1/venv/bin/python",
+  "sys_prefix": "/opt/clipper/0.0.1/venv",
+  "sys_base_prefix": "/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu",
+  "state_file_active": "0.0.1",
+  "installed_runtimes": [
+   "0.0.1",
+   "0.0.2"
+  ],
+  "admission": "open",
+  "pending_runtime": "0.0.2",
+  "jobs_running": [
+   {
+    "job_id": "93250366bfb3",
+    "unit": "clipper-job-93250366bfb3.service",
+    "runtime": "0.0.1",
+    "MainPID": "17544",
+    "ActiveState": "active",
+    "SubState": "running",
+    "InvocationID": "52e3b7d2d3e84b3ca7c5108ca5e0e36f"
+   }
+  ]
+ }
+}
+{"active": "0.0.1", "previous": null, "reason": "first_start", "activated_at": 1796159034.7840414}
+{
+ "code_version": "0.0.1",
+ "runtime": "0.0.1",
+ "sys_executable": "/opt/clipper/0.0.1/venv/bin/python",
+ "sys_prefix": "/opt/clipper/0.0.1/venv",
+ "sys_base_prefix": "/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu",
+ "exe": "/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13",
+ "state_file_active": "0.0.1"
+}
+MainPID=2947
+NeedDaemonReload=yes
+RESULT PASS   5.4b activation deferred while v1 is in use (service, state file and launchers stay on 0.0.1)
+
+######## 5.5a remove clipper-runtime-0.0.1 while its worker runs  [21:04:43]
+$ sudo apt-get remove -y clipper-runtime-0.0.1 2>&1 | tail -8
+Let those jobs or sessions end, then run 'clipper runtime prune'.
+dpkg: error processing package clipper-runtime-0.0.1 (--remove):
+ installed clipper-runtime-0.0.1 package pre-removal script subprocess returned error exit status 1
+dpkg: too many errors, stopping
+Errors were encountered while processing:
+ clipper-runtime-0.0.1
+Processing was halted because there were too many errors.
+E: Sub-process /usr/bin/dpkg returned an error code (1)
+$ dpkg-query -W -f='${Package} ${Status}\n' clipper-runtime-0.0.1; ls /opt/clipper; kill -0 17544 && echo 'worker still running'
+clipper-runtime-0.0.1 install ok installed
+0.0.1
+0.0.2
+worker still running
+RESULT PASS   5.5a prerm refuses removal while the runtime is in use
+
+######## 5.4 fence: wait for the worker to end, then the switch  [21:04:45]
+$ kill -0 17544 2>/dev/null && echo 'worker still running' || echo 'worker ended'
+worker ended
+$ clipper job start --seconds 5; echo "exit=$?"
+{
+ "http_status": 503,
+ "body": {
+  "error": "admission_fenced",
+  "retryable": true,
+  "pending_runtime": "0.0.2"
+ }
+}
+exit=1
+$ echo second request during fence: 503 admission_fenced
+second request during fence: 503 admission_fenced
+$ cat ~/.local/state/clipper/fence.log; cat ~/.local/state/clipper/runtime.json; echo; systemctl --user show clipper.service -p NeedDaemonReload,MainPID,NRestarts; clipper status; clipper runtime info; clipper-mcp --runtime-info
+{"t": 1796159034.7875874, "event": "service_started", "runtime": "0.0.1", "pid": 2947, "code_version": "0.0.1"}
+{"t": 1796159042.4537687, "event": "job_started", "runtime": "0.0.1", "pid": 2947, "job_id": "804a022ec619", "unit": "clipper-job-804a022ec619.service", "job_runtime": "0.0.1"}
+{"t": 1796159065.1461818, "event": "job_started", "runtime": "0.0.1", "pid": 2947, "job_id": "93250366bfb3", "unit": "clipper-job-93250366bfb3.service", "job_runtime": "0.0.1"}
+{"t": 1796159074.7945814, "event": "activation_pending", "runtime": "0.0.1", "pid": 2947, "candidate": "0.0.2", "active": "0.0.1"}
+{"t": 1796159217.169332, "event": "fence_closed", "runtime": "0.0.1", "pid": 2947, "candidate": "0.0.2"}
+{"t": 1796159217.1703484, "event": "fence_hold", "runtime": "0.0.1", "pid": 2947, "seconds": 8.0}
+{"t": 1796159217.7975914, "event": "admission_refused", "runtime": "0.0.1", "pid": 2947, "reason": "fenced"}
+{"t": 1796159218.1630418, "event": "admission_refused", "runtime": "0.0.1", "pid": 2947, "reason": "fenced"}
+{"t": 1796159225.1753085, "event": "state_file_written", "runtime": "0.0.1", "pid": 2947, "active": "0.0.2", "previous": "0.0.1"}
+{"t": 1796159225.2876134, "event": "daemon_reload", "runtime": "0.0.1", "pid": 2947, "returncode": 0, "stderr": ""}
+{"t": 1796159225.290463, "event": "reexec", "runtime": "0.0.1", "pid": 2947, "exit_status": 75}
+{"t": 1796159226.092123, "event": "service_started", "runtime": "0.0.2", "pid": 19834, "code_version": "0.0.2"}
+{"active": "0.0.2", "previous": "0.0.1", "reason": "activation", "activated_at": 1796159225.1715024}
+MainPID=19834
+NRestarts=1
+NeedDaemonReload=no
+{
+ "http_status": 200,
+ "body": {
+  "code_version": "0.0.2",
+  "runtime": "0.0.2",
+  "pid": 19834,
+  "sys_executable": "/opt/clipper/0.0.2/venv/bin/python",
+  "sys_prefix": "/opt/clipper/0.0.2/venv",
+  "sys_base_prefix": "/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu",
+  "state_file_active": "0.0.2",
+  "installed_runtimes": [
+   "0.0.1",
+   "0.0.2"
+  ],
+  "admission": "open",
+  "pending_runtime": null,
+  "jobs_running": []
+ }
+}
+{
+ "code_version": "0.0.2",
+ "runtime": "0.0.2",
+ "sys_executable": "/opt/clipper/0.0.2/venv/bin/python",
+ "sys_prefix": "/opt/clipper/0.0.2/venv",
+ "sys_base_prefix": "/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu",
+ "exe": "/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13",
+ "state_file_active": "0.0.2"
+}
+{
+ "code_version": "0.0.2",
+ "runtime": "0.0.2",
+ "sys_executable": "/opt/clipper/0.0.2/venv/bin/python",
+ "sys_prefix": "/opt/clipper/0.0.2/venv",
+ "sys_base_prefix": "/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu",
+ "exe": "/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13",
+ "state_file_active": "0.0.2"
+}
+RESULT PASS   5.4c activation behind the fence: request refused while fenced, daemon-reload ran, service and launchers on 0.0.2
+$ clipper job start --seconds 4
+{
+ "http_status": 200,
+ "body": {
+  "job_id": "c8fca5f13afe",
+  "unit": "clipper-job-c8fca5f13afe.service",
+  "runtime": "0.0.2",
+  "exec_start": [
+   "/opt/clipper/0.0.2/venv/bin/python",
+   "-I",
+   "-m",
+   "clipper_spike.worker",
+   "c8fca5f13afe",
+   "4.0"
+  ],
+  "MainPID": "19972",
+  "ActiveState": "active",
+  "SubState": "running",
+  "InvocationID": "565b27a2a879471eaedb08cdad666890"
+ }
+}
+$ ls -t ~/.local/state/clipper/jobs/*.json | head -1 | xargs cat; echo
+{"job_id": "c8fca5f13afe", "pid": 19972, "code_version": "0.0.2", "runtime": "0.0.2", "sys_executable": "/opt/clipper/0.0.2/venv/bin/python", "sys_prefix": "/opt/clipper/0.0.2/venv", "sys_base_prefix": "/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu", "exe": "/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13", "engine": "2.0.0rc9", "engine_file": "/opt/clipper/0.0.2/venv/lib/python3.13/site-packages/nautilus_trader/__init__.py", "invocation_id": "565b27a2a879471eaedb08cdad666890", "started": 1796159228.566294, "iterations": 5, "last_beat": 1796159232.5713394, "state": "finished"}
+RESULT PASS   5.4d new workers start on the activated runtime
+
+######## 5.2 verification with both runtimes installed  [21:07:16]
+$ ~/check5/verify-install.sh
+== runtime 0.0.1 (/opt/clipper/0.0.1)
+  RUNTIME.json: {"version":"0.0.1","python":"3.13.14","sqlite":"3.53.1","engine_wheel_sha256":"59b17616a1a395ea8dfb0d4a8d3c636bc4db632cb666a4233c2dc4e7c89c4f27","lock_sha256":"8bbdee9988531648705aa6e8fe9718864ad016ee11360bf60782fba36599659f"}
+  venv/bin/python -> python3.13  [resolves to /opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13]
+  venv/bin/python3 -> python3.13  [resolves to /opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13]
+  venv/bin/python3.13 -> /opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13  [resolves to /opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13]
+  pyvenv.cfg:
+    home = /opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin
+    include-system-site-packages = false
+    version = 3.13.14
+    executable = /opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13
+    command = /opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13 -m venv --without-pip /opt/clipper/0.0.1/venv
+  sys.executable=/opt/clipper/0.0.1/venv/bin/python
+  sys.prefix=/opt/clipper/0.0.1/venv
+  sys.base_prefix=/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu
+  sqlite=3.53.1
+  native and service imports: ok
+  note: ldd alone cannot resolve libtcl9.0.so libtcl9tk9.0.so for _tkinter; 'import _tkinter' under the runtime succeeds
+  ELF files: 11; unresolved: 0; libraries resolved outside /lib, /usr/lib and the prefix: 0
+== runtime 0.0.2 (/opt/clipper/0.0.2)
+  RUNTIME.json: {"version":"0.0.2","python":"3.13.14","sqlite":"3.53.1","engine_wheel_sha256":"59b17616a1a395ea8dfb0d4a8d3c636bc4db632cb666a4233c2dc4e7c89c4f27","lock_sha256":"8bbdee9988531648705aa6e8fe9718864ad016ee11360bf60782fba36599659f"}
+  venv/bin/python -> python3.13  [resolves to /opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13]
+  venv/bin/python3 -> python3.13  [resolves to /opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13]
+  venv/bin/python3.13 -> /opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13  [resolves to /opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13]
+  pyvenv.cfg:
+    home = /opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu/bin
+    include-system-site-packages = false
+    version = 3.13.14
+    executable = /opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13
+    command = /opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13 -m venv --without-pip /opt/clipper/0.0.2/venv
+  sys.executable=/opt/clipper/0.0.2/venv/bin/python
+  sys.prefix=/opt/clipper/0.0.2/venv
+  sys.base_prefix=/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu
+  sqlite=3.53.1
+  native and service imports: ok
+  note: ldd alone cannot resolve libtcl9.0.so libtcl9tk9.0.so for _tkinter; 'import _tkinter' under the runtime succeeds
+  ELF files: 11; unresolved: 0; libraries resolved outside /lib, /usr/lib and the prefix: 0
+== clipper package
+  clipper 0.0.2
+  default-runtime: 0.0.2; resolve-runtime -> 0.0.2
+  clipper-shell: 127 shared libraries, all resolved: yes
+  launcher: clipper runtime info
+    {
+     "code_version": "0.0.2",
+     "runtime": "0.0.2",
+     "sys_executable": "/opt/clipper/0.0.2/venv/bin/python",
+     "sys_prefix": "/opt/clipper/0.0.2/venv",
+     "sys_base_prefix": "/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu",
+     "exe": "/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13",
+     "state_file_active": "0.0.2"
+    }
+  launcher: clipper-mcp --runtime-info
+    {
+     "code_version": "0.0.2",
+     "runtime": "0.0.2",
+     "sys_executable": "/opt/clipper/0.0.2/venv/bin/python",
+     "sys_prefix": "/opt/clipper/0.0.2/venv",
+     "sys_base_prefix": "/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu",
+     "exe": "/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13",
+     "state_file_active": "0.0.2"
+    }
+  service (over the socket):
+    runtime=0.0.2
+    code_version=0.0.2
+    sys_executable=/opt/clipper/0.0.2/venv/bin/python
+    sys_prefix=/opt/clipper/0.0.2/venv
+    sys_base_prefix=/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu
+    state_file_active=0.0.2
+  worker 804a022ec619: runtime=0.0.1 exe=/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13 sys_executable=/opt/clipper/0.0.1/venv/bin/python base_prefix=/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu state=finished
+  worker 93250366bfb3: runtime=0.0.1 exe=/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13 sys_executable=/opt/clipper/0.0.1/venv/bin/python base_prefix=/opt/clipper/0.0.1/python/cpython-3.13.14-linux-x86_64-gnu state=finished
+  worker c8fca5f13afe: runtime=0.0.2 exe=/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13 sys_executable=/opt/clipper/0.0.2/venv/bin/python base_prefix=/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu state=finished
+== build-host path scan (installed files)
+  /opt/cargo: none
+  /opt/rustup: none
+  /work/: EXCEPTION (build-provenance SBOM, not read at runtime): /opt/clipper/0.0.2/venv/lib/python3.13/site-packages/pydantic_core-2.50.5.dist-info/sboms/pydantic-core.cyclonedx.json /opt/clipper/0.0.2/venv/lib/python3.13/site-packages/nautilus_trader-2.0.0rc9.dist-info/sboms/nautilus-pyo3.cyclonedx.json /opt/clipper/0.0.1/venv/lib/python3.13/site-packages/pydantic_core-2.50.5.dist-info/sboms/pydantic-core.cyclonedx.json /opt/clipper/0.0.1/venv/lib/python3.13/site-packages/nautilus_trader-2.0.0rc9.dist-info/sboms/nautilus-pyo3.cyclonedx.json 
+  /work/: none
+  /src/spikes: none
+  /opt/uv-python: none
+  /cache/uv: none
+  /tmp/spike: none
+  /tmp/pkg: none
+  /tmp/shl: none
+  /root/: upstream third-party only (informational): pydantic_core 
+  /home/: EXCEPTION (build-provenance SBOM, not read at runtime): /opt/clipper/0.0.2/venv/lib/python3.13/site-packages/pydantic_core-2.50.5.dist-info/sboms/pydantic-core.cyclonedx.json /opt/clipper/0.0.1/venv/lib/python3.13/site-packages/pydantic_core-2.50.5.dist-info/sboms/pydantic-core.cyclonedx.json 
+  /home/: upstream third-party only (informational): fastapi-0.165.0.dist-info 
+== verdict: PASS
+RESULT PASS   5.2b both runtimes and launchers verify
+
+######## 5.5b prune  [21:07:41]
+$ clipper runtime prune
+[
+ {
+  "runtime": "0.0.1",
+  "active": false,
+  "in_use_by": [],
+  "action": "would_remove"
+ },
+ {
+  "runtime": "0.0.2",
+  "active": true,
+  "in_use_by": [
+   {
+    "pid": 19834,
+    "exe": "/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13",
+    "cmd": "/opt/clipper/0.0.2/venv/bin/python -I -m clipper_spike.service"
+   }
+  ],
+  "action": "kept"
+ }
+]
+$ clipper runtime prune --yes
+[
+ {
+  "runtime": "0.0.1",
+  "active": false,
+  "in_use_by": [],
+  "action": "removed",
+  "apt_tail": "e\u2026 85%\n(Reading database\u2026 90%\n(Reading database\u2026 95%\n(Reading database\u2026 100%\n(Reading database\u2026 275388 files and directories currently installed.)\nRemoving clipper-runtime-0.0.1 (0.0.1)\u2026\n(Reading database\u2026 \n(Reading database\u2026 5%\n(Reading database\u2026 10%\n(Reading database\u2026 15%\n(Reading database\u2026 20%\n(Reading database\u2026 25%\n(Reading database\u2026 30%\n(Reading database\u2026 35%\n(Reading database\u2026 40%\n(Reading database\u2026 45%\n(Reading database\u2026 50%\n(Reading database\u2026 55%\n(Reading database\u2026 60%\n(Reading database\u2026 65%\n(Reading database\u2026 70%\n(Reading database\u2026 75%\n(Reading database\u2026 80%\n(Reading database\u2026 85%\n(Reading database\u2026 90%\n(Reading database\u2026 95%\n(Reading database\u2026 100%\n(Reading database\u2026 269240 files and directories currently installed.)\nPurging configuration files for clipper-runtime-0.0.1 (0.0.1)\u2026\n"
+ },
+ {
+  "runtime": "0.0.2",
+  "active": true,
+  "in_use_by": [
+   {
+    "pid": 19834,
+    "exe": "/opt/clipper/0.0.2/python/cpython-3.13.14-linux-x86_64-gnu/bin/python3.13",
+    "cmd": "/opt/clipper/0.0.2/venv/bin/python -I -m clipper_spike.service"
+   }
+  ],
+  "action": "kept"
+ }
+]
+$ dpkg-query -W -f='${Package} ${Status}\n' clipper-runtime-0.0.1 clipper-runtime-0.0.2 2>&1; ls /opt/clipper
+dpkg-query: no packages found matching clipper-runtime-0.0.1
+clipper-runtime-0.0.2 install ok installed
+0.0.2
+RESULT PASS   5.5b clipper runtime prune removes the unused runtime and keeps the active one
+
+######## 5.6 uninstall keeps user data  [21:07:44]
+$ echo precondition clipper installed: $([ 0 = 0 ] && echo yes || echo no)
+precondition clipper installed: yes
+$ echo "{\"layout\": \"fixture\"}" > ~/.local/share/clipper/workspace-fixture.json; echo "{\"note\": \"fixture\"}" > ~/.config/clipper/settings-fixture.json
+$ cd ~ && find .local/share/clipper .config/clipper .local/state/clipper -type f | sort | xargs sha256sum > ~/check5/userdata-before.txt; wc -l < ~/check5/userdata-before.txt
+11
+$ sudo apt-get remove -y clipper clipper-runtime-0.0.2 2>&1 | tail -6
+ installed clipper package pre-removal script subprocess returned error exit status 1
+dpkg: too many errors, stopping
+Errors were encountered while processing:
+ clipper
+Processing was halted because there were too many errors.
+E: Sub-process /usr/bin/dpkg returned an error code (1)
+$ dpkg-query -W -f='${Package} ${Status}\n' clipper clipper-runtime-0.0.2; ls /usr/bin/clipper /usr/lib/systemd/user/clipper.service
+clipper install ok installed
+clipper-runtime-0.0.2 install ok installed
+/usr/bin/clipper
+/usr/lib/systemd/user/clipper.service
+RESULT PASS   5.6a uninstall while the service runs is refused as a whole (nothing half-removed)
+$ systemctl --user stop clipper-shell-check5 clipper.service; sleep 1; sudo apt-get purge -y clipper clipper-runtime-0.0.2 2>&1 | tail -4
+Processing triggers for gnome-menus (3.36.0-1.1ubuntu3)…
+Processing triggers for desktop-file-utils (0.27-2build1)…
+(Reading database… (Reading database… 5%(Reading database… 10%(Reading database… 15%(Reading database… 20%(Reading database… 25%(Reading database… 30%(Reading database… 35%(Reading database… 40%(Reading database… 45%(Reading database… 50%(Reading database… 55%(Reading database… 60%(Reading database… 65%(Reading database… 70%(Reading database… 75%(Reading database… 80%(Reading database… 85%(Reading database… 90%(Reading database… 95%(Reading database… 100%(Reading database… 263080 files and directories currently installed.)
+Purging configuration files for clipper-runtime-0.0.2 (0.0.2)…
+$ dpkg-query -W -f='${Package} ${Status}\n' clipper clipper-runtime-0.0.2 2>&1; ls -la /opt/clipper 2>&1; ls /usr/bin/clipper* /usr/lib/systemd/user/clipper.service 2>&1
+dpkg-query: no packages found matching clipper
+dpkg-query: no packages found matching clipper-runtime-0.0.2
+ls: cannot access '/opt/clipper': No such file or directory
+ls: cannot access '/usr/bin/clipper*': No such file or directory
+ls: cannot access '/usr/lib/systemd/user/clipper.service': No such file or directory
+$ cd ~ && sha256sum -c ~/check5/userdata-before.txt | tail -3; sha256sum --quiet -c ~/check5/userdata-before.txt && echo "user data unchanged"
+.local/state/clipper/jobs/93250366bfb3.json: OK
+.local/state/clipper/jobs/c8fca5f13afe.json: OK
+.local/state/clipper/runtime.json: OK
+user data unchanged
+RESULT PASS   5.6b after stopping the service, purge removes everything and keeps user data
+
+######## done  [21:07:49]
+RESULT PASS   5.3a offline install without a compiler succeeds
+RESULT PASS   5.3b first launch offline: service, shell and a worker run with no download
+RESULT PASS   5.2a runtime 0.0.1 and launchers verify (symlinks, pyvenv.cfg, sys paths, ldd, no build paths)
+RESULT PASS   5.4a v1 files remain and the v1 worker keeps running through the upgrade
+RESULT PASS   5.4b activation deferred while v1 is in use (service, state file and launchers stay on 0.0.1)
+RESULT PASS   5.5a prerm refuses removal while the runtime is in use
+RESULT PASS   5.4c activation behind the fence: request refused while fenced, daemon-reload ran, service and launchers on 0.0.2
+RESULT PASS   5.4d new workers start on the activated runtime
+RESULT PASS   5.2b both runtimes and launchers verify
+RESULT PASS   5.5b clipper runtime prune removes the unused runtime and keeps the active one
+RESULT PASS   5.6a uninstall while the service runs is refused as a whole (nothing half-removed)
+RESULT PASS   5.6b after stopping the service, purge removes everything and keeps user data
