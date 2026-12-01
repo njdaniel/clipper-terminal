@@ -42,8 +42,14 @@ for V in $VERSIONS; do
   cp -r "$S/src" /tmp/spike
   sed -i "s/^__version__ = .*/__version__ = \"$V\"/" /tmp/spike/clipper_spike/__init__.py
   (cd /tmp/spike && uv build -q --wheel -o /tmp/spike/dist)
-  uv pip install -q --python "$P/venv/bin/python" --no-deps --compile-bytecode --no-index \
+  # --no-cache: the spike wheel keeps its name and version across rebuilds, and a cached copy was once
+  # installed instead of the fresh build (found in M2). The guard below fails the build on any mismatch.
+  uv pip install -q --no-cache --python "$P/venv/bin/python" --no-deps --compile-bytecode --no-index \
       --find-links /tmp/spike/dist "clipper-spike==$V"
+  SP=$("$P/venv/bin/python" -I -c "import clipper_spike,os;print(os.path.dirname(clipper_spike.__file__))")
+  for f in /tmp/spike/clipper_spike/*.py; do
+    cmp -s "$f" "$SP/$(basename "$f")" || { echo "installed $(basename "$f") differs from the source" >&2; exit 1; }
+  done
   SQLITE=$("$P/venv/bin/python" -I -c "import sqlite3;print(sqlite3.sqlite_version)")
   printf "{\"version\":\"%s\",\"python\":\"%s\",\"sqlite\":\"%s\",\"engine_wheel_sha256\":\"%s\",\"lock_sha256\":\"%s\"}\n" \
     "$V" "$PY_VER" "$SQLITE" "$ENG_SHA" "$(sha256sum "$S/pkg/runtime/requirements.lock" | cut -d" " -f1)" > "$P/RUNTIME.json"

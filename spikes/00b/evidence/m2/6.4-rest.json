@@ -1,0 +1,18 @@
+{
+ "read_ok": 200,
+ "write_ok": 200,
+ "no_bearer": 401,
+ "bad_bearer": 401,
+ "no_origin": 403,
+ "wrong_origin": 403,
+ "null_origin": 403,
+ "wrong_host": 421,
+ "preflight_evil": {
+  "status": 403,
+  "acao": null
+ },
+ "preflight_webview": {
+  "status": 204,
+  "acao": "clipper://localhost"
+ }
+}

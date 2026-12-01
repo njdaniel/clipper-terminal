@@ -1,0 +1,15 @@
+RESULT PASS   6.1a wrong-UID peers refused (intruder: no access to 0700 dir; root: dropped by SO_PEERCRED before HTTP)
+RESULT PASS   6.1b stale socket refused with a typed error; the service replaces it on start (and after SIGKILL)
+RESULT PASS   6.1c clients refuse a socket served by another UID (CLI and clipper-mcp)
+RESULT PASS   6.1d clients refuse a service speaking another protocol version (CLI, shell)
+RESULT PASS   6.3 second bind refused with and without SO_REUSEPORT; service socket has SO_REUSEPORT=0
+RESULT PASS   6.4 installed webview: REST read and write with the bearer; without it refused
+RESULT PASS   6.5w installed webview: ticket, WebSocket upgrade with clipper.v1 only, ticket reuse refused
+RESULT PASS   6.6 actual webview Origin is a real, exact origin (not opaque) for HTTP and WebSocket
+RESULT PASS   6.7 shell-served CSP names the port; connections to another port and to the internet are blocked
+RESULT PASS   6.4s REST: 401 without/with bad bearer; 403 for missing, wrong or null Origin; 421 wrong Host; no wildcard CORS
+RESULT PASS   6.5s tickets: single use, one of two concurrent redemptions, expiry, origin, host, scope, subprotocol, epoch
+RESULT PASS   6.2 relay got no connection and no credential; CLI and clipper-mcp made only Unix-socket connects; forwarded Host refused
+RESULT PASS   6.8a bearer rotation on reattach: old bearer refused, its stream closed (4401); shell reattach rotated its bearer
+RESULT PASS   6.8b MCP grant: rotation keeps the principal (old token valid within grace, then reconnect); revocation closes the stream
+RESULT PASS   6.x no ticket or bearer value in service logs or the journal

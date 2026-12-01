@@ -1,0 +1,310 @@
+
+######## 0. guest: m1-notoolchain + clipper 0.0.2 + strace, graphical login  [21:39:15]
+$ mkdir -p ~/check6
+$ sudo apt-get update -q >/dev/null 2>&1; sudo apt-get install -y -q $HOME/check6/clipper-runtime-0.0.2_0.0.2_amd64.deb $HOME/check6/clipper_0.0.2_amd64.deb strace 2>&1 | tail -2
+Processing triggers for gnome-menus (3.36.0-1.1ubuntu3)…
+Processing triggers for desktop-file-utils (0.27-2build1)…
+$ dpkg-query -W -f="\${Package} \${Version}\n" clipper clipper-runtime-0.0.2 strace libwebkit2gtk-4.1-0
+clipper 0.0.2
+clipper-runtime-0.0.2 0.0.2
+libwebkit2gtk-4.1-0 2.52.6-0ubuntu0.24.04.2
+strace 6.8-0ubuntu2
+$ clipper service start; for i in $(seq 1 30); do clipper hello >/dev/null 2>&1 && break; sleep 0.5; done; clipper hello
+{
+ "http_status": 200,
+ "body": {
+  "protocol_version": 1,
+  "code_version": "0.0.2",
+  "runtime": "0.0.2",
+  "instance": "b0e7cc0bb3e04199b9f5e923babcf134",
+  "epoch": "409e77002854f263",
+  "client_protocol_version": 1
+ }
+}
+
+######## 6.1a wrong-UID peer: user intruder (filesystem layer) and root (peer-credential layer)  [21:39:43]
+$ sudo -u intruder python3 -c "import socket; s=socket.socket(socket.AF_UNIX); s.connect('/run/user/1000/clipper/service.sock')" 2>&1 | tail -1
+PermissionError: [Errno 13] Permission denied
+$ sudo /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py raw-root-connect /run/user/1000/clipper/service.sock
+{
+ "connect": "ok",
+ "send_or_recv": "failed: [Errno 104] Connection reset by peer"
+}
+$ tail -2 ~/.local/state/clipper/peer.log
+{"t": 1796161183.972251, "event": "peer_refused", "reason": "wrong_uid", "peer_pid": 2955, "peer_uid": 0, "service_uid": 1000}
+{"t": 1796161184.233987, "event": "peer_refused", "reason": "wrong_uid", "peer_pid": 2970, "peer_uid": 0, "service_uid": 1000}
+RESULT PASS   6.1a wrong-UID peers refused (intruder: no access to 0700 dir; root: dropped by SO_PEERCRED before HTTP)
+
+######## 6.1b stale socket  [21:39:44]
+$ systemctl --user stop clipper.service; python3 -c "import socket; s=socket.socket(socket.AF_UNIX); s.bind(\"/run/user/1000/clipper/service.sock\"); s.close()"; ls -l /run/user/1000/clipper/service.sock; clipper hello; echo "exit=$?"
+srwxrwxr-x 1 clipper clipper 0 Dec  1 21:39 /run/user/1000/clipper/service.sock
+{
+ "error": "service_not_running",
+ "detail": "stale socket: no listener"
+}
+exit=3
+$ clipper service start; for i in $(seq 1 30); do clipper hello >/dev/null 2>&1 && break; sleep 0.5; done; clipper hello | head -4
+{
+ "http_status": 200,
+ "body": {
+  "protocol_version": 1,
+$ systemctl --user kill -s SIGKILL clipper.service; sleep 3; systemctl --user show clipper.service -p NRestarts,ActiveState; clipper hello | head -4
+NRestarts=1
+ActiveState=active
+{
+ "http_status": 200,
+ "body": {
+  "protocol_version": 1,
+RESULT PASS   6.1b stale socket refused with a typed error; the service replaces it on start (and after SIGKILL)
+
+######## 6.1c wrong-UID server at the socket path (root listener, service stopped)  [21:39:49]
+$ systemctl --user stop clipper.service
+$ clipper hello; echo "cli exit=$?"; echo x > /tmp/g.token; timeout 10 clipper-mcp --grant-file /tmp/g.token </dev/null; echo "mcp exit=$?"
+{
+ "error": "wrong_uid_server",
+ "detail": "socket served by uid 0, expected 1000"
+}
+cli exit=3
+clipper-mcp: refused: wrong_uid_server: socket served by uid 0, expected 1000
+mcp exit=3
+$ clipper service start
+RESULT PASS   6.1c clients refuse a socket served by another UID (CLI and clipper-mcp)
+
+######## 6.1d wrong-version service  [21:40:06]
+$ echo "{\"protocol_version_override\": 2}" > ~/.config/clipper/spike.json; systemctl --user restart clipper.service; sleep 2; clipper status; echo "cli exit=$?"; echo; timeout 10 clipper-mcp --grant-file /tmp/g.token </dev/null; echo "mcp exit=$?"
+{
+ "error": "wrong_version",
+ "detail": "service speaks 2, client speaks 1"
+}
+cli exit=3
+
+clipper-mcp: refused: wrong_version: service speaks 2, client speaks 1
+mcp exit=3
+$ systemd-run --user --collect --unit=clipper-shell-check6 --setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") /usr/bin/clipper-shell
+Running as unit: clipper-shell-check6.service; invocation ID: b6aaf8b15a124493ad788e69ae8ab555
+$ rm -f ~/.config/clipper/spike.json; systemctl --user stop clipper-shell-check6; systemctl --user restart clipper.service
+RESULT PASS   6.1d clients refuse a service speaking another protocol version (CLI, shell)
+
+######## 6.3 the service holds its port without SO_REUSEPORT  [21:40:13]
+$ /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py bind 47411; ss -ltnpe 'sport = :47411'
+{
+ "plain": "refused: Address already in use",
+ "with_SO_REUSEPORT": "refused: Address already in use"
+}
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+LISTEN 0      2048       127.0.0.1:47411      0.0.0.0:*    users:(("python",pid=3528,fd=8)) uid:1000 ino:33038 sk:1 cgroup:/user.slice/user-1000.slice/user@1000.service/app.slice/clipper.service <->
+RESULT PASS   6.3 second bind refused with and without SO_REUSEPORT; service socket has SO_REUSEPORT=0
+
+######## 6.4-6.7 the installed webview (WebKitGTK) in the graphical session  [21:40:14]
+$ systemd-run --user --collect --unit=clipper-shell-check6 --setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") /usr/bin/clipper-shell
+Running as unit: clipper-shell-check6.service; invocation ID: 6e333166d1e249c69eb0a0a78c798cc0
+$ tail -12 ~/.local/state/clipper/webview-headers.log
+{"t": 1796161215.0971088, "kind": "preflight", "path": "/v1/status", "origin": "clipper://localhost", "host": "127.0.0.1:47411", "sec_websocket_protocol": null, "user_agent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15", "has_authorization": false, "outcome": "allowed"}
+{"t": 1796161215.101262, "kind": "http", "path": "/v1/status", "origin": "clipper://localhost", "host": "127.0.0.1:47411", "sec_websocket_protocol": null, "user_agent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15", "has_authorization": true, "outcome": "allowed", "bearer_id": "724fb4b8634c"}
+{"t": 1796161215.1062562, "kind": "http", "path": "/v1/status", "origin": "clipper://localhost", "host": "127.0.0.1:47411", "sec_websocket_protocol": null, "user_agent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15", "has_authorization": false, "outcome": "refused_bearer"}
+{"t": 1796161215.1546674, "kind": "preflight", "path": "/v1/notes", "origin": "clipper://localhost", "host": "127.0.0.1:47411", "sec_websocket_protocol": null, "user_agent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15", "has_authorization": false, "outcome": "allowed"}
+{"t": 1796161215.160574, "kind": "http", "path": "/v1/notes", "origin": "clipper://localhost", "host": "127.0.0.1:47411", "sec_websocket_protocol": null, "user_agent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15", "has_authorization": true, "outcome": "allowed", "bearer_id": "724fb4b8634c"}
+{"t": 1796161215.1703231, "kind": "preflight", "path": "/v1/stream-tickets", "origin": "clipper://localhost", "host": "127.0.0.1:47411", "sec_websocket_protocol": null, "user_agent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15", "has_authorization": false, "outcome": "allowed"}
+{"t": 1796161215.1728683, "kind": "http", "path": "/v1/stream-tickets", "origin": "clipper://localhost", "host": "127.0.0.1:47411", "sec_websocket_protocol": null, "user_agent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15", "has_authorization": true, "outcome": "allowed", "bearer_id": "724fb4b8634c"}
+{"t": 1796161215.176848, "kind": "ws", "path": "/v1/stream", "origin": "clipper://localhost", "host": "127.0.0.1:47411", "sec_websocket_protocol": "clipper.v1, ticket.<redacted>", "user_agent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15", "has_authorization": false, "outcome": "accepted", "topic": "status"}
+{"t": 1796161215.1833565, "kind": "ws", "path": "/v1/stream", "origin": "clipper://localhost", "host": "127.0.0.1:47411", "sec_websocket_protocol": "clipper.v1, ticket.<redacted>", "user_agent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15", "has_authorization": false, "outcome": "refused_ticket_unknown_or_used", "topic": "status"}
+RESULT PASS   6.4 installed webview: REST read and write with the bearer; without it refused
+RESULT PASS   6.5w installed webview: ticket, WebSocket upgrade with clipper.v1 only, ticket reuse refused
+$ echo 'recorded HTTP Origin: clipper://localhost   WS Origin: clipper://localhost   page origin: clipper://localhost'
+recorded HTTP Origin: clipper://localhost   WS Origin: clipper://localhost   page origin: clipper://localhost
+RESULT PASS   6.6 actual webview Origin is a real, exact origin (not opaque) for HTTP and WebSocket
+RESULT PASS   6.7 shell-served CSP names the port; connections to another port and to the internet are blocked
+
+######## 6.4-6.5 server-side: every refusal case  [21:40:17]
+$ /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py rest
+{
+ "read_ok": 200,
+ "write_ok": 200,
+ "no_bearer": 401,
+ "bad_bearer": 401,
+ "no_origin": 403,
+ "wrong_origin": 403,
+ "null_origin": 403,
+ "wrong_host": 421,
+ "preflight_evil": {
+  "status": 403,
+  "acao": null
+ },
+ "preflight_webview": {
+  "status": 204,
+  "acao": "clipper://localhost"
+ }
+}
+$ /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py tickets
+{
+ "valid": {
+  "status": 101,
+  "selected_subprotocol": "clipper.v1",
+  "first_frame": [
+   "text",
+   "{\"event\": \"tick\", \"n\": 1, \"topic\": \"status\", \"epoch\": \"95c2166ddde4e481\", \"seen_origin\": \"clipper://localhost\", \"seen_host\": \"127.0.0.1:47411\"}"
+  ]
+ },
+ "reuse_after_use": 403,
+ "concurrent_double_redemption": [
+  101,
+  403
+ ],
+ "wrong_origin": 403,
+ "null_origin": 403,
+ "no_origin": 403,
+ "wrong_host": 403,
+ "no_clipper_v1": 403,
+ "wrong_scope_topic_jobs": 403,
+ "ticket_scope_beyond_bearer": 403,
+ "ticket_without_origin": 403,
+ "no_ticket": 403,
+ "forged_ticket": 403,
+ "expired_after_31s": 403
+}
+$ /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py epoch issue ~/check6/epoch.json; systemctl --user restart clipper.service; sleep 2; /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py epoch use ~/check6/epoch.json
+{
+ "issued_for_epoch": "95c2166ddde4e481",
+ "port": 47411
+}
+{
+ "old_epoch": "95c2166ddde4e481",
+ "new_epoch": "920eed44492eff39",
+ "old_port": 47411,
+ "new_port": 45331,
+ "old_ticket_on_new_service": 403
+}
+RESULT PASS   6.4s REST: 401 without/with bad bearer; 403 for missing, wrong or null Origin; 421 wrong Host; no wildcard CORS
+RESULT PASS   6.5s tickets: single use, one of two concurrent redemptions, expiry, origin, host, scope, subprotocol, epoch
+
+######## 6.2 relay listener: no credential reaches it; native clients use no TCP  [21:41:23]
+$ strace -f -qq -e trace=connect -o ~/check6/strace-cli.txt clipper status >/dev/null; echo cli done
+cli done
+$ /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py mcp /home/clipper/check6/strace-mcp.txt
+clipper-mcp[probe]: stream_opened {}
+clipper-mcp[probe]: ticks {'n': 8}
+clipper-mcp[probe]: ticks {'n': 16}
+clipper-mcp[probe]: stream_closed {'reason': 'grant_invalid'}
+clipper-mcp[probe]: reconnecting_with_rotated_token {}
+clipper-mcp[probe]: stream_opened {}
+clipper-mcp[probe]: ticks {'n': 24}
+clipper-mcp[probe]: stream_closed {'reason': 'grant_invalid'}
+{
+ "grant": {
+  "client": "probe",
+  "principal": "mcp:probe",
+  "token_file": "/home/clipper/.config/clipper/grants/probe.token"
+ },
+ "grant_file_mode": "0o600",
+ "tools": [
+  "stream_state",
+  "whoami"
+ ],
+ "whoami_initial": {
+  "principal": "mcp:probe",
+  "client": "probe",
+  "scopes": [
+   "paper:read"
+  ]
+ },
+ "stream_initial": {
+  "principal": "mcp:probe",
+  "stream": "open",
+  "reconnects": 0,
+  "closed_reason": null,
+  "ticks": 8
+ },
+ "rotate": {
+  "client": "probe",
+  "principal": "mcp:probe",
+  "old_token_valid_for": 3.0,
+  "token_file": "/home/clipper/.config/clipper/grants/probe.token"
+ },
+ "stream_1s_after_rotate_within_grace": {
+  "principal": "mcp:probe",
+  "stream": "open",
+  "reconnects": 0,
+  "closed_reason": null,
+  "ticks": 8
+ },
+ "stream_5s_after_rotate_after_grace": {
+  "principal": "mcp:probe",
+  "stream": "open",
+  "reconnects": 1,
+  "closed_reason": "grant_invalid",
+  "ticks": 24
+ },
+ "whoami_after_rotate": {
+  "principal": "mcp:probe",
+  "client": "probe",
+  "scopes": [
+   "paper:read"
+  ]
+ },
+ "revoke": {
+  "client": "probe",
+  "revoked": true
+ },
+ "stream_after_revoke": {
+  "principal": "mcp:probe",
+  "stream": "closed",
+  "reconnects": 1,
+  "closed_reason": "grant_invalid",
+  "ticks": 30
+ },
+ "whoami_after_revoke": {
+  "error": "grant_invalid",
+  "http_status": 401
+ },
+ "grants_after": [
+  {
+   "client": "probe",
+   "principal": "mcp:probe",
+   "scopes": [
+    "paper:read"
+   ],
+   "created": 1796161287.18092,
+   "revoked_at": 1796161294.8442166,
+   "live_tokens": 0
+  }
+ ]
+}
+$ systemd-run --user --collect --unit=clipper-shell-check6 --setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") /usr/bin/clipper-shell
+Running as unit: clipper-shell-check6.service; invocation ID: 0b61a730b2744b7489599fa00bffecbf
+$ echo 'relay: others/authorization-headers-seen/forward-with-bearer = 0 1 421; native connects: AF_INET=0 service.sock=12'
+relay: others/authorization-headers-seen/forward-with-bearer = 0 1 421; native connects: AF_INET=0 service.sock=12
+RESULT PASS   6.2 relay got no connection and no credential; CLI and clipper-mcp made only Unix-socket connects; forwarded Host refused
+
+######## 6.8 rotation and revocation  [21:42:23]
+$ /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py rotation
+{
+ "b1_before": 200,
+ "b1_stream_opened": 101,
+ "b1_stream_after_rotation": {
+  "close_code": 4401,
+  "seconds_after_rotation": 0.5
+ },
+ "b1_after": 401,
+ "b2": 200,
+ "same_port_same_epoch": true
+}
+$ systemd-run --user --collect --unit=clipper-shell-check6 --setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") /usr/bin/clipper-shell
+Running as unit: clipper-shell-check6.service; invocation ID: 47f5b16a40534371bdf81d58f14d2fe3
+$ systemctl --user kill -s SIGKILL clipper-shell-check6; sleep 1
+$ systemd-run --user --collect --unit=clipper-shell-check6 --setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") /usr/bin/clipper-shell
+Running as unit: clipper-shell-check6.service; invocation ID: 8772228c06c4403faea14cae5aff5956
+$ grep -E "bearer_issued" ~/.local/state/clipper/auth.log | grep shell- | tail -2
+{"t": 1796161345.0346673, "event": "bearer_issued", "bearer_id": "4d517ed613c2", "attach_key": "shell-13", "rotated_previous": 1}
+{"t": 1796161348.3574696, "event": "bearer_issued", "bearer_id": "e5118e325c1c", "attach_key": "shell-13", "rotated_previous": 1}
+$ echo 'shell attach 1 bearer id 4d517ed613c2 -> attach 2 bearer id e5118e325c1c (same epoch: 920eed44492eff39 / 920eed44492eff39)'
+shell attach 1 bearer id 4d517ed613c2 -> attach 2 bearer id e5118e325c1c (same epoch: 920eed44492eff39 / 920eed44492eff39)
+RESULT PASS   6.8a bearer rotation on reattach: old bearer refused, its stream closed (4401); shell reattach rotated its bearer
+RESULT PASS   6.8b MCP grant: rotation keeps the principal (old token valid within grace, then reconnect); revocation closes the stream
+
+######## secrets never logged  [21:42:30]
+$ cd ~/.local/state/clipper; grep -c "ticket\.<redacted>" webview-headers.log; grep -E "ticket\.[A-Za-z0-9_-]{8,}" webview-headers.log auth.log peer.log fence.log | head -2; grep -iE "bearer [A-Za-z0-9_-]{8,}" *.log | head -2; journalctl --user -u clipper.service --no-pager | grep -iE "ticket\.[A-Za-z0-9_-]{8,}|bearer [A-Za-z0-9_-]{8,}" | head -2; echo scan-done
+34
+scan-done
+RESULT PASS   6.x no ticket or bearer value in service logs or the journal
+
+######## done  [21:42:31]

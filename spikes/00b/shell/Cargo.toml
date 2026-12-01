@@ -11,6 +11,9 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "=2.12.7", features = ["tray-icon", "image-png"] }
 tauri-plugin-single-instance = "~2.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = "0.2"
 
 [features]
 # production build: assets embedded and served by the shell's own protocol

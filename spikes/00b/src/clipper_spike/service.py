@@ -1,20 +1,25 @@
-"""Proof 0B spike service (check 5 scope): FastAPI gateway on the user's Unix socket, a launcher that
-starts workers as transient systemd user units pinned to the active runtime by absolute path, and runtime
-activation behind an admission fence (D23, overview §4).
+"""Proof 0B spike service (checks 5 and 6).
 
-Activation: when a newer complete runtime is installed under /opt/clipper and no job is running, the
-service closes admission (the fence), re-checks that nothing is running, writes the runtime state file,
-runs `systemctl --user daemon-reload`, and exits with status 75. clipper.service has
-RestartForceExitStatus=75, and its launcher resolves the runtime from the state file, so the service comes
-back on the new runtime. Every step is appended to <state>/fence.log (JSON lines).
+Two listeners, one process (overview §3-§4, ADR-016):
+* native app on $XDG_RUNTIME_DIR/clipper/service.sock: shell bootstrap, CLI, clipper-mcp. Every connection is
+  peer-UID checked before HTTP is parsed (peer.PeerCheckedH11).
+* web app on 127.0.0.1:<random port>, for the webview only. The port is held without SO_REUSEPORT and changes
+  with every start (as does the epoch). Exact Host check; bearer requests need the exact webview origin; CORS
+  never uses a wildcard; WebSocket streams need a single-use ticket consumed before the upgrade.
+
+Check 5 behaviour (launcher, admission fence, activation) is unchanged: when a newer complete runtime is
+installed and no job runs, the service fences admission, writes the runtime state file, runs
+`systemctl --user daemon-reload` and exits 75 so systemd restarts it on the new runtime.
 """
 
 from __future__ import annotations
 
+import asyncio
 import fcntl
 import json
 import os
-import sqlite3
+import secrets
+import socket
 import subprocess
 import sys
 import threading
@@ -22,38 +27,55 @@ import time
 import uuid
 
 import uvicorn
-from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, Request, WebSocket
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
 from . import __version__, paths
+from .auth import Credentials, open_db
+from .peer import PROTOCOL_VERSION, PeerCheckedH11
 
 EXIT_REEXEC = 75
 RUNNING_STATES = {"active", "activating", "deactivating", "reloading"}
+DEFAULT_ORIGINS = ["clipper://localhost"]
 
-app = FastAPI(title="clipper-spike", version=__version__)
 _admission = threading.Lock()
-_state = {"admission": "open", "pending_runtime": None, "started": time.time()}
-_server: uvicorn.Server | None = None
+_state = {"admission": "open", "pending_runtime": None, "started": time.time(), "port": None,
+          "reuseport": None}
+_servers: list[uvicorn.Server] = []
+creds: Credentials | None = None
+
+
+def spike_config() -> dict:
+    try:
+        return json.loads((paths.config_dir() / "spike.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def protocol_version() -> int:
+    return int(spike_config().get("protocol_version_override", PROTOCOL_VERSION))
 
 
 def log_fence(event: str, **kw) -> None:
-    rec = {"t": time.time(), "event": event, "runtime": paths.this_runtime(), "pid": os.getpid(), **kw}
+    _append("fence.log", {"event": event, "runtime": paths.this_runtime(), "pid": os.getpid(), **kw})
+
+
+def _append(name: str, rec: dict) -> None:
     paths.state_dir().mkdir(parents=True, exist_ok=True)
-    with open(paths.state_dir() / "fence.log", "a") as f:
-        f.write(json.dumps(rec) + "\n")
+    with open(paths.state_dir() / name, "a") as f:
+        f.write(json.dumps({"t": time.time(), **rec}) + "\n")
         f.flush()
         os.fsync(f.fileno())
 
 
-def db() -> sqlite3.Connection:
+def db():
     paths.state_dir().mkdir(parents=True, exist_ok=True)
-    c = sqlite3.connect(paths.state_dir() / "app.db", isolation_level=None, timeout=10)
-    c.execute("PRAGMA journal_mode=WAL")
-    c.execute("PRAGMA synchronous=FULL")
+    c = open_db(paths.state_dir() / "app.db")
     c.execute("""CREATE TABLE IF NOT EXISTS launch_intents(
         job_id TEXT PRIMARY KEY, unit TEXT NOT NULL, runtime TEXT NOT NULL, exec_start TEXT NOT NULL,
         state TEXT NOT NULL, invocation_id TEXT, created REAL NOT NULL)""")
+    c.execute("CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, text TEXT NOT NULL, actor TEXT, created REAL)")
     return c
 
 
@@ -67,7 +89,7 @@ def running_jobs() -> list[dict]:
     out = []
     with db() as c:
         for job_id, unit, runtime, state in c.execute(
-                "SELECT job_id, unit, runtime, state FROM launch_intents WHERE state != 'ended'"):
+                "SELECT job_id, unit, runtime, state FROM launch_intents WHERE state != 'ended'").fetchall():
             s = unit_show(unit)
             if s.get("ActiveState") in RUNNING_STATES:
                 out.append({"job_id": job_id, "unit": unit, "runtime": runtime, **s})
@@ -76,27 +98,69 @@ def running_jobs() -> list[dict]:
     return out
 
 
-def fence_hold_seconds() -> float:
+def instance_id() -> str:
+    f = paths.state_dir() / "instance.json"
     try:
-        return float(json.loads((paths.config_dir() / "spike.json").read_text()).get("fence_hold_seconds", 0))
-    except (OSError, ValueError):
-        return 0.0
+        return json.loads(f.read_text())["instance"]
+    except (OSError, ValueError, KeyError):
+        inst = uuid.uuid4().hex
+        f.write_text(json.dumps({"instance": inst}))
+        return inst
+
+
+# ======================================================================= native app (Unix socket)
+native = FastAPI(title="clipper-spike-native", version=__version__)
 
 
 class JobRequest(BaseModel):
     seconds: float = 60
 
 
-@app.get("/v1/status")
+class BootstrapRequest(BaseModel):
+    attach_key: str
+
+
+class GrantRequest(BaseModel):
+    client: str
+    scopes: list[str]
+
+
+class RotateRequest(BaseModel):
+    grace_seconds: float = 10
+
+
+def _grant(request: Request) -> dict | None:
+    return creds.check_grant(request.headers.get("x-clipper-grant"))
+
+
+@native.get("/v1/hello")
+def hello():
+    return {"protocol_version": protocol_version(), "code_version": __version__, "runtime": paths.this_runtime(),
+            "instance": creds.instance, "epoch": creds.epoch}
+
+
+@native.get("/v1/status")
 def status():
     return {"code_version": __version__, "runtime": paths.this_runtime(), "pid": os.getpid(),
             "sys_executable": sys.executable, "sys_prefix": sys.prefix, "sys_base_prefix": sys.base_prefix,
             "state_file_active": paths.read_active(), "installed_runtimes": paths.installed_runtimes(),
             "admission": _state["admission"], "pending_runtime": _state["pending_runtime"],
-            "jobs_running": running_jobs()}
+            "jobs_running": running_jobs(), "epoch": creds.epoch, "web_port": _state["port"],
+            "web_port_so_reuseport": _state["reuseport"]}
 
 
-@app.post("/v1/jobs")
+@native.post("/v1/bootstrap/webview")
+def bootstrap_webview(req: BootstrapRequest):
+    token, rec = creds.issue_bearer(req.attach_key)
+    _append("auth.log", {"event": "bearer_issued", "bearer_id": rec["id"], "attach_key": req.attach_key,
+                         "rotated_previous": rec["rotated_previous"]})
+    return {"protocol_version": protocol_version(), "port": _state["port"], "epoch": creds.epoch,
+            "instance": creds.instance, "bearer": token, "bearer_id": rec["id"],
+            "bearer_expires_in": int(rec["expires"] - time.time()), "expected_origins": creds.expected_origins,
+            "scopes": rec["scopes"]}
+
+
+@native.post("/v1/jobs")
 def start_job(req: JobRequest):
     with _admission:
         if _state["admission"] != "open":
@@ -125,7 +189,7 @@ def start_job(req: JobRequest):
         return {"job_id": job_id, "unit": unit, "runtime": runtime, "exec_start": exec_start, **s}
 
 
-@app.get("/v1/jobs")
+@native.get("/v1/jobs")
 def list_jobs():
     with db() as c:
         rows = c.execute("SELECT job_id, unit, runtime, exec_start, state, invocation_id, created "
@@ -134,6 +198,225 @@ def list_jobs():
     return [dict(zip(keys, r)) | {"unit_state": unit_show(r[1])} for r in rows]
 
 
+# ---- grants: managed by the human's native clients only; an MCP principal can never manage grants (§8)
+@native.post("/v1/grants")
+def create_grant(req: GrantRequest, request: Request):
+    if request.headers.get("x-clipper-grant"):
+        return JSONResponse(status_code=403, content={"error": "grant_management_not_allowed_for_mcp"})
+    token = creds.create_grant(req.client, req.scopes)
+    _append("auth.log", {"event": "grant_created", "client": req.client, "scopes": req.scopes})
+    return {"client": req.client, "principal": f"mcp:{req.client}", "token": token}
+
+
+@native.post("/v1/grants/{client}/rotate")
+def rotate_grant(client: str, req: RotateRequest, request: Request):
+    if request.headers.get("x-clipper-grant"):
+        return JSONResponse(status_code=403, content={"error": "grant_management_not_allowed_for_mcp"})
+    token = creds.rotate_grant(client, req.grace_seconds)
+    if token is None:
+        return JSONResponse(status_code=404, content={"error": "no_live_grant"})
+    _append("auth.log", {"event": "grant_rotated", "client": client, "grace_seconds": req.grace_seconds})
+    return {"client": client, "principal": f"mcp:{client}", "token": token, "old_token_valid_for": req.grace_seconds}
+
+
+@native.delete("/v1/grants/{client}")
+def revoke_grant(client: str, request: Request):
+    if request.headers.get("x-clipper-grant"):
+        return JSONResponse(status_code=403, content={"error": "grant_management_not_allowed_for_mcp"})
+    ok = creds.revoke_grant(client)
+    _append("auth.log", {"event": "grant_revoked", "client": client, "was_live": ok})
+    return {"client": client, "revoked": ok}
+
+
+@native.get("/v1/grants")
+def list_grants():
+    return creds.list_grants()
+
+
+@native.get("/v1/mcp/whoami")
+def mcp_whoami(request: Request):
+    g = _grant(request)
+    if g is None:
+        return JSONResponse(status_code=401, content={"error": "grant_invalid"})
+    return g
+
+
+@native.get("/v1/mcp/stream")
+def mcp_stream(request: Request):
+    """NDJSON event stream for an MCP grant. Closes as soon as the presenting token stops being valid."""
+    token = request.headers.get("x-clipper-grant")
+    g = creds.check_grant(token)
+    if g is None:
+        return JSONResponse(status_code=401, content={"error": "grant_invalid"})
+    _append("auth.log", {"event": "mcp_stream_opened", "principal": g["principal"]})
+
+    def gen():
+        n = 0
+        while True:
+            if creds.check_grant(token) is None:
+                _append("auth.log", {"event": "mcp_stream_closed", "principal": g["principal"], "reason": "grant_invalid"})
+                yield json.dumps({"event": "closing", "reason": "grant_invalid"}) + "\n"
+                return
+            n += 1
+            yield json.dumps({"event": "tick", "n": n, "principal": g["principal"], "epoch": creds.epoch}) + "\n"
+            time.sleep(0.25)
+
+    return StreamingResponse(gen(), media_type="application/x-ndjson")
+
+
+# ======================================================================= web app (loopback TCP, webview)
+web = FastAPI(title="clipper-spike-web", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
+
+
+def _expected_host() -> str:
+    return f"127.0.0.1:{_state['port']}"
+
+
+def _record_headers(kind: str, scope_headers, path: str, outcome: str, extra: dict | None = None) -> None:
+    h = {k.decode().lower(): v.decode(errors="replace") for k, v in scope_headers}
+    proto = h.get("sec-websocket-protocol")
+    if proto:  # never log a ticket
+        proto = ", ".join("ticket.<redacted>" if p.strip().startswith("ticket.") else p.strip() for p in proto.split(","))
+    _append("webview-headers.log", {"kind": kind, "path": path, "origin": h.get("origin"), "host": h.get("host"),
+                                     "sec_websocket_protocol": proto, "user_agent": h.get("user-agent"),
+                                     "has_authorization": "authorization" in h, "outcome": outcome, **(extra or {})})
+
+
+@web.middleware("http")
+async def host_origin_cors(request: Request, call_next):
+    origin = request.headers.get("origin")
+    if request.headers.get("host") != _expected_host():
+        _record_headers("http", request.scope["headers"], request.url.path, "refused_host")
+        return JSONResponse(status_code=421, content={"error": "wrong_host"})
+    if request.method == "OPTIONS":
+        if origin in creds.expected_origins:
+            _record_headers("preflight", request.scope["headers"], request.url.path, "allowed")
+            return Response(status_code=204, headers={
+                "Access-Control-Allow-Origin": origin, "Vary": "Origin",
+                "Access-Control-Allow-Methods": "GET, POST",
+                "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "60"})
+        _record_headers("preflight", request.scope["headers"], request.url.path, "refused_origin")
+        return JSONResponse(status_code=403, content={"error": "origin_not_allowed"})
+    response = await call_next(request)
+    if origin in creds.expected_origins:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Vary"] = "Origin"
+    return response
+
+
+def _web_auth(request: Request) -> tuple[dict | None, JSONResponse | None]:
+    origin = request.headers.get("origin")
+    auth = request.headers.get("authorization", "")
+    token = auth[7:] if auth.lower().startswith("bearer ") else None
+    if origin not in creds.expected_origins:
+        _record_headers("http", request.scope["headers"], request.url.path, "refused_origin")
+        return None, JSONResponse(status_code=403, content={"error": "origin_not_allowed", "seen_origin": origin})
+    rec = creds.check_bearer(token)
+    if rec is None:
+        _record_headers("http", request.scope["headers"], request.url.path, "refused_bearer")
+        return None, JSONResponse(status_code=401, content={"error": "bearer_invalid"})
+    _record_headers("http", request.scope["headers"], request.url.path, "allowed", {"bearer_id": rec["id"]})
+    return rec, None
+
+
+@web.get("/v1/status")
+def web_status(request: Request):
+    rec, err = _web_auth(request)
+    if err:
+        return err
+    return {"runtime": paths.this_runtime(), "epoch": creds.epoch, "bearer_id": rec["id"],
+            "seen_origin": request.headers.get("origin"), "seen_host": request.headers.get("host")}
+
+
+class NoteRequest(BaseModel):
+    text: str
+
+
+@web.post("/v1/notes")
+def web_note(req: NoteRequest, request: Request):
+    rec, err = _web_auth(request)
+    if err:
+        return err
+    if "workspace:write" not in rec["scopes"]:
+        return JSONResponse(status_code=403, content={"error": "scope"})
+    with db() as c:
+        nid = c.execute("INSERT INTO notes(text, actor, created) VALUES (?,?,?)",
+                        (req.text, f"webview:{rec['id']}", time.time())).lastrowid
+    return {"id": nid, "stored": True, "seen_origin": request.headers.get("origin")}
+
+
+class TicketRequest(BaseModel):
+    scopes: list[str]
+
+
+@web.post("/v1/stream-tickets")
+def web_ticket(req: TicketRequest, request: Request):
+    rec, err = _web_auth(request)
+    if err:
+        return err
+    if not set(req.scopes) <= set(rec["scopes"]):
+        _append("auth.log", {"event": "ticket_refused", "reason": "scope_exceeds_bearer", "requested": req.scopes})
+        return JSONResponse(status_code=403, content={"error": "scope_exceeds_bearer"})
+    token, t = creds.issue_ticket(rec, req.scopes, request.headers["origin"])
+    return {"ticket": token, "expires_in": int(t["expires"] - time.time()), "scopes": t["scopes"], "epoch": t["epoch"]}
+
+
+TOPIC_SCOPES = {"status": "stream:status", "jobs": "stream:jobs"}
+
+
+@web.websocket("/v1/stream")
+async def web_stream(ws: WebSocket):
+    """Origin, Host, epoch, expiry and scope are checked, then the ticket is consumed atomically, all BEFORE
+    accept(): a refusal is an HTTP 403, never an upgrade (overview §4)."""
+    h = ws.headers
+    topic = ws.query_params.get("topic", "status")
+    offered = [p.strip() for p in h.get("sec-websocket-protocol", "").split(",") if p.strip()]
+    ticket = next((p[len("ticket."):] for p in offered if p.startswith("ticket.")), None)
+    origin, host = h.get("origin"), h.get("host")
+
+    async def refuse(reason: str):
+        _record_headers("ws", ws.scope["headers"], "/v1/stream", f"refused_{reason}", {"topic": topic})
+        await ws.close(code=1008)
+
+    if host != _expected_host():
+        return await refuse("host")
+    if origin not in creds.expected_origins:
+        return await refuse("origin")
+    if "clipper.v1" not in offered or ticket is None:
+        return await refuse("subprotocol")
+    t = creds.peek_ticket(ticket)              # checks first (spec order), then an atomic single-use consume
+    if t is None:
+        return await refuse("ticket_unknown_or_used")
+    if t["instance"] != creds.instance or t["epoch"] != creds.epoch:
+        return await refuse("epoch")
+    if time.time() >= t["expires"]:
+        return await refuse("expired")
+    if t["origin"] != origin:
+        return await refuse("origin_mismatch")
+    if TOPIC_SCOPES.get(topic) not in t["scopes"]:
+        return await refuse("scope")
+    if not creds.bearer_valid(t["bearer_id"]):
+        return await refuse("bearer_revoked")
+    if creds.consume_ticket(ticket) is None:   # lost a concurrent redemption race: exactly one wins
+        return await refuse("ticket_unknown_or_used")
+    _record_headers("ws", ws.scope["headers"], "/v1/stream", "accepted", {"topic": topic})
+    await ws.accept(subprotocol="clipper.v1")
+    n = 0
+    try:
+        while True:
+            if not creds.bearer_valid(t["bearer_id"]):
+                await ws.send_text(json.dumps({"event": "closing", "reason": "bearer_revoked"}))
+                await ws.close(code=4401)
+                return
+            n += 1
+            await ws.send_text(json.dumps({"event": "tick", "n": n, "topic": topic, "epoch": creds.epoch,
+                                           "seen_origin": origin, "seen_host": host}))
+            await asyncio.sleep(0.5)
+    except Exception:  # client went away
+        return
+
+
+# ======================================================================= runtime activation (check 5)
 def activation_loop() -> None:
     me = paths.this_runtime()
     while True:
@@ -147,14 +430,14 @@ def activation_loop() -> None:
             log_fence("activation_pending", candidate=newest, active=me)
         if running_jobs():
             continue
-        with _admission:                       # close admission, then re-check under the fence
+        with _admission:
             _state["admission"] = "fenced"
             log_fence("fence_closed", candidate=newest)
-        hold = fence_hold_seconds()
+        hold = float(spike_config().get("fence_hold_seconds", 0))
         if hold:
             log_fence("fence_hold", seconds=hold)
             time.sleep(hold)
-        if running_jobs():                      # something slipped in before the fence: back off
+        if running_jobs():
             with _admission:
                 _state["admission"] = "open"
             log_fence("fence_reopened", reason="job_running")
@@ -164,13 +447,34 @@ def activation_loop() -> None:
         r = subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True, text=True)
         log_fence("daemon_reload", returncode=r.returncode, stderr=r.stderr[-300:])
         log_fence("reexec", exit_status=EXIT_REEXEC)
-        if _server is not None:
-            _server.should_exit = True
+        for s in _servers:
+            s.should_exit = True
         return
 
 
+# ======================================================================= main
+def bind_web_socket() -> socket.socket:
+    """127.0.0.1, kernel-chosen port, SO_REUSEPORT never set (another process cannot bind it while we run)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM | socket.SOCK_CLOEXEC)
+    s.bind(("127.0.0.1", int(spike_config().get("fixed_web_port", 0))))
+    s.listen(128)
+    s.setblocking(False)
+    _state["port"] = s.getsockname()[1]
+    _state["reuseport"] = s.getsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT)
+    return s
+
+
+async def serve_all(sock_path: str, web_sock: socket.socket) -> None:
+    native_cfg = uvicorn.Config(native, uds=sock_path, http=PeerCheckedH11, ws="none", lifespan="off",
+                                log_level="warning", access_log=False)
+    web_cfg = uvicorn.Config(web, http="h11", ws="websockets-sansio", lifespan="off", log_level="warning",
+                             access_log=False, ws_max_size=1 << 16)
+    _servers[:] = [uvicorn.Server(native_cfg), uvicorn.Server(web_cfg)]
+    await asyncio.gather(_servers[0].serve(), _servers[1].serve(sockets=[web_sock]))
+
+
 def main() -> int:
-    global _server
+    global creds
     rd = paths.run_dir()
     rd.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(rd, 0o700)
@@ -180,21 +484,21 @@ def main() -> int:
     except BlockingIOError:
         print("another clipper service holds the lock", file=sys.stderr)
         return 1
+    for d in (paths.data_dir(), paths.config_dir(), paths.state_dir()):
+        d.mkdir(mode=0o700, parents=True, exist_ok=True)
     sock = paths.socket_path()
     if sock.exists():                            # we hold the lock, so any socket file is stale
         sock.unlink()
-    for d in (paths.data_dir(), paths.config_dir(), paths.state_dir()):
-        d.mkdir(mode=0o700, parents=True, exist_ok=True)
     if paths.read_active() is None:
         paths.write_active(paths.this_runtime(), previous=None, reason="first_start")
-    log_fence("service_started", code_version=__version__)
-    threading.Thread(target=activation_loop, daemon=True).start()
-    config = uvicorn.Config(app, uds=str(sock), log_level="warning", access_log=False)
-    _server = uvicorn.Server(config)
     os.umask(0o077)
-    _server.run()
-    reexec = paths.read_active() != paths.this_runtime()
-    return EXIT_REEXEC if reexec else 0
+    creds = Credentials(instance_id(), secrets.token_hex(8),
+                        spike_config().get("webview_origins", DEFAULT_ORIGINS), db)
+    web_sock = bind_web_socket()
+    log_fence("service_started", code_version=__version__, epoch=creds.epoch, web_port=_state["port"])
+    threading.Thread(target=activation_loop, daemon=True).start()
+    asyncio.run(serve_all(str(sock), web_sock))
+    return EXIT_REEXEC if paths.read_active() != paths.this_runtime() else 0
 
 
 if __name__ == "__main__":

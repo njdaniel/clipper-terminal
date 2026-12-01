@@ -1,0 +1,23 @@
+{"t": 1796161214.771508, "event": "bearer_issued", "bearer_id": "724fb4b8634c", "attach_key": "shell-13", "rotated_previous": 0}
+{"t": 1796161217.3472419, "event": "bearer_issued", "bearer_id": "f06273b86913", "attach_key": "probe-rest", "rotated_previous": 0}
+{"t": 1796161217.7687883, "event": "bearer_issued", "bearer_id": "f88956307c9c", "attach_key": "probe-rest", "rotated_previous": 1}
+{"t": 1796161218.114261, "event": "bearer_issued", "bearer_id": "cef33553dac9", "attach_key": "probe-tickets", "rotated_previous": 0}
+{"t": 1796161218.1826432, "event": "ticket_refused", "reason": "scope_exceeds_bearer", "requested": ["stream:jobs"]}
+{"t": 1796161249.4149954, "event": "bearer_issued", "bearer_id": "be2c2c078c51", "attach_key": "probe-tickets", "rotated_previous": 1}
+{"t": 1796161249.4512284, "event": "ticket_refused", "reason": "scope_exceeds_bearer", "requested": ["stream:jobs"]}
+{"t": 1796161280.6735413, "event": "bearer_issued", "bearer_id": "58f08446e9e1", "attach_key": "probe-epoch", "rotated_previous": 0}
+{"t": 1796161287.189371, "event": "grant_created", "client": "probe", "scopes": ["paper:read"]}
+{"t": 1796161287.5113072, "event": "mcp_stream_opened", "principal": "mcp:probe"}
+{"t": 1796161289.7399232, "event": "grant_rotated", "client": "probe", "grace_seconds": 3.0}
+{"t": 1796161292.7850099, "event": "mcp_stream_closed", "principal": "mcp:probe", "reason": "grant_invalid"}
+{"t": 1796161292.7886844, "event": "mcp_stream_opened", "principal": "mcp:probe"}
+{"t": 1796161294.846883, "event": "grant_revoked", "client": "probe", "was_live": true}
+{"t": 1796161295.0483668, "event": "mcp_stream_closed", "principal": "mcp:probe", "reason": "grant_invalid"}
+{"t": 1796161297.0546882, "event": "bearer_issued", "bearer_id": "52e8945faef4", "attach_key": "shell-13", "rotated_previous": 0}
+{"t": 1796161343.3997982, "event": "bearer_issued", "bearer_id": "8c14fed6fd05", "attach_key": "probe-relay", "rotated_previous": 0}
+{"t": 1796161344.0942836, "event": "bearer_issued", "bearer_id": "a16bac736d27", "attach_key": "probe-rot", "rotated_previous": 0}
+{"t": 1796161344.1053345, "event": "bearer_issued", "bearer_id": "3719926208cb", "attach_key": "probe-rot", "rotated_previous": 1}
+{"t": 1796161345.0346673, "event": "bearer_issued", "bearer_id": "4d517ed613c2", "attach_key": "shell-13", "rotated_previous": 1}
+{"t": 1796161348.3574696, "event": "bearer_issued", "bearer_id": "e5118e325c1c", "attach_key": "shell-13", "rotated_previous": 1}
+{"t": 1796161183.972251, "event": "peer_refused", "reason": "wrong_uid", "peer_pid": 2955, "peer_uid": 0, "service_uid": 1000}
+{"t": 1796161184.233987, "event": "peer_refused", "reason": "wrong_uid", "peer_pid": 2970, "peer_uid": 0, "service_uid": 1000}

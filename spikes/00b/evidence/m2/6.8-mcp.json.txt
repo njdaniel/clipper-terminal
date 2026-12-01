@@ -1,0 +1,88 @@
+clipper-mcp[probe]: stream_opened {}
+clipper-mcp[probe]: ticks {'n': 8}
+clipper-mcp[probe]: ticks {'n': 16}
+clipper-mcp[probe]: stream_closed {'reason': 'grant_invalid'}
+clipper-mcp[probe]: reconnecting_with_rotated_token {}
+clipper-mcp[probe]: stream_opened {}
+clipper-mcp[probe]: ticks {'n': 24}
+clipper-mcp[probe]: stream_closed {'reason': 'grant_invalid'}
+{
+ "grant": {
+  "client": "probe",
+  "principal": "mcp:probe",
+  "token_file": "/home/clipper/.config/clipper/grants/probe.token"
+ },
+ "grant_file_mode": "0o600",
+ "tools": [
+  "stream_state",
+  "whoami"
+ ],
+ "whoami_initial": {
+  "principal": "mcp:probe",
+  "client": "probe",
+  "scopes": [
+   "paper:read"
+  ]
+ },
+ "stream_initial": {
+  "principal": "mcp:probe",
+  "stream": "open",
+  "reconnects": 0,
+  "closed_reason": null,
+  "ticks": 8
+ },
+ "rotate": {
+  "client": "probe",
+  "principal": "mcp:probe",
+  "old_token_valid_for": 3.0,
+  "token_file": "/home/clipper/.config/clipper/grants/probe.token"
+ },
+ "stream_1s_after_rotate_within_grace": {
+  "principal": "mcp:probe",
+  "stream": "open",
+  "reconnects": 0,
+  "closed_reason": null,
+  "ticks": 8
+ },
+ "stream_5s_after_rotate_after_grace": {
+  "principal": "mcp:probe",
+  "stream": "open",
+  "reconnects": 1,
+  "closed_reason": "grant_invalid",
+  "ticks": 24
+ },
+ "whoami_after_rotate": {
+  "principal": "mcp:probe",
+  "client": "probe",
+  "scopes": [
+   "paper:read"
+  ]
+ },
+ "revoke": {
+  "client": "probe",
+  "revoked": true
+ },
+ "stream_after_revoke": {
+  "principal": "mcp:probe",
+  "stream": "closed",
+  "reconnects": 1,
+  "closed_reason": "grant_invalid",
+  "ticks": 30
+ },
+ "whoami_after_revoke": {
+  "error": "grant_invalid",
+  "http_status": 401
+ },
+ "grants_after": [
+  {
+   "client": "probe",
+   "principal": "mcp:probe",
+   "scopes": [
+    "paper:read"
+   ],
+   "created": 1796161287.18092,
+   "revoked_at": 1796161294.8442166,
+   "live_tokens": 0
+  }
+ ]
+}

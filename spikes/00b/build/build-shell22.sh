@@ -11,7 +11,7 @@ docker run --rm \
   -v clipper0b-cargo-registry:/opt/cargo/registry \
   clipper-0b-build22 bash -euo pipefail -c '
     rm -rf /work/src-copy && cp -r /src /work/src-copy && cd /work/src-copy
-    LOCKED=; [ -f Cargo.lock ] && LOCKED=--locked
+    LOCKED=   # Cargo.lock from the repo pins existing versions; new direct deps are added to it
     START=$(date +%s)
     # no build-host paths in the binary: map the registry and source roots to neutral labels
     export RUSTFLAGS="--remap-path-prefix=/opt/cargo/registry/src=/cargo-registry --remap-path-prefix=/work/src-copy=/clipper-shell"
