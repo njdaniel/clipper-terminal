@@ -1,0 +1,38 @@
+## sudo
+passwordless sudo for clipper: ok
+## users
+uid=1000(clipper) gid=1000(clipper) groups=1000(clipper),4(adm),27(sudo),108(lpadmin)
+uid=1001(intruder) gid=1001(intruder) groups=1001(intruder)
+## data disk
+/dev/vdb: LABEL="clipper-data" UUID="9946f13d-c5ed-4234-b3e2-5ad55256b508" BLOCK_SIZE="4096" TYPE="ext4"
+## lingering
+Linger=yes
+## versions
+os: Pop!_OS 24.04 LTS (24.04)
+kernel: 7.2.15-76070215-generic
+glibc: ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39
+systemd: systemd 255 (255.4-1ubuntu8.19pop0~1795122377~24.04~262549a)
+libwebkit2gtk-4.1-0: 2.52.6-0ubuntu0.24.04.2
+libjavascriptcoregtk-4.1-0: 2.52.6-0ubuntu0.24.04.2
+libsqlite3-0: 3.45.1-1ubuntu2.11
+cosmic-session: 1.12.0~1795553902~24.04~3eaaa04
+cosmic-comp: 0.1~1795208846~24.04~0681eaf
+cosmic-greeter: 1.12.0~1795559728~24.04~d01786a
+libayatana-appindicator3-1: 0.5.93-1build3
+dbus: 1.14.10-4ubuntu4.1
+openssh-server: 1:9.6p1-3ubuntu13.20
+xwayland: 2:24.1.13-1pop1~1786712690~24.04~40c27b9
+sessions:
+2  988 cosmic-greeter seat0 tty1 active no -
+5 1000 clipper        -     -    active no -
+display: XDG_SESSION_TYPE of graphical session ->
+  2 type=tty class=greeter
+  5 type=tty class=user
+toolchain present (must be none for check 5.3):
+  gcc: /usr/bin/gcc
+  cc: /usr/bin/cc
+  g++: /usr/bin/g++
+  make: /usr/bin/make
+  pkg: build-essential
+python3 (system): Python 3.12.3
+yama ptrace_scope: 1

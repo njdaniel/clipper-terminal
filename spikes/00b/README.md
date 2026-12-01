@@ -1,6 +1,6 @@
 # Phase 0 · proof 0B: packages, channels, lifecycle and durability (plan)
 
-**Status:** **plan, awaiting maintainer approval.** Nothing has been built or run.
+**Status:** plan approved 2026-12-01 (D31). **M0 complete**; M1 next.
 **Issue:** #5 (parent #3; architecture #1 / PR #2).
 **Specification:** the [pinned revision-4 validation spec](https://github.com/njdaniel/clipper-terminal/blob/899859b8465be65121a6887d217ef20a68cf3d5f/docs/architecture/desktop-validation.md#0b-package-channels-lifecycle-and-durability),
 checks 5–9. It is authoritative. Later accepted changes that bear on 0B are listed under
@@ -87,7 +87,7 @@ Pass criteria are the spec's. "Evidence" lists what is attached.
 |---|---|---|---|
 | 5.1 | Build v1, v2 and `clipper` in the 22.04 container, at final paths | Builds reproduce from pinned inputs | Image digest, lock files, checksums, build logs |
 | 5.2 | For every launcher and worker: interpreter symlink, `pyvenv.cfg`, `sys.executable`, `sys.base_prefix`, `ldd`, grep for build paths | All resolve under `/opt/clipper/<v>/`; no missing libraries; no staging paths | Per-binary report |
-| 5.3 | Offline clean install and first launch, network detached | Installs and runs with no download and no toolchain | Install log, `dpkg -l`, absence of compilers |
+| 5.3 | Offline clean install and first launch, network detached, on a snapshot with the developer toolchain **removed** (Pop!_OS installs `build-essential` by default; see M0) | Installs and runs with no download and no toolchain | Install log, `dpkg -l`, absence of compilers |
 | 5.4 | Upgrade to v2 while a v1 worker runs | v1 files remain; the worker keeps running; activation waits behind the admission fence; a user `daemon-reload` runs on activation | Process and file listings before and after, fence log, journal of the worker |
 | 5.5 | Remove v1 while in use, then prune | `prerm` refuses while in use; `clipper runtime prune` removes it afterwards | dpkg output, prune report |
 | 5.6 | Uninstall | User data under `~/.local/share/clipper` and `~/.config/clipper` is kept | Listings |
@@ -170,6 +170,59 @@ Each milestone ends with its checks reported in this README, a commit on this br
 
 Total about 6–7 working days. That is beyond the spec's 6–10-day timebox for all four proofs together, so
 0B is likely the largest of them.
+
+## M0 results: test guest (2026-12-01)
+
+**Guest:** libvirt session-mode KVM guest `clipper-0b`, defined by [`vm/create-vm.sh`](vm/create-vm.sh).
+- **Hardware:** q35, UEFI (OVMF, no Secure Boot), 4 vCPU, 8 GiB, virtio disks with `cache=none`.
+- **Disks:** a 40 GiB system disk and a 2 GiB ext4 data disk (`LABEL=clipper-data`, not mounted).
+- **Access:** SSH from the host via QEMU user networking, `127.0.0.1:2230` → guest `:22`.
+- **Offline tests:** [`vm/net.sh`](vm/net.sh) cuts the guest's link.
+- **Snapshots:** [`vm/snapshot.sh`](vm/snapshot.sh) takes them offline, as qcow2 internal snapshots plus a copy of
+  the UEFI variable store, because libvirt refuses internal snapshots for pflash guests. A marker-file
+  round trip confirmed that revert works.
+- Host files (the disks, an SSH key dedicated to the guest, and a random guest password at mode 0600) live in
+  `~/vms/clipper-0b/`, outside the repository.
+
+**Install:**
+- **Media:** Pop!_OS 24.04 `intel` ISO, build 20. SHA-256
+  `a0ef3842ab710db4f4407cf3499560b59dddbbcd59bee17beab7b0e99dc22b4c` matches System76's build API.
+- **Installer:** driven from the host with keyboard input (`virsh send-key`) and console screenshots. Clean install on
+  `/dev/vda`, user `clipper`, no disk encryption, since a boot passphrase would block the reboot and
+  power-loss tests.
+- **Updates:** a `full-upgrade` followed, so the guest matches a current reference install as closely as the archive
+  allows.
+
+**Harness-only settings** ([`vm/provision-guest.sh`](vm/provision-guest.sh)), none of them product behaviour:
+- `openssh-server`;
+- passwordless sudo for `clipper`;
+- user `intruder`, for wrong-UID tests;
+- the data disk formatted but not mounted;
+- lingering on, as on the reference.
+
+Snapshot **`m0-base`** holds this state.
+
+**Guest vs reference** ([`evidence/m0/guest-baseline.txt`](evidence/m0/guest-baseline.txt),
+[`evidence/m0/reference-host-versions.txt`](evidence/m0/reference-host-versions.txt)):
+
+| Component | Guest | Reference | Note |
+|---|---|---|---|
+| OS | Pop!_OS 24.04 LTS | Pop!_OS 24.04 LTS | same |
+| Kernel | 7.2.15-76070215 | 7.0.11-76070011 | guest newer |
+| glibc | 2.39-0ubuntu8.12 | 2.39-0ubuntu8.9 | same release |
+| systemd | 255.4-1ubuntu8.19pop0 | 255.4-1ubuntu8.15pop0 | same release |
+| WebKitGTK 4.1 | **2.52.6** | **2.52.3** | guest newer; check 6 webview results get workstation confirmation (answer 3) |
+| SQLite (system) | 3.45.1-1ubuntu2.11 | 3.45.1-1ubuntu2.6 | same release. The runtime's standalone CPython bundles its own SQLite, recorded at M1. |
+| COSMIC session / greeter | 1.12.0 / 1.12.0 | 1.0.0 / 0.1.0 | guest newer; matters for check 8 logout |
+| cosmic-comp, XWayland, appindicator | identical | identical | same |
+| Yama `ptrace_scope` | 1 | 1 | same |
+
+**Findings:**
+- **M0-1:** Pop!_OS installs `build-essential` (gcc, g++, make) by default, so "no developer toolchain" (check 5.3)
+  is not the default state. Check 5.3 therefore runs on a snapshot with the toolchain removed. The default
+  install keeps it.
+- **M0-2:** the graphical login is a COSMIC `wayland` session on `seat0`. Second logins for check 8 come from
+  SSH (`class=user`, `type=tty`).
 
 ## Maintainer answers (2026-12-01)
 
