@@ -19,7 +19,8 @@ async function detached() {
     catch (e) { res[cmd] = "denied"; res[cmd + "_error"] = String(e).slice(0, 120); }
   }
   out.textContent = JSON.stringify(res, null, 1);
-  location.hash = "detached=" + (res.bootstrap === "denied" && res.report === "denied" ? "denied" : "ALLOWED");
+  location.hash = "detached=" + (res.bootstrap === "denied" && res.report === "denied" ? "denied" : "ALLOWED") +
+                  "&error=" + encodeURIComponent(res.bootstrap_error || "");
 }
 
 const r = { role, page_href: location.href, page_origin: location.origin, user_agent: navigator.userAgent,
@@ -98,21 +99,31 @@ async function main() {
 }
 
 async function heartbeat(b) {
-  // runs until the service stops answering on the learned port with the learned bearer, tolerating short blips
-  // (3 consecutive failures, about 3 s, before re-learning)
-  let failures = 0;
+  // Watches the learned port. A response counts as healthy ONLY if the service echoes the epoch and bearer id it
+  // issued to this page: anyone else who later holds the old port (another user, once it is free) cannot know them,
+  // so impersonation is detected and recorded, never trusted (review defect A). After 3 consecutive failures
+  // the page also asks the shell to re-bootstrap over its socket, every second, until that succeeds; the shell
+  // then reloads the window on the new port. The shell never restarts a stopped service here (review defect B).
+  let failures = 0, impersonations = 0;
   for (;;) {
     await wait(1000);
-    let ok = false;
+    let state = "fail";
     try {
       const x = await fetch(`http://127.0.0.1:${b.port}/v1/status`, { headers: { Authorization: "Bearer " + b.bearer } });
-      ok = x.status === 200;
-    } catch (e) { ok = false; }
-    failures = ok ? 0 : failures + 1;
-    if (failures >= 3) break;
-  }
-  for (;;) {           // re-learn over the shell's socket; the shell reloads this window when it succeeds
-    try { await inv("rebootstrap"); return; } catch (e) { await wait(1000); }
+      if (x.status === 200) {
+        const body = await x.json();
+        state = (body.epoch === b.epoch && body.bearer_id === b.bearer_id) ? "ok" : "impersonated";
+      }
+    } catch (e) { state = "fail"; }
+    if (state === "impersonated") {
+      impersonations += 1;
+      try { await inv("report", { payload: { kind: "event", event: "impersonation_detected", port: b.port,
+                                              count: impersonations, at: Date.now() } }); } catch (e) { /* ignore */ }
+    }
+    failures = state === "ok" ? 0 : failures + 1;
+    if (failures >= 3) {
+      try { await inv("rebootstrap"); return; } catch (e) { /* service still down: keep watching */ }
+    }
   }
 }
 

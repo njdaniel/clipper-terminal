@@ -12,8 +12,10 @@ RESULT PASS   6.4s REST: 401 without/with bad bearer; 403 for missing, wrong or 
 RESULT PASS   6.5s tickets refused before upgrade, each for its own reason: reuse, lost race, expiry, origin, host, scope, subprotocol, forged
 RESULT PASS   6.5e a ticket and a bearer from the previous epoch are both refused by the restarted service
 RESULT PASS   6.2a CLI and clipper-mcp make only Unix-socket connects (strace); a relay port no client was told about gets nothing
-RESULT PASS   6.2b a relay racing for the old port (other UID) obtains no usable credential (all captured, if any, refused on replay); the webview re-learned port and epoch over the socket and works
+RESULT PASS   6.2b a relay on the old port (other UID) captures the webview's old bearer, which is refused on replay; its spoofed 200s are detected, never trusted; the webview re-learned port and epoch over the socket
+RESULT PASS   6.2b2 the open shell did not restart the service the user stopped (it waited for it)
 RESULT PASS   6.2c a foreign-origin page in Firefox, holding a leaked bearer and ticket, is refused for its origin (REST, preflight, WebSocket)
+RESULT PASS   6.2d the shell and WebKit connect over TCP only to 127.0.0.1:<learned port> (strace -f)
 RESULT PASS   6.8a bearer rotation on reattach (same epoch): old bearer refused, its stream closed (4401); the shell's reattach rotated its bearer
 RESULT PASS   6.8b MCP grant: rotation keeps the principal (old token valid within grace, then reconnect); revocation closes the stream; principal kept
 RESULT PASS   6.x no bearer, ticket or grant token value in any service log, the user journal or the webview reports

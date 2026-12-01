@@ -34,14 +34,14 @@
   "stream": "open",
   "reconnects": 0,
   "closed_reason": null,
-  "ticks": 8
+  "ticks": 16
  },
  "stream_5s_after_rotate_after_grace": {
   "principal": "mcp:probe",
   "stream": "open",
   "reconnects": 1,
   "closed_reason": "grant_invalid",
-  "ticks": 24
+  "ticks": 32
  },
  "whoami_after_rotate": {
   "principal": "mcp:probe",
@@ -59,7 +59,7 @@
   "stream": "closed",
   "reconnects": 1,
   "closed_reason": "grant_invalid",
-  "ticks": 30
+  "ticks": 35
  },
  "whoami_after_revoke": {
   "error": "grant_invalid",
@@ -72,8 +72,8 @@
    "scopes": [
     "paper:read"
    ],
-   "created": 1796163950.932597,
-   "revoked_at": 1796163958.5617917,
+   "created": 1796164781.5597956,
+   "revoked_at": 1796164791.855747,
    "live_tokens": 0
   }
  ]

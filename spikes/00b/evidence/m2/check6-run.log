@@ -1,5 +1,5 @@
 
-######## 0. guest: m1-notoolchain + clipper 0.0.2 + strace, graphical login  [22:21:06]
+######## 0. guest: m1-notoolchain + clipper 0.0.2 + strace, graphical login  [22:34:57]
 $ mkdir -p ~/check6
 $ install -m 0644 ~/check6/probe.py /var/tmp/probe-other-user.py
 $ sudo apt-get update -q >/dev/null 2>&1; sudo apt-get install -y -q $HOME/check6/clipper-runtime-0.0.2_0.0.2_amd64.deb $HOME/check6/clipper_0.0.2_amd64.deb strace 2>&1 | tail -2
@@ -18,13 +18,13 @@ $ clipper service start; for i in $(seq 1 30); do clipper hello >/dev/null 2>&1 
   "protocol_version": 1,
   "code_version": "0.0.2",
   "runtime": "0.0.2",
-  "instance": "742970ada38f42d8a6c86f90ed472c2c",
-  "epoch": "6201a71729efce4c",
+  "instance": "aac9237e366d482cbb814fb47f332f01",
+  "epoch": "41e4351fe84d6b4f",
   "client_protocol_version": 1
  }
 }
 
-######## 6.1a wrong-UID peer: user intruder (filesystem layer) and root (peer-credential layer)  [22:21:42]
+######## 6.1a wrong-UID peer: user intruder (filesystem layer) and root (peer-credential layer)  [22:35:30]
 $ sudo -u intruder python3 -c "import socket; s=socket.socket(socket.AF_UNIX); s.connect('/run/user/1000/clipper/service.sock')" 2>&1 | tail -1
 PermissionError: [Errno 13] Permission denied
 $ sudo /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py raw-root-connect /run/user/1000/clipper/service.sock
@@ -33,24 +33,24 @@ $ sudo /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py raw-root-connect /ru
  "send_or_recv": "failed: [Errno 104] Connection reset by peer"
 }
 $ tail -2 ~/.local/state/clipper/peer.log
-{"t": 1796163703.813493, "event": "peer_refused", "reason": "wrong_uid", "peer_pid": 3012, "peer_uid": 0, "service_uid": 1000}
-{"t": 1796163704.062106, "event": "peer_refused", "reason": "wrong_uid", "peer_pid": 3027, "peer_uid": 0, "service_uid": 1000}
+{"t": 1796164531.5236828, "event": "peer_refused", "reason": "wrong_uid", "peer_pid": 2977, "peer_uid": 0, "service_uid": 1000}
+{"t": 1796164531.726759, "event": "peer_refused", "reason": "wrong_uid", "peer_pid": 2992, "peer_uid": 0, "service_uid": 1000}
 RESULT PASS   6.1a wrong-UID peers refused: intruder gets EACCES (0700 dir); root connects but is dropped by SO_PEERCRED before any HTTP
 
-######## 6.1b stale socket (CLI, shell)  [22:21:44]
+######## 6.1b stale socket (CLI, shell)  [22:35:32]
 $ systemctl --user stop clipper.service; python3 -c "import socket; s=socket.socket(socket.AF_UNIX); s.bind('/run/user/1000/clipper/service.sock'); s.close()"; ls -l /run/user/1000/clipper/service.sock; clipper hello; echo "exit=$?"
-srwxrwxr-x 1 clipper clipper 0 Dec  1 22:21 /run/user/1000/clipper/service.sock
+srwxrwxr-x 1 clipper clipper 0 Dec  1 22:35 /run/user/1000/clipper/service.sock
 {
  "error": "service_not_running",
  "detail": "stale socket: no listener"
 }
 exit=3
 $ systemd-run --user --collect --unit=clipper-shell-check6 --setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") /usr/bin/clipper-shell
-Running as unit: clipper-shell-check6.service; invocation ID: 0569adade1ca485bbe61c1a7be340d22
+Running as unit: clipper-shell-check6.service; invocation ID: d7a051d42ae645af913060165a033195
 $ systemctl --user show clipper.service -p ActiveState,MainPID; tail -1 ~/.local/state/clipper/fence.log
-MainPID=3151
+MainPID=3104
 ActiveState=active
-{"t": 1796163706.340389, "event": "service_started", "runtime": "0.0.2", "pid": 3151, "code_version": "0.0.2", "epoch": "27de455c17f583ac", "web_port": 53851}
+{"t": 1796164533.70525, "event": "service_started", "runtime": "0.0.2", "pid": 3104, "code_version": "0.0.2", "epoch": "3cb70e599f0cbdbc", "web_port": 52969}
 $ systemctl --user kill -s SIGKILL clipper.service; sleep 3; systemctl --user show clipper.service -p NRestarts,ActiveState; clipper hello | head -4
 NRestarts=1
 ActiveState=active
@@ -60,7 +60,7 @@ ActiveState=active
   "protocol_version": 1,
 RESULT PASS   6.1b stale socket refused with a typed error; the shell starts the service, which replaces it; restart after SIGKILL
 
-######## 6.1c wrong-UID server at the socket path (root listener, service stopped): CLI, clipper-mcp, shell  [22:22:26]
+######## 6.1c wrong-UID server at the socket path (root listener, service stopped): CLI, clipper-mcp, shell  [22:36:13]
 $ systemctl --user stop clipper-shell-check6 clipper.service
 $ clipper hello; echo "cli exit=$?"; echo x > /tmp/g.token; timeout 10 clipper-mcp --grant-file /tmp/g.token </dev/null; echo "mcp exit=$?"
 {
@@ -71,12 +71,12 @@ cli exit=3
 clipper-mcp: refused: wrong_uid_server: socket served by uid 0, expected 1000
 mcp exit=3
 $ systemd-run --user --collect --unit=clipper-shell-check6 --setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") /usr/bin/clipper-shell
-Running as unit: clipper-shell-check6.service; invocation ID: 477c39e7b6504881bb7a91e6782e4413
+Running as unit: clipper-shell-check6.service; invocation ID: 096b3b464c064038830cc237531c61eb
 $ systemctl --user stop clipper-shell-check6
 $ clipper service start
 RESULT PASS   6.1c clients refuse a socket served by another UID (CLI, clipper-mcp, shell)
 
-######## 6.1d wrong-version service: CLI, clipper-mcp, shell  [22:23:51]
+######## 6.1d wrong-version service: CLI, clipper-mcp, shell  [22:37:39]
 $ echo "{\"protocol_version_override\": 2}" > ~/.config/clipper/spike.json; systemctl --user restart clipper.service; sleep 2; clipper status; echo "cli exit=$?"; echo; timeout 10 clipper-mcp --grant-file /tmp/g.token </dev/null; echo "mcp exit=$?"
 {
  "error": "wrong_version",
@@ -87,36 +87,36 @@ cli exit=3
 clipper-mcp: refused: wrong_version: service speaks 2, client speaks 1
 mcp exit=3
 $ systemd-run --user --collect --unit=clipper-shell-check6 --setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") /usr/bin/clipper-shell
-Running as unit: clipper-shell-check6.service; invocation ID: 5776705b6d9a4c25b2710adeaaca5a23
+Running as unit: clipper-shell-check6.service; invocation ID: 7c39533ea2ee4634bca650f6c2850b5f
 $ rm -f ~/.config/clipper/spike.json; systemctl --user stop clipper-shell-check6; systemctl --user restart clipper.service
 RESULT PASS   6.1d clients refuse a service speaking another protocol version (CLI, clipper-mcp, shell)
 
-######## 6.3 the service holds its port without SO_REUSEPORT  [22:23:58]
-$ /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py bind 60689; ss -ltnpe 'sport = :60689'
+######## 6.3 the service holds its port without SO_REUSEPORT  [22:37:47]
+$ /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py bind 53273; ss -ltnpe 'sport = :53273'
 {
  "plain": "refused: Address already in use",
  "with_SO_REUSEPORT": "refused: Address already in use"
 }
 State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
-LISTEN 0      2048       127.0.0.1:60689      0.0.0.0:*    users:(("python",pid=4743,fd=8)) uid:1000 ino:40382 sk:1 cgroup:/user.slice/user-1000.slice/user@1000.service/app.slice/clipper.service <->
+LISTEN 0      2048       127.0.0.1:53273      0.0.0.0:*    users:(("python",pid=4704,fd=8)) uid:1000 ino:39710 sk:1 cgroup:/user.slice/user-1000.slice/user@1000.service/app.slice/clipper.service <->
 RESULT PASS   6.3 second bind refused with and without SO_REUSEPORT; service socket has SO_REUSEPORT=0
 
-######## 6.4-6.7 the installed webview (WebKitGTK) in the graphical session  [22:23:59]
+######## 6.4-6.7 the installed webview (WebKitGTK) in the graphical session  [22:37:48]
 $ systemd-run --user --collect --unit=clipper-shell-check6 --setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") /usr/bin/clipper-shell
-Running as unit: clipper-shell-check6.service; invocation ID: b4488c8c51ac42f9af565cd203004a2a
+Running as unit: clipper-shell-check6.service; invocation ID: 2573732ce3b14bfeba79610cac190e41
 $ echo gesture: $(python3 -c "import json; d=json.load(open('/home/clipper/.local/state/clipper/webview-report.json')); print(d['page']['steps'].get('gesture_new_window'), d['shell_denied'])")
 gesture: null [{'kind': 'navigation', 'url': 'https://example.com/'}, {'kind': 'new_window', 'url': 'https://example.com/gesture'}]
 $ echo 'webkit ws outcomes: accepted=2 reused/lost=2 scope=1 expired=1'
 webkit ws outcomes: accepted=2 reused/lost=2 scope=1 expired=1
 RESULT PASS   6.4 installed webview: REST read and write with the bearer; without it refused
 RESULT PASS   6.5w installed webview: upgrade selects clipper.v1; reuse, the losing simultaneous redemption, wrong scope and expiry refused for the right reason
-$ echo 'recorded: HTTP Origin=clipper://localhost Host=127.0.0.1:60689 | WebSocket Origin=clipper://localhost Host=127.0.0.1:60689 | page origin clipper://localhost | learned port 60689'
-recorded: HTTP Origin=clipper://localhost Host=127.0.0.1:60689 | WebSocket Origin=clipper://localhost Host=127.0.0.1:60689 | page origin clipper://localhost | learned port 60689
+$ echo 'recorded: HTTP Origin=clipper://localhost Host=127.0.0.1:53273 | WebSocket Origin=clipper://localhost Host=127.0.0.1:53273 | page origin clipper://localhost | learned port 53273'
+recorded: HTTP Origin=clipper://localhost Host=127.0.0.1:53273 | WebSocket Origin=clipper://localhost Host=127.0.0.1:53273 | page origin clipper://localhost | learned port 53273
 RESULT PASS   6.6 actual webview Origin is exact and not opaque, and Host is 127.0.0.1:<learned port>, for HTTP and WebSocket
 RESULT PASS   6.7 shell-served CSP names the learned port on every response; connect-src violations block another port (http, ws) and the internet
 RESULT PASS   6.9 webview security (§4): navigation away refused; a gesture-initiated new window reaches the shell's handler and is refused; detached window denied the main window's commands
 
-######## 6.4-6.5 server-side: every refusal case, by reason  [22:24:40]
+######## 6.4-6.5 server-side: every refusal case, by reason  [22:38:29]
 $ /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py rest
 {
  "read_ok": 200,
@@ -143,7 +143,7 @@ $ /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py tickets
   "selected_subprotocol": "clipper.v1",
   "first_frame": [
    "text",
-   "{\"event\": \"tick\", \"n\": 1, \"topic\": \"status\", \"epoch\": \"e63d65e22b73c9eb\", \"seen_origin\": \"clipper://localhost\", \"seen_host\": \"127.0.0.1:60689\"}"
+   "{\"event\": \"tick\", \"n\": 1, \"topic\": \"status\", \"epoch\": \"859f36f6a2dc7612\", \"seen_origin\": \"clipper://localhost\", \"seen_host\": \"127.0.0.1:53273\"}"
   ]
  },
  "reuse_after_use": [
@@ -201,14 +201,14 @@ $ /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py tickets
 }
 $ /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py epoch issue ~/check6/epoch.json; systemctl --user restart clipper.service; sleep 2; /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py epoch use ~/check6/epoch.json
 {
- "issued_for_epoch": "e63d65e22b73c9eb",
- "port": 60689
+ "issued_for_epoch": "859f36f6a2dc7612",
+ "port": 53273
 }
 {
- "old_epoch": "e63d65e22b73c9eb",
- "new_epoch": "257f06a55b5e6026",
- "old_port": 60689,
- "new_port": 53545,
+ "old_epoch": "859f36f6a2dc7612",
+ "new_epoch": "62f1a8e5a8ce50a7",
+ "old_port": 53273,
+ "new_port": 49081,
  "old_ticket_on_new_service": [
   403,
   "ticket_unknown_or_used"
@@ -219,17 +219,18 @@ RESULT PASS   6.4s REST: 401 without/with bad bearer; 403 for missing, wrong or 
 RESULT PASS   6.5s tickets refused before upgrade, each for its own reason: reuse, lost race, expiry, origin, host, scope, subprotocol, forged
 RESULT PASS   6.5e a ticket and a bearer from the previous epoch are both refused by the restarted service
 
-######## 6.2a native clients use no TCP; a listener nobody was told about receives nothing  [22:25:46]
+######## 6.2a native clients use no TCP; a listener nobody was told about receives nothing  [22:39:36]
 $ strace -f -qq -e trace=connect -o ~/check6/strace-cli.txt clipper status >/dev/null; echo cli done
 cli done
 $ /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py mcp /home/clipper/check6/strace-mcp.txt
 clipper-mcp[probe]: stream_opened {}
 clipper-mcp[probe]: ticks {'n': 8}
 clipper-mcp[probe]: ticks {'n': 16}
+clipper-mcp[probe]: ticks {'n': 24}
 clipper-mcp[probe]: stream_closed {'reason': 'grant_invalid'}
 clipper-mcp[probe]: reconnecting_with_rotated_token {}
 clipper-mcp[probe]: stream_opened {}
-clipper-mcp[probe]: ticks {'n': 24}
+clipper-mcp[probe]: ticks {'n': 32}
 clipper-mcp[probe]: stream_closed {'reason': 'grant_invalid'}
 {
  "grant": {
@@ -267,14 +268,14 @@ clipper-mcp[probe]: stream_closed {'reason': 'grant_invalid'}
   "stream": "open",
   "reconnects": 0,
   "closed_reason": null,
-  "ticks": 8
+  "ticks": 16
  },
  "stream_5s_after_rotate_after_grace": {
   "principal": "mcp:probe",
   "stream": "open",
   "reconnects": 1,
   "closed_reason": "grant_invalid",
-  "ticks": 24
+  "ticks": 32
  },
  "whoami_after_rotate": {
   "principal": "mcp:probe",
@@ -292,7 +293,7 @@ clipper-mcp[probe]: stream_closed {'reason': 'grant_invalid'}
   "stream": "closed",
   "reconnects": 1,
   "closed_reason": "grant_invalid",
-  "ticks": 30
+  "ticks": 35
  },
  "whoami_after_revoke": {
   "error": "grant_invalid",
@@ -305,8 +306,8 @@ clipper-mcp[probe]: stream_closed {'reason': 'grant_invalid'}
    "scopes": [
     "paper:read"
    ],
-   "created": 1796163950.932597,
-   "revoked_at": 1796163958.5617917,
+   "created": 1796164781.5597956,
+   "revoked_at": 1796164791.855747,
    "live_tokens": 0
   }
  ]
@@ -315,30 +316,45 @@ $ echo 'native connects: AF_INET=0 service.sock=12; relay connections from other
 native connects: AF_INET=0 service.sock=12; relay connections from others=0
 RESULT PASS   6.2a CLI and clipper-mcp make only Unix-socket connects (strace); a relay port no client was told about gets nothing
 
-######## 6.2b stale-port relay attack by another UID across a service restart; the webview re-learns its port  [22:26:27]
+######## 6.2b another UID impersonates the stopped service on its old port: it captures only a dead bearer, its 200s are not trusted, the webview recovers  [22:40:17]
 $ systemd-run --user --collect --unit=clipper-shell-check6 --setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") /usr/bin/clipper-shell
-Running as unit: clipper-shell-check6.service; invocation ID: 368edb84f5ea461583acd9762196c938
+Running as unit: clipper-shell-check6.service; invocation ID: 8db87eaa01914761afdb6f69558e9b0d
 $ rm -f /var/tmp/relay-target; touch /var/tmp/relay-target; chmod 644 /var/tmp/relay-target
-$ echo 37999 > /var/tmp/relay-target
-$ cat /var/tmp/relay-target; journalctl --user -u clipper-shell-check6 --no-pager | grep -E 'rebootstrap|bootstrap ok' | tail -3
-37999
-Dec 01 22:25:46 pop-os clipper-shell[4865]: clipper-shell: rebootstrap ok (port 53545, epoch 257f06a55b5e6026); reloading windows
-Dec 01 22:26:27 pop-os clipper-shell[5803]: clipper-shell: bootstrap ok (port 53545, epoch 257f06a55b5e6026, bearer id 617e9151ddec)
-Dec 01 22:27:06 pop-os clipper-shell[5803]: clipper-shell: rebootstrap ok (port 37999, epoch 3341156465a4c4df); reloading windows
-$ echo 'old port 53545 epoch 257f06a55b5e6026 -> new port 37999 epoch 3341156465a4c4df; relay (uid, bound after s, connections, captured, replays) = (1001, 64.1, 0, 0, [])'
-old port 53545 epoch 257f06a55b5e6026 -> new port 37999 epoch 3341156465a4c4df; relay (uid, bound after s, connections, captured, replays) = (1001, 64.1, 0, 0, [])
-RESULT PASS   6.2b a relay racing for the old port (other UID) obtains no usable credential (all captured, if any, refused on replay); the webview re-learned port and epoch over the socket and works
+$ systemctl --user stop clipper.service; date +%T
+22:40:54
+$ echo 'relay: {"relay_on_old_port": 49081, "uid": 1001, "bound_after_s": 60.5} {"captured_first_after_s": 60.5} '; clipper service start; date +%T
+relay: {"relay_on_old_port": 49081, "uid": 1001, "bound_after_s": 60.5} {"captured_first_after_s": 60.5} 
+22:42:00
+$ echo 57571 > /var/tmp/relay-target
+$ echo 'old port 49081 epoch 62f1a8e5a8ce50a7 -> new port 57571 epoch e3b8ec6b50583b54; relay (uid, bound after s, connections, captured, replays) = (1001, 60.5, 9, 1, [401]); impersonations detected by the page: 7'
+old port 49081 epoch 62f1a8e5a8ce50a7 -> new port 57571 epoch e3b8ec6b50583b54; relay (uid, bound after s, connections, captured, replays) = (1001, 60.5, 9, 1, [401]); impersonations detected by the page: 7
+RESULT PASS   6.2b a relay on the old port (other UID) captures the webview's old bearer, which is refused on replay; its spoofed 200s are detected, never trusted; the webview re-learned port and epoch over the socket
+$ journalctl --user -u clipper-shell-check6 --no-pager | grep -E 'rebootstrap|starting clipper.service' | tail -4
+Dec 01 22:36:12 pop-os clipper-shell[3091]: clipper-shell: rebootstrap ok (port 32989, epoch e7de0b755de8daab); reloading windows
+Dec 01 22:39:36 pop-os clipper-shell[4826]: clipper-shell: rebootstrap ok (port 49081, epoch 62f1a8e5a8ce50a7); reloading windows
+Dec 01 22:39:36 pop-os clipper-shell[4826]: clipper-shell: rebootstrap ok (port 49081, epoch 62f1a8e5a8ce50a7); reloading windows
+Dec 01 22:42:00 pop-os clipper-shell[5762]: clipper-shell: rebootstrap ok (port 57571, epoch e3b8ec6b50583b54); reloading windows
+RESULT PASS   6.2b2 the open shell did not restart the service the user stopped (it waited for it)
 
-######## 6.2c a page of another origin in a real browser (Firefox, headless) with a leaked bearer and ticket  [22:28:28]
-$ rm -rf /tmp/ffprof; mkdir -p /tmp/ffprof; MOZ_HEADLESS=1 setsid -f timeout 50 firefox --headless --no-remote --profile /tmp/ffprof "$(cat ~/check6/foreign-url.txt)" </dev/null >/dev/null 2>&1; echo firefox started
-firefox started
+######## 6.2c a page of another origin in a real browser (Firefox, headless) with a leaked bearer and ticket  [22:42:35]
+$ rm -rf /tmp/ffprof; mkdir -p /tmp/ffprof; MOZ_HEADLESS=1 setsid -f timeout 50 firefox --headless --no-remote --profile /tmp/ffprof "$(cat ~/check6/foreign-url.txt)" </dev/null >/dev/null 2>&1; echo "firefox started (no secret on its command line)"
+firefox started (no secret on its command line)
 $ pkill -u clipper -f "firefox.*ffprof" ; true
-$ echo 'firefox requests seen by the service: [('http', 'refused_origin'), ('preflight', 'refused_origin'), ('ws', 'refused_origin')]'; echo 'browser report: {'origin': 'http://127.0.0.1:43557', 'plain_fetch': 'blocked: TypeError: NetworkError when attempting to fetch resource.', 'fetch_with_leaked_bearer': 'blocked: TypeError: NetworkError when attempting to fetch resource.', 'ws_with_leaked_ticket': 'refused'}'
+$ echo 'firefox requests seen by the service: [('http', 'refused_origin'), ('preflight', 'refused_origin'), ('ws', 'refused_origin')]'; echo 'browser report: {'origin': 'http://127.0.0.1:42961', 'plain_fetch': 'blocked: TypeError: NetworkError when attempting to fetch resource.', 'fetch_with_leaked_bearer': 'blocked: TypeError: NetworkError when attempting to fetch resource.', 'ws_with_leaked_ticket': 'refused'}'
 firefox requests seen by the service: [(http, refused_origin), (preflight, refused_origin), (ws, refused_origin)]
-browser report: {origin: http://127.0.0.1:43557, plain_fetch: blocked: TypeError: NetworkError when attempting to fetch resource., fetch_with_leaked_bearer: blocked: TypeError: NetworkError when attempting to fetch resource., ws_with_leaked_ticket: refused}
+browser report: {origin: http://127.0.0.1:42961, plain_fetch: blocked: TypeError: NetworkError when attempting to fetch resource., fetch_with_leaked_bearer: blocked: TypeError: NetworkError when attempting to fetch resource., ws_with_leaked_ticket: refused}
 RESULT PASS   6.2c a foreign-origin page in Firefox, holding a leaked bearer and ticket, is refused for its origin (REST, preflight, WebSocket)
 
-######## 6.8 rotation and revocation  [22:28:34]
+######## 6.2d the shell and its WebKit processes under strace: every TCP connect goes to the learned port  [22:42:41]
+$ systemd-run --user --collect --unit=clipper-shell-check6 --setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") strace -f -qq -e trace=connect -o /home/clipper/check6/strace-shell.txt /usr/bin/clipper-shell
+Running as unit: clipper-shell-check6.service; invocation ID: a0a819eca2364164bc7a5adca9e93e95
+$ echo 'shell TCP connect targets (learned port 57571):'; echo "     15 sin_port=htons(57571), sin_addr=inet_addr("127.0.0.1")"
+shell TCP connect targets (learned port 57571):
+     15 sin_port=htons(57571), sin_addr=inet_addr(127.0.0.1)
+RESULT PASS   6.2d the shell and WebKit connect over TCP only to 127.0.0.1:<learned port> (strace -f)
+$ systemctl --user stop clipper-shell-check6 2>/dev/null; true
+
+######## 6.8 rotation and revocation  [22:43:18]
 $ /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py rotation
 {
  "b1_before": 200,
@@ -352,19 +368,19 @@ $ /opt/clipper/0.0.2/venv/bin/python ~/check6/probe.py rotation
  "same_port_same_epoch": true
 }
 $ systemd-run --user --collect --unit=clipper-shell-check6 --setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") /usr/bin/clipper-shell
-Running as unit: clipper-shell-check6.service; invocation ID: 2bd4bd64e643414cb1b936eb37bcc9ab
+Running as unit: clipper-shell-check6.service; invocation ID: 565d18c797cc47e0b92746463ff57ab5
 $ systemctl --user kill -s SIGKILL clipper-shell-check6; sleep 1
 $ systemd-run --user --collect --unit=clipper-shell-check6 --setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") /usr/bin/clipper-shell
-Running as unit: clipper-shell-check6.service; invocation ID: 405024354f2d4285b46309ecfff22610
+Running as unit: clipper-shell-check6.service; invocation ID: fc5956f52a5d49d19973f27689b7b843
 $ grep -E 'bearer_issued' ~/.local/state/clipper/auth.log | grep shell- | tail -2
-{"t": 1796164115.629597, "event": "bearer_issued", "bearer_id": "3c8c2b83f67f", "attach_key": "shell-14", "rotated_previous": 1}
-{"t": 1796164152.3818874, "event": "bearer_issued", "bearer_id": "df5f8159264a", "attach_key": "shell-14", "rotated_previous": 1}
-$ echo 'shell attach 1 bearer id 3c8c2b83f67f -> attach 2 bearer id df5f8159264a (epochs 3341156465a4c4df / 3341156465a4c4df)'
-shell attach 1 bearer id 3c8c2b83f67f -> attach 2 bearer id df5f8159264a (epochs 3341156465a4c4df / 3341156465a4c4df)
+{"t": 1796164999.7747715, "event": "bearer_issued", "bearer_id": "6c7aff365010", "attach_key": "shell-14", "rotated_previous": 1}
+{"t": 1796165036.4653146, "event": "bearer_issued", "bearer_id": "d98d64d58e34", "attach_key": "shell-14", "rotated_previous": 1}
+$ echo 'shell attach 1 bearer id 6c7aff365010 -> attach 2 bearer id d98d64d58e34 (epochs e3b8ec6b50583b54 / e3b8ec6b50583b54)'
+shell attach 1 bearer id 6c7aff365010 -> attach 2 bearer id d98d64d58e34 (epochs e3b8ec6b50583b54 / e3b8ec6b50583b54)
 RESULT PASS   6.8a bearer rotation on reattach (same epoch): old bearer refused, its stream closed (4401); the shell's reattach rotated its bearer
 RESULT PASS   6.8b MCP grant: rotation keeps the principal (old token valid within grace, then reconnect); revocation closes the stream; principal kept
 
-######## secrets never logged (exact values of every bearer, ticket and grant token the probe handled)  [22:29:48]
+######## secrets never logged (exact values of every bearer, ticket and grant token the probe handled)  [22:44:32]
 $ wc -l < ~/check6/secrets.txt; cd ~/.local/state/clipper; for f in *.log; do echo "$f: $(grep -cFf ~/check6/secrets.txt "$f")"; done; echo "service journal: $(journalctl --user -u clipper.service --no-pager | grep -cFf ~/check6/secrets.txt)"; echo "shell journal: $(journalctl --user -u clipper-shell-check6 --no-pager | grep -cFf ~/check6/secrets.txt)"; echo "webview reports: $(cat webview-reports.jsonl | grep -cFf ~/check6/secrets.txt)"
 32
 auth.log: 0
@@ -376,4 +392,4 @@ shell journal: 0
 webview reports: 0
 RESULT PASS   6.x no bearer, ticket or grant token value in any service log, the user journal or the webview reports
 
-######## done  [22:29:49]
+######## done  [22:44:33]

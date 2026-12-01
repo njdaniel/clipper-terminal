@@ -136,8 +136,9 @@ check 6.7 "shell-served CSP names the learned port on every response; connect-sr
   test "$(j $R "sorted(set(v['blocked_uri'].split(':')[0] + ':' + v['directive'] for v in d['page']['csp_violations']))")" = "['http:connect-src', 'https:connect-src', 'ws:connect-src']" -a \
        "$(j $R "all(('connect-src http://127.0.0.1:%d ws://127.0.0.1:%d ' % (d['page']['bootstrap']['port'], d['page']['bootstrap']['port'])) in s['csp'] for s in d['shell_served'] if s['status'] == 200)")" = True
 check 6.9 "webview security (§4): navigation away refused; a gesture-initiated new window reaches the shell's handler and is refused; detached window denied the main window's commands" \
-  test "$(j $R "(d['page']['steps']['navigation_away'], d['page']['steps']['new_window_returned'], (d['detached_window_url'] or '').split('#')[-1])")" = \
+  test "$(j $R "(d['page']['steps']['navigation_away'], d['page']['steps']['new_window_returned'], (d['detached_window_url'] or '').split('#')[-1].split('&')[0])")" = \
        "('stayed on bundled content', 'null', 'detached=denied')" -a \
+       -n "$(j $R "__import__('urllib.parse').parse.unquote((d['detached_window_url'] or '').split('error=')[-1])" | grep -iE 'not allowed|acl|permission')" -a \
        "$(j "$EV/webview-report-gesture.json" "(d['page']['steps'].get('gesture_new_window'), sorted(set(x['kind'] for x in d['shell_denied'])), all('example.com' in x['url'] for x in d['shell_denied']), any(x['kind'] == 'new_window' and x['url'].endswith('/gesture') for x in d['shell_denied']))")" = \
        "('null', ['navigation', 'new_window'], True, True)"
 
@@ -171,31 +172,39 @@ run "echo 'native connects: AF_INET=$INET service.sock=$UNIX; relay connections 
 check 6.2a "CLI and clipper-mcp make only Unix-socket connects (strace); a relay port no client was told about gets nothing" \
   test "$INET" = 0 -a "$UNIX" -gt 0 -a "$RL" = 0
 
-step "6.2b stale-port relay attack by another UID across a service restart; the webview re-learns its port"
+step "6.2b another UID impersonates the stopped service on its old port: it captures only a dead bearer, its 200s are not trusted, the webview recovers"
 shell_report webview-before-restart
 OLDPORT=$(j "$EV/webview-before-restart.json" "d['page']['bootstrap']['port']"); OLDEPOCH=$(j "$EV/webview-before-restart.json" "d['page']['bootstrap']['epoch']")
 run 'rm -f /var/tmp/relay-target; touch /var/tmp/relay-target; chmod 644 /var/tmp/relay-target'
 g "rm -f $ST/webview-report.json"
-# stop the service and, as user intruder, take its old port before anyone else does
-"${SSH[@]}" clipper-0b "systemctl --user stop clipper.service; sudo -u intruder python3 /var/tmp/probe-other-user.py stale-port-relay $OLDPORT /var/tmp/relay-target 20" > "$EV/6.2-stale-port-relay.txt" 2>&1 &
+run "systemctl --user stop clipper.service; date +%T"
+"${SSH[@]}" clipper-0b "sudo -u intruder python3 /var/tmp/probe-other-user.py stale-port-relay $OLDPORT /var/tmp/relay-target 240" > "$EV/6.2-stale-port-relay.txt" 2>&1 &
 SPR=$!
-shell_wait_report webview-after-restart     # the page's heartbeat fails, it asks the shell to re-bootstrap, the shell reloads it
+for _ in $(seq 1 150); do grep -q captured_first "$EV/6.2-stale-port-relay.txt" && break; sleep 1; done
+sleep 5     # let the open webview keep talking to the impersonator for a few seconds
+run "echo 'relay: $(grep -E 'bound_after|captured_first' "$EV/6.2-stale-port-relay.txt" | tr '\n' ' ')'; clipper service start; date +%T"
+shell_wait_report webview-after-restart      # the page re-bootstraps over the shell's socket; the shell reloads it
 NEWPORT=$(j "$EV/webview-after-restart.json" "d['page']['bootstrap']['port']")
 run "echo $NEWPORT > /var/tmp/relay-target"
 wait $SPR
-run "cat /var/tmp/relay-target; journalctl --user -u clipper-shell-check6 --no-pager | grep -E 'rebootstrap|bootstrap ok' | tail -3"
+"${SSH[@]}" clipper-0b "cat $ST/webview-reports.jsonl" > "$EV/webview-reports-history.jsonl"
+IMP=$(python3 -c "import json,sys; print(sum(1 for l in open(sys.argv[1]) if json.loads(l).get('event',{}).get('event')=='impersonation_detected' and json.loads(l)['event']['port']==$OLDPORT))" "$EV/webview-reports-history.jsonl")
 SP=$(jlast "$EV/6.2-stale-port-relay.txt" "(d['relay_uid'], d.get('bound_after_s'), d['connections'], d['distinct_credentials_captured'], d['replay_statuses'])")
-run "echo 'old port $OLDPORT epoch $OLDEPOCH -> new port $NEWPORT epoch $(j "$EV/webview-after-restart.json" "d['page']['bootstrap']['epoch']"); relay (uid, bound after s, connections, captured, replays) = $SP'"
-check 6.2b "a relay racing for the old port (other UID) obtains no usable credential (all captured, if any, refused on replay); the webview re-learned port and epoch over the socket and works" \
-  test "$(jlast "$EV/6.2-stale-port-relay.txt" "d['relay_uid'] != 1000 and len(d['replay_statuses']) == d['distinct_credentials_captured'] and all(s == 401 for s in d['replay_statuses'])")" = True -a \
-       "$NEWPORT" != "$OLDPORT" -a "$(j "$EV/webview-after-restart.json" "(d['page']['steps']['rest_read']['status'], d['page']['bootstrap']['epoch'] != '$OLDEPOCH', all(str(d['page']['bootstrap']['port']) in s['csp'] for s in d['shell_served'][-2:]))")" = "(200, True, True)"
+run "echo 'old port $OLDPORT epoch $OLDEPOCH -> new port $NEWPORT epoch $(j "$EV/webview-after-restart.json" "d['page']['bootstrap']['epoch']"); relay (uid, bound after s, connections, captured, replays) = $SP; impersonations detected by the page: $IMP'"
+check 6.2b "a relay on the old port (other UID) captures the webview's old bearer, which is refused on replay; its spoofed 200s are detected, never trusted; the webview re-learned port and epoch over the socket" \
+  test "$(jlast "$EV/6.2-stale-port-relay.txt" "d['relay_uid'] != 1000 and d['distinct_credentials_captured'] >= 1 and len(d['replay_statuses']) == d['distinct_credentials_captured'] and all(s == 401 for s in d['replay_statuses'])")" = True -a \
+       "$IMP" -ge 1 -a "$NEWPORT" != "$OLDPORT" -a \
+       "$(j "$EV/webview-after-restart.json" "(d['page']['steps']['rest_read']['status'], d['page']['bootstrap']['epoch'] != '$OLDEPOCH', all(str(d['page']['bootstrap']['port']) in s['csp'] for s in d['shell_served'][-2:]))")" = "(200, True, True)"
+run "journalctl --user -u clipper-shell-check6 --no-pager | grep -E 'rebootstrap|starting clipper.service' | tail -4"
+g "journalctl --user -u clipper-shell-check6 --no-pager --since '-6min' | grep -q 'starting clipper.service'"; autostart=$?
+check 6.2b2 "the open shell did not restart the service the user stopped (it waited for it)" test $autostart != 0
 
 step "6.2c a page of another origin in a real browser (Firefox, headless) with a leaked bearer and ticket"
 if g 'command -v firefox >/dev/null'; then
   g "cp $ST/webview-headers.log $ST/webview-headers.before"
   "${SSH[@]}" clipper-0b "$PY ~/check6/probe.py foreign-page 60" > "$EV/6.2-foreign-page.txt" 2>&1 &
   FP=$!; sleep 3
-  run 'rm -rf /tmp/ffprof; mkdir -p /tmp/ffprof; MOZ_HEADLESS=1 setsid -f timeout 50 firefox --headless --no-remote --profile /tmp/ffprof "$(cat ~/check6/foreign-url.txt)" </dev/null >/dev/null 2>&1; echo firefox started'
+  run 'rm -rf /tmp/ffprof; mkdir -p /tmp/ffprof; MOZ_HEADLESS=1 setsid -f timeout 50 firefox --headless --no-remote --profile /tmp/ffprof "$(cat ~/check6/foreign-url.txt)" </dev/null >/dev/null 2>&1; echo "firefox started (no secret on its command line)"'
   wait $FP
   run 'pkill -u clipper -f "firefox.*ffprof" ; true'
   "${SSH[@]}" clipper-0b "comm -13 <(sort $ST/webview-headers.before) <(sort $ST/webview-headers.log)" > "$EV/webview-headers-firefox.log"
@@ -208,6 +217,22 @@ if g 'command -v firefox >/dev/null'; then
 else
   result "NOT-RUN" "6.2c foreign-origin page in a real browser: firefox not installed in the guest"
 fi
+
+step "6.2d the shell and its WebKit processes under strace: every TCP connect goes to the learned port"
+g "rm -f $ST/webview-report.json; systemctl --user stop clipper-shell-check6 2>/dev/null; true"
+run "systemd-run --user --collect --unit=clipper-shell-check6 $GENV strace -f -qq -e trace=connect -o /home/clipper/check6/strace-shell.txt /usr/bin/clipper-shell"
+if shell_wait_report webview-report-strace; then
+  "${SSH[@]}" clipper-0b 'cat ~/check6/strace-shell.txt' > "$EV/6.2-strace-shell.txt"
+  SPORT=$(j "$EV/webview-report-strace.json" "d['page']['bootstrap']['port']")
+  TCP=$(grep -oE 'sin6?_port=htons\([0-9]+\), (sin_addr=inet_addr\("[^"]+"\)|[^)]*)' "$EV/6.2-strace-shell.txt" | sort | uniq -c)
+  run "echo 'shell TCP connect targets (learned port $SPORT):'; echo \"$TCP\""
+  check 6.2d "the shell and WebKit connect over TCP only to 127.0.0.1:<learned port> (strace -f)" \
+    test -n "$(grep -E "sin_port=htons\($SPORT\)" "$EV/6.2-strace-shell.txt")" -a \
+         -z "$(grep -E 'sin6?_port=htons' "$EV/6.2-strace-shell.txt" | grep -vE "sin_port=htons\($SPORT\), sin_addr=inet_addr\(\"127.0.0.1\"\)")"
+else
+  result "NOT-RUN" "6.2d shell under strace: no webview report (WebKit's sandbox may not run under ptrace)"
+fi
+run 'systemctl --user stop clipper-shell-check6 2>/dev/null; true'
 
 step "6.8 rotation and revocation"
 run "$PY ~/check6/probe.py rotation" | tee "$EV/6.8-bearer-rotation.json"

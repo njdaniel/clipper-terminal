@@ -1,10 +1,11 @@
 clipper-mcp[probe]: stream_opened {}
 clipper-mcp[probe]: ticks {'n': 8}
 clipper-mcp[probe]: ticks {'n': 16}
+clipper-mcp[probe]: ticks {'n': 24}
 clipper-mcp[probe]: stream_closed {'reason': 'grant_invalid'}
 clipper-mcp[probe]: reconnecting_with_rotated_token {}
 clipper-mcp[probe]: stream_opened {}
-clipper-mcp[probe]: ticks {'n': 24}
+clipper-mcp[probe]: ticks {'n': 32}
 clipper-mcp[probe]: stream_closed {'reason': 'grant_invalid'}
 {
  "grant": {
@@ -42,14 +43,14 @@ clipper-mcp[probe]: stream_closed {'reason': 'grant_invalid'}
   "stream": "open",
   "reconnects": 0,
   "closed_reason": null,
-  "ticks": 8
+  "ticks": 16
  },
  "stream_5s_after_rotate_after_grace": {
   "principal": "mcp:probe",
   "stream": "open",
   "reconnects": 1,
   "closed_reason": "grant_invalid",
-  "ticks": 24
+  "ticks": 32
  },
  "whoami_after_rotate": {
   "principal": "mcp:probe",
@@ -67,7 +68,7 @@ clipper-mcp[probe]: stream_closed {'reason': 'grant_invalid'}
   "stream": "closed",
   "reconnects": 1,
   "closed_reason": "grant_invalid",
-  "ticks": 30
+  "ticks": 35
  },
  "whoami_after_revoke": {
   "error": "grant_invalid",
@@ -80,8 +81,8 @@ clipper-mcp[probe]: stream_closed {'reason': 'grant_invalid'}
    "scopes": [
     "paper:read"
    ],
-   "created": 1796163950.932597,
-   "revoked_at": 1796163958.5617917,
+   "created": 1796164781.5597956,
+   "revoked_at": 1796164791.855747,
    "live_tokens": 0
   }
  ]

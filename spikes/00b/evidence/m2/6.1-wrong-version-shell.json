@@ -1,18 +1,18 @@
 {
-  "detached_window_url": "clipper://localhost/index.html?role=detached#detached=denied",
+  "detached_window_url": "clipper://localhost/index.html?role=detached#detached=denied&error=Command%20bootstrap%20not%20allowed%20by%20ACL",
   "page": {
     "bootstrap_error": "wrong_version: service speaks 2, shell speaks 1",
     "csp_violations": [],
-    "finished": 1796163836124,
+    "finished": 1796164664073,
     "page_href": "clipper://localhost/index.html",
     "page_origin": "clipper://localhost",
     "role": "main",
-    "started": 1796163836113,
+    "started": 1796164664068,
     "steps": {},
     "user_agent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15"
   },
   "shell_denied": [],
-  "shell_pid": 4546,
+  "shell_pid": 4486,
   "shell_served": [
     {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src http://127.0.0.1:0 ws://127.0.0.1:0 ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
@@ -21,12 +21,12 @@
     },
     {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src http://127.0.0.1:0 ws://127.0.0.1:0 ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
-      "path": "/index.html",
+      "path": "/app.js",
       "status": 200
     },
     {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src http://127.0.0.1:0 ws://127.0.0.1:0 ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
-      "path": "/app.js",
+      "path": "/index.html",
       "status": 200
     },
     {
