@@ -547,3 +547,15 @@ maintainer's machine and makes each test repeatable.
 - GPU, display and memory stay on the reference machine in 0C.
 - Check 6 gets an independent security review by a fresh Claude reviewer,
   given the code, spec and raw evidence only.
+
+### D32. Build-provenance SBOMs are kept
+
+**Decision (2026-12-01):** CycloneDX SBOMs shipped in wheel metadata
+(`*.dist-info/sboms/`) stay in the runtime, even though they record the
+directory each wheel was built in. That covers both the engine built for
+Clipper and third-party wheels.
+
+**Scope:** this is an explicit exception to "no leftover build paths" (check 5.2, ADR-017). It applies only
+to build-provenance metadata that nothing reads at runtime. Any build path in code, interpreters, launchers,
+`pyvenv.cfg`, sysconfig, `direct_url.json` or binaries Clipper builds is still a failure. The 0B verifier lists
+the SBOMs as a named exception.

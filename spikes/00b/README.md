@@ -300,6 +300,7 @@ wheels were built in:
 
 Nothing reads them at runtime. The verifier lists them as an explicit exception rather than a failure. The
 alternative is to strip `dist-info/sboms/`, which loses the provenance.
+**Ruled 2026-12-01 (D32): keep the SBOMs** as a named exception.
 
 **Informational:** `/root/` and `/home/` strings appear only in hash-locked third-party PyPI files
 (pydantic-core's binary and FastAPI's README text); the verifier fails such strings in any file Clipper builds.
