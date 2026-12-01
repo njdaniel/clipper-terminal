@@ -1,6 +1,6 @@
 # Phase 0 · proof 0B: packages, channels, lifecycle and durability (plan)
 
-**Status:** plan approved 2026-12-01 (D31). **M0 complete. M1 complete: check 5 PASS** (one documented exception, below). M2 next.
+**Status:** plan approved 2026-12-01 (D31). **M0 complete. M1: check 5 PASS** (D32 exception). **M2: check 6 PASS** after an independent security review; webview results pending workstation confirmation (answer 3). M3 next.
 **Issue:** #5 (parent #3; architecture #1 / PR #2).
 **Specification:** the [pinned revision-4 validation spec](https://github.com/njdaniel/clipper-terminal/blob/899859b8465be65121a6887d217ef20a68cf3d5f/docs/architecture/desktop-validation.md#0b-package-channels-lifecycle-and-durability),
 checks 5–9. It is authoritative. Later accepted changes that bear on 0B are listed under
@@ -312,6 +312,71 @@ runtime succeeds.
   remote commands now run with `pipefail`, and 5.6 requires that the packages were actually installed first.
 - A host-side `grep` scan missed hits the in-guest verifier later found. Only the in-guest verifier's output
   counts as evidence.
+
+## M2 results: channels and authentication, check 6 (2026-12-01)
+
+### Verdict: **check 6 PASS**: 21 of 21, in one clean run (revision 3), after an independent security review
+
+- The webview results (6.6, 6.7, 6.9) are **pending workstation confirmation**, per answer 3. The guest runs
+  WebKitGTK 2.52.6; the reference machine runs 2.52.3.
+- Raw output: [`evidence/m2/check6-run.log`](evidence/m2/check6-run.log). Verdicts:
+  [`evidence/m2/check6-results.txt`](evidence/m2/check6-results.txt).
+- Driver: [`check6/run-check6.sh`](check6/run-check6.sh). Guest probe: [`check6/probe.py`](check6/probe.py).
+- The installed webview runs its own probe page ([`shell/ui/app.js`](shell/ui/app.js)) and reports through the shell.
+
+| # | What was shown | Key evidence |
+|---|---|---|
+| 6.1a | Wrong-UID peers refused. User `intruder` gets EACCES from the 0700 directory. Root connects, but `SO_PEERCRED` drops it before any HTTP. | `6.1-root.json` (connection reset); `peer.log` `peer_refused … peer_uid 0` |
+| 6.1b | A stale socket gets a typed `service_not_running`. The shell starts the service through the user manager, which replaces the socket. Restart after SIGKILL. | `6.1-stale.json`, `6.1-stale-socket-shell.json` |
+| 6.1c | A socket served by root is refused as `wrong_uid_server` by the CLI, `clipper-mcp` and the shell. | `6.1-wrong-uid-server*.json/.txt` |
+| 6.1d | A wrong protocol version is refused by the CLI, `clipper-mcp` and the shell. | `6.1-wrong-version*.json/.txt` |
+| 6.2a | The CLI and `clipper-mcp` make only Unix-socket connects (strace). A listener no client was told about receives nothing. | `6.2-strace-cli.txt`, `6.2-strace-mcp.txt` |
+| 6.2b | **A stale-port relay as another UID.** After the service stopped, the old port stayed unbindable for **60.5 s** (FIN_WAIT); then `intruder` took it and impersonated the service. It captured the webview's old bearer, and the replay to the restarted service got **401**. The page detected **7** spoofed responses and trusted none. It re-learned port and epoch over the socket (49081 → 57571), and the shell did not restart the stopped service. | `6.2-stale-port-relay.txt`, `webview-reports-history.jsonl`, `webview-after-restart.json` |
+| 6.2c | **A real foreign-origin page (headless Firefox)** holding a leaked bearer and ticket is refused for its origin: REST, the preflight and the WebSocket. Nothing was allowed. | `6.2-foreign-page.txt`, `webview-headers-firefox.log` |
+| 6.2d | **The shell and WebKit under `strace -f`**: all 15 TCP connects go to `127.0.0.1:<learned port>`, from WebKit's network process. | `6.2-strace-shell.txt` |
+| 6.3 | A second bind is refused with and without `SO_REUSEPORT`. The service socket has `SO_REUSEPORT=0`. | `6.3-*.json` |
+| 6.4 / 6.4s | REST read and write work from the installed webview with the bearer. 401 without the bearer or with a bad one. 403 for a missing, wrong or `null` Origin. 421 for a wrong Host. CORS reflects only the exact origin. | `webview-report.json`, `6.4-rest.json` |
+| 6.5w / 6.5s / 6.5e | Tickets, **asserted by refusal reason**, from the installed webview and the probe. Single use; exactly one of two simultaneous redemptions wins; expiry after 30 s; origin, host, scope, subprotocol and forged tickets refused; refusals are HTTP 403 before any upgrade; only `clipper.v1` is selected. A ticket and a bearer from the previous epoch are refused. | `webview-headers-main-run.log`, `6.5-tickets.json`, `6.5-epoch.txt` |
+| 6.6 | **WebKitGTK sends a real origin, `Origin: clipper://localhost`, for HTTP and WebSocket. It is not opaque**, so the Rust-bridge fallback is not needed. Host is `127.0.0.1:<learned port>`. | `webview-report.json` `seen_origin`/`seen_host` |
+| 6.7 | Every response from the shell's own `clipper://` protocol handler carries a CSP naming the learned port. `connect-src` violations block another port (http and ws) and the internet. After a restart, the reloaded page's CSP names the new port. | `webview-report.json` `csp_violations`, `shell_served` |
+| 6.8a / 6.8b | A webview bearer rotates on reattach within one epoch: the old bearer is refused and its stream closes with 4401 in 0.5 s. MCP grant rotation keeps the principal: the old token works within the grace period, then the adapter reconnects with the new one. Revocation closes the stream and `whoami` returns `grant_invalid`. The principal record is kept and the token file is 0600. | `6.8-*.json`, `auth-and-peer.log` |
+| 6.9 | Webview security (§4): navigation away is refused. A gesture-initiated `window.open` (a real key press sent through the VM console) reaches the shell's `on_new_window` handler and is denied. The detached window, which has no capability, gets "Command bootstrap not allowed by ACL". | `webview-report*.json` `shell_denied`, `detached_window_url` |
+| 6.x | No bearer, ticket or grant-token value appears in any service log, the user journal or the webview reports. The scan uses the exact recorded values. | run log, "secrets never logged" |
+
+### Independent security review (three passes, by a fresh Claude reviewer)
+
+The reviewer was given the spec, the code, the tests and the raw evidence, and never this README.
+
+| Pass | Outcome | What changed |
+|---|---|---|
+| 1 (`7b75fcd`, 15/15) | No exploitable gap within the threat model; 11 findings and untested areas. Main points: a race in `bearer_valid`; `on_new_window` missing; no window reload after a restart; a relay test true by construction; ticket cases not driven from the webview; refusals not asserted by reason. | Lock and prune; deny new windows; reload on rebootstrap; reasons via a WebSocket denial response; webview-driven ticket cases; stale-port relay, Firefox and shell-UID tests; proxy headers off; exact-value secret scan |
+| 2 (`0cef701`, 19/19) | The findings were mostly resolved, but two new defects came in: **A**, the heartbeat trusted any 200 (impersonation by another UID while the service is down); **B**, `rebootstrap` restarted a service the user had stopped. 6.2b passed vacuously. | The heartbeat requires the echoed epoch and bearer ID; rebootstrap never starts the service; 6.2b requires a real capture and a refused replay; strace of the shell |
+| 3 (`602d45e`, 21/21) | **"Check 6 is now proven as specified for a spike."** All items confirmed; nothing blocking. | none |
+
+**Accepted for the spike** (reviewer and author agree):
+- The epoch-mismatch and ticket-origin branches can't be reached from outside, because tickets live in memory and fail as unknown first. They remain as defence in depth.
+- The test can't show which step the losing redemption lost at.
+- Grant management is refused by header presence rather than principal; acceptable under D2.
+- uvicorn makes the socket 0666 inside the 0700 directory.
+- The page reloads when its 15-minute bearer expires.
+- Chromium was not tested; WebKitGTK is the product engine.
+
+**Carried forward**, not accepted silently:
+1. **Response authentication beyond the heartbeat.** Every UI read should verify the echoed epoch and bearer ID, or the shell should watch the socket for a stopped service. Today only the heartbeat checks.
+2. **Don't log the epoch and bearer ID.** The shell writes them to the user journal while the impersonation check treats them as secret. A one-line fix, left as tested so the evidence matches the code.
+3. **Spec update for 00E.** Overview §4 names `tauri://localhost` as the Linux webview origin. The design actually validated is a shell-served `clipper://localhost` scheme, because that's what lets the CSP header name the current port.
+4. **Bearer refresh without a reload,** so streams survive the 15-minute TTL.
+5. **Observation:** the shell journal shows one duplicate "rebootstrap ok" at one restart. It did no harm and wasn't investigated.
+
+### Findings (M2)
+
+| ID | Finding |
+|---|---|
+| M2-1 | **Build:** uv's cache installed a stale wheel with the same name and version, so one run tested old code. Fixed with `--no-cache` plus a guard that fails the build if any installed module differs from source. M1's evidence was checked and is unaffected. |
+| M2-2 | **WebKitGTK 2.52.6 gives a custom scheme a real origin.** `clipper://localhost` is sent exactly for fetch and WebSocket, so the opaque-origin fallback (Rust bridge) is not needed on this version. Pending confirmation on 2.52.3. |
+| M2-3 | **WebKitGTK blocks `window.open` without a user gesture** before the request reaches Tauri's `on_new_window`. Testing the handler itself needs a trusted gesture. |
+| M2-4 | **A stopped service's port stays unbindable for about 60 s** (FIN_WAIT from the webview's keep-alive connections). That's a timing property, not a defence; the defence is epoch-bound bearers plus the verified heartbeat. |
+| M2-5 | **Harness corrections:** under `pipefail`, `cmd | grep -q` takes `cmd`'s exit status; a relay check once passed vacuously; set-based checks replaced brittle list matches. Each was caught before a verdict and fixed. |
 
 ## Maintainer answers (2026-12-01)
 
