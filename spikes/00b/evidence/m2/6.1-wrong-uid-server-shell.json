@@ -1,16 +1,29 @@
 {
+  "detached_window_url": "clipper://localhost/index.html?role=detached#detached=denied",
   "page": {
-    "bootstrap_error": "wrong_version: service speaks 2, shell speaks 1",
+    "bootstrap_error": "wrong_uid_server: socket served by uid 0, expected 1000",
     "csp_violations": [],
-    "finished": 1796161210977,
+    "finished": 1796163752131,
     "page_href": "clipper://localhost/index.html",
     "page_origin": "clipper://localhost",
-    "started": 1796161210867,
+    "role": "main",
+    "started": 1796163752123,
     "steps": {},
     "user_agent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15"
   },
-  "shell_pid": 3355,
+  "shell_denied": [],
+  "shell_pid": 4206,
   "shell_served": [
+    {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src http://127.0.0.1:0 ws://127.0.0.1:0 ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+      "path": "/index.html",
+      "status": 200
+    },
+    {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src http://127.0.0.1:0 ws://127.0.0.1:0 ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+      "path": "/app.js",
+      "status": 200
+    },
     {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src http://127.0.0.1:0 ws://127.0.0.1:0 ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
       "path": "/index.html",

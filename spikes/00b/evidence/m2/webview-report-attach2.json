@@ -1,21 +1,22 @@
 {
+  "detached_window_url": "clipper://localhost/index.html?role=detached#detached=denied",
   "page": {
     "bootstrap": {
-      "bearer_id": "e5118e325c1c",
-      "epoch": "920eed44492eff39",
+      "bearer_id": "df5f8159264a",
+      "epoch": "3341156465a4c4df",
       "expected_origins": [
         "clipper://localhost"
       ],
-      "port": 45331
+      "port": 37999
     },
     "csp_violations": [
       {
-        "blocked_uri": "http://127.0.0.1:45332/v1/status",
+        "blocked_uri": "http://127.0.0.1:38000/v1/status",
         "directive": "connect-src",
         "disposition": "enforce"
       },
       {
-        "blocked_uri": "ws://127.0.0.1:45332/v1/stream",
+        "blocked_uri": "ws://127.0.0.1:38000/v1/stream",
         "directive": "connect-src",
         "disposition": "enforce"
       },
@@ -25,10 +26,11 @@
         "disposition": "enforce"
       }
     ],
-    "finished": 1796161349123,
+    "finished": 1796164186024,
     "page_href": "clipper://localhost/index.html",
     "page_origin": "clipper://localhost",
-    "started": 1796161348620,
+    "role": "main",
+    "started": 1796164153122,
     "steps": {
       "csp_fetch_external": "failed: TypeError: Load failed",
       "csp_fetch_other_port": "failed: TypeError: Load failed",
@@ -36,12 +38,14 @@
         "error": "SecurityError: The operation is insecure.",
         "opened": false
       },
+      "navigation_away": "stayed on bundled content",
+      "new_window_returned": "null",
       "rest_read": {
         "body": {
-          "bearer_id": "e5118e325c1c",
-          "epoch": "920eed44492eff39",
+          "bearer_id": "df5f8159264a",
+          "epoch": "3341156465a4c4df",
           "runtime": "0.0.2",
-          "seen_host": "127.0.0.1:45331",
+          "seen_host": "127.0.0.1:37999",
           "seen_origin": "clipper://localhost"
         },
         "status": 200
@@ -51,7 +55,7 @@
       },
       "rest_write": {
         "body": {
-          "id": 6,
+          "id": 10,
           "seen_origin": "clipper://localhost",
           "stored": true
         },
@@ -64,34 +68,65 @@
         ],
         "status": 200
       },
+      "ticket_scope_beyond_bearer": {
+        "status": 403
+      },
       "ws": {
         "first_message": {
-          "epoch": "920eed44492eff39",
+          "epoch": "3341156465a4c4df",
           "event": "tick",
           "n": 1,
-          "seen_host": "127.0.0.1:45331",
+          "seen_host": "127.0.0.1:37999",
           "seen_origin": "clipper://localhost",
           "topic": "status"
         },
         "opened": true,
         "protocol": "clipper.v1"
       },
+      "ws_expired_ticket_after_31s": {
+        "error": "error event",
+        "opened": false
+      },
       "ws_reuse_same_ticket": {
+        "error": "error event",
+        "opened": false
+      },
+      "ws_simultaneous_double_redemption": [
+        true,
+        false
+      ],
+      "ws_wrong_scope_topic_jobs": {
         "error": "error event",
         "opened": false
       }
     },
     "user_agent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15"
   },
-  "shell_pid": 4699,
+  "shell_denied": [
+    {
+      "kind": "navigation",
+      "url": "https://example.com/"
+    }
+  ],
+  "shell_pid": 8005,
   "shell_served": [
     {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src http://127.0.0.1:45331 ws://127.0.0.1:45331 ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src http://127.0.0.1:37999 ws://127.0.0.1:37999 ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
       "path": "/index.html",
       "status": 200
     },
     {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src http://127.0.0.1:45331 ws://127.0.0.1:45331 ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src http://127.0.0.1:37999 ws://127.0.0.1:37999 ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+      "path": "/index.html",
+      "status": 200
+    },
+    {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src http://127.0.0.1:37999 ws://127.0.0.1:37999 ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+      "path": "/app.js",
+      "status": 200
+    },
+    {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src http://127.0.0.1:37999 ws://127.0.0.1:37999 ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
       "path": "/app.js",
       "status": 200
     }

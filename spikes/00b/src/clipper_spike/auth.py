@@ -52,21 +52,33 @@ class Credentials:
                 if r["attach_key"] == attach_key and r["revoked"] is None:
                     r["revoked"] = now
                     rotated += 1
+            self._prune_locked()
             self._bearers[digest(token)] = rec
         return token, {**rec, "rotated_previous": rotated}
 
     def check_bearer(self, token: str | None) -> dict | None:
         if not token:
             return None
-        rec = self._bearers.get(digest(token))
-        if rec is None or rec["revoked"] is not None or time.time() >= rec["expires"]:
-            return None
-        return rec
+        with self._lock:
+            rec = self._bearers.get(digest(token))
+            if rec is None or rec["revoked"] is not None or time.time() >= rec["expires"]:
+                return None
+            return dict(rec)
 
     def bearer_valid(self, bearer_id: str) -> bool:
         now = time.time()
-        return any(r["id"] == bearer_id and r["revoked"] is None and now < r["expires"]
-                   for r in self._bearers.values())
+        with self._lock:   # issue_bearer runs in the threadpool; never iterate while it inserts (review #4)
+            return any(r["id"] == bearer_id and r["revoked"] is None and now < r["expires"]
+                       for r in self._bearers.values())
+
+    def _prune_locked(self) -> None:
+        """Drop expired or long-revoked bearers and expired tickets so the stores stay bounded."""
+        now = time.time()
+        for k in [k for k, r in self._bearers.items()
+                  if now >= r["expires"] or (r["revoked"] is not None and now - r["revoked"] > 60)]:
+            del self._bearers[k]
+        for k in [k for k, t in self._tickets.items() if now >= t["expires"]]:
+            del self._tickets[k]
 
     # ------------------------------------------------------------------ stream tickets
     def issue_ticket(self, bearer: dict, scopes: list[str], origin: str) -> tuple[str, dict]:
@@ -74,6 +86,7 @@ class Credentials:
         rec = {"instance": self.instance, "epoch": self.epoch, "scopes": list(scopes), "origin": origin,
                "bearer_id": bearer["id"], "expires": time.time() + TICKET_TTL}
         with self._lock:
+            self._prune_locked()
             self._tickets[digest(token)] = rec
         return token, rec
 

@@ -4,23 +4,59 @@
   "selected_subprotocol": "clipper.v1",
   "first_frame": [
    "text",
-   "{\"event\": \"tick\", \"n\": 1, \"topic\": \"status\", \"epoch\": \"95c2166ddde4e481\", \"seen_origin\": \"clipper://localhost\", \"seen_host\": \"127.0.0.1:47411\"}"
+   "{\"event\": \"tick\", \"n\": 1, \"topic\": \"status\", \"epoch\": \"e63d65e22b73c9eb\", \"seen_origin\": \"clipper://localhost\", \"seen_host\": \"127.0.0.1:60689\"}"
   ]
  },
- "reuse_after_use": 403,
- "concurrent_double_redemption": [
-  101,
-  403
+ "reuse_after_use": [
+  403,
+  "ticket_unknown_or_used"
  ],
- "wrong_origin": 403,
- "null_origin": 403,
- "no_origin": 403,
- "wrong_host": 403,
- "no_clipper_v1": 403,
- "wrong_scope_topic_jobs": 403,
+ "concurrent_double_redemption": [
+  [
+   101,
+   "clipper.v1"
+  ],
+  [
+   403,
+   "ticket_unknown_or_used"
+  ]
+ ],
+ "wrong_origin": [
+  403,
+  "origin"
+ ],
+ "null_origin": [
+  403,
+  "origin"
+ ],
+ "no_origin": [
+  403,
+  "origin"
+ ],
+ "wrong_host": [
+  403,
+  "host"
+ ],
+ "no_clipper_v1": [
+  403,
+  "subprotocol"
+ ],
+ "wrong_scope_topic_jobs": [
+  403,
+  "scope"
+ ],
  "ticket_scope_beyond_bearer": 403,
  "ticket_without_origin": 403,
- "no_ticket": 403,
- "forged_ticket": 403,
- "expired_after_31s": 403
+ "no_ticket": [
+  403,
+  "subprotocol"
+ ],
+ "forged_ticket": [
+  403,
+  "ticket_unknown_or_used"
+ ],
+ "expired_after_31s": [
+  403,
+  "expired"
+ ]
 }

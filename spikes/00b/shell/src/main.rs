@@ -8,8 +8,9 @@
 //   short-lived webview bearer; a new bootstrap for the same attach key rotates (revokes) older bearers.
 // * Bundled assets are served by the shell's own `clipper://` protocol handler with a CSP header that names
 //   the current port (connect-src http://127.0.0.1:<port> ws://127.0.0.1:<port>), on every response.
-// * Navigation is limited to clipper://localhost. Commands: bootstrap, rebootstrap, report (declared through
-//   the app manifest; granted to the main window only).
+// * Navigation is limited to clipper://localhost; every new window is refused. Commands: bootstrap,
+//   rebootstrap, report (declared through the app manifest; granted to the main window only). A second,
+//   "detached" window has no capability, to test that it is denied the main window's commands.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::io::{Read, Write};
@@ -43,6 +44,7 @@ struct AppState {
     boot: Mutex<Option<Bootstrap>>,
     boot_error: Mutex<Option<String>>,
     served: Mutex<Vec<serde_json::Value>>, // what the protocol handler served (path, CSP header)
+    denied: Mutex<Vec<serde_json::Value>>, // navigations and new windows the shell refused
 }
 
 fn runtime_dir() -> String {
@@ -139,21 +141,36 @@ fn bootstrap(state: State<'_, AppState>) -> Result<Bootstrap, String> {
     Err(state.boot_error.lock().unwrap().clone().unwrap_or_else(|| "no bootstrap".into()))
 }
 
+/// Re-learn port, epoch and bearer (e.g. after a service restart), then reload every window so each page
+/// is served again with a CSP naming the new port (overview §4: "re-learns them and reloads its windows").
 #[tauri::command]
-fn rebootstrap(state: State<'_, AppState>) -> Result<Bootstrap, String> {
+fn rebootstrap(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<Bootstrap, String> {
     let b = do_bootstrap()?;
+    eprintln!("clipper-shell: rebootstrap ok (port {}, epoch {}); reloading windows", b.port, b.epoch);
     *state.boot.lock().unwrap() = Some(b.clone());
+    *state.boot_error.lock().unwrap() = None;
+    for w in app.webview_windows().values() {
+        let _ = w.reload();
+    }
     Ok(b)
 }
 
 #[tauri::command]
-fn report(payload: serde_json::Value, state: State<'_, AppState>) -> Result<String, String> {
+fn report(app: tauri::AppHandle, payload: serde_json::Value, state: State<'_, AppState>) -> Result<String, String> {
     let served = state.served.lock().unwrap().clone();
-    let doc = serde_json::json!({ "page": payload, "shell_served": served, "shell_pid": std::process::id() });
+    // the detached window has no capability, so it cannot call `report`; it leaves its result in its URL
+    // fragment, which the shell reads here
+    let detached = app.get_webview_window("detached").and_then(|w| w.url().ok()).map(|u| u.to_string());
+    let denied = state.denied.lock().unwrap().clone();
+    let doc = serde_json::json!({ "page": payload, "shell_served": served, "shell_pid": std::process::id(),
+                                  "detached_window_url": detached, "shell_denied": denied });
     let dir = state_dir();
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let path = dir.join("webview-report.json");
     std::fs::write(&path, serde_json::to_vec_pretty(&doc).unwrap()).map_err(|e| e.to_string())?;
+    let mut hist = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("webview-reports.jsonl"))
+        .map_err(|e| e.to_string())?;
+    writeln!(hist, "{}", serde_json::to_string(&doc).unwrap()).map_err(|e| e.to_string())?;
     eprintln!("clipper-shell: webview report written to {}", path.display());
     Ok(path.display().to_string())
 }
@@ -205,12 +222,36 @@ fn main() {
                     *state.boot_error.lock().unwrap() = Some(e);
                 }
             }
-            let url = "clipper://localhost/index.html".parse().expect("url");
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::CustomProtocol(url))
-                .title("Clipper (0B spike)")
-                .inner_size(900.0, 600.0)
-                .on_navigation(|u| u.scheme() == "clipper" && u.host_str() == Some("localhost"))
-                .build()?;
+            for (label, url, w, h) in [("main", "clipper://localhost/index.html", 900.0, 600.0),
+                                       ("detached", "clipper://localhost/index.html?role=detached", 420.0, 240.0)] {
+                let nav_handle = app.handle().clone();
+                let win_handle = app.handle().clone();
+                WebviewWindowBuilder::new(app, label, WebviewUrl::CustomProtocol(url.parse().expect("url")))
+                    .title(if label == "main" { "Clipper (0B spike)" } else { "Clipper detached (0B spike)" })
+                    .inner_size(w, h)
+                    .focused(label == "main")
+                    // navigation only within the bundled content (overview §4)
+                    .on_navigation(move |u| {
+                        let ok = u.scheme() == "clipper" && u.host_str() == Some("localhost");
+                        if !ok {
+                            eprintln!("clipper-shell: navigation refused: {u}");
+                            nav_handle.state::<AppState>().denied.lock().unwrap()
+                                .push(serde_json::json!({ "kind": "navigation", "url": u.to_string() }));
+                        }
+                        ok
+                    })
+                    // every new window is refused (overview §4)
+                    .on_new_window(move |u, _features| {
+                        eprintln!("clipper-shell: new window refused: {u}");
+                        win_handle.state::<AppState>().denied.lock().unwrap()
+                            .push(serde_json::json!({ "kind": "new_window", "url": u.to_string() }));
+                        tauri::webview::NewWindowResponse::Deny
+                    })
+                    .build()?;
+            }
+            if let Some(m) = app.get_webview_window("main") {
+                let _ = m.set_focus();
+            }
             let open = MenuItem::with_id(app, "open", "Open Clipper", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit shell", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &quit])?;

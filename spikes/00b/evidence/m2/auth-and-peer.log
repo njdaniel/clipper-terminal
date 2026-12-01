@@ -1,23 +1,37 @@
-{"t": 1796161214.771508, "event": "bearer_issued", "bearer_id": "724fb4b8634c", "attach_key": "shell-13", "rotated_previous": 0}
-{"t": 1796161217.3472419, "event": "bearer_issued", "bearer_id": "f06273b86913", "attach_key": "probe-rest", "rotated_previous": 0}
-{"t": 1796161217.7687883, "event": "bearer_issued", "bearer_id": "f88956307c9c", "attach_key": "probe-rest", "rotated_previous": 1}
-{"t": 1796161218.114261, "event": "bearer_issued", "bearer_id": "cef33553dac9", "attach_key": "probe-tickets", "rotated_previous": 0}
-{"t": 1796161218.1826432, "event": "ticket_refused", "reason": "scope_exceeds_bearer", "requested": ["stream:jobs"]}
-{"t": 1796161249.4149954, "event": "bearer_issued", "bearer_id": "be2c2c078c51", "attach_key": "probe-tickets", "rotated_previous": 1}
-{"t": 1796161249.4512284, "event": "ticket_refused", "reason": "scope_exceeds_bearer", "requested": ["stream:jobs"]}
-{"t": 1796161280.6735413, "event": "bearer_issued", "bearer_id": "58f08446e9e1", "attach_key": "probe-epoch", "rotated_previous": 0}
-{"t": 1796161287.189371, "event": "grant_created", "client": "probe", "scopes": ["paper:read"]}
-{"t": 1796161287.5113072, "event": "mcp_stream_opened", "principal": "mcp:probe"}
-{"t": 1796161289.7399232, "event": "grant_rotated", "client": "probe", "grace_seconds": 3.0}
-{"t": 1796161292.7850099, "event": "mcp_stream_closed", "principal": "mcp:probe", "reason": "grant_invalid"}
-{"t": 1796161292.7886844, "event": "mcp_stream_opened", "principal": "mcp:probe"}
-{"t": 1796161294.846883, "event": "grant_revoked", "client": "probe", "was_live": true}
-{"t": 1796161295.0483668, "event": "mcp_stream_closed", "principal": "mcp:probe", "reason": "grant_invalid"}
-{"t": 1796161297.0546882, "event": "bearer_issued", "bearer_id": "52e8945faef4", "attach_key": "shell-13", "rotated_previous": 0}
-{"t": 1796161343.3997982, "event": "bearer_issued", "bearer_id": "8c14fed6fd05", "attach_key": "probe-relay", "rotated_previous": 0}
-{"t": 1796161344.0942836, "event": "bearer_issued", "bearer_id": "a16bac736d27", "attach_key": "probe-rot", "rotated_previous": 0}
-{"t": 1796161344.1053345, "event": "bearer_issued", "bearer_id": "3719926208cb", "attach_key": "probe-rot", "rotated_previous": 1}
-{"t": 1796161345.0346673, "event": "bearer_issued", "bearer_id": "4d517ed613c2", "attach_key": "shell-13", "rotated_previous": 1}
-{"t": 1796161348.3574696, "event": "bearer_issued", "bearer_id": "e5118e325c1c", "attach_key": "shell-13", "rotated_previous": 1}
-{"t": 1796161183.972251, "event": "peer_refused", "reason": "wrong_uid", "peer_pid": 2955, "peer_uid": 0, "service_uid": 1000}
-{"t": 1796161184.233987, "event": "peer_refused", "reason": "wrong_uid", "peer_pid": 2970, "peer_uid": 0, "service_uid": 1000}
+{"t": 1796163706.375695, "event": "bearer_issued", "bearer_id": "29d5bfffca34", "attach_key": "shell-14", "rotated_previous": 0}
+{"t": 1796163707.842799, "event": "ticket_refused", "reason": "scope_exceeds_bearer", "requested": ["stream:jobs"]}
+{"t": 1796163744.706746, "event": "bearer_issued", "bearer_id": "f5bbd457a14d", "attach_key": "shell-14", "rotated_previous": 0}
+{"t": 1796163745.103478, "event": "ticket_refused", "reason": "scope_exceeds_bearer", "requested": ["stream:jobs"]}
+{"t": 1796163840.0907633, "event": "bearer_issued", "bearer_id": "8704867c3a66", "attach_key": "shell-14", "rotated_previous": 0}
+{"t": 1796163841.175862, "event": "ticket_refused", "reason": "scope_exceeds_bearer", "requested": ["stream:jobs"]}
+{"t": 1796163880.7946386, "event": "bearer_issued", "bearer_id": "2e5c0ec2b677", "attach_key": "probe-rest", "rotated_previous": 0}
+{"t": 1796163881.100195, "event": "bearer_issued", "bearer_id": "fa9a87a02e4b", "attach_key": "probe-rest", "rotated_previous": 1}
+{"t": 1796163881.4090042, "event": "bearer_issued", "bearer_id": "f7320e2ae6e7", "attach_key": "probe-tickets", "rotated_previous": 0}
+{"t": 1796163881.4635525, "event": "ticket_refused", "reason": "scope_exceeds_bearer", "requested": ["stream:jobs"]}
+{"t": 1796163912.7603772, "event": "bearer_issued", "bearer_id": "da4576d260d9", "attach_key": "probe-tickets", "rotated_previous": 1}
+{"t": 1796163912.812894, "event": "ticket_refused", "reason": "scope_exceeds_bearer", "requested": ["stream:jobs"]}
+{"t": 1796163944.1154313, "event": "bearer_issued", "bearer_id": "eaddc6966151", "attach_key": "probe-epoch", "rotated_previous": 0}
+{"t": 1796163946.6877966, "event": "bearer_issued", "bearer_id": "216f681cacdc", "attach_key": "shell-14", "rotated_previous": 0}
+{"t": 1796163946.6965666, "event": "bearer_issued", "bearer_id": "1e9f4cc8a806", "attach_key": "shell-14", "rotated_previous": 1}
+{"t": 1796163947.0611103, "event": "ticket_refused", "reason": "scope_exceeds_bearer", "requested": ["stream:jobs"]}
+{"t": 1796163950.9411492, "event": "grant_created", "client": "probe", "scopes": ["paper:read"]}
+{"t": 1796163951.1837876, "event": "mcp_stream_opened", "principal": "mcp:probe"}
+{"t": 1796163953.3942947, "event": "grant_rotated", "client": "probe", "grace_seconds": 3.0}
+{"t": 1796163956.4585392, "event": "mcp_stream_closed", "principal": "mcp:probe", "reason": "grant_invalid"}
+{"t": 1796163956.4707956, "event": "mcp_stream_opened", "principal": "mcp:probe"}
+{"t": 1796163958.5661361, "event": "grant_revoked", "client": "probe", "was_live": true}
+{"t": 1796163958.7335973, "event": "mcp_stream_closed", "principal": "mcp:probe", "reason": "grant_invalid"}
+{"t": 1796163986.953739, "event": "bearer_issued", "bearer_id": "20ada3b189b3", "attach_key": "probe-relay", "rotated_previous": 0}
+{"t": 1796163987.876807, "event": "bearer_issued", "bearer_id": "617e9151ddec", "attach_key": "shell-14", "rotated_previous": 1}
+{"t": 1796163989.482307, "event": "ticket_refused", "reason": "scope_exceeds_bearer", "requested": ["stream:jobs"]}
+{"t": 1796164026.6499994, "event": "bearer_issued", "bearer_id": "d403f95ae179", "attach_key": "shell-14", "rotated_previous": 0}
+{"t": 1796164026.9618473, "event": "ticket_refused", "reason": "scope_exceeds_bearer", "requested": ["stream:jobs"]}
+{"t": 1796164109.1514573, "event": "bearer_issued", "bearer_id": "baf84c0c2545", "attach_key": "probe-foreign", "rotated_previous": 0}
+{"t": 1796164114.6923347, "event": "bearer_issued", "bearer_id": "24ff83b95d32", "attach_key": "probe-rot", "rotated_previous": 0}
+{"t": 1796164114.7129116, "event": "bearer_issued", "bearer_id": "a0f4516941fd", "attach_key": "probe-rot", "rotated_previous": 1}
+{"t": 1796164115.629597, "event": "bearer_issued", "bearer_id": "3c8c2b83f67f", "attach_key": "shell-14", "rotated_previous": 1}
+{"t": 1796164117.1775765, "event": "ticket_refused", "reason": "scope_exceeds_bearer", "requested": ["stream:jobs"]}
+{"t": 1796164152.3818874, "event": "bearer_issued", "bearer_id": "df5f8159264a", "attach_key": "shell-14", "rotated_previous": 1}
+{"t": 1796164153.466036, "event": "ticket_refused", "reason": "scope_exceeds_bearer", "requested": ["stream:jobs"]}
+{"t": 1796163703.813493, "event": "peer_refused", "reason": "wrong_uid", "peer_pid": 3012, "peer_uid": 0, "service_uid": 1000}
+{"t": 1796163704.062106, "event": "peer_refused", "reason": "wrong_uid", "peer_pid": 3027, "peer_uid": 0, "service_uid": 1000}

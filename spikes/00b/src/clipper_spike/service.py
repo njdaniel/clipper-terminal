@@ -375,8 +375,12 @@ async def web_stream(ws: WebSocket):
     origin, host = h.get("origin"), h.get("host")
 
     async def refuse(reason: str):
+        """HTTP 403 before any upgrade, carrying the reason (ASGI websocket denial response)."""
         _record_headers("ws", ws.scope["headers"], "/v1/stream", f"refused_{reason}", {"topic": topic})
-        await ws.close(code=1008)
+        try:
+            await ws.send_denial_response(JSONResponse(status_code=403, content={"error": reason}))
+        except RuntimeError:   # server without the denial-response extension: plain 403
+            await ws.close(code=1008)
 
     if host != _expected_host():
         return await refuse("host")
@@ -465,10 +469,11 @@ def bind_web_socket() -> socket.socket:
 
 
 async def serve_all(sock_path: str, web_sock: socket.socket) -> None:
+    # proxy_headers off: no loopback peer may assert X-Forwarded-* (review #8)
     native_cfg = uvicorn.Config(native, uds=sock_path, http=PeerCheckedH11, ws="none", lifespan="off",
-                                log_level="warning", access_log=False)
+                                log_level="warning", access_log=False, proxy_headers=False)
     web_cfg = uvicorn.Config(web, http="h11", ws="websockets-sansio", lifespan="off", log_level="warning",
-                             access_log=False, ws_max_size=1 << 16)
+                             access_log=False, ws_max_size=1 << 16, proxy_headers=False)
     _servers[:] = [uvicorn.Server(native_cfg), uvicorn.Server(web_cfg)]
     await asyncio.gather(_servers[0].serve(), _servers[1].serve(sockets=[web_sock]))
 
