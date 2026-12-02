@@ -1,6 +1,6 @@
 # Phase 0 · proof 0B: packages, channels, lifecycle and durability (plan)
 
-**Status:** plan approved 2026-12-01 (D31). **M0 complete. M1: check 5 PASS** (D32 exception). **M2: check 6 PASS** after an independent security review; webview results pending workstation confirmation (answer 3). M3 next.
+**Status:** plan approved 2026-12-01 (D31). **M0 complete. M1: check 5 PASS** (D32 exception). **M2: check 6 PASS** after an independent security review; webview results pending workstation confirmation (answer 3). **M3: check 7, 16 of 17 PASS; 7.8 (orderly reboot) FAIL, escalated** for a maintainer decision on overview §4. M4 next.
 **Issue:** #5 (parent #3; architecture #1 / PR #2).
 **Specification:** the [pinned revision-4 validation spec](https://github.com/njdaniel/clipper-terminal/blob/899859b8465be65121a6887d217ef20a68cf3d5f/docs/architecture/desktop-validation.md#0b-package-channels-lifecycle-and-durability),
 checks 5–9. It is authoritative. Later accepted changes that bear on 0B are listed under
@@ -377,6 +377,139 @@ The reviewer was given the spec, the code, the tests and the raw evidence, and n
 | M2-3 | **WebKitGTK blocks `window.open` without a user gesture** before the request reaches Tauri's `on_new_window`. Testing the handler itself needs a trusted gesture. |
 | M2-4 | **A stopped service's port stays unbindable for about 60 s** (FIN_WAIT from the webview's keep-alive connections). That's a timing property, not a defence; the defence is epoch-bound bearers plus the verified heartbeat. |
 | M2-5 | **Harness corrections:** under `pipefail`, `cmd | grep -q` takes `cmd`'s exit status; a relay check once passed vacuously; set-based checks replaced brittle list matches. Each was caught before a verdict and fixed. |
+
+## M3 results: lifecycle, check 7 (2026-12-02)
+
+### Verdict: **check 7: 16 of 17 PASS; 7.8 (orderly reboot) FAIL, escalated** as a design question (below)
+
+- One clean run (run 6) from snapshot `m1-notoolchain`, after an independent review in two passes. Raw output:
+  [`evidence/m3/check7-run.log`](evidence/m3/check7-run.log). Verdicts:
+  [`evidence/m3/check7-results.txt`](evidence/m3/check7-results.txt).
+- Driver: [`check7/run-check7.sh`](check7/run-check7.sh). Guest probe: [`check7/probe7.py`](check7/probe7.py)
+  (read-only journal and app.db views, the tray over D-Bus, descriptor flags).
+- Code: [`lease.py`](src/clipper_spike/lease.py) (lease and journal), [`session_worker.py`](src/clipper_spike/session_worker.py)
+  (synthetic paper worker), [`launcher.py`](src/clipper_spike/launcher.py) (intents, launch, adoption, takeover,
+  drain), plus the session and drain endpoints in [`service.py`](src/clipper_spike/service.py) and the tray,
+  single instance and "Stop service" in [`shell/src/main.rs`](shell/src/main.rs).
+- Earlier runs are kept because they hold findings: [`m3-run1`](evidence/m3-run1) and [`m3-run2`](evidence/m3-run2)
+  (the reviewed runs), [`m3-run4`](evidence/m3-run4) (the drain refusing to call a quarantined session drained).
+
+| # | What was shown | Key evidence |
+|---|---|---|
+| 7.2 | Both windows closed with a real Super+Q (main, then detached). The window hides; the shell PID stays the owner of the tray item; the backtest heartbeat and the session's events keep advancing. | `7.2-*.png`, `7.2-close-events.jsonl`, `7.2-tray-after.json` |
+| 7.1 | A second launch exits 0. The owner of `com.whalesback.clipper.spike0b.SingleInstance` goes from hidden to visible and focused; one shell remains. | `7.1-event.json`, `7.1-after-second-launch.png` |
+| 7.3 | `kill -9` of the shell: the service (PID, epoch), the job and the session (InvocationID, PID) are untouched and keep committing. No webview process remains. The reopened shell reattaches with the same epoch and a rotated bearer. | `7.3-*.json` |
+| 7.4 | A restarted service adopts the live worker: the unit's InvocationID equals the intent's; the lock path names the recorded file (inode **and nonce**) and the unit's MainPID is the holder in `/proc/locks`; the worker's socket hello (SO_PEERCRED pid = MainPID) reports the intent's generation and InvocationID. Worker PID unchanged, events advancing. | `7.4-adopted.json`, `lifecycle.log` |
+| 7.4n / 7.4n2 | Negative controls: a tampered InvocationID fails exactly `invocation_ok` and `worker_invocation_ok`; a tampered generation fails exactly `generation_ok`. Both are fenced, never adopted or taken over; the restored intent is adopted by the next service. | `7.4n-*.json`, `fence.log` |
+| 7.4n3 | A worker that answers correctly but does not hold its lease (fault `drop_lease_after_start`) is refused on `lease_held` alone: the path is fine, `/proc/locks` has no holder. | `7.4n3-adoption.json` |
+| 7.5a | A worker hung before taking its lease leaves the intent `starting`. Past the launch timeout the unit is stopped first (`inactive`), then takeover writes `interrupted`/`launch_timeout` under the lease. | `7.5a-*.json`, `7.5a-lifecycle.jsonl` |
+| 7.5b | The service dies between the intent and the unit request. The CLI gets a typed `service_disconnected`; the restarted service takes the session over as `interrupted`/`launch_lost`. | `7.5b-*.json` |
+| 7.5c | The service dies after the unit request, before recording the InvocationID. The running unit is promoted with the InvocationID read from the journal's generation row (checked equal to the unit's), and the next service adopts it. | `7.5c-*.json` |
+| 7.6a | Every session descriptor of the worker has O_CLOEXEC (fdinfo `02500002`). Exec'd children, with `close_fds` False and True, hold no lease descriptor. An un-exec'd fork does share the locked descriptor: it fails the startup check and cannot take a fresh lease, but it keeps the lock alive while it lives. Hence: workers never fork without exec, and the unit's cgroup is stopped whole. | `7.6a-fdinfo.json` |
+| 7.6b | Refused before any journal write: an inherited descriptor (rc 65, matched by inode, not path), a symlink at the lock path (O_NOFOLLOW, rc 66) and a missing lock path (rc 66, never re-created). The proper launch then runs. | `7.6b-*.json`, `7.6b-worker-log.jsonl` |
+| 7.7 | "Stop service…" from the tray (driven through dbusmenu): a native confirmation (Escape cancels and nothing changes; Enter confirms). New work gets 503 `service_draining`; the backtest is cancelled; each paper session ends through its end procedure (`drained`, written by the worker, sealed). The outcome is shown in a native dialog and acknowledged; the service exits 0 and is not restarted (`inactive`/`success`, no `service_started` after the exit). | `7.7-*.json`, `7.7-*.png`, `7.7-drain-report.json` |
+| 7.6c | A lock path replaced under a running worker: the worker records `lease_path_replaced`; adoption is refused on `lease_held`; after the worker dies takeover is refused (`lease_path_replaced`). The session stays fenced and its journal unsealed; no terminal state is reported. | `7.6c-*.json` |
+| 7.6d | A lock file deleted and re-created (ext4 handed back the **same inode number**) and another session's lock moved over the path: both refused (`lease_path_replaced`) before any journal write. With the inode reused, the nonce is what refuses it; the moved lock had a different inode number, so it was refused on the inode. | `7.6d-*.json`, `7.6d-worker-log-A.jsonl` |
+| **7.8** | **FAIL (escalated).** On `systemctl reboot` the user manager sends SIGTERM; the worker seals `stopped`/`system_shutdown` itself, within about a second, and the next start only repairs app.db (`takeover_repair_only`). The plan's criterion, `interrupted` by takeover, is not met. See below. | `7.8-worker-stop.jsonl`, `7.8-takeover-repair-only.json`, `7.8-shutdown-*-journal.log` |
+| 7.8b | Hard reset (`virsh reset`, no SIGTERM reaches anything): the intent is still `running` from the old boot ID; the next start takes over and writes `interrupted`/`reboot` under the lease; every event seen before the reset is kept; `integrity_check` ok on every database. | `7.8b-*.json` |
+
+### 7.8: a design question for the maintainer
+
+Overview §4 says a reboot ends a paper session as `interrupted`, recorded by takeover on the next start. The
+same section says SIGTERM runs the session's stop procedure. On an orderly reboot systemd stops the user
+manager, which sends SIGTERM, so the worker ends the session cleanly before the machine goes down. The code
+follows the SIGTERM rule; the two rules can't both hold.
+
+1. **Amend §4 (recommended).** An orderly reboot or shutdown runs the stop procedure; one that completes leaves
+   the worker's own terminal record (`stopped`, reason `system_shutdown`). Only a stop that overruns
+   `TimeoutStopSec`, a crash or a power loss leads to takeover with `interrupted`. 7.8 is then re-scored, and a
+   variant is added where the stop overruns during the reboot and must end in takeover with `interrupted`.
+2. **Change the worker.** A SIGTERM during system shutdown writes `interrupted`/`system_shutdown` instead of
+   `stopped`. Simpler to state, but it labels a clean, complete stop as an interruption.
+
+Either way the decision should name the clean status an orderly stop writes. The spike has no separate
+`ExecStop` drain: the worker's SIGTERM handler writes `stopped` with the reason it found (pass 2 review).
+
+The review also noted that in run 2 the user units stopped about 88 s after `systemctl reboot`. That run didn't
+capture the system journal. Runs 4 and 6 did: the worker sealed and the guest reached `reboot.target` within
+about a second. The one change on that path between the runs is that the test shell moved from a transient
+service to a scope (review M9), but the cause in run 2 is not proven. The gap is close to systemd's 90 s default
+stop timeout, which points at some stop job timing out in that boot.
+
+### Independent review (a fresh Claude reviewer, two passes)
+
+Each reviewer was given the spec, the code, the harness and the raw evidence, not this README.
+
+| Pass | Outcome |
+|---|---|
+| 1 (after run 2) | Two blocking (B1, B2), six important (I1–I6), eleven minor (M1–M11). Dispositions below. |
+| 2 (`4141804`, run 6) | **"Check 7 without 7.8 is proven as specified for a spike: 16 of 16 sub-checks earned."** 7.8 correctly left FAIL and escalated; the reading of §4 as inconsistent confirmed. Two new important design findings (N1, N2) and minor items, carried forward below. No secrets in any evidence directory (the guest password was compared without printing it). |
+
+Pass 1 findings:
+
+| ID | Finding | Disposition |
+|---|---|---|
+| B1 | 7.8 not earned; §4 is inconsistent | Kept as FAIL and escalated (above). The shutdown system and user journals are now captured. |
+| B2 | 7.7 never scored PASS in a run (criterion changed after run 2; NRestarts resets) | Criterion is now "no `service_started` after the exit, `inactive`/`success`"; scored PASS in run 6. |
+| I1 | The lease was identified by (dev, inode); ext4 reuses inode numbers (seen in the evidence) | A 32-hex nonce is written into the lock file at creation and checked after every open. 7.6d shows a reused inode refused by the nonce. |
+| I2 | A crash after the unit request left a session impossible to adopt | `fill_invocation` takes the InvocationID from the journal only if it equals the unit's. 7.5c. |
+| I3 | A missing journal was silently created, then crashed the service at startup | Journals are opened `mode=rw`/`ro`, never created after the session; each session is isolated in adoption and the monitor and fenced on error. |
+| I4 | Every SIGTERM sealed a clean `stopped`, and the drain counted it as drained | `stop_context()` records `system_shutdown`, `user_manager_stopping` or `unit_stop`; the drain reports `drained` only when every session's worker wrote `drained`. |
+| I5 | `unit_inactive` failed open | Unknown unit state now refuses (`unit_state_unknown`). |
+| I6 | Takeover took the lease before reading a sealed journal; fenced sessions block activation forever | A sealed journal is repaired read-only without the lease. Fenced sessions do hold the activation fence: decided, see carry-forward 4. |
+| M1 | The fork half of 7.6a was overstated | Reworded to what is shown (7.6a above). |
+| M2 | Inherited descriptors matched by path | Matched by (dev, inode) of the lease, journal and WAL. |
+| M3 | Adoption showed someone held the lease, not the worker | Holder PID from `/proc/locks` must be MainPID; SO_PEERCRED pid checked on the socket; negative control 7.4n3. |
+| M4 | Generation is always 1; "no takeover while fenced" is vacuous | Carried forward (1). |
+| M5 | Sequential drain inside one HTTP request the shell times out at 300 s | Carried forward (2). |
+| M6 | A `systemd-run` failure was labelled `launch_lost` | Now `launch_failed`, with the return code. |
+| M7 | Fault injection reachable by any same-UID client | Refused unless `allow_faults` is set in `spike.json` (403 `faults_not_allowed`). |
+| M8 | Launch timeout measured from intent creation | Carried forward (3). |
+| M9 | "No webview left" came from the harness's unit, not the shell | The shell now runs in a scope, as a desktop launch would; a scope does not kill leftovers when the main process dies, so 7.3 now shows WebKit's processes exiting on their own. |
+| M10 | The drain report reached only a log | Shown in a native dialog and acknowledged. |
+| M11 | Evidence mislabelled or empty around the reboots | Relabelled; the shutdown journals and the boot before the reset are captured. |
+
+### Findings (M3)
+
+| ID | Finding |
+|---|---|
+| M3-1 | **Inode numbers are reused immediately on ext4.** In 7.6d the first delete and re-create of a lock file got the same inode number. Any identity based on (dev, inode) alone accepts a replaced file; the nonce is required. |
+| M3-2 | **An un-exec'd fork keeps an flock alive** after the holder dies, because it shares the open file description. O_CLOEXEC doesn't help without exec. The rule is: workers never fork without exec, and stopping the unit's whole cgroup is what ends the lease. |
+| M3-3 | **The drain refuses to call a quarantined session drained.** In run 4 a session left with a replaced lock path (from 7.6d, then ordered before 7.7) was reported `drained_with_interruptions`, and the outcome dialog showed it. The dialog also counted it as "ended", which was a shell bug: it now counts only sessions actually ended and names the rest. 7.6d now runs after 7.7. |
+| M3-4 | **`systemctl show -p A,B --value` prints in systemd's order, not the order asked,** and `NRestarts` is reset by a manual start. Both broke harness assertions in run 1 and 2 before any verdict. |
+| M3-5 | **A scope inherits the caller's environment, not the user manager's.** Run 3 started the shell over SSH with no `DISPLAY` and GTK failed; the harness now imports the display variables from the manager. |
+| M3-6 | **Harness:** run 1 and 2 wrote `spike.json` before `~/.config/clipper` existed, so 7.5a ran on the default 20 s launch timeout instead of 15 s. Fixed; no verdict depended on it. |
+
+**Carried forward**, not accepted silently:
+1. **Generations beyond 1.** Relaunch of an ended session is refused, so generation fencing is exercised only by
+   tampering with app.db (M4). Check 9 or the product needs a real relaunch path.
+2. **Drain concurrency and timeouts.** The drain is sequential, up to about 70 s per stuck session, inside one
+   HTTP request the shell abandons at 300 s (M5). The product drain should run sessions in parallel and stream
+   progress.
+3. **Launch timeout from intent creation** can kill a healthy but slow first start (cold import) (M8). It should
+   run from unit start, or the worker should report progress.
+4. **Fenced sessions hold the activation fence.** A session quarantined for a replaced lock path blocks runtime
+   activation until someone resolves it. Decided for the spike as the safe side; the product needs an operator
+   action to resolve or abandon a quarantined session.
+5. **Enter confirms "Stop service".** The rfd/GTK dialog makes the confirm button the default. A destructive
+   action should probably default to Cancel.
+6. **The lease identity includes `st_dev`, which can change across a reboot (pass 2, N1).** The guest's root is a
+   device-mapper device; its minor number depends on activation order. If it shifts, takeover is refused for
+   good as `lease_path_replaced` and, with item 4, blocks activation. On btrfs, `stat`'s `st_dev` may not match
+   what `/proc/locks` prints, which would refuse every adoption. Not seen here (dev was stable over both
+   reboots). The product should match inode and nonce (or the filesystem UUID) rather than the raw device number.
+7. **Fail-closed fences are never retried (N2).** One failed `systemctl show`, or an exception in adoption,
+   leaves a healthy worker fenced until the next service restart. The product needs retry and an operator
+   resolve/abandon action (with item 4).
+8. **Pass-2 minor items:** the drain's socket call doesn't check the peer pid as adoption does; a backtest whose
+   stop didn't reach `inactive` is still reported `cancelled`; the read-only repair trusts the sealed journal at
+   the path without checking its meta; the "Not ended" dialog branch hasn't run with the final binary; the
+   shutdown journal capture uses `tail -n 600` instead of `--since` the reboot (it would miss a 90 s delay);
+   nothing ties a `.deb` to a git revision. Paths only partly exercised: the adoption-time InvocationID fill
+   (7.5c covers the monitor's), a missing journal (I3), an unknown unit state (I5), a sealed journal with a
+   replaced lock path (I6), a forced stop during drain (I4), and the fault guard's refusal (M7).
+
+These are left as tested, so the evidence matches the code; a later run picks them up with the 7.8 decision.
 
 ## Maintainer answers (2026-12-01)
 
