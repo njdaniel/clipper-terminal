@@ -1,6 +1,6 @@
 # Phase 0 · proof 0B: packages, channels, lifecycle and durability (plan)
 
-**Status:** plan approved 2026-12-01 (D31). **M0 complete. M1: check 5 PASS** (D32 exception). **M2: check 6 PASS** after an independent security review; webview results pending workstation confirmation (answer 3). **M3: check 7, 16 of 17 PASS; 7.8 (orderly reboot) FAIL, escalated** for a maintainer decision on overview §4. M4 next.
+**Status:** plan approved 2026-12-01 (D31). **M0 complete. M1: check 5 PASS** (D32 exception). **M2: check 6 PASS** after an independent security review; webview results pending workstation confirmation (answer 3). **M3: check 7 PASS, 18 of 18**, after D34 (orderly reboot) and three independent review passes. M4 next; it starts with M3-7 (a 5 s stop budget when the user manager stops) against D24.
 **Issue:** #5 (parent #3; architecture #1 / PR #2).
 **Specification:** the [pinned revision-4 validation spec](https://github.com/njdaniel/clipper-terminal/blob/899859b8465be65121a6887d217ef20a68cf3d5f/docs/architecture/desktop-validation.md#0b-package-channels-lifecycle-and-durability),
 checks 5–9. It is authoritative. Later accepted changes that bear on 0B are listed under
@@ -381,9 +381,9 @@ The reviewer was given the spec, the code, the tests and the raw evidence, and n
 
 ## M3 results: lifecycle, check 7 (2026-12-02)
 
-### Verdict: **check 7: 16 of 17 PASS; 7.8 (orderly reboot) FAIL, escalated** as a design question (below)
+### Verdict: **check 7 PASS: 18 of 18** after D34 (orderly reboot), two Claude review passes and a Codex pass
 
-- One clean run (run 6) from snapshot `m1-notoolchain`, after an independent review in two passes. Raw output:
+- One clean run (run 8) from snapshot `m1-notoolchain`. Raw output:
   [`evidence/m3/check7-run.log`](evidence/m3/check7-run.log). Verdicts:
   [`evidence/m3/check7-results.txt`](evidence/m3/check7-results.txt).
 - Driver: [`check7/run-check7.sh`](check7/run-check7.sh). Guest probe: [`check7/probe7.py`](check7/probe7.py)
@@ -393,7 +393,9 @@ The reviewer was given the spec, the code, the tests and the raw evidence, and n
   drain), plus the session and drain endpoints in [`service.py`](src/clipper_spike/service.py) and the tray,
   single instance and "Stop service" in [`shell/src/main.rs`](shell/src/main.rs).
 - Earlier runs are kept because they hold findings: [`m3-run1`](evidence/m3-run1) and [`m3-run2`](evidence/m3-run2)
-  (the reviewed runs), [`m3-run4`](evidence/m3-run4) (the drain refusing to call a quarantined session drained).
+  (review pass 1), [`m3-run4`](evidence/m3-run4) (the drain refusing to call a quarantined session drained),
+  [`m3-run6`](evidence/m3-run6) (review pass 2; 16 of 17, 7.8 escalated), [`m3-run7`](evidence/m3-run7) (the
+  5 s user-manager stop timeout found).
 
 | # | What was shown | Key evidence |
 |---|---|---|
@@ -411,33 +413,35 @@ The reviewer was given the spec, the code, the tests and the raw evidence, and n
 | 7.7 | "Stop service…" from the tray (driven through dbusmenu): a native confirmation (Escape cancels and nothing changes; Enter confirms). New work gets 503 `service_draining`; the backtest is cancelled; each paper session ends through its end procedure (`drained`, written by the worker, sealed). The outcome is shown in a native dialog and acknowledged; the service exits 0 and is not restarted (`inactive`/`success`, no `service_started` after the exit). | `7.7-*.json`, `7.7-*.png`, `7.7-drain-report.json` |
 | 7.6c | A lock path replaced under a running worker: the worker records `lease_path_replaced`; adoption is refused on `lease_held`; after the worker dies takeover is refused (`lease_path_replaced`). The session stays fenced and its journal unsealed; no terminal state is reported. | `7.6c-*.json` |
 | 7.6d | A lock file deleted and re-created (ext4 handed back the **same inode number**) and another session's lock moved over the path: both refused (`lease_path_replaced`) before any journal write. With the inode reused, the nonce is what refuses it; the moved lock had a different inode number, so it was refused on the inode. | `7.6d-*.json`, `7.6d-worker-log-A.jsonl` |
-| **7.8** | **FAIL (escalated).** On `systemctl reboot` the user manager sends SIGTERM; the worker seals `stopped`/`system_shutdown` itself, within about a second, and the next start only repairs app.db (`takeover_repair_only`). The plan's criterion, `interrupted` by takeover, is not met. See below. | `7.8-worker-stop.jsonl`, `7.8-takeover-repair-only.json`, `7.8-shutdown-*-journal.log` |
+| 7.8 | Under D34. Orderly `systemctl reboot`: the worker's `stop_context` sees the system `stopping`; it writes its clean terminal (`stopped`, `system_shutdown`) and seals before the reboot; the next start only repairs app.db (`takeover_repair_only`, no takeover) to `ended:stopped`; every pre-reboot event kept. Was FAIL against the original criterion in runs 1–6; escalated and resolved by D34. | `7.8-worker-stop.jsonl`, `7.8-journal.json`, `7.8-takeover-repair-only.json`, `7.8-session-after-start.json` |
+| 7.8o | Under D34, in the same reboot: a worker whose stop procedure overruns (fault `stop_overrun`) commits its `fault_stop_overrun` event, then is SIGKILLed with no terminal record, **after 5 s by the user manager's stop timeout**, not its own 30 s (finding M3-7). The next start takes over: `interrupted`/`reboot` under the lease, `last_event_id` = that event, `ended:interrupted`. | `7.8o-*.json`, `7.8-shutdown-system-journal.log` (`user@1000.service: Killing process … (python)`) |
 | 7.8b | Hard reset (`virsh reset`, no SIGTERM reaches anything): the intent is still `running` from the old boot ID; the next start takes over and writes `interrupted`/`reboot` under the lease; every event seen before the reset is kept; `integrity_check` ok on every database. | `7.8b-*.json` |
 
-### 7.8: a design question for the maintainer
+### 7.8: escalated, resolved by D34
 
-Overview §4 says a reboot ends a paper session as `interrupted`, recorded by takeover on the next start. The
-same section says SIGTERM runs the session's stop procedure. On an orderly reboot systemd stops the user
-manager, which sends SIGTERM, so the worker ends the session cleanly before the machine goes down. The code
-follows the SIGTERM rule; the two rules can't both hold.
+Overview §4 said both that a reboot ends a paper session as `interrupted` by takeover and that SIGTERM runs the
+stop procedure. On an orderly reboot systemd sends SIGTERM first, and the worker sealed a clean `stopped` about a
+second later, so 7.8 failed against the original criterion in every run through run 6. The maintainer chose to
+amend §4 (**D34**, 2026-12-02): an orderly reboot runs the stop procedure; one that completes leaves the
+worker's `stopped`/`system_shutdown`; one that overruns, a crash or a power loss is taken over as
+`interrupted`. 7.8 was re-scored against D34 and 7.8o added for the overrun. The §4 text changes at the Epic 00E
+ADR amendments (D28).
 
-1. **Amend §4 (recommended).** An orderly reboot or shutdown runs the stop procedure; one that completes leaves
-   the worker's own terminal record (`stopped`, reason `system_shutdown`). Only a stop that overruns
-   `TimeoutStopSec`, a crash or a power loss leads to takeover with `interrupted`. 7.8 is then re-scored, and a
-   variant is added where the stop overruns during the reboot and must end in takeover with `interrupted`.
-2. **Change the worker.** A SIGTERM during system shutdown writes `interrupted`/`system_shutdown` instead of
-   `stopped`. Simpler to state, but it labels a clean, complete stop as an interruption.
+**The budget is 5 s, not 30 (finding M3-7).** Run 7's first 7.8o failed: the overrunning worker was killed 6 s
+after SIGTERM with no unit timeout logged. Ubuntu's `systemd` package ships `user@.service.d/timeout.conf`
+(`TimeoutStopSec=5`, "avoid long hangs during shutdown … X.org going away too early"); Pop!_OS inherits it and the
+reference workstation has it too. When the system stops `user@<uid>.service`, it SIGKILLs the user manager and
+every process left in it after 5 s, before a unit's own `TimeoutStopSec=30` can fire. D34's outcome holds; the
+7.8o assertion now accepts either kill and records which (run 8: the user manager's). The same 5 s bounds any
+stop of the user manager, which bears on **D24's 30-second logout drain** at a last logout with lingering off:
+open for check 8.
 
-Either way the decision should name the clean status an orderly stop writes. The spike has no separate
-`ExecStop` drain: the worker's SIGTERM handler writes `stopped` with the reason it found (pass 2 review).
+**The ~88 s shutdown in run 2** (review pass 1) did not recur in runs 4, 6, 7 or 8, whose system journals show
+the guest reaching `reboot.target` within about 6 s of `systemctl reboot`. Run 2 captured no system journal, so
+its cause is not proven; the one change on that path is the test shell moving from a transient service to a
+scope (M9).
 
-The review also noted that in run 2 the user units stopped about 88 s after `systemctl reboot`. That run didn't
-capture the system journal. Runs 4 and 6 did: the worker sealed and the guest reached `reboot.target` within
-about a second. The one change on that path between the runs is that the test shell moved from a transient
-service to a scope (review M9), but the cause in run 2 is not proven. The gap is close to systemd's 90 s default
-stop timeout, which points at some stop job timing out in that boot.
-
-### Independent review (a fresh Claude reviewer, two passes)
+### Independent review (two Claude passes, then Codex)
 
 Each reviewer was given the spec, the code, the harness and the raw evidence, not this README.
 
@@ -445,6 +449,7 @@ Each reviewer was given the spec, the code, the harness and the raw evidence, no
 |---|---|
 | 1 (after run 2) | Two blocking (B1, B2), six important (I1–I6), eleven minor (M1–M11). Dispositions below. |
 | 2 (`4141804`, run 6) | **"Check 7 without 7.8 is proven as specified for a spike: 16 of 16 sub-checks earned."** 7.8 correctly left FAIL and escalated; the reading of §4 as inconsistent confirmed. Two new important design findings (N1, N2) and minor items, carried forward below. No secrets in any evidence directory (the guest password was compared without printing it). |
+| 3, Codex (`990c719`, run 8; the D34 changes and the 7.8 family) | **No blocking findings; 7.8, 7.8o and 7.8b earned.** Widening 7.8o to accept the user manager's kill "recognizes the actual failure boundary". D34's normative text should name the effective deadline (now done). Three important items and two minor ones carried forward (9–12 below). No secrets in `evidence/m3` (text and screenshots). |
 
 Pass 1 findings:
 
@@ -480,6 +485,8 @@ Pass 1 findings:
 | M3-4 | **`systemctl show -p A,B --value` prints in systemd's order, not the order asked,** and `NRestarts` is reset by a manual start. Both broke harness assertions in run 1 and 2 before any verdict. |
 | M3-5 | **A scope inherits the caller's environment, not the user manager's.** Run 3 started the shell over SSH with no `DISPLAY` and GTK failed; the harness now imports the display variables from the manager. |
 | M3-6 | **Harness:** run 1 and 2 wrote `spike.json` before `~/.config/clipper` existed, so 7.5a ran on the default 20 s launch timeout instead of 15 s. Fixed; no verdict depended on it. |
+| M3-7 | **On Ubuntu and Pop!_OS a user unit gets at most 5 s to stop when the user manager stops** (orderly reboot, shutdown, last logout without linger), whatever its own `TimeoutStopSec`: the distro's `user@.service.d/timeout.conf` sets the user manager's stop timeout to 5 s, and the kill takes every process left in it. Product stop procedures that must finish in that case have to fit in about 5 s, or the product must change the user manager's timeout (a system-wide drop-in, root) or rely on lingering. Decision needed with check 8 (D24). |
+| M3-8 | **The repo's root `.gitignore` drops `*.log`.** Commit `4141804` left out every evidence log, including `check7-run.log`; they were force-added in `990c719`. |
 
 **Carried forward**, not accepted silently:
 1. **Generations beyond 1.** Relaunch of an ended session is refused, so generation fencing is exercised only by
@@ -510,7 +517,23 @@ Pass 1 findings:
    (7.5c covers the monitor's), a missing journal (I3), an unknown unit state (I5), a sealed journal with a
    replaced lock path (I6), a forced stop during drain (I4), and the fault guard's refusal (M7).
 
-These are left as tested, so the evidence matches the code; a later run picks them up with the 7.8 decision.
+9. **Classify the stop cheaply (Codex).** `stop_context` runs two `systemctl` queries in turn (up to 3 s each)
+   inside a 5 s budget, and falls back to `/run/nologin`, which appears late in this shutdown. A failed query
+   can label a reboot `unit_stop`. The product should decide the cause from a cheap, early signal (logind's
+   `PrepareForShutdown`, or the stop being part of a shutdown job) and write the terminal record first.
+10. **The service's monitor during shutdown (Codex).** `clipper.service` and the workers stop concurrently with
+    no ordering, and the monitor isn't stopped on SIGTERM. A worker that exits unsealed while the monitor still
+    runs could be finalised as `worker_exited` on the old boot instead of `interrupted`/`reboot`. Not seen; the
+    product should stop the monitor first, or order the service after its workers.
+11. **D24's 30 s logout drain and the 5 s user-manager stop (M3-7; Codex's options).** The drain must start
+    before the user manager stops (logind's `UserStopDelaySec` gives a head start after the last login ends),
+    or the product ships a later-sorting `user@.service.d` drop-in raising the timeout (system-wide, root), or
+    relies on lingering. `ExecStop=` and `After=` ordering can't extend the parent's deadline. The logout cause
+    should be persisted before teardown so recovery can write `logout_timeout`. For check 8.
+12. **Assertions:** "every pre-reboot event kept" compares heads, not each row or payload (the synthetic IDs are
+    contiguous, so the counts do match); the worker unit's own 30 s escalation is untested.
+
+These are left as tested, so the evidence matches the code.
 
 ## Maintainer answers (2026-12-01)
 

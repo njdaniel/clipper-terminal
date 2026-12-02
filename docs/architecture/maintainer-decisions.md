@@ -591,10 +591,13 @@ still never uses a wildcard.
 
 **Decision (2026-12-02):** on an orderly reboot or shutdown the user manager
 stops the worker unit with `SIGTERM`, and the worker runs its stop procedure.
-If that procedure completes within `TimeoutStopSec`, the session ends with the
+Its **stop budget** is the earlier of the unit's `TimeoutStopSec` and the user
+manager's own stop timeout, whose clock can start before the worker receives
+`SIGTERM` (5 s on Ubuntu and Pop!_OS; see "Measured budget" below). If the
+procedure completes within that budget, the session ends with the
 worker's own clean terminal record, `stopped` with reason `system_shutdown`.
 The next start only repairs `app.db`; there is nothing to take over. Only a
-stop procedure that overruns the timeout (and is `SIGKILL`ed), a worker crash
+stop procedure that overruns the budget (and is `SIGKILL`ed), a worker crash
 or a power loss leaves the session without a terminal record. The next start
 then takes it over and records `interrupted`, with reason `reboot` when the
 boot ID has changed.
@@ -613,8 +616,9 @@ clean ends are written by the worker.
   completes in time the session ends `stopped` (reason `system_shutdown`),
   otherwise it ends `interrupted` on the next start."*
 - §4 "Reboot or power loss": becomes *"**Reboot.** An orderly reboot stops the
-  worker with `SIGTERM`, which runs the stop procedure within
-  `TimeoutStopSec`. A procedure that completes leaves the worker's clean
+  worker with `SIGTERM`, which runs the stop procedure within its stop budget
+  (the earlier of the unit's `TimeoutStopSec` and the user manager's stop
+  timeout). A procedure that completes leaves the worker's clean
   terminal record; one that overruns is killed, and takeover on the next start
   records `interrupted` (reason `reboot`). **Power loss.** Takeover on the next
   start records `interrupted`. logind's shutdown delay inhibitors are short
