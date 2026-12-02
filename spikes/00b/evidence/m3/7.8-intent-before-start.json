@@ -1,0 +1,29 @@
+{
+ "session": {
+  "session": "1ff6fcc8110f",
+  "lease_dev": 64771,
+  "lease_ino": 1757863,
+  "lease_nonce": "50267601510e9d0da3f1cb48309c833b",
+  "seconds": 3600.0,
+  "fault": "",
+  "status": "running",
+  "terminal": null,
+  "created": 1796188193.0614529,
+  "updated": 1796188194.1524138
+ },
+ "intents": [
+  {
+   "session": "1ff6fcc8110f",
+   "generation": 1,
+   "unit": "clipper-session-1ff6fcc8110f.service",
+   "runtime": "0.0.3",
+   "exec_start": "[\"/opt/clipper/0.0.3/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"1ff6fcc8110f\", \"1\", \"64771:1757863:50267601510e9d0da3f1cb48309c833b\", \"3600.0\"]",
+   "state": "running",
+   "invocation_id": "53024c50e9f749fb8c04fea02e003c37",
+   "boot_id": "0942c51d-e293-4533-8a18-3ee4b46287b6",
+   "outcome": null,
+   "created": 1796188193.0654035,
+   "updated": 1796188194.1514683
+  }
+ ]
+}

@@ -1,7 +1,9 @@
 """`clipper` CLI for the proof 0B spike. Talks to the service only over the Unix socket (never TCP), checks
 the server's UID and the protocol version on every call.
 
-  clipper status | jobs | job start [--seconds N] | service start | hello
+  clipper status | jobs | job start [--seconds N] | service start | service stop [--yes] | hello
+  clipper sessions | session start [--seconds N] [--fault F] [--no-launch] | session launch ID [--fault F]
+  clipper session end ID
   clipper runtime info | list | prune [--yes]
   clipper mcp grant --client NAME --scopes a,b | rotate --client NAME [--grace S] | revoke --client NAME | grants
 """
@@ -74,7 +76,19 @@ def main() -> int:
         sub.add_parser(name)
     job = sub.add_parser("job").add_subparsers(dest="sub", required=True)
     job.add_parser("start").add_argument("--seconds", type=float, default=60)
-    sub.add_parser("service").add_subparsers(dest="sub", required=True).add_parser("start")
+    svc = sub.add_parser("service").add_subparsers(dest="sub", required=True)
+    svc.add_parser("start")
+    svc.add_parser("stop").add_argument("--yes", action="store_true")
+    sub.add_parser("sessions")
+    ses = sub.add_parser("session").add_subparsers(dest="sub", required=True)
+    ss = ses.add_parser("start")
+    ss.add_argument("--seconds", type=float, default=600)
+    ss.add_argument("--fault", default="")
+    ss.add_argument("--no-launch", action="store_true")
+    sl = ses.add_parser("launch")
+    sl.add_argument("session")
+    sl.add_argument("--fault", default="")
+    ses.add_parser("end").add_argument("session")
     rt = sub.add_parser("runtime").add_subparsers(dest="sub", required=True)
     rt.add_parser("info")
     rt.add_parser("list")
@@ -100,8 +114,24 @@ def main() -> int:
             code, body = native_request("GET", "/v1/jobs")
         elif a.cmd == "job":
             code, body = native_request("POST", "/v1/jobs", {"seconds": a.seconds})
-        elif a.cmd == "service":
+        elif a.cmd == "service" and a.sub == "start":
             return subprocess.run(["systemctl", "--user", "start", "clipper.service"]).returncode
+        elif a.cmd == "service":
+            if not a.yes:
+                if not sys.stdin.isatty() or input("Stop the Clipper service? Running work is drained. [y/N] ") != "y":
+                    out({"stop": "not confirmed"})
+                    return 1
+            code, body = native_request("POST", "/v1/service/drain", {}, timeout=300)
+        elif a.cmd == "sessions":
+            code, body = native_request("GET", "/v1/sessions")
+        elif a.cmd == "session":
+            if a.sub == "start":
+                code, body = native_request("POST", "/v1/sessions", {"seconds": a.seconds, "fault": a.fault,
+                                                                     "launch": not a.no_launch})
+            elif a.sub == "launch":
+                code, body = native_request("POST", f"/v1/sessions/{a.session}/launch", {"fault": a.fault})
+            else:
+                code, body = native_request("POST", f"/v1/sessions/{a.session}/end", {}, timeout=60)
         elif a.cmd == "runtime":
             if a.sub == "info":
                 out(runtime_info())

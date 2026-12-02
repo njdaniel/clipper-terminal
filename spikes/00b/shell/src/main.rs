@@ -1,6 +1,8 @@
 // Proof 0B spike shell (M1 packaging + M2 channels, overview §4, ADR-016).
 //
 // * Single instance per login (session D-Bus); closing the last window hides it and keeps the tray.
+// * Tray "Stop service…" (M3, check 7.7): native confirmation, then the service's drain over the socket; the
+//   service admits no new work, drains, reports and exits. Lifecycle events go to shell-events.jsonl.
 // * Never spawns the service as a child: if the socket is absent it asks the user service manager
 //   (`systemctl --user start clipper.service`) and waits for the socket.
 // * Bootstrap over $XDG_RUNTIME_DIR/clipper/service.sock, checking the server's UID (SO_PEERCRED) and the
@@ -77,13 +79,17 @@ fn peer_uid(s: &UnixStream) -> std::io::Result<u32> {
 
 /// One HTTP/1.1 request over the native socket; refuses a server running under another UID.
 fn native_call(method: &str, path: &str, body: &str) -> Result<serde_json::Value, String> {
+    native_call_t(method, path, body, 10)
+}
+
+fn native_call_t(method: &str, path: &str, body: &str, secs: u64) -> Result<serde_json::Value, String> {
     let mut s = UnixStream::connect(socket_path()).map_err(|e| format!("service_not_running: {e}"))?;
     let uid = peer_uid(&s).map_err(|e| format!("peercred: {e}"))?;
     let me = unsafe { libc::getuid() };
     if uid != me {
         return Err(format!("wrong_uid_server: socket served by uid {uid}, expected {me}"));
     }
-    s.set_read_timeout(Some(Duration::from_secs(10))).ok();
+    s.set_read_timeout(Some(Duration::from_secs(secs))).ok();
     let req = format!(
         "{method} {path} HTTP/1.1\r\nHost: clipper\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()
@@ -185,6 +191,17 @@ fn report(app: tauri::AppHandle, payload: serde_json::Value, state: State<'_, Ap
     Ok(path.display().to_string())
 }
 
+/// Lifecycle evidence for check 7 (no secrets): one JSON line per event.
+fn shell_event(kind: &str, detail: serde_json::Value) {
+    let dir = state_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("shell-events.jsonl")) {
+        let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0);
+        let _ = writeln!(f, "{}", serde_json::json!({ "t": t, "event": kind, "shell_pid": std::process::id(), "detail": detail }));
+    }
+    eprintln!("clipper-shell: {kind} {detail}");
+}
+
 fn show_main(app: &tauri::AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();
@@ -193,13 +210,89 @@ fn show_main(app: &tauri::AppHandle) {
     }
 }
 
+fn main_window_state(app: &tauri::AppHandle) -> serde_json::Value {
+    match app.get_webview_window("main") {
+        Some(w) => serde_json::json!({ "visible": w.is_visible().ok(), "focused": w.is_focused().ok(),
+                                       "minimized": w.is_minimized().ok() }),
+        None => serde_json::json!(null),
+    }
+}
+
+/// "Stop service": native confirmation first; only then the drain over the socket (overview §4).
+fn stop_service(app: &tauri::AppHandle) {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+    shell_event("stop_service_requested", serde_json::json!({}));
+    app.dialog()
+        .message("Stop the Clipper service? It admits no new work, cancels backtests and ends paper sessions \
+                  through their end procedure, then exits.")
+        .title("Stop Clipper service")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom("Stop service".into(), "Cancel".into()))
+        .show({
+          let app = app.clone();
+          move |confirmed| {
+            shell_event("stop_service_confirmation", serde_json::json!({ "confirmed": confirmed }));
+            if !confirmed {
+                return;
+            }
+            std::thread::spawn(move || {
+                match native_call_t("POST", "/v1/service/drain", "{}", 300) {
+                    Ok(r) => {
+                        let sessions: Vec<serde_json::Value> = r.get("paper_sessions").and_then(|p| p.as_array())
+                            .map(|a| a.iter().map(|x| serde_json::json!({
+                                "session": x.get("session"),
+                                "terminal": x.pointer("/takeover/terminal/status"),
+                                "reason": x.pointer("/takeover/terminal/reason"),
+                                "drained": x.get("drained").and_then(|d| d.as_bool()).unwrap_or(false) })).collect())
+                            .unwrap_or_default();
+                        // count what actually happened, not how many entries the report has (run 4: a quarantined
+                        // session that could not be ended was counted as "ended")
+                        let not_ended: Vec<String> = sessions.iter()
+                            .filter(|x| !x["drained"].as_bool().unwrap_or(false))
+                            .map(|x| x["session"].as_str().unwrap_or("?").to_string()).collect();
+                        let n_ended = sessions.len() - not_ended.len();
+                        let n_cancelled = r.get("backtests_cancelled").and_then(|b| b.as_array())
+                            .map(|a| a.iter().filter(|j| j.get("outcome").and_then(|o| o.as_str()) == Some("cancelled")).count())
+                            .unwrap_or(0);
+                        let outcome = r.get("outcome").and_then(|o| o.as_str()).unwrap_or("unknown").to_string();
+                        shell_event("stop_service_report", serde_json::json!({
+                            "outcome": outcome, "paper_sessions": sessions, "backtests_cancelled": n_cancelled }));
+                        // the outcome is reported to the user, not only logged (review M10)
+                        let mut text = format!("Clipper service stopped: {outcome}.\n{n_ended} of {} paper session(s) ended through \
+                                                their end procedure; {n_cancelled} backtest(s) cancelled.", sessions.len());
+                        if !not_ended.is_empty() {
+                            text.push_str(&format!("\nNot ended (needs attention): {}.", not_ended.join(", ")));
+                        }
+                        let kind = if not_ended.is_empty() { MessageDialogKind::Info } else { MessageDialogKind::Warning };
+                        app.dialog().message(text).title("Clipper service stopped").kind(kind)
+                            .show(|_| shell_event("stop_service_report_acknowledged", serde_json::json!({})));
+                    }
+                    Err(e) => {
+                        shell_event("stop_service_failed", serde_json::json!({ "error": e }));
+                        app.dialog().message(format!("Stopping the Clipper service failed: {e}"))
+                            .title("Clipper service").kind(MessageDialogKind::Error).show(|_| {});
+                    }
+                }
+            });
+          }
+        });
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(AppState::default())
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            eprintln!("clipper-shell: second launch, focusing the existing instance");
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            let before = main_window_state(app);
             show_main(app);
+            let handle = app.clone();
+            // focus is applied asynchronously by the compositor: record the state a moment later
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(800));
+                shell_event("second_launch_focused_existing", serde_json::json!({
+                    "argv": argv, "before": before, "after": main_window_state(&handle) }));
+            });
         }))
+        .plugin(tauri_plugin_dialog::init())
         .register_uri_scheme_protocol("clipper", |ctx, request| {
             let state = ctx.app_handle().state::<AppState>();
             let port = state.boot.lock().unwrap().as_ref().map(|b| b.port).unwrap_or(0);
@@ -263,24 +356,38 @@ fn main() {
                 let _ = m.set_focus();
             }
             let open = MenuItem::with_id(app, "open", "Open Clipper", true, None::<&str>)?;
+            let stop = MenuItem::with_id(app, "stop", "Stop service…", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit shell", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open, &quit])?;
+            let menu = Menu::with_items(app, &[&open, &stop, &quit])?;
             TrayIconBuilder::with_id("clipper")
                 .icon(app.default_window_icon().cloned().expect("window icon"))
                 .tooltip("Clipper (0B spike)")
                 .menu(&menu)
                 .on_menu_event(|app, ev| match ev.id().as_ref() {
                     "open" => show_main(app),
+                    "stop" => stop_service(app),
                     "quit" => app.exit(0),
                     _ => {}
                 })
                 .build(app)?;
+            shell_event("shell_started", serde_json::json!({ "tray": "clipper" }));
             Ok(())
         })
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
+                // closing windows never stops work: hide, keep the process and the tray (overview §4)
                 api.prevent_close();
                 let _ = window.hide();
+                let handle = window.app_handle().clone();
+                let label = window.label().to_string();
+                std::thread::spawn(move || {
+                    // hide() is applied asynchronously: read visibility a moment later
+                    std::thread::sleep(Duration::from_millis(500));
+                    let visible: Vec<String> = handle.webview_windows().iter()
+                        .filter(|(_, w)| w.is_visible().unwrap_or(false)).map(|(l, _)| l.clone()).collect();
+                    shell_event("window_close_requested", serde_json::json!({
+                        "label": label, "hidden": true, "still_visible": visible }));
+                });
             }
         })
         .run(tauri::generate_context!())

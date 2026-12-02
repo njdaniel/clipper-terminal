@@ -96,9 +96,12 @@ def native_request(method: str, path: str, body: dict | None = None, headers: di
     c = NativeConnection(timeout=timeout)
     data = json.dumps(body).encode() if body is not None else None
     h = {"Content-Type": "application/json", **(headers or {})}
-    c.request(method, path, body=data, headers=h)
-    r = c.getresponse()
-    raw = r.read()
+    try:
+        c.request(method, path, body=data, headers=h)
+        r = c.getresponse()
+        raw = r.read()
+    except (http.client.RemoteDisconnected, ConnectionResetError, BrokenPipeError) as exc:
+        raise NativeError("service_disconnected", f"{type(exc).__name__}: the service closed the connection")
     c.close()
     try:
         return r.status, json.loads(raw) if raw else {}

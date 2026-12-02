@@ -1,0 +1,104 @@
+{
+ "started": 1796187696.1712801,
+ "service_pid": 6641,
+ "epoch": "37c20460717cb16c",
+ "backtests_cancelled": [
+  {
+   "job_id": "945636a736f0",
+   "unit": "clipper-job-945636a736f0.service",
+   "outcome": "cancelled",
+   "after_stop": "inactive",
+   "result": "success"
+  }
+ ],
+ "paper_sessions": [
+  {
+   "session": "1233b60bd801",
+   "intent_state": "running",
+   "worker_reply": {
+    "peer_pid": 3091,
+    "ended": true,
+    "already_sealed": false,
+    "generation": 1,
+    "last_event_id": 199,
+    "sealed": true,
+    "terminal": {
+     "status": "drained",
+     "reason": "service_stop",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796187704.345988
+    }
+   },
+   "takeover": {
+    "result": "repaired",
+    "terminal": {
+     "status": "drained",
+     "reason": "service_stop",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796187704.345988
+    },
+    "unit_active_state": "inactive",
+    "unit_invocation_id": null,
+    "intent_invocation_id": "9c6b301eb8b945a9ba8dba54b9a99b4a",
+    "unit_error": null
+   },
+   "drained": true
+  },
+  {
+   "session": "728caa3a0d1c",
+   "intent_state": "starting",
+   "worker_reply": {
+    "error": "worker_unreachable",
+    "detail": "[Errno 2] No such file or directory"
+   },
+   "takeover": {
+    "result": "refused",
+    "refusal": "lease_path_replaced",
+    "detail": "path names inode 1758734, recorded 1758732",
+    "unit_active_state": "inactive",
+    "unit_invocation_id": null,
+    "intent_invocation_id": "678c5b0ce28943768731d7b2a5443fdd",
+    "unit_error": null
+   },
+   "drained": false
+  },
+  {
+   "session": "ee71d612470e",
+   "intent_state": "running",
+   "worker_reply": {
+    "peer_pid": 7285,
+    "ended": true,
+    "already_sealed": false,
+    "generation": 1,
+    "last_event_id": 20,
+    "sealed": true,
+    "terminal": {
+     "status": "drained",
+     "reason": "service_stop",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796187705.161002
+    }
+   },
+   "takeover": {
+    "result": "repaired",
+    "terminal": {
+     "status": "drained",
+     "reason": "service_stop",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796187705.161002
+    },
+    "unit_active_state": "inactive",
+    "unit_invocation_id": null,
+    "intent_invocation_id": "a19a1aa7fabf4a76b6f6989d15518f8d",
+    "unit_error": null
+   },
+   "drained": true
+  }
+ ],
+ "finished": 1796187705.7967181,
+ "outcome": "drained_with_interruptions"
+}

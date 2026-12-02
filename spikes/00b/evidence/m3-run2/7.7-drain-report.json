@@ -1,0 +1,88 @@
+{
+ "started": 1796174747.19102,
+ "service_pid": 6240,
+ "epoch": "99b6028b79d0bcb0",
+ "backtests_cancelled": [
+  {
+   "job_id": "90dde83c6f32",
+   "unit": "clipper-job-90dde83c6f32.service",
+   "outcome": "cancelled",
+   "after_stop": "inactive",
+   "result": "success"
+  }
+ ],
+ "paper_sessions": [
+  {
+   "session": "f1470a3f5fb1",
+   "intent_state": "running",
+   "worker_reply": {
+    "ended": true,
+    "already_sealed": false,
+    "generation": 1,
+    "last_event_id": 186,
+    "sealed": true,
+    "terminal": {
+     "status": "drained",
+     "reason": "service_stop",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796174755.3369184
+    }
+   },
+   "takeover": {
+    "result": "repaired",
+    "terminal": {
+     "status": "drained",
+     "reason": "service_stop",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796174755.3369184
+    },
+    "unit_active_state": "inactive",
+    "unit_invocation_id": null,
+    "intent_invocation_id": "35226be386c7495bbdd55123961ca654",
+    "lease_acquired": true,
+    "journal_generation": 1,
+    "intent_generation": 1,
+    "intent_state": "running"
+   }
+  },
+  {
+   "session": "e843f702d6ce",
+   "intent_state": "running",
+   "worker_reply": {
+    "ended": true,
+    "already_sealed": false,
+    "generation": 1,
+    "last_event_id": 21,
+    "sealed": true,
+    "terminal": {
+     "status": "drained",
+     "reason": "service_stop",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796174756.046873
+    }
+   },
+   "takeover": {
+    "result": "repaired",
+    "terminal": {
+     "status": "drained",
+     "reason": "service_stop",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796174756.046873
+    },
+    "unit_active_state": "inactive",
+    "unit_invocation_id": null,
+    "intent_invocation_id": "e949b18c74434fe9a5f98320a5ed2489",
+    "lease_acquired": true,
+    "journal_generation": 1,
+    "intent_generation": 1,
+    "intent_state": "running"
+   }
+  }
+ ],
+ "finished": 1796174756.6924322,
+ "outcome": "drained"
+}

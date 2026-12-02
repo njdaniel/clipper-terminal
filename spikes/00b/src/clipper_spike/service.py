@@ -7,6 +7,9 @@ Two listeners, one process (overview §3-§4, ADR-016):
   with every start (as does the epoch). Exact Host check; bearer requests need the exact webview origin; CORS
   never uses a wildcard; WebSocket streams need a single-use ticket consumed before the upgrade.
 
+Check 7 (M3): paper sessions with a lease file and journal, launch intents, adoption at start, takeover,
+stuck-launch recovery and "Stop service" drain live in launcher.py; this module wires them to the native API.
+
 Check 5 behaviour (launcher, admission fence, activation) is unchanged: when a newer complete runtime is
 installed and no job runs, the service fences admission, writes the runtime state file, runs
 `systemctl --user daemon-reload` and exits 75 so systemd restarts it on the new runtime.
@@ -31,7 +34,7 @@ from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
-from . import __version__, paths
+from . import __version__, launcher, lease, paths
 from .auth import Credentials, open_db
 from .peer import PROTOCOL_VERSION, PeerCheckedH11
 
@@ -145,7 +148,7 @@ def status():
             "sys_executable": sys.executable, "sys_prefix": sys.prefix, "sys_base_prefix": sys.base_prefix,
             "state_file_active": paths.read_active(), "installed_runtimes": paths.installed_runtimes(),
             "admission": _state["admission"], "pending_runtime": _state["pending_runtime"],
-            "jobs_running": running_jobs(), "epoch": creds.epoch, "web_port": _state["port"],
+            "jobs_running": running_jobs(), "sessions_live": launcher.live_sessions(), "epoch": creds.epoch, "web_port": _state["port"],
             "web_port_so_reuseport": _state["reuseport"]}
 
 
@@ -164,9 +167,7 @@ def bootstrap_webview(req: BootstrapRequest):
 def start_job(req: JobRequest):
     with _admission:
         if _state["admission"] != "open":
-            log_fence("admission_refused", reason="fenced")
-            return JSONResponse(status_code=503, content={"error": "admission_fenced", "retryable": True,
-                                                          "pending_runtime": _state["pending_runtime"]})
+            return admission_refused()
         runtime = paths.this_runtime()
         python = str(paths.RUNTIMES_ROOT / runtime / "venv/bin/python")
         job_id = uuid.uuid4().hex[:12]
@@ -187,6 +188,120 @@ def start_job(req: JobRequest):
                       (s.get("InvocationID"), job_id))
         log_fence("job_started", job_id=job_id, unit=unit, job_runtime=runtime)
         return {"job_id": job_id, "unit": unit, "runtime": runtime, "exec_start": exec_start, **s}
+
+
+def admission_refused() -> JSONResponse:
+    if _state["admission"] == "draining":
+        log_fence("admission_refused", reason="draining")
+        return JSONResponse(status_code=503, content={"error": "service_draining", "retryable": False})
+    log_fence("admission_refused", reason="fenced")
+    return JSONResponse(status_code=503, content={"error": "admission_fenced", "retryable": True,
+                                                  "pending_runtime": _state["pending_runtime"]})
+
+
+class SessionRequest(BaseModel):
+    seconds: float = 600
+    fault: str = ""
+    launch: bool = True
+
+
+class LaunchRequest(BaseModel):
+    fault: str = ""
+
+
+def fault_refused(fault: str) -> JSONResponse | None:
+    if fault not in launcher.FAULTS:
+        return JSONResponse(status_code=400, content={"error": "unknown_fault"})
+    if fault and not launcher.faults_allowed():   # test hook only (review M7)
+        return JSONResponse(status_code=403, content={"error": "faults_not_allowed"})
+    return None
+
+
+@native.post("/v1/sessions")
+def create_session(req: SessionRequest):
+    if (bad := fault_refused(req.fault)) is not None:
+        return bad
+    with _admission:
+        if _state["admission"] != "open":
+            return admission_refused()
+        rec = launcher.create_session(req.seconds, req.fault)
+        if req.launch:
+            rec["launch"] = launcher.launch(rec["session"], req.fault)
+    return rec
+
+
+@native.post("/v1/sessions/{session}/launch")
+def launch_session(session: str, req: LaunchRequest):
+    if (bad := fault_refused(req.fault)) is not None:
+        return bad
+    with _admission:
+        if _state["admission"] != "open":
+            return admission_refused()
+        r = launcher.launch(session, req.fault)
+    return JSONResponse(status_code=409 if "error" in r else 200, content=r)
+
+
+@native.get("/v1/sessions")
+def list_sessions():
+    out = []
+    with launcher.db() as c:
+        ids = [r[0] for r in c.execute("SELECT session FROM sessions ORDER BY created").fetchall()]
+    for sid in ids:
+        row = launcher.session_row(sid)
+        row["terminal"] = json.loads(row["terminal"]) if row["terminal"] else None
+        its = launcher.intents("session=?", (sid,))
+        for it in its:
+            it["unit_state"] = launcher.unit_show(it["unit"])
+        try:
+            head = launcher.journal_head(sid)
+        except Exception as exc:  # noqa: BLE001
+            head = {"error": repr(exc)}
+        out.append({**row, "intents": its, "journal": head})
+    return out
+
+
+@native.post("/v1/sessions/{session}/end")
+def end_session(session: str):
+    return launcher.worker_call(session, {"cmd": "drain", "reason": "user_end"}, timeout=35)
+
+
+@native.post("/v1/service/drain")
+def drain_service():
+    """"Stop service": admit no new work, cancel backtests, end paper sessions through their end procedure,
+    report the outcome, then exit (0, so Restart=on-failure does not restart it)."""
+    with _admission:
+        if _state["admission"] == "draining":
+            return JSONResponse(status_code=409, content={"error": "already_draining"})
+        _state["admission"] = "draining"
+    report = {"started": time.time(), "service_pid": os.getpid(), "epoch": creds.epoch}
+    launcher.log("drain_started", **report)
+    hold = float(spike_config().get("drain_hold_seconds", 0))
+    if hold:
+        launcher.log("drain_hold", seconds=hold)
+        time.sleep(hold)
+    jobs = []
+    for j in running_jobs():
+        r = launcher.stop_unit(j["unit"])
+        with db() as c:
+            c.execute("UPDATE launch_intents SET state='ended' WHERE job_id=?", (j["job_id"],))
+        jobs.append({"job_id": j["job_id"], "unit": j["unit"], "outcome": "cancelled", **r})
+    report["backtests_cancelled"] = jobs
+    report["paper_sessions"] = launcher.drain_sessions()
+    report["finished"] = time.time()
+    # only a worker-written `drained`, reached without a forced stop, counts (review I4)
+    report["outcome"] = ("drained" if all(p["drained"] for p in report["paper_sessions"])
+                         else "drained_with_interruptions")
+    (paths.state_dir() / "drain-report.json").write_text(json.dumps(report, indent=1))
+    launcher.log("drain_finished", outcome=report["outcome"], sessions=len(report["paper_sessions"]),
+                 backtests=len(jobs))
+
+    def _exit():
+        time.sleep(0.5)
+        launcher.log("service_exiting_after_drain")
+        for srv in _servers:
+            srv.should_exit = True
+    threading.Thread(target=_exit, daemon=True).start()
+    return report
 
 
 @native.get("/v1/jobs")
@@ -432,18 +547,21 @@ def activation_loop() -> None:
         if _state["pending_runtime"] != newest:
             _state["pending_runtime"] = newest
             log_fence("activation_pending", candidate=newest, active=me)
-        if running_jobs():
+        if running_jobs() or launcher.live_sessions():
             continue
         with _admission:
+            if _state["admission"] != "open":
+                return
             _state["admission"] = "fenced"
             log_fence("fence_closed", candidate=newest)
         hold = float(spike_config().get("fence_hold_seconds", 0))
         if hold:
             log_fence("fence_hold", seconds=hold)
             time.sleep(hold)
-        if running_jobs():
+        if running_jobs() or launcher.live_sessions():
             with _admission:
-                _state["admission"] = "open"
+                if _state["admission"] == "fenced":   # never reopen a draining service
+                    _state["admission"] = "open"
             log_fence("fence_reopened", reason="job_running")
             continue
         paths.write_active(newest, previous=me, reason="activation")
@@ -501,6 +619,12 @@ def main() -> int:
                         spike_config().get("webview_origins", DEFAULT_ORIGINS), db)
     web_sock = bind_web_socket()
     log_fence("service_started", code_version=__version__, epoch=creds.epoch, web_port=_state["port"])
+    # adoption before anything else may launch or take over (overview §4 "Service restart without an upgrade")
+    launcher.log("service_started", epoch=creds.epoch, runtime=paths.this_runtime(), boot_id=lease.boot_id())
+    adopted = launcher.adopt_all()
+    launcher.log("adoption_pass", results=adopted)
+    stop_monitor = threading.Event()
+    threading.Thread(target=launcher.monitor_loop, args=(stop_monitor,), daemon=True).start()
     threading.Thread(target=activation_loop, daemon=True).start()
     asyncio.run(serve_all(str(sock), web_sock))
     return EXIT_REEXEC if paths.read_active() != paths.this_runtime() else 0

@@ -1,0 +1,86 @@
+{
+ "started": 1796188146.3093827,
+ "service_pid": 6462,
+ "epoch": "7a699c9e68297581",
+ "backtests_cancelled": [
+  {
+   "job_id": "b9ab98d9a9d5",
+   "unit": "clipper-job-b9ab98d9a9d5.service",
+   "outcome": "cancelled",
+   "after_stop": "inactive",
+   "result": "success"
+  }
+ ],
+ "paper_sessions": [
+  {
+   "session": "105ca3a1191c",
+   "intent_state": "running",
+   "worker_reply": {
+    "peer_pid": 3109,
+    "ended": true,
+    "already_sealed": false,
+    "generation": 1,
+    "last_event_id": 184,
+    "sealed": true,
+    "terminal": {
+     "status": "drained",
+     "reason": "service_stop",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796188154.4074917
+    }
+   },
+   "takeover": {
+    "result": "repaired",
+    "terminal": {
+     "status": "drained",
+     "reason": "service_stop",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796188154.4074917
+    },
+    "unit_active_state": "inactive",
+    "unit_invocation_id": null,
+    "intent_invocation_id": "6facf3068e574b458dd644a564335b51",
+    "unit_error": null
+   },
+   "drained": true
+  },
+  {
+   "session": "385de245af36",
+   "intent_state": "running",
+   "worker_reply": {
+    "peer_pid": 6887,
+    "ended": true,
+    "already_sealed": false,
+    "generation": 1,
+    "last_event_id": 20,
+    "sealed": true,
+    "terminal": {
+     "status": "drained",
+     "reason": "service_stop",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796188155.1584172
+    }
+   },
+   "takeover": {
+    "result": "repaired",
+    "terminal": {
+     "status": "drained",
+     "reason": "service_stop",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796188155.1584172
+    },
+    "unit_active_state": "inactive",
+    "unit_invocation_id": null,
+    "intent_invocation_id": "3cd01118226847189a5d09a4ba2338ca",
+    "unit_error": null
+   },
+   "drained": true
+  }
+ ],
+ "finished": 1796188155.7970917,
+ "outcome": "drained"
+}

@@ -1,0 +1,40 @@
+{
+ "generations": [
+  {
+   "generation": 1,
+   "invocation_id": "a19a1aa7fabf4a76b6f6989d15518f8d",
+   "pid": 7285,
+   "boot_id": "c65cceb9-6a8b-4107-9787-e85e74421b35",
+   "runtime": "0.0.3",
+   "started": 1796187685.0799642
+  }
+ ],
+ "events_by_kind": {
+  "tick": 20
+ },
+ "last_event": {
+  "id": 20,
+  "generation": 1,
+  "kind": "tick",
+  "t": 1796187704.1549335
+ },
+ "special_events": [],
+ "terminal": [
+  {
+   "status": "drained",
+   "reason": "service_stop",
+   "written_by": "worker",
+   "generation": 1,
+   "last_event_id": 20,
+   "unresolved": "[]",
+   "t": 1796187705.161002
+  }
+ ],
+ "seal": [
+  {
+   "terminal_status": "drained",
+   "t": 1796187705.161002
+  }
+ ],
+ "integrity_check": "ok"
+}
