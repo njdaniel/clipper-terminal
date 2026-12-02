@@ -559,3 +559,30 @@ Clipper and third-party wheels.
 to build-provenance metadata that nothing reads at runtime. Any build path in code, interpreters, launchers,
 `pyvenv.cfg`, sysconfig, `direct_url.json` or binaries Clipper builds is still a failure. The 0B verifier lists
 the SBOMs as a named exception.
+
+### D33. The webview origin is the shell's own `clipper://localhost`
+
+**Decision (2026-12-01):** the webview loads its bundled content from the
+shell's own `clipper://` protocol handler, so its origin is
+**`clipper://localhost`** on Linux. It is not Tauri's default
+`tauri://localhost`. Webview bearers and stream tickets are bound to that exact
+origin.
+
+**Why:** the overview's CSP design needs the shell to serve the bundled assets
+itself, with a header that names the service's current port. A shell-owned
+protocol is the way to do that. Proof 0B check 6 (issue #5, M2) showed the
+following on WebKitGTK 2.52.6:
+- HTTP and WebSocket requests carry a real `Origin: clipper://localhost`. It
+  is not opaque, so the Rust-bridge fallback isn't needed.
+- The CSP arrives with every response and is enforced. `connect-src` blocks
+  other ports and the internet, including after a restart moves the port, so
+  the fixed-port fallback isn't needed either.
+
+**Spec change:** overview §4 ("Origin and Host") and the platform table say
+`tauri://localhost`. Both change to `clipper://localhost` when the ADRs are
+amended in Epic 00E (D28). The Windows origin is still to be determined.
+Bearers still require the exact origin, Host is still validated, and CORS
+still never uses a wildcard.
+
+**Pending:** the result is confirmed on the reference machine's WebKitGTK
+(2.52.3) under D31. If the origin there is opaque, this decision is reopened.
