@@ -1,11 +1,11 @@
 {
- "started": 1796188146.3093827,
- "service_pid": 6462,
- "epoch": "7a699c9e68297581",
+ "started": 1796190501.1942198,
+ "service_pid": 6504,
+ "epoch": "0420bd08db19c299",
  "backtests_cancelled": [
   {
-   "job_id": "b9ab98d9a9d5",
-   "unit": "clipper-job-b9ab98d9a9d5.service",
+   "job_id": "652f504b4a65",
+   "unit": "clipper-job-652f504b4a65.service",
    "outcome": "cancelled",
    "after_stop": "inactive",
    "result": "success"
@@ -13,21 +13,21 @@
  ],
  "paper_sessions": [
   {
-   "session": "105ca3a1191c",
+   "session": "098d24d8642b",
    "intent_state": "running",
    "worker_reply": {
-    "peer_pid": 3109,
+    "peer_pid": 3099,
     "ended": true,
     "already_sealed": false,
     "generation": 1,
-    "last_event_id": 184,
+    "last_event_id": 187,
     "sealed": true,
     "terminal": {
      "status": "drained",
      "reason": "service_stop",
      "written_by": "worker",
      "generation": 1,
-     "t": 1796188154.4074917
+     "t": 1796190509.3901198
     }
    },
    "takeover": {
@@ -37,20 +37,20 @@
      "reason": "service_stop",
      "written_by": "worker",
      "generation": 1,
-     "t": 1796188154.4074917
+     "t": 1796190509.3901198
     },
     "unit_active_state": "inactive",
     "unit_invocation_id": null,
-    "intent_invocation_id": "6facf3068e574b458dd644a564335b51",
+    "intent_invocation_id": "5e732ba496ad49a0914cb3cc7b5272ad",
     "unit_error": null
    },
    "drained": true
   },
   {
-   "session": "385de245af36",
+   "session": "8d0d0fa8bc88",
    "intent_state": "running",
    "worker_reply": {
-    "peer_pid": 6887,
+    "peer_pid": 6927,
     "ended": true,
     "already_sealed": false,
     "generation": 1,
@@ -61,7 +61,7 @@
      "reason": "service_stop",
      "written_by": "worker",
      "generation": 1,
-     "t": 1796188155.1584172
+     "t": 1796190510.102347
     }
    },
    "takeover": {
@@ -71,16 +71,16 @@
      "reason": "service_stop",
      "written_by": "worker",
      "generation": 1,
-     "t": 1796188155.1584172
+     "t": 1796190510.102347
     },
     "unit_active_state": "inactive",
     "unit_invocation_id": null,
-    "intent_invocation_id": "3cd01118226847189a5d09a4ba2338ca",
+    "intent_invocation_id": "efd6abc1a29148a0ad23e1c76949f817",
     "unit_error": null
    },
    "drained": true
   }
  ],
- "finished": 1796188155.7970917,
+ "finished": 1796190510.736097,
  "outcome": "drained"
 }

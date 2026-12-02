@@ -28,6 +28,16 @@ SESS = HOME / ".local/share/clipper/sessions"
 WATCHER = ["org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher"]
 
 
+
+def _payload(p):
+    """Event payloads are JSON or a plain string (e.g. fault_stop_overrun's reason)."""
+    if not p:
+        return None
+    try:
+        return json.loads(p)
+    except ValueError:
+        return p
+
 def bus(*args: str):
     r = subprocess.run(["busctl", "--user", "--json=short", *args], capture_output=True, text=True)
     if r.returncode != 0:
@@ -76,7 +86,7 @@ def journal(session: str) -> dict:
         "events_by_kind": dict(q("SELECT kind, COUNT(*) FROM events GROUP BY kind")),
         "last_event": dict(zip(["id", "generation", "kind", "t"],
                                (q("SELECT id, generation, kind, t FROM events ORDER BY id DESC LIMIT 1") or [[None] * 4])[0])),
-        "special_events": [dict(zip(["id", "kind", "payload"], (r[0], r[1], json.loads(r[2]) if r[2] else None)))
+        "special_events": [dict(zip(["id", "kind", "payload"], (r[0], r[1], _payload(r[2]))))
                            for r in q("SELECT id, kind, payload FROM events WHERE kind != 'tick'")],
         "terminal": [dict(zip(["status", "reason", "written_by", "generation", "last_event_id", "unresolved", "t"], r[1:]))
                      for r in q("SELECT * FROM terminal")],

@@ -41,7 +41,8 @@ from .auth import open_db
 RUNNING_STATES = {"active", "activating", "deactivating", "reloading"}
 KNOWN_INACTIVE = {"inactive", "failed"}
 FAULTS = {"", "hang_before_lease", "children", "drop_lease_after_start", "crash_after_intent",
-          "crash_after_unit_request"}
+          "crash_after_unit_request", "stop_overrun"}
+WORKER_FAULTS = {"hang_before_lease", "children", "drop_lease_after_start", "stop_overrun"}  # passed on argv
 
 _launching: set[str] = set()   # launches in flight in THIS process (between intent insert and InvocationID)
 _mon_lock = threading.Lock()
@@ -199,7 +200,7 @@ def launch(session: str, fault: str = "") -> dict:
     runtime = paths.this_runtime()
     python = str(paths.RUNTIMES_ROOT / runtime / "venv/bin/python") if runtime != "dev" else sys.executable
     unit = f"clipper-session-{session}.service"
-    worker_fault = fault if fault in ("hang_before_lease", "children", "drop_lease_after_start") else ""
+    worker_fault = fault if fault in WORKER_FAULTS else ""
     exec_start = [python, "-I", "-m", "clipper_spike.session_worker", session, str(generation),
                   lease_id(row).arg(), str(row["seconds"])] + ([worker_fault] if worker_fault else [])
     now = time.time()

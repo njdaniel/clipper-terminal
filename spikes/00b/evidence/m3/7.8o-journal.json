@@ -1,0 +1,47 @@
+{
+ "generations": [
+  {
+   "generation": 1,
+   "invocation_id": "ffdb9edbc64441b2b0de6e037a3d24cc",
+   "pid": 7960,
+   "boot_id": "870e2134-6328-408a-8cfd-1ab5ab35bc77",
+   "runtime": "0.0.3",
+   "started": 1796190548.7861934
+  }
+ ],
+ "events_by_kind": {
+  "fault_stop_overrun": 1,
+  "tick": 7
+ },
+ "last_event": {
+  "id": 8,
+  "generation": 1,
+  "kind": "fault_stop_overrun",
+  "t": 1796190555.8205664
+ },
+ "special_events": [
+  {
+   "id": 8,
+   "kind": "fault_stop_overrun",
+   "payload": "system_shutdown"
+  }
+ ],
+ "terminal": [
+  {
+   "status": "interrupted",
+   "reason": "reboot",
+   "written_by": "service-takeover",
+   "generation": 1,
+   "last_event_id": 8,
+   "unresolved": "[]",
+   "t": 1796190576.9173913
+  }
+ ],
+ "seal": [
+  {
+   "terminal_status": "interrupted",
+   "t": 1796190576.9173913
+  }
+ ],
+ "integrity_check": "ok"
+}

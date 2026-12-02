@@ -24,6 +24,7 @@ checks 5–9. It is authoritative. Later accepted changes that bear on 0B are li
 | **VM instead of the reference machine** (maintainer, 2026-12-01). To record as **D31** on approval of this plan. | Installs, second logins, logouts, reboots, power cuts and disk-full tests run in a disposable KVM guest, not on the workstation. The guest's differences from the reference machine are recorded per check (see [Fidelity](#fidelity-what-a-vm-can-and-cannot-show)). |
 | 0A deviation 2: the Ubuntu 22.04 build base belongs to 0B | The restricted engine wheel is **rebuilt in the 22.04 container** (0A built it on the host, glibc 2.39). The resulting glibc floor is recorded. |
 | D29 / D30 | Do not bear on 0B. D30's gate settings are used by the paper worker where it runs the engine (check 9 halt tests). |
+| **D34** (maintainer, 2026-12-02): an orderly reboot ends a paper session through its stop procedure | Check 7.8 is re-scored against D34, and 7.8o adds a stop procedure that overruns `TimeoutStopSec`. Overview §4 changes at the Epic 00E ADR amendments (D28). |
 
 ## Environments
 
@@ -118,7 +119,7 @@ Evidence: request and response traces with secrets redacted, `ss` output, the re
 | 7.5 | Intent stuck in `starting` | Unit stopped, then takeover |
 | 7.6 | Inherited descriptor; replaced lock path | Both refused |
 | 7.7 | "Stop service" | Admits no new work, drains, reports, exits |
-| 7.8 | Reboot the guest with a session running | Next start takes over and records `interrupted` |
+| 7.8 | Reboot the guest with a session running | Next start takes over and records `interrupted` *(amended by D34: a stop procedure that completes leaves the worker's `stopped`/`system_shutdown` and the next start only repairs; one that overruns `TimeoutStopSec` is taken over as `interrupted` (7.8o))* |
 
 Evidence: `systemctl --user` and `journalctl --user` extracts, launch-intent rows, lease inode and FD listings.
 

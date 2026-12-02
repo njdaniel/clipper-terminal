@@ -1,0 +1,29 @@
+{
+ "session": {
+  "session": "08b58740a664",
+  "lease_dev": 64771,
+  "lease_ino": 1758742,
+  "lease_nonce": "1ae32f2a5768e78fe36b701ef53231c8",
+  "seconds": 3600.0,
+  "fault": "",
+  "status": "ended:stopped",
+  "terminal": "{\"status\": \"stopped\", \"reason\": \"system_shutdown\", \"written_by\": \"worker\", \"generation\": 1, \"t\": 1796190555.8868194}",
+  "created": 1796190548.2619414,
+  "updated": 1796190576.9049647
+ },
+ "intents": [
+  {
+   "session": "08b58740a664",
+   "generation": 1,
+   "unit": "clipper-session-08b58740a664.service",
+   "runtime": "0.0.3",
+   "exec_start": "[\"/opt/clipper/0.0.3/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"08b58740a664\", \"1\", \"64771:1758742:1ae32f2a5768e78fe36b701ef53231c8\", \"3600.0\"]",
+   "state": "ended",
+   "invocation_id": "5da17296fc37474aae7647c9fa27600d",
+   "boot_id": "870e2134-6328-408a-8cfd-1ab5ab35bc77",
+   "outcome": "{\"repaired_from_journal\": {\"status\": \"stopped\", \"reason\": \"system_shutdown\", \"written_by\": \"worker\", \"generation\": 1, \"t\": 1796190555.8868194}}",
+   "created": 1796190548.2664952,
+   "updated": 1796190576.9028807
+  }
+ ]
+}

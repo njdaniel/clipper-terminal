@@ -36,7 +36,7 @@ from . import __version__, lease, paths
 EX_INHERITED, EX_LEASE, EX_JOURNAL = 65, 66, 67
 
 
-def stop_context() -> str:
+def stop_context(session: str) -> str:
     """Why did SIGTERM arrive? Asked of the system and user managers when the worker ends. During shutdown the
     system bus may already be gone, so /run/nologin (created by systemd-user-sessions when it stops) backs it up."""
     seen = {}
@@ -47,7 +47,7 @@ def stop_context() -> str:
         except (OSError, subprocess.SubprocessError) as exc:
             seen[name] = f"error:{type(exc).__name__}"
     seen["nologin"] = os.path.exists("/run/nologin")
-    log("stop_context", **seen)
+    log("stop_context", session=session, **seen)
     if seen["system"] == "stopping" or (seen["system"] not in ("running", "degraded") and seen["nologin"]):
         return "system_shutdown"
     if seen["user"] == "stopping":
@@ -216,7 +216,13 @@ class Worker:
                 time.sleep(0.2)
         status, reason = self.end_request
         if reason == "sigterm":
-            reason = stop_context()
+            reason = stop_context(self.session)
+            if self.fault == "stop_overrun":  # the stop procedure overruns TimeoutStopSec (check 7.8o, D34)
+                with self.lock:
+                    self.db.execute("INSERT INTO events(generation, kind, payload, t) VALUES (?,?,?,?)",
+                                    (self.generation, "fault_stop_overrun", reason, time.time()))
+                log("fault_stop_overrun", session=self.session, reason=reason)
+                time.sleep(600)  # SIGKILL arrives first; no terminal record is written
         # end procedure: (no orders in the synthetic session) then the terminal record + seal, under the lease
         with self.lock:
             self.result = lease.write_terminal(self.db, status, reason, "worker", self.generation)

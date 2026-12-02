@@ -24,7 +24,7 @@ g() { "${SSH[@]}" clipper-0b "$@"; }
 step() { printf '\n######## %s  [%s]\n' "$*" "$(date -u +%H:%M:%S)" | tee -a "$LOG"; }
 run() { printf '$ %s\n' "$*" >> "$LOG"; g "set -o pipefail; $*" 2>&1 | tee -a "$LOG"; return "${PIPESTATUS[0]}"; }
 result() { printf 'RESULT %-6s %s\n' "$1" "$2" | tee -a "$LOG" "$EV/check7-results.txt"; }
-check() { local id=$1 desc=$2; shift 2; if "$@"; then result PASS "$id $desc"; else result FAIL "$id $desc"; fi; }
+check() { local id=$1 desc=$2; shift 2; if "$@" >>"$LOG" 2>&1; then result PASS "$id $desc"; else result FAIL "$id $desc"; fi; }
 j() { python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(eval(sys.argv[2]))" "$@"; }   # j file expr
 save() { local f=$1; shift; g "$@" > "$EV/$f" 2>&1; }                                                    # save file cmd
 waitssh() { for _ in $(seq 1 80); do g true 2>/dev/null && return 0; sleep 3; done; return 1; }
@@ -373,37 +373,78 @@ print("7.6d refusals:", [r["detail"] for r in ref])
 sys.exit(0 if ok else 1)
 EOF
 
-step "7.8 reboot the guest with a session running; the next service start takes over and records 'interrupted'"
-S8=$(newsess --seconds 3600); sleep 6; echo "S8=$S8" | tee -a "$LOG"
-E_B=$(lastid "$S8"); BOOT_B=$(g 'cat /proc/sys/kernel/random/boot_id')
-run "loginctl list-sessions --no-legend; systemctl --user show clipper-session-$S8.service -p ActiveState,InvocationID"
+step "7.8 orderly reboot (D34) with two sessions: one whose stop procedure completes, one that overruns TimeoutStopSec"
+# D34 (overview §4 amended): an orderly reboot runs the stop procedure; when it completes the worker's own clean
+# terminal stands ('stopped', system_shutdown) and the next start only repairs app.db. A stop that overruns
+# TimeoutStopSec is SIGKILLed; the next start takes over and records 'interrupted' (reboot). (7.8o)
+S8=$(newsess --seconds 3600); S8O=$(newsess --seconds 3600 --fault stop_overrun); sleep 6
+echo "S8=$S8 (completes) S8O=$S8O (overruns)" | tee -a "$LOG"
+E_B=$(lastid "$S8"); EO_B=$(lastid "$S8O"); BOOT_B=$(g 'cat /proc/sys/kernel/random/boot_id'); T_R=$(g 'date +%s')
+run "systemctl --user show clipper-session-$S8.service clipper-session-$S8O.service -p Id,ActiveState,TimeoutStopUSec; systemctl show user@\$(id -u).service -p TimeoutStopUSec"
 run 'sudo systemctl reboot' || true
 BOOT_A=$BOOT_B
 for _ in $(seq 1 60); do sleep 5; BOOT_A=$(g 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null) && [ -n "$BOOT_A" ] && [ "$BOOT_A" != "$BOOT_B" ] && break; done
 [ "$BOOT_A" != "$BOOT_B" ] || { echo "FATAL: guest did not come back" | tee -a "$LOG"; exit 1; }
-g 'sudo journalctl -b -1 -o short-iso --no-pager | tail -n 600' > "$EV/7.8-shutdown-system-journal.log"
-g 'journalctl --user -b -1 -o short-iso --no-pager | tail -n 300' > "$EV/7.8-shutdown-user-journal.log"
-save 7.8-intent-before-start.json "$P session $S8"
+# the whole shutdown, from just before the reboot request (pass-2 review: tail -n would miss a long stop)
+g "sudo journalctl -b -1 -o short-iso --no-pager --since @$((T_R - 5))" > "$EV/7.8-shutdown-system-journal.log"
+g "journalctl --user -b -1 -o short-iso --no-pager --since @$((T_R - 5))" > "$EV/7.8-shutdown-user-journal.log"
+cat "$EV/7.8-shutdown-user-journal.log" "$EV/7.8-shutdown-system-journal.log" | grep -E "clipper-session-($S8|$S8O)" | sort -u | tee "$EV/7.8-session-units-shutdown.log" | tee -a "$LOG"
+save 7.8-intent-before-start.json "$P session $S8"; save 7.8o-intent-before-start.json "$P session $S8O"
 run "systemctl --user show clipper.service clipper-session-$S8.service -p Id,ActiveState,LoadState"
 run 'clipper service start'; svc_up; sleep 3
 lastev takeover "$S8" > "$EV/7.8-takeover.json"; lastev takeover_repair_only "$S8" > "$EV/7.8-takeover-repair-only.json"
-cat "$EV/7.8-takeover.json" "$EV/7.8-takeover-repair-only.json" | tee -a "$LOG"
-g "grep -E 'stop_context|worker_terminal' $ST/worker.log | grep '$S8'" > "$EV/7.8-worker-stop.jsonl"; cat "$EV/7.8-worker-stop.jsonl" | tee -a "$LOG"
-save 7.8-journal.json "$P journal $S8"; save 7.8-integrity.json "$P integrity"
+lastev takeover "$S8O" > "$EV/7.8o-takeover.json"
+cat "$EV/7.8-takeover-repair-only.json" "$EV/7.8o-takeover.json" | tee -a "$LOG"
+g "grep -E 'stop_context|worker_terminal|fault_stop_overrun' $ST/worker.log | grep -E '$S8|$S8O'" > "$EV/7.8-worker-stop.jsonl"; cat "$EV/7.8-worker-stop.jsonl" | tee -a "$LOG"
+save 7.8-journal.json "$P journal $S8"; save 7.8o-journal.json "$P journal $S8O"; save 7.8-integrity.json "$P integrity"
+save 7.8-session-after-start.json "$P session $S8"; save 7.8o-session-after-start.json "$P session $S8O"
 lastev takeover_refused "$S6" > "$EV/7.8-S6-still-refused.json"
-echo "boot $BOOT_B -> $BOOT_A; S8 last event before reboot $E_B" | tee -a "$LOG"
-check 7.8 "orderly reboot (systemctl reboot): the next start takes over and records 'interrupted' (reboot) under the lease, every pre-reboot event kept, databases pass integrity_check" \
-  python3 - "$EV/7.8-intent-before-start.json" "$EV/7.8-takeover.json" "$EV/7.8-journal.json" "$EV/7.8-integrity.json" "$E_B" "$BOOT_B" "$BOOT_A" <<'EOF'
+echo "boot $BOOT_B -> $BOOT_A; last events before reboot: S8 $E_B, S8O $EO_B" | tee -a "$LOG"
+check 7.8 "orderly reboot, stop procedure completes (D34): SIGTERM from the stopping system; the worker writes its clean terminal ('stopped', system_shutdown) and seals before the reboot; the next start only repairs app.db (no takeover) to ended:stopped; every pre-reboot event kept; databases pass integrity_check" \
+  python3 - "$EV/7.8-intent-before-start.json" "$EV/7.8-takeover.json" "$EV/7.8-takeover-repair-only.json" "$EV/7.8-journal.json" \
+            "$EV/7.8-session-after-start.json" "$EV/7.8-integrity.json" "$EV/7.8-worker-stop.jsonl" "$E_B" "$BOOT_B" "$BOOT_A" "$S8" <<'EOF'
 import json, sys
-i, t, j, integ = (json.load(open(f)) for f in sys.argv[1:5]); e_b = int(sys.argv[5])
-ok = (sys.argv[6] != sys.argv[7] and i["intents"][0]["state"] == "running" and i["intents"][0]["boot_id"] == sys.argv[6] and
-      t["reason"] == "reboot" and t["unit_active_state"] == "inactive" and t["lease_acquired"] and t["journal_generation"] == 1 and
-      [(x["status"], x["reason"], x["written_by"]) for x in j["terminal"]] == [("interrupted", "reboot", "service-takeover")] and
-      j["terminal"][0]["last_event_id"] >= e_b and len(j["seal"]) == 1 and set(integ.values()) == {"ok"})
+a = sys.argv
+i = json.load(open(a[1])); took = open(a[2]).read().strip(); r = json.load(open(a[3])); j = json.load(open(a[4]))
+after = json.load(open(a[5])); integ = json.load(open(a[6])); e_b = int(a[8]); s8 = a[11]
+ws = [json.loads(l) for l in open(a[7]) if l.strip()]
+ctx = [w for w in ws if w["event"] == "stop_context" and w.get("session") == s8]
+ok = (a[9] != a[10] and i["intents"][0]["state"] == "running" and i["intents"][0]["boot_id"] == a[9] and
+      ctx and ctx[-1]["system"] == "stopping" and
+      [(x["status"], x["reason"], x["written_by"]) for x in j["terminal"]] == [("stopped", "system_shutdown", "worker")] and
+      j["terminal"][0]["last_event_id"] >= e_b and len(j["seal"]) == 1 and
+      took == "" and r["terminal"]["status"] == "stopped" and r["unit_active_state"] == "inactive" and
+      after["session"]["status"] == "ended:stopped" and set(integ.values()) == {"ok"})
+print("7.8:", {"stop_context": ctx[-1] if ctx else None, "terminal": j["terminal"], "repair": r.get("event"), "after": after["session"]["status"]})
 sys.exit(0 if ok else 1)
 EOF
-
-echo "7.8 what the journal recorded:" | tee -a "$LOG"; j "$EV/7.8-journal.json" "d['terminal']" | tee -a "$LOG"
+# Run 7 finding: on Ubuntu/Pop the systemd package's user@.service.d/timeout.conf sets the USER MANAGER's
+# TimeoutStopSec=5, so on an orderly reboot the user manager is SIGKILLed (with every process left in it) after
+# 5 s, before a unit's own TimeoutStopSec=30 can fire. Either kill counts as the overrun; which one is recorded.
+check 7.8o "orderly reboot, stop procedure overruns its budget (D34): the worker began its stop (event committed) and was SIGKILLed with no terminal - by the unit's TimeoutStopSec or, first, by the user manager's own stop timeout; the next start takes over and records 'interrupted' (reboot) under the lease, every pre-reboot event kept, databases pass integrity_check" \
+  python3 - "$EV/7.8o-intent-before-start.json" "$EV/7.8o-takeover.json" "$EV/7.8o-journal.json" "$EV/7.8o-session-after-start.json" \
+            "$EV/7.8-integrity.json" "$EV/7.8-session-units-shutdown.log" "$EO_B" "$BOOT_B" "$S8O" \
+            "$EV/7.8-worker-stop.jsonl" "$EV/7.8-shutdown-system-journal.log" <<'EOF'
+import json, re, sys
+a = sys.argv
+i, t, j, after, integ = (json.load(open(f)) for f in a[1:6]); units = open(a[6]).read(); eo_b = int(a[7]); s = a[9]
+fault_ev = j["events_by_kind"].get("fault_stop_overrun", 0)
+ws = [json.loads(l) for l in open(a[10]) if l.strip()]
+wpid = next((w["pid"] for w in ws if w["event"] == "fault_stop_overrun" and w["session"] == s), None)
+system = open(a[11]).read()
+by_unit = f"clipper-session-{s}.service: State 'stop-sigterm' timed out. Killing." in units
+by_user_manager = bool(wpid) and re.search(rf"user@\d+\.service: Killing process {wpid} \(python\) with signal SIGKILL", system) is not None
+killed = by_unit or by_user_manager
+print("7.8o killed by:", "unit TimeoutStopSec" if by_unit else "user manager stop timeout" if by_user_manager else "NOT KILLED", "worker pid", wpid)
+ok = (i["intents"][0]["state"] == "running" and i["intents"][0]["boot_id"] == a[8] and fault_ev == 1 and killed and
+      t["reason"] == "reboot" and t["unit_active_state"] == "inactive" and t["lease_acquired"] and t["journal_generation"] == 1 and
+      [(x["status"], x["reason"], x["written_by"]) for x in j["terminal"]] == [("interrupted", "reboot", "service-takeover")] and
+      j["terminal"][0]["last_event_id"] == j["last_event"]["id"] and j["last_event"]["kind"] == "fault_stop_overrun" and
+      j["terminal"][0]["last_event_id"] >= eo_b and len(j["seal"]) == 1 and
+      after["session"]["status"] == "ended:interrupted" and set(integ.values()) == {"ok"})
+print("7.8o:", {"fault_event": fault_ev, "killed_by_timeout": killed, "terminal": j["terminal"], "after": after["session"]["status"]})
+sys.exit(0 if ok else 1)
+EOF
 
 step "7.8b hard reset (virsh reset: no SIGTERM reaches anything) with a session running; the next start takes over"
 S9=$(newsess --seconds 3600); sleep 6; echo "S9=$S9" | tee -a "$LOG"

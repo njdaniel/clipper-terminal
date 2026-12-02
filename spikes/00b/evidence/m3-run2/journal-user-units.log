@@ -1,0 +1,71 @@
+2026-12-02T01:22:44+00:00 pop-os systemd[903]: Starting clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3)...
+2026-12-02T01:22:44+00:00 pop-os systemd[903]: Started clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3).
+2026-12-02T01:22:47+00:00 pop-os systemd[903]: Started clipper-job-90dde83c6f32.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.worker 90dde83c6f32 3600.0.
+2026-12-02T01:22:48+00:00 pop-os systemd[903]: Started clipper-session-f1470a3f5fb1.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker f1470a3f5fb1 1 64771:1758011 3600.0.
+2026-12-02T01:23:42+00:00 pop-os systemd[903]: Started clipper-shell-second.service - /usr/bin/clipper-shell --second-launch.
+2026-12-02T01:24:32+00:00 pop-os systemd[903]: Stopping clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3)...
+2026-12-02T01:24:32+00:00 pop-os systemd[903]: Stopped clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3).
+2026-12-02T01:24:32+00:00 pop-os systemd[903]: clipper.service: Consumed 1.391s CPU time, 44.8M memory peak, 0B memory swap peak.
+2026-12-02T01:24:32+00:00 pop-os systemd[903]: Starting clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3)...
+2026-12-02T01:24:32+00:00 pop-os systemd[903]: Started clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3).
+2026-12-02T01:24:37+00:00 pop-os systemd[903]: Stopping clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3)...
+2026-12-02T01:24:37+00:00 pop-os systemd[903]: Stopped clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3).
+2026-12-02T01:24:37+00:00 pop-os systemd[903]: Starting clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3)...
+2026-12-02T01:24:37+00:00 pop-os systemd[903]: Started clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3).
+2026-12-02T01:24:39+00:00 pop-os systemd[903]: Stopping clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3)...
+2026-12-02T01:24:40+00:00 pop-os systemd[903]: Stopped clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3).
+2026-12-02T01:24:40+00:00 pop-os systemd[903]: Starting clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3)...
+2026-12-02T01:24:40+00:00 pop-os systemd[903]: Started clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3).
+2026-12-02T01:24:41+00:00 pop-os systemd[903]: Stopping clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3)...
+2026-12-02T01:24:42+00:00 pop-os systemd[903]: Stopped clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3).
+2026-12-02T01:24:42+00:00 pop-os systemd[903]: Starting clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3)...
+2026-12-02T01:24:42+00:00 pop-os systemd[903]: Started clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3).
+2026-12-02T01:24:44+00:00 pop-os systemd[903]: Started clipper-session-bc0cd8476604.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker bc0cd8476604 1 64771:1758005 3600.0 hang_before_lease.
+2026-12-02T01:25:05+00:00 pop-os systemd[903]: Stopping clipper-session-bc0cd8476604.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker bc0cd8476604 1 64771:1758005 3600.0 hang_before_lease...
+2026-12-02T01:25:05+00:00 pop-os systemd[903]: Stopped clipper-session-bc0cd8476604.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker bc0cd8476604 1 64771:1758005 3600.0 hang_before_lease.
+2026-12-02T01:25:07+00:00 pop-os systemd[903]: clipper.service: Main process exited, code=exited, status=1/FAILURE
+2026-12-02T01:25:07+00:00 pop-os systemd[903]: clipper.service: Failed with result 'exit-code'.
+2026-12-02T01:25:08+00:00 pop-os systemd[903]: clipper.service: Scheduled restart job, restart counter is at 1.
+2026-12-02T01:25:08+00:00 pop-os systemd[903]: Starting clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3)...
+2026-12-02T01:25:08+00:00 pop-os systemd[903]: Started clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3).
+2026-12-02T01:25:14+00:00 pop-os systemd[903]: Started clipper-session-903abf6cedd0.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker 903abf6cedd0 1 64771:1758197 3600.0 children.
+2026-12-02T01:25:22+00:00 pop-os systemd[903]: Started clipper-c7-inherited.service - /usr/bin/bash -c "exec 7<>/home/clipper/.local/share/clipper/sessions/a7d07b5b7654.lock; exec /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker a7d07b5b7654 1 64771:1758199 120".
+2026-12-02T01:25:22+00:00 pop-os bash[6494]: {"refused": "inherited_descriptor", "session": "a7d07b5b7654", "fds": [{"fd": 7, "target": "/home/clipper/.local/share/clipper/sessions/a7d07b5b7654.lock", "cloexec": false}]}
+2026-12-02T01:25:23+00:00 pop-os systemd[903]: clipper-c7-inherited.service: Main process exited, code=exited, status=65/DATAERR
+2026-12-02T01:25:23+00:00 pop-os systemd[903]: clipper-c7-inherited.service: Failed with result 'exit-code'.
+2026-12-02T01:25:23+00:00 pop-os systemd[903]: Started clipper-c7-inherited2.service - /usr/bin/bash -c "exec 7<>/home/clipper/.local/share/clipper/sessions/a7d07b5b7654.lock; exec /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker a7d07b5b7654 1 64771:1758199 120".
+2026-12-02T01:25:23+00:00 pop-os bash[6515]: {"refused": "inherited_descriptor", "session": "a7d07b5b7654", "fds": [{"fd": 7, "target": "/home/clipper/.local/share/clipper/sessions/a7d07b5b7654.lock", "cloexec": false}]}
+2026-12-02T01:25:23+00:00 pop-os systemd[903]: clipper-c7-inherited2.service: Main process exited, code=exited, status=65/DATAERR
+2026-12-02T01:25:23+00:00 pop-os systemd[903]: clipper-c7-inherited2.service: Failed with result 'exit-code'.
+2026-12-02T01:25:24+00:00 pop-os systemd[903]: Started clipper-c7-symlink.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker a7d07b5b7654 1 64771:1758199 120.
+2026-12-02T01:25:24+00:00 pop-os python[6553]: {"refused": "lease_path_replaced", "session": "a7d07b5b7654", "detail": "open: [Errno 40] Too many levels of symbolic links: '/home/clipper/.local/share/clipper/sessions/a7d07b5b7654.lock'"}
+2026-12-02T01:25:24+00:00 pop-os systemd[903]: clipper-c7-symlink.service: Main process exited, code=exited, status=66/NOINPUT
+2026-12-02T01:25:24+00:00 pop-os systemd[903]: clipper-c7-symlink.service: Failed with result 'exit-code'.
+2026-12-02T01:25:25+00:00 pop-os systemd[903]: Started clipper-c7-missing.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker a7d07b5b7654 1 64771:1758199 120.
+2026-12-02T01:25:25+00:00 pop-os python[6586]: {"refused": "lease_missing", "session": "a7d07b5b7654", "detail": "/home/clipper/.local/share/clipper/sessions/a7d07b5b7654.lock"}
+2026-12-02T01:25:25+00:00 pop-os systemd[903]: clipper-c7-missing.service: Main process exited, code=exited, status=66/NOINPUT
+2026-12-02T01:25:25+00:00 pop-os systemd[903]: clipper-c7-missing.service: Failed with result 'exit-code'.
+2026-12-02T01:25:27+00:00 pop-os systemd[903]: Started clipper-session-a7d07b5b7654.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker a7d07b5b7654 1 64771:1758199 120.0.
+2026-12-02T01:25:34+00:00 pop-os systemd[903]: Started clipper-session-e843f702d6ce.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker e843f702d6ce 1 64771:1758233 3600.0.
+2026-12-02T01:25:55+00:00 pop-os systemd[903]: Stopping clipper-job-90dde83c6f32.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.worker 90dde83c6f32 3600.0...
+2026-12-02T01:25:55+00:00 pop-os systemd[903]: Stopped clipper-job-90dde83c6f32.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.worker 90dde83c6f32 3600.0.
+2026-12-02T01:25:57+00:00 pop-os systemd[903]: clipper.service: Consumed 2.320s CPU time, 46.3M memory peak, 0B memory swap peak.
+2026-12-02T01:26:10+00:00 pop-os systemd[903]: Starting clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3)...
+2026-12-02T01:26:10+00:00 pop-os systemd[903]: Started clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3).
+2026-12-02T01:26:12+00:00 pop-os systemd[903]: Started clipper-session-524ce1108cf7.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker 524ce1108cf7 1 64771:1758726 3600.0.
+2026-12-02T01:26:18+00:00 pop-os systemd[903]: Stopping clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3)...
+2026-12-02T01:26:18+00:00 pop-os systemd[903]: Stopped clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3).
+2026-12-02T01:26:18+00:00 pop-os systemd[903]: Starting clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3)...
+2026-12-02T01:26:18+00:00 pop-os systemd[903]: Started clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3).
+2026-12-02T01:26:20+00:00 pop-os systemd[903]: clipper-session-524ce1108cf7.service: Sent signal SIGKILL to main process 7277 (python) on client request.
+2026-12-02T01:26:20+00:00 pop-os systemd[903]: clipper-session-524ce1108cf7.service: Main process exited, code=killed, status=9/KILL
+2026-12-02T01:26:20+00:00 pop-os systemd[903]: clipper-session-524ce1108cf7.service: Failed with result 'signal'.
+2026-12-02T01:26:26+00:00 pop-os systemd[903]: Started clipper-session-3b45d7fcf7df.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker 3b45d7fcf7df 1 64771:1758726 3600.0.
+2026-12-02T01:28:03+00:00 pop-os systemd[903]: Stopping clipper-session-3b45d7fcf7df.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker 3b45d7fcf7df 1 64771:1758726 3600.0...
+2026-12-02T01:28:03+00:00 pop-os systemd[903]: Stopping clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3)...
+2026-12-02T01:28:03+00:00 pop-os systemd[903]: Stopped clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3).
+2026-12-02T01:28:03+00:00 pop-os systemd[903]: clipper.service: Consumed 2.080s CPU time.
+2026-12-02T01:28:04+00:00 pop-os systemd[903]: Stopped clipper-session-3b45d7fcf7df.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker 3b45d7fcf7df 1 64771:1758726 3600.0.
+-- Boot b096a8955237483987ac5e59130dedb9 --
+2026-12-02T01:28:47+00:00 pop-os systemd[900]: Starting clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3)...
+2026-12-02T01:28:47+00:00 pop-os systemd[900]: Started clipper.service - Clipper service (proof 0B spike, clipper package 0.0.3).

@@ -586,3 +586,55 @@ still never uses a wildcard.
 
 **Pending:** the result is confirmed on the reference machine's WebKitGTK
 (2.52.3) under D31. If the origin there is opaque, this decision is reopened.
+
+### D34. An orderly reboot ends a paper session through its stop procedure
+
+**Decision (2026-12-02):** on an orderly reboot or shutdown the user manager
+stops the worker unit with `SIGTERM`, and the worker runs its stop procedure.
+If that procedure completes within `TimeoutStopSec`, the session ends with the
+worker's own clean terminal record, `stopped` with reason `system_shutdown`.
+The next start only repairs `app.db`; there is nothing to take over. Only a
+stop procedure that overruns the timeout (and is `SIGKILL`ed), a worker crash
+or a power loss leaves the session without a terminal record. The next start
+then takes it over and records `interrupted`, with reason `reboot` when the
+boot ID has changed.
+
+**Why:** overview §4 said both that a reboot ends the session as `interrupted`
+and that `SIGTERM` runs the stop procedure. On an orderly reboot systemd sends
+`SIGTERM` first, so both cannot hold. Proof 0B check 7 (issue #5, M3) showed
+the worker sealing a clean `stopped` about one second after `systemctl reboot`.
+The amendment keeps §7's rule that only takeover writes `interrupted`, and
+clean ends are written by the worker.
+
+**Spec change** (applied when the ADRs are amended in Epic 00E, D28):
+- §4 "How a session ends": *"A worker crash or a reboot ends it as
+  `interrupted`"* becomes *"A worker crash or a power loss ends it as
+  `interrupted`. An orderly reboot or shutdown runs the stop procedure: if it
+  completes in time the session ends `stopped` (reason `system_shutdown`),
+  otherwise it ends `interrupted` on the next start."*
+- §4 "Reboot or power loss": becomes *"**Reboot.** An orderly reboot stops the
+  worker with `SIGTERM`, which runs the stop procedure within
+  `TimeoutStopSec`. A procedure that completes leaves the worker's clean
+  terminal record; one that overruns is killed, and takeover on the next start
+  records `interrupted` (reason `reboot`). **Power loss.** Takeover on the next
+  start records `interrupted`. logind's shutdown delay inhibitors are short
+  (`InhibitDelayMaxSec`), so Clipper still promises no orderly cancel on
+  reboot: the stop procedure is best effort, bounded by the stop timeout."*
+- §7 "Clean end": the worker's clean statuses include `stopped` with reason
+  `system_shutdown`. (What the user manager stopping at the last logout writes
+  stays D24's `logout`, tested by check 8.)
+
+**Verified by:** proof 0B check 7.8 (the stop procedure completes) and 7.8o (it
+overruns its budget), both on an orderly `systemctl reboot` of the test guest;
+7.8b covers power loss with a hard reset.
+
+**Measured budget (check 7, run 7):** on an orderly reboot the stop procedure
+gets about **5 s**, not the unit's `TimeoutStopSec=30`. Ubuntu's (and Pop!_OS's)
+`systemd` package ships `user@.service.d/timeout.conf` with
+`TimeoutStopSec=5` for the user manager. The reference workstation has the same
+file. When the system stops `user@<uid>.service`, it kills the user manager
+and every process still in it after 5 s, before a unit's own timeout can fire.
+The effective budget is the smaller of the two. D34's outcome is unchanged: an
+overrun still ends `interrupted` on the next start. The same 5 s bound applies
+whenever the user manager itself stops, which matters for D24's 30-second logout
+drain at a last logout with lingering off. That is open for check 8.

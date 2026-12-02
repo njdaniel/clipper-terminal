@@ -1,0 +1,29 @@
+{
+ "session": {
+  "session": "04fc8533c3d2",
+  "lease_dev": 64771,
+  "lease_ino": 1758749,
+  "lease_nonce": "b7a736d4273264c78af6e0aa21d31eeb",
+  "seconds": 3600.0,
+  "fault": "stop_overrun",
+  "status": "ended:interrupted",
+  "terminal": "{\"status\": \"interrupted\", \"reason\": \"reboot\", \"written_by\": \"service-takeover\", \"generation\": 1, \"t\": 1796190154.3797088}",
+  "created": 1796190123.691638,
+  "updated": 1796190154.3927999
+ },
+ "intents": [
+  {
+   "session": "04fc8533c3d2",
+   "generation": 1,
+   "unit": "clipper-session-04fc8533c3d2.service",
+   "runtime": "0.0.3",
+   "exec_start": "[\"/opt/clipper/0.0.3/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"04fc8533c3d2\", \"1\", \"64771:1758749:b7a736d4273264c78af6e0aa21d31eeb\", \"3600.0\", \"stop_overrun\"]",
+   "state": "ended",
+   "invocation_id": "7ab10805303d429bbd3e41c24717a592",
+   "boot_id": "48838e9d-9d36-47b7-8022-1cca559ec002",
+   "outcome": "{\"takeover\": \"reboot\", \"terminal\": {\"status\": \"interrupted\", \"reason\": \"reboot\", \"written_by\": \"service-takeover\", \"generation\": 1, \"t\": 1796190154.3797088}}",
+   "created": 1796190123.6945727,
+   "updated": 1796190154.386022
+  }
+ ]
+}

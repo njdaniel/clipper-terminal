@@ -1,0 +1,340 @@
+
+######## 0. guest: m1-notoolchain + clipper 0.0.3 + strace, graphical login  [05:37:36]
+$ mkdir -p ~/check7
+333eeb17274b4985a1db734e6cf3b4468f34834880a95aa9f243504e5f4b88f0  clipper-runtime-0.0.3_0.0.3_amd64.deb
+6503de95fa8601e7d735aef8f124d95e89f42a31463ad4cb2d96893285b296f8  clipper_0.0.3_amd64.deb
+$ sudo apt-get update -q >/dev/null 2>&1; sudo apt-get install -y -q $HOME/check7/clipper-runtime-0.0.3_0.0.3_amd64.deb $HOME/check7/clipper_0.0.3_amd64.deb strace 2>&1 | tail -2
+Processing triggers for gnome-menus (3.36.0-1.1ubuntu3)…
+Processing triggers for desktop-file-utils (0.27-2build1)…
+$ dpkg-query -W -f='${Package} ${Version}\n' clipper clipper-runtime-0.0.3 libwebkit2gtk-4.1-0 systemd; uname -r; grep PRETTY /etc/os-release; /opt/clipper/0.0.3/venv/bin/python -c 'import sqlite3; print("sqlite", sqlite3.sqlite_version)'
+clipper 0.0.3
+clipper-runtime-0.0.3 0.0.3
+libwebkit2gtk-4.1-0 2.52.6-0ubuntu0.24.04.2
+systemd 255.4-1ubuntu8.19pop0~1795122377~24.04~262549a
+7.2.15-76070215-generic
+PRETTY_NAME="Pop!_OS 24.04 LTS"
+sqlite 3.53.1
+$ pkill -f cosmic-initial-setup; pkill -x orca; sleep 1; loginctl list-sessions --no-legend
+$ mkdir -p -m 0700 ~/.config/clipper && echo "{\"launch_timeout_seconds\": 15, \"allow_faults\": true}" > ~/.config/clipper/spike.json && cat ~/.config/clipper/spike.json; clipper service start
+{"launch_timeout_seconds": 15, "allow_faults": true}
+$ clipper hello
+{
+ "http_status": 200,
+ "body": {
+  "protocol_version": 1,
+  "code_version": "0.0.3",
+  "runtime": "0.0.3",
+  "instance": "2c6e24996265477c8586b13ca1f71eb9",
+  "epoch": "030613bdab80244d",
+  "client_protocol_version": 1
+ }
+}
+
+######## A. work in progress: a backtest job and a paper session; the shell  [05:38:11]
+job=6b3671ceb1fd session S1=4add503440a6
+$ setsid -f systemd-run --user --scope --unit=clipper-shell-check7-1 --setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") $(systemctl --user show-environment | grep -E "^(DISPLAY|WAYLAND_DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS)=" | sed "s/^/--setenv=/") /usr/bin/clipper-shell </dev/null >>$HOME/check7/shell-stderr.log 2>&1; sleep 1; systemctl --user show clipper-shell-check7-1.scope -p Id,ActiveState
+Id=clipper-shell-check7-1.scope
+ActiveState=active
+shell pid 3166
+
+######## 7.2 close the last window while a job runs (real Super+Q, twice: main, then detached)  [05:38:49]
+$ grep window_close_requested ~/.local/state/clipper/shell-events.jsonl
+{"detail":{"hidden":true,"label":"main","still_visible":["detached"]},"event":"window_close_requested","shell_pid":3166,"t":1796189930.2581825}
+{"detail":{"hidden":true,"label":"detached","still_visible":[]},"event":"window_close_requested","shell_pid":3166,"t":1796189932.790107}
+$ pgrep -a clipper-shell; systemctl --user show clipper-job-6b3671ceb1fd.service clipper-session-4add503440a6.service -p Id,ActiveState
+3166 /usr/bin/clipper-shell
+Id=clipper-job-6b3671ceb1fd.service
+ActiveState=active
+
+Id=clipper-session-4add503440a6.service
+ActiveState=active
+job iterations 43 -> 54; S1 last event 43 -> 53
+RESULT PASS   7.2 closing the last window (both closed by Super+Q) hides it; the shell process and its tray stay; the job and the session keep running
+
+######## 7.1 second launch: focuses the existing instance over session D-Bus  [05:39:06]
+$ busctl --user list --no-legend | grep SingleInstance
+com.whalesback.clipper.spike0b.SingleInstance                                3166 clipper-shell   clipper :1.178        user@1000.service -  -
+Running as unit: clipper-shell-second.service; invocation ID: 806ee870adee437abe6c1d336cadd306
+Finished with result: success
+Main processes terminated with: code=exited/status=0
+Service runtime: 34ms
+CPU time consumed: 32ms
+Memory peak: 256.0K
+Memory swap peak: 0B
+{"detail":{"after":{"focused":true,"minimized":false,"visible":true},"argv":["/usr/bin/clipper-shell","--second-launch"],"before":{"focused":false,"minimized":false,"visible":false}},"event":"second_launch_focused_existing","shell_pid":3166,"t":1796189947.859647}
+RESULT PASS   7.1 second launch exits 0 and the existing instance (owner of the SingleInstance D-Bus name) shows and focuses its window
+
+######## 7.3 kill -9 the shell, reopen  [05:39:09]
+$ pgrep -u clipper -a WebKit; kill -9 3166; sleep 5; systemctl --user show clipper-shell-check7-1.scope -p ActiveState,Result; pgrep -a clipper-shell; pgrep -u clipper -a WebKit || echo 'no WebKit processes left'
+3183 /usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess 1 22
+3212 /usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess 4 25
+3213 /usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess 6 28
+Result=success
+ActiveState=inactive
+no WebKit processes left
+$ setsid -f systemd-run --user --scope --unit=clipper-shell-check7-2 --setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") $(systemctl --user show-environment | grep -E "^(DISPLAY|WAYLAND_DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS)=" | sed "s/^/--setenv=/") /usr/bin/clipper-shell </dev/null >>$HOME/check7/shell-stderr.log 2>&1; sleep 1; systemctl --user show clipper-shell-check7-2.scope -p Id,ActiveState
+Id=clipper-shell-check7-2.scope
+ActiveState=active
+service pid 3047 -> 3047; job 187e6bde5a34437bbab3390ffcb8179e -> 187e6bde5a34437bbab3390ffcb8179e,active; S1 59737743243b44228eb034e6c5337aa9/3126 -> 59737743243b44228eb034e6c5337aa9,active/3126; events 59 -> 68; WebKit left: 0
+RESULT PASS   7.3 kill -9 of the shell leaves the service (same PID, epoch), the job and the session (same InvocationID, PID) untouched, leaves no webview process; the reopened shell reattaches (same epoch, rotated bearer)
+
+######## 7.4 restart the service with a live worker: adoption checks InvocationID, lease and generation  [05:39:58]
+$ systemctl --user restart clipper.service
+{"t": 1796189999.8180218, "event": "adopted", "service_pid": 5384, "session": "4add503440a6", "generation": 1, "unit_active_state": "active", "unit_invocation_id": "59737743243b44228eb034e6c5337aa9", "intent_invocation_id": "59737743243b44228eb034e6c5337aa9", "unit_main_pid": 3126, "invocation_ok": true, "lease_path": "ok", "lease_holders": [3126], "lease_held": true, "worker_generation": 1, "worker_invocation_id": "59737743243b44228eb034e6c5337aa9", "worker_peer_pid": 3126, "worker_error": null, "generation_ok": true, "worker_invocation_ok": true}
+epoch 030613bdab80244d -> c6feee14cf699d5e; worker pid 3126 -> 3126; events 105 -> 110
+RESULT PASS   7.4 the restarted service adopts the live worker: InvocationID matches, lease held, worker reports the intent's generation; worker untouched and still committing
+
+######## 7.4n negative controls: a tampered intent (InvocationID, then generation) is fenced, never adopted or taken over  [05:40:03]
+$ systemctl --user stop clipper.service; /opt/clipper/0.0.3/venv/bin/python ~/check7/probe7.py tamper 4add503440a6 invocation_id 00000000000000000000000000000000; systemctl --user start clipper.service
+{
+ "session": "4add503440a6",
+ "field": "invocation_id",
+ "before": "59737743243b44228eb034e6c5337aa9",
+ "after": "00000000000000000000000000000000"
+}
+{"t": 1796190004.8175166, "event": "adoption_refused", "service_pid": 5544, "session": "4add503440a6", "generation": 1, "failed": ["invocation_ok", "worker_invocation_ok"], "unit_active_state": "active", "unit_invocation_id": "59737743243b44228eb034e6c5337aa9", "intent_invocation_id": "00000000000000000000000000000000", "unit_main_pid": 3126, "invocation_ok": false, "lease_path": "ok", "lease_holders": [3126], "lease_held": true, "worker_generation": 1, "worker_invocation_id": "59737743243b44228eb034e6c5337aa9", "worker_peer_pid": 3126, "worker_error": null, "generation_ok": true, "worker_invocation_ok": false}
+$ systemctl --user stop clipper.service; /opt/clipper/0.0.3/venv/bin/python ~/check7/probe7.py tamper 4add503440a6 invocation_id 59737743243b44228eb034e6c5337aa9; /opt/clipper/0.0.3/venv/bin/python ~/check7/probe7.py tamper 4add503440a6 generation 2; systemctl --user start clipper.service
+{
+ "session": "4add503440a6",
+ "field": "invocation_id",
+ "before": "00000000000000000000000000000000",
+ "after": "59737743243b44228eb034e6c5337aa9"
+}
+{
+ "session": "4add503440a6",
+ "field": "generation",
+ "before": 1,
+ "after": "2"
+}
+{"t": 1796190006.8545506, "event": "adoption_refused", "service_pid": 5625, "session": "4add503440a6", "generation": 2, "failed": ["generation_ok"], "unit_active_state": "active", "unit_invocation_id": "59737743243b44228eb034e6c5337aa9", "intent_invocation_id": "59737743243b44228eb034e6c5337aa9", "unit_main_pid": 3126, "invocation_ok": true, "lease_path": "ok", "lease_holders": [3126], "lease_held": true, "worker_generation": 1, "worker_invocation_id": "59737743243b44228eb034e6c5337aa9", "worker_peer_pid": 3126, "worker_error": null, "generation_ok": false, "worker_invocation_ok": true}
+$ systemctl --user stop clipper.service; /opt/clipper/0.0.3/venv/bin/python ~/check7/probe7.py tamper 4add503440a6 generation 1; systemctl --user start clipper.service
+{
+ "session": "4add503440a6",
+ "field": "generation",
+ "before": 2,
+ "after": "1"
+}
+RESULT PASS   7.4n tampered InvocationID refused (the unit's and the worker's InvocationID both differ from the intent; lease and generation fine); the worker is fenced, not taken over
+RESULT PASS   7.4n2 tampered generation refused (generation_ok only); no takeover while fenced; the restored intent is adopted by the next service
+
+######## 7.4n3 negative control: the worker runs and answers, but does not hold its lease: adoption refused (lease_held)  [05:40:10]
+SL=6535654017e8
+$ systemctl --user restart clipper.service
+{"t": 1796190015.6620765, "event": "adoption_refused", "service_pid": 5828, "session": "6535654017e8", "generation": 1, "failed": ["lease_held"], "unit_active_state": "active", "unit_invocation_id": "0d31a5736ed9427380536ea0e3c68028", "intent_invocation_id": "0d31a5736ed9427380536ea0e3c68028", "unit_main_pid": 5799, "invocation_ok": true, "lease_path": "ok", "lease_holders": [], "lease_held": false, "worker_generation": 1, "worker_invocation_id": "0d31a5736ed9427380536ea0e3c68028", "worker_peer_pid": 5799, "worker_error": null, "generation_ok": true, "worker_invocation_ok": true}
+RESULT PASS   7.4n3 a live worker that answers with the right generation and InvocationID but holds no flock is refused on lease_held alone (no holder in /proc/locks)
+$ systemctl --user stop clipper-session-6535654017e8.service
+
+######## 7.5a intent stuck in starting (worker hangs before taking the lease): unit stopped, then takeover  [05:40:20]
+S2=09b2081f42c4
+$ grep '09b2081f42c4' ~/.local/state/clipper/lifecycle.log
+{"t": 1796190020.6325936, "event": "session_created", "service_pid": 5828, "session": "09b2081f42c4", "lease_dev": 64771, "lease_ino": 1758196, "lease_path": "/home/clipper/.local/share/clipper/sessions/09b2081f42c4.lock", "journal": "/home/clipper/.local/share/clipper/sessions/09b2081f42c4.journal.db"}
+{"t": 1796190020.663832, "event": "intent_starting", "service_pid": 5828, "session": "09b2081f42c4", "generation": 1, "unit": "clipper-session-09b2081f42c4.service", "runtime": "0.0.3"}
+{"t": 1796190020.7145643, "event": "unit_requested", "service_pid": 5828, "session": "09b2081f42c4", "unit": "clipper-session-09b2081f42c4.service", "returncode": 0, "invocation_id": "3a99bf04dea547f9b838187879f17fd4", "active_state": "active"}
+{"t": 1796190035.9279838, "event": "intent_stuck_starting", "service_pid": 5828, "session": "09b2081f42c4", "generation": 1, "age": 15.280867338180542, "unit_active_state": "active", "journal_generation": null}
+{"t": 1796190035.950207, "event": "stuck_unit_stopped", "service_pid": 5828, "session": "09b2081f42c4", "after_stop": "inactive", "result": "success"}
+{"t": 1796190035.9920654, "event": "takeover", "service_pid": 5828, "session": "09b2081f42c4", "reason": "launch_timeout", "terminal": {"status": "interrupted", "reason": "launch_timeout", "written_by": "service-takeover", "generation": null, "t": 1796190035.9637659}, "last_event_id": null, "unit_active_state": "inactive", "unit_invocation_id": null, "intent_invocation_id": "3a99bf04dea547f9b838187879f17fd4", "unit_error": null, "lease_acquired": true, "journal_generation": null, "intent_generation": 1, "intent_state": "starting"}
+RESULT PASS   7.5a stuck 'starting' (no journal generation) past the launch timeout: the unit is stopped first, then takeover writes 'interrupted' (launch_timeout) under the lease
+
+######## 7.5b the service dies between the launch intent and the unit request: the next service takes over  [05:40:36]
+{
+ "error": "service_disconnected",
+ "detail": "RemoteDisconnected: the service closed the connection"
+}
+{"t": 1796190037.9022634, "event": "takeover", "service_pid": 6306, "session": "463d13c19cfd", "reason": "launch_lost", "terminal": {"status": "interrupted", "reason": "launch_lost", "written_by": "service-takeover", "generation": null, "t": 1796190037.8501503}, "last_event_id": null, "unit_active_state": "inactive", "unit_invocation_id": null, "intent_invocation_id": null, "unit_error": null, "lease_acquired": true, "journal_generation": null, "intent_generation": 1, "intent_state": "starting"}
+RESULT PASS   7.5b a launch lost with the service (intent 'starting', no unit) is taken over by the restarted service as 'interrupted' (launch_lost); the CLI got a typed error
+
+######## 7.5c the service dies after the unit request, before recording the InvocationID: filled from the journal, then adopted  [05:40:42]
+{
+ "error": "service_disconnected",
+ "detail": "RemoteDisconnected: the service closed the connection"
+}
+SC=c6b7b88934d5
+{"t": 1796190043.3294048, "event": "invocation_filled_from_journal", "service_pid": 6448, "session": "c6b7b88934d5", "invocation_id": "50e81c59366b436ebeec906311504919", "unit_invocation_id": "50e81c59366b436ebeec906311504919"}
+$ systemctl --user restart clipper.service
+{"t": 1796190048.9552073, "event": "adopted", "service_pid": 6520, "session": "c6b7b88934d5", "generation": 1, "unit_active_state": "active", "unit_invocation_id": "50e81c59366b436ebeec906311504919", "intent_invocation_id": "50e81c59366b436ebeec906311504919", "unit_main_pid": 6427, "invocation_ok": true, "lease_path": "ok", "lease_holders": [6427], "lease_held": true, "worker_generation": 1, "worker_invocation_id": "50e81c59366b436ebeec906311504919", "worker_peer_pid": 6427, "worker_error": null, "generation_ok": true, "worker_invocation_ok": true}
+RESULT PASS   7.5c a running unit whose InvocationID was never recorded is promoted with the InvocationID from the journal (equal to the unit's), and the next service adopts it
+$ clipper session end c6b7b88934d5 | head -4
+{
+ "http_status": 200,
+ "body": {
+  "peer_pid": 6427,
+
+######## 7.6a the lease descriptor is O_CLOEXEC: exec'd children never hold it; an un-exec'd fork that shares it cannot act as holder  [05:40:50]
+S4=acd3f1c26da7
+[
+ {
+  "fd": 4,
+  "target": "/home/clipper/.local/share/clipper/sessions/acd3f1c26da7.lock",
+  "flags_octal": "02500002",
+  "O_CLOEXEC": true
+ },
+ {
+  "fd": 5,
+  "target": "/home/clipper/.local/share/clipper/sessions/acd3f1c26da7.journal.db",
+  "flags_octal": "02500002",
+  "O_CLOEXEC": true
+ },
+ {
+  "fd": 6,
+  "target": "/home/clipper/.local/share/clipper/sessions/acd3f1c26da7.journal.db-wal",
+  "flags_octal": "02500002",
+  "O_CLOEXEC": true
+ },
+ {
+  "fd": 7,
+  "target": "/home/clipper/.local/share/clipper/sessions/acd3f1c26da7.journal.db-shm",
+  "flags_octal": "02500002",
+  "O_CLOEXEC": true
+ }
+]
+RESULT PASS   7.6a worker's session fds have O_CLOEXEC (fdinfo); exec'd children (close_fds False and True) see no lease fd; an un-exec'd fork shares the locked descriptor - it fails the startup check and cannot take a fresh lease, but keeps the lock alive while it lives (so workers never fork without exec, and the unit's cgroup is stopped whole)
+$ clipper session end acd3f1c26da7 | head -12
+{
+ "http_status": 200,
+ "body": {
+  "peer_pid": 6610,
+  "ended": true,
+  "already_sealed": false,
+  "generation": 1,
+  "last_event_id": 7,
+  "sealed": true,
+  "terminal": {
+   "status": "drained",
+   "reason": "user_end",
+
+######## 7.6b a worker that inherits a lease descriptor, a symlinked lock path and a missing lock path are all refused  [05:40:57]
+S5=a97ec7dc9102 lease=64771:1758490:<nonce>
+$ systemd-run --user --wait --collect --quiet --unit=clipper-c7-inherited bash -c 'exec 7<>/home/clipper/.local/share/clipper/sessions/a97ec7dc9102.lock; exec /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker a97ec7dc9102 1 64771:1758490:f0c699daff351c392d94c73eb0652def 120'; echo rc=$?
+rc=65
+$ mv /home/clipper/.local/share/clipper/sessions/a97ec7dc9102.lock /home/clipper/.local/share/clipper/sessions/a97ec7dc9102.lock.orig && ln -s a97ec7dc9102.lock.orig /home/clipper/.local/share/clipper/sessions/a97ec7dc9102.lock && ls -l /home/clipper/.local/share/clipper/sessions/a97ec7dc9102.lock
+lrwxrwxrwx 1 clipper clipper 22 Dec  2 05:40 /home/clipper/.local/share/clipper/sessions/a97ec7dc9102.lock -> a97ec7dc9102.lock.orig
+$ mv /home/clipper/.local/share/clipper/sessions/a97ec7dc9102.lock /home/clipper/.local/share/clipper/sessions/a97ec7dc9102.lock.symlink-aside
+{"t": 1796190057.9749343, "event": "worker_refused", "pid": 6739, "reason": "inherited_descriptor", "session": "a97ec7dc9102", "fds": [{"fd": 7, "target": "/home/clipper/.local/share/clipper/sessions/a97ec7dc9102.lock", "cloexec": false}]}
+{"t": 1796190058.2779813, "event": "worker_refused", "pid": 6762, "reason": "inherited_descriptor", "session": "a97ec7dc9102", "fds": [{"fd": 7, "target": "/home/clipper/.local/share/clipper/sessions/a97ec7dc9102.lock", "cloexec": false}]}
+{"t": 1796190058.7234268, "event": "worker_refused", "pid": 6796, "reason": "lease_path_replaced", "session": "a97ec7dc9102", "detail": "open: [Errno 40] Too many levels of symbolic links: '/home/clipper/.local/share/clipper/sessions/a97ec7dc9102.lock'"}
+{"t": 1796190059.1683817, "event": "worker_refused", "pid": 6827, "reason": "lease_missing", "session": "a97ec7dc9102", "detail": "/home/clipper/.local/share/clipper/sessions/a97ec7dc9102.lock"}
+$ mv /home/clipper/.local/share/clipper/sessions/a97ec7dc9102.lock.orig /home/clipper/.local/share/clipper/sessions/a97ec7dc9102.lock && clipper session launch a97ec7dc9102 | head -5
+{
+ "http_status": 200,
+ "body": {
+  "session": "a97ec7dc9102",
+  "generation": 1,
+rc inherited=65 symlink=66 missing=66
+RESULT PASS   7.6b refused before any journal write: inherited descriptor (rc 65), symlink at the lock path (O_NOFOLLOW, rc 66), missing lock path (rc 66, never re-created); the proper launch then runs
+$ clipper session end a97ec7dc9102 | head -5
+{
+ "http_status": 200,
+ "body": {
+  "peer_pid": 6879,
+  "ended": true,
+
+######## 7.7 'Stop service' from the tray: native confirmation; Cancel changes nothing; confirmed, it admits no new work, drains, reports, exits  [05:41:04]
+S7=a5dfc98a7904
+$ echo "{\"launch_timeout_seconds\": 15, \"allow_faults\": true, \"drain_hold_seconds\": 8}" > ~/.config/clipper/spike.json
+{"detail":{"confirmed":false},"event":"stop_service_confirmation","shell_pid":4661,"t":1796190070.9402308}
+{
+ "http_status": 503,
+ "body": {
+  "error": "service_draining",
+  "retryable": false
+ }
+}
+{
+ "http_status": 503,
+ "body": {
+  "error": "service_draining",
+  "retryable": false
+ }
+}
+$ systemctl --user show clipper.service -p ActiveState,Result,NRestarts,ExecMainStatus
+Result=success
+NRestarts=0
+ExecMainStatus=0
+ActiveState=inactive
+NRestarts before drain 0, 10 s after exit 0
+{"detail":{"backtests_cancelled":1,"outcome":"drained","paper_sessions":[{"drained":true,"reason":"service_stop","session":"4add503440a6","terminal":"drained"},{"drained":true,"reason":"service_stop","session":"a5dfc98a7904","terminal":"drained"}]},"event":"stop_service_report","shell_pid":4661,"t":1796190085.5299904}
+$ systemctl --user show clipper-job-6b3671ceb1fd.service clipper-session-4add503440a6.service clipper-session-a5dfc98a7904.service -p Id,ActiveState; pgrep -a clipper-shell
+Id=clipper-job-6b3671ceb1fd.service
+ActiveState=inactive
+
+Id=clipper-session-4add503440a6.service
+ActiveState=inactive
+
+Id=clipper-session-a5dfc98a7904.service
+ActiveState=inactive
+4661 /usr/bin/clipper-shell
+RESULT PASS   7.7 Cancel leaves the service untouched; confirmed, new work is refused (service_draining), the backtest is cancelled, each paper session ends through its end procedure ('drained' by the worker, sealed), the outcome is shown to the user and the service exits and is not restarted
+
+######## 7.6c a lock path replaced under a running worker: refused by adoption and by takeover; no terminal state is reported  [05:41:41]
+$ echo "{\"launch_timeout_seconds\": 15, \"allow_faults\": true}" > ~/.config/clipper/spike.json; clipper service start
+S6=a5e4a880d239
+$ ls -i /home/clipper/.local/share/clipper/sessions/a5e4a880d239.lock; cp /home/clipper/.local/share/clipper/sessions/a5e4a880d239.lock /home/clipper/.local/share/clipper/sessions/a5e4a880d239.lock.new && mv /home/clipper/.local/share/clipper/sessions/a5e4a880d239.lock.new /home/clipper/.local/share/clipper/sessions/a5e4a880d239.lock; ls -i /home/clipper/.local/share/clipper/sessions/a5e4a880d239.lock
+1758199 /home/clipper/.local/share/clipper/sessions/a5e4a880d239.lock
+1758740 /home/clipper/.local/share/clipper/sessions/a5e4a880d239.lock
+$ systemctl --user restart clipper.service
+{"t": 1796190109.9980822, "event": "adoption_refused", "service_pid": 7632, "session": "a5e4a880d239", "generation": 1, "failed": ["lease_held"], "unit_active_state": "active", "unit_invocation_id": "3519480fcb214dfdbd2cdffd7ed69faa", "intent_invocation_id": "3519480fcb214dfdbd2cdffd7ed69faa", "unit_main_pid": 7582, "invocation_ok": true, "lease_path": "lease_path_replaced", "lease_holders": [7582], "lease_held": false, "worker_generation": 1, "worker_invocation_id": "3519480fcb214dfdbd2cdffd7ed69faa", "worker_peer_pid": 7582, "worker_error": null, "generation_ok": true, "worker_invocation_ok": true}
+$ systemctl --user kill -s SIGKILL clipper-session-a5e4a880d239.service
+{"t": 1796190111.0419807, "event": "takeover_refused", "service_pid": 7632, "session": "a5e4a880d239", "result": "refused", "refusal": "lease_path_replaced", "detail": "path names inode 1758740, recorded 1758199", "unit_active_state": "inactive", "unit_invocation_id": null, "intent_invocation_id": "3519480fcb214dfdbd2cdffd7ed69faa", "unit_error": null}
+RESULT PASS   7.6c replaced lock path: the worker records it; adoption is refused (lease_held false: lease_path_replaced); after the worker dies takeover is refused (lease_path_replaced); the session stays fenced, journal unsealed, no terminal reported
+
+######## 7.6d lock path re-created (inode possibly reused) or replaced by another session's lock: refused by the nonce  [05:41:56]
+SA=422a3fc5978a (64771:1758737) SB=603f4c86fb60 (64771:1758742)
+recorded inode 1758737, re-created inode 1758737, reused=yes
+$ clipper session launch 422a3fc5978a | head -6
+{
+ "http_status": 200,
+ "body": {
+  "session": "422a3fc5978a",
+  "generation": 1,
+  "unit": "clipper-session-422a3fc5978a.service",
+$ mv '/home/clipper/.local/share/clipper/sessions/603f4c86fb60.lock' '/home/clipper/.local/share/clipper/sessions/422a3fc5978a.lock'; systemctl --user show clipper-session-422a3fc5978a.service -p ActiveState
+ActiveState=inactive
+{"t": 1796190117.9347541, "event": "worker_refused", "pid": 7823, "reason": "lease_path_replaced", "session": "422a3fc5978a", "detail": "inode 1758737 matches but its nonce does not (inode reused)"}
+{"t": 1796190122.7699037, "event": "worker_refused", "pid": 7921, "reason": "lease_path_replaced", "session": "422a3fc5978a", "detail": "path names inode 1758742, recorded 1758737"}
+reused=yes rc after mv=66
+RESULT PASS   7.6d a re-created lock file (inode number reused: yes) and another session's lock moved over the path are both refused (lease_path_replaced) before any journal write; with inode reuse the nonce is what refuses it
+
+######## 7.8 orderly reboot (D34) with two sessions: one whose stop procedure completes, one that overruns TimeoutStopSec  [05:42:02]
+S8=d157c5177ab1 (completes) S8O=04fc8533c3d2 (overruns)
+$ systemctl --user show clipper-session-d157c5177ab1.service clipper-session-04fc8533c3d2.service -p Id,ActiveState,TimeoutStopUSec; systemctl show user@$(id -u).service -p TimeoutStopUSec
+TimeoutStopUSec=30s
+Id=clipper-session-d157c5177ab1.service
+ActiveState=active
+
+TimeoutStopUSec=30s
+Id=clipper-session-04fc8533c3d2.service
+ActiveState=active
+TimeoutStopUSec=5s
+$ sudo systemctl reboot
+2026-12-02T05:42:10+00:00 pop-os systemd[903]: Stopping clipper-session-04fc8533c3d2.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker 04fc8533c3d2 1 64771:1758749:b7a736d4273264c78af6e0aa21d31eeb 3600.0 stop_overrun...
+2026-12-02T05:42:10+00:00 pop-os systemd[903]: Stopping clipper-session-d157c5177ab1.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker d157c5177ab1 1 64771:1758737:db72726b6e8b37da5f93abf156bf2d89 3600.0...
+2026-12-02T05:42:11+00:00 pop-os systemd[903]: Stopped clipper-session-d157c5177ab1.service - /opt/clipper/0.0.3/venv/bin/python -I -m clipper_spike.session_worker d157c5177ab1 1 64771:1758737:db72726b6e8b37da5f93abf156bf2d89 3600.0.
+$ systemctl --user show clipper.service clipper-session-d157c5177ab1.service -p Id,ActiveState,LoadState
+Id=clipper.service
+LoadState=loaded
+ActiveState=inactive
+
+Id=clipper-session-d157c5177ab1.service
+LoadState=not-found
+ActiveState=inactive
+$ clipper service start
+{"t": 1796190154.3530264, "event": "takeover_repair_only", "service_pid": 1527, "session": "d157c5177ab1", "reason": "reboot", "terminal": {"status": "stopped", "reason": "system_shutdown", "written_by": "worker", "generation": 1, "t": 1796190131.062238}, "unit_active_state": "inactive", "unit_invocation_id": null, "intent_invocation_id": "66c938248b0c4aa29f707e64a00630d0", "unit_error": null}
+{"t": 1796190154.397442, "event": "takeover", "service_pid": 1527, "session": "04fc8533c3d2", "reason": "reboot", "terminal": {"status": "interrupted", "reason": "reboot", "written_by": "service-takeover", "generation": 1, "t": 1796190154.3797088}, "last_event_id": 9, "unit_active_state": "inactive", "unit_invocation_id": null, "intent_invocation_id": "7ab10805303d429bbd3e41c24717a592", "unit_error": null, "lease_acquired": true, "journal_generation": 1, "intent_generation": 1, "intent_state": "running"}
+{"t": 1796190131.062145, "event": "stop_context", "pid": 7961, "session": "d157c5177ab1", "system": "stopping", "user": "stopping", "nologin": false}
+{"t": 1796190131.0642192, "event": "worker_terminal", "pid": 7961, "session": "d157c5177ab1", "status": "stopped", "reason": "system_shutdown", "result": {"already_sealed": false, "generation": 1, "last_event_id": 8, "sealed": true, "terminal": {"status": "stopped", "reason": "system_shutdown", "written_by": "worker", "generation": 1, "t": 1796190131.062238}}}
+{"t": 1796190131.0658658, "event": "stop_context", "pid": 7981, "session": "04fc8533c3d2", "system": "stopping", "user": "stopping", "nologin": false}
+{"t": 1796190131.0668077, "event": "fault_stop_overrun", "pid": 7981, "session": "04fc8533c3d2", "reason": "system_shutdown"}
+boot 48838e9d-9d36-47b7-8022-1cca559ec002 -> 59f24de7-efb7-46ba-9187-64c10c327e4f; last events before reboot: S8 7, S8O 7
+RESULT PASS   7.8 orderly reboot, stop procedure completes (D34): SIGTERM from the stopping system; the worker writes its clean terminal ('stopped', system_shutdown) and seals before the reboot; the next start only repairs app.db (no takeover) to ended:stopped; every pre-reboot event kept; databases pass integrity_check
+RESULT FAIL   7.8o orderly reboot, stop procedure overruns TimeoutStopSec (D34): the worker began its stop (event committed) but was killed with no terminal; the next start takes over and records 'interrupted' (reboot) under the lease, every pre-reboot event kept, databases pass integrity_check
+
+######## 7.8b hard reset (virsh reset: no SIGTERM reaches anything) with a session running; the next start takes over  [05:42:40]
+S9=2387a348ca42
+Domain 'clipper-0b' was reset
+
+$ clipper service start
+{"t": 1796190186.533324, "event": "takeover", "service_pid": 1472, "session": "2387a348ca42", "reason": "reboot", "terminal": {"status": "interrupted", "reason": "reboot", "written_by": "service-takeover", "generation": 1, "t": 1796190186.5081513}, "last_event_id": 7, "unit_active_state": "inactive", "unit_invocation_id": null, "intent_invocation_id": "e0d990111be7463788e525fe8d189331", "unit_error": null, "lease_acquired": true, "journal_generation": 1, "intent_generation": 1, "intent_state": "running"}
+boot 59f24de7-efb7-46ba-9187-64c10c327e4f -> c85b08c7-99ef-42d6-9d6c-b18c852858e5; S9 last event before reset 6
+RESULT PASS   7.8b hard reset: the intent is still 'running' with no unit; the next start takes over: 'interrupted' (reboot) under the lease, every pre-reset event seen kept, databases pass integrity_check
+
+######## evidence: logs, unit journal extracts, final listings  [05:43:11]

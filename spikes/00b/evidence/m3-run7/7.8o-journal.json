@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/home/clipper/check7/probe7.py", line 152, in <module>
+    main()
+    ~~~~^^
+  File "/home/clipper/check7/probe7.py", line 116, in main
+    out = journal(args[0])
+  File "/home/clipper/check7/probe7.py", line 79, in journal
+    "special_events": [dict(zip(["id", "kind", "payload"], (r[0], r[1], json.loads(r[2]) if r[2] else None)))
+                                                                        ~~~~~~~~~~^^^^^^
+  File "/opt/clipper/0.0.3/python/cpython-3.13.14-linux-x86_64-gnu/lib/python3.13/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/clipper/0.0.3/python/cpython-3.13.14-linux-x86_64-gnu/lib/python3.13/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/clipper/0.0.3/python/cpython-3.13.14-linux-x86_64-gnu/lib/python3.13/json/decoder.py", line 363, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)

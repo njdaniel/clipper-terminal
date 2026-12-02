@@ -1,0 +1,40 @@
+{
+ "generations": [
+  {
+   "generation": 1,
+   "invocation_id": "e0d990111be7463788e525fe8d189331",
+   "pid": 1775,
+   "boot_id": "59f24de7-efb7-46ba-9187-64c10c327e4f",
+   "runtime": "0.0.3",
+   "started": 1796190161.9976752
+  }
+ ],
+ "events_by_kind": {
+  "tick": 7
+ },
+ "last_event": {
+  "id": 7,
+  "generation": 1,
+  "kind": "tick",
+  "t": 1796190168.1271617
+ },
+ "special_events": [],
+ "terminal": [
+  {
+   "status": "interrupted",
+   "reason": "reboot",
+   "written_by": "service-takeover",
+   "generation": 1,
+   "last_event_id": 7,
+   "unresolved": "[]",
+   "t": 1796190186.5081513
+  }
+ ],
+ "seal": [
+  {
+   "terminal_status": "interrupted",
+   "t": 1796190186.5081513
+  }
+ ],
+ "integrity_check": "ok"
+}
