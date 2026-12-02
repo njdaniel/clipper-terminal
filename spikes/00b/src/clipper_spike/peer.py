@@ -48,7 +48,11 @@ class PeerCheckedH11(H11Protocol):
             _log("peer_refused", reason="wrong_uid", peer_pid=pid, peer_uid=uid, service_uid=os.getuid())
             transport.abort()
             return
-        return super().connection_made(transport, *args, **kwargs)
+        r = super().connection_made(transport, *args, **kwargs)
+        # the caller's pid reaches handlers as scope["client"] = ("peer-pid", pid): the controller model needs the
+        # caller's login (logins.login_of_pid), and a Unix socket has no remote address to put there anyway
+        self.client = ("peer-pid", pid)
+        return r
 
 
 class NativeError(Exception):

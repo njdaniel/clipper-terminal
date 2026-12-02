@@ -1,6 +1,6 @@
 # Phase 0 · proof 0B: packages, channels, lifecycle and durability (plan)
 
-**Status:** plan approved 2026-12-01 (D31). **M0 complete. M1: check 5 PASS** (D32 exception). **M2: check 6 PASS** after an independent security review; webview results pending workstation confirmation (answer 3). **M3: check 7 PASS, 18 of 18**, after D34 (orderly reboot) and three independent review passes. M4 next; it starts with M3-7 (a 5 s stop budget when the user manager stops) against D24.
+**Status:** plan approved 2026-12-01 (D31). **M0 complete. M1: check 5 PASS** (D32 exception). **M2: check 6 PASS** after an independent security review; webview results pending workstation confirmation (answer 3). **M3: check 7 PASS, 18 of 18**, after D34 (orderly reboot) and three independent review passes. **M4: check 8, 13 of 13 sub-checks pass** after seven Codex review passes. Escalated: D24's 30 s logout budget is not available at the last logout with lingering off (M4-2); two hardening items carried forward for the maintainer to confirm. M5 (check 9) next.
 **Issue:** #5 (parent #3; architecture #1 / PR #2).
 **Specification:** the [pinned revision-4 validation spec](https://github.com/njdaniel/clipper-terminal/blob/899859b8465be65121a6887d217ef20a68cf3d5f/docs/architecture/desktop-validation.md#0b-package-channels-lifecycle-and-durability),
 checks 5–9. It is authoritative. Later accepted changes that bear on 0B are listed under
@@ -137,6 +137,10 @@ Evidence: `systemctl --user` and `journalctl --user` extracts, launch-intent row
 
 Logout is driven with `loginctl terminate-session`, plus at least one logout through the desktop's own menu.
 The two can differ (for example COSMIC's `cosmic-session.target` binding).
+
+M4 added sub-checks (see M4 results): 8.0 (which login a caller is in), 8.5s and 8.5t (the budget's backstop and its
+cutoff), 8.7 split into 8.7a (8.4 with lingering off), 8.7b (the user manager's stop with no watcher) and 8.5o (8.5 at
+the last logout), and 8.9 (integrity).
 
 Evidence: logind events with timestamps, the drain timeline, the terminal record and seal.
 
@@ -534,6 +538,185 @@ Pass 1 findings:
     contiguous, so the counts do match); the worker unit's own 30 s escalation is untested.
 
 These are left as tested, so the evidence matches the code.
+
+## M4 results: logout and the controller, check 8 (2026-12-02)
+
+### Verdict: **check 8: 13 of 13 sub-checks pass. D24's 30 s is not available at the last logout with lingering off (escalated). Two hardening items that the last Codex pass classes as blocking are carried forward, for the maintainer to confirm.**
+
+- One clean run (run 12) from snapshot `m1-notoolchain`, packages `clipper` and `clipper-runtime` 0.0.4. Raw
+  output: [`evidence/m4/check8-run.log`](evidence/m4/check8-run.log). Verdicts:
+  [`evidence/m4/check8-results.txt`](evidence/m4/check8-results.txt).
+- Driver: [`check8/run-check8.sh`](check8/run-check8.sh). Guest probe: [`check8/probe8.py`](check8/probe8.py).
+  A harness agent, [`check8/gagent.sh`](check8/gagent.sh), runs commands *inside* a chosen login: in a graphical
+  login it is started through COSMIC's own launcher with real keystrokes (`.desktop` entry
+  [`check8-agent.desktop`](check8/check8-agent.desktop)); in an SSH login, over that SSH session.
+  [`check8/agentctl.sh`](check8/agentctl.sh) drives it from the host. Everything else is inspected through a
+  test-only `observer` account (`sudo -u clipper`), which opens no `clipper` login, so the lingering-off tests see
+  the user's real last logout.
+- Code: [`logins.py`](src/clipper_spike/logins.py) (login attribution and session state, sd-login through
+  ctypes), [`control.py`](src/clipper_spike/control.py) (controllers, approvals, transfers),
+  [`session_worker.py`](src/clipper_spike/session_worker.py) (receipts, synthetic orders and venue, the end
+  procedure, the worker's own login watch, SIGTERM classification), [`launcher.py`](src/clipper_spike/launcher.py)
+  (the logind watcher, the persisted logout, supervised stop, takeover's reason and unresolved list), plus the
+  endpoints in [`service.py`](src/clipper_spike/service.py) and the CLI.
+- Earlier runs, kept for their findings or because a review pass read them: [`m4-run1`](evidence/m4-run1) (the 90 s
+  `closing` login, M4-3), [`m4-run2`](evidence/m4-run2) (the 15.3 s budget; a stale `closing` SSH login, M4-4),
+  [`m4-run4`](evidence/m4-run4) (11 of 11, read by the first Codex pass), [`m4-run5`](evidence/m4-run5) (12 of 12,
+  read by the second), [`m4-run7`](evidence/m4-run7) (11 of 13: the supervisor racing the worker's own budget, and a
+  harness approval sent before the session was `running`; both fixed), [`m4-run10`](evidence/m4-run10) (10 of 13:
+  a leftover `closing` setup login kept the user manager alive through all three lingering-off tests, M4-4). Runs 6,
+  8, 9 and 11 were clean re-runs on intermediate code (13 of 13 each) and are not kept; run 3 was aborted by a
+  harness bug.
+
+Logins in the run: G1–G6 are graphical COSMIC logins on seat0, typed at the greeter; L2 and L3 are persistent SSH
+logins; "ephemeral" are one-command SSH logins.
+
+| # | What was shown | Key evidence |
+|---|---|---|
+| 8.0 | Login attribution. G1's agent, which COSMIC's launcher started as a *user-manager service* (audit session 1, cgroup `app.slice`: finding M4-1), is attributed to seat0's login 20 through its display server (`via: display:WAYLAND_DISPLAY=wayland-1`). L2 and an ephemeral SSH login are attributed by audit session. A user service with no display variables has no login. | `8.0-whoami-*.json`, `8.0-logins.json` |
+| 8.1 | S1 is created from G1, which becomes its controller. Refused with 403 before reaching the worker: approve, cancel, stop, end and release from L2; approve and stop from an ephemeral login; approve from a caller with no login (`caller_login: null`); approve, cancel, stop and **Stop service** from an MCP principal (`mcp_cannot_control`). G1's approve succeeds with a receipt. The journal holds exactly one receipt (G1's) and no end or control event; the session keeps running. | `8.1-attempts.jsonl`, `8.1-journal.json`, `8.1-appdb.json` |
+| 8.2 | With approval A2 pending under G1: L2's take without confirmation gets 428 `confirmation_required`. With confirmation, A2 becomes `invalidated` / `control_transferred`; L2 approving it gets 409 `approval_invalidated`, G1 gets 403 `not_controller`. The worker journals `control_transferred` (event 16: mode `take`, from login 20 to 26, both principals, the reason), then L2 releases control back (event 19: mode `release`, 26 to 20). app.db: two transfers tied to their journal event IDs, a `control_taken` notification to G1, G1 controlling at epoch 3. | `8.2-*.json` |
+| 8.3 | L2 (a former controller, now not one) is logged out with `loginctl terminate-session`. S1 keeps running: same worker PID, ticks advancing (20 → 34), no logout detected, no end started. Sent straight to the worker's socket, a `logout`, a `submit` and an `end` naming L2 are refused (`not_controller_login`, controller 20) and a transfer from L2 is refused (`controller_mismatch`); the submit leaves no receipt, and the journal still has only 8.2's two transfers. | `8.3-*.json`, `8.3-stale-logout-reply.json`, `8.3-foreign-*-reply.json` |
+| 8.4 | Lingering on. G1, the controller, logs out **through COSMIC's own log-out dialog** (`8.4-logout-dialog.png`), with two working orders, a queued submit (600 s delay) and a queued cancel. Both watchers see login 20 `closing` (the worker's own started the end); 0.77 s after the service's detection the worker has sealed `logout` / `controller_logout`: the queued submit `withdrawn_by_logout`, the queued cancel and the end procedure's own cancel both resolved by `order_cancelled`, both orders cancelled, no unresolved receipt. The service is untouched (same PID). | `8.4-journal.json`, `8.4-lifecycle.jsonl`, `8.4-system-journal.log` |
+| 8.5 | Lingering on, `terminate-session`, a cancel the venue never acknowledges (fault `cancel_stall`). At the 30 s budget the worker journals `end_budget_exceeded` (+30.0 s) and exits **without** a terminal record, with no supervised stop; takeover (+31.4 s) writes `interrupted` / `logout_timeout` listing the dispatched cancel and the order still `pending_cancel`. Every event is kept (`last_event_id` = the `end_budget_exceeded` event = event count). | `8.5-journal.json`, `8.5-lifecycle.jsonl` |
+| 8.5s | The backstop, with a worker that ignores its own budget (fault `end_hang`), controller L3 over SSH: the service's supervised stop at +33.8 s (the budget plus its 3 s grace); the worker logs the SIGTERM while already ending and carries on; the unit's `TimeoutStopSec=30` kills it (`State 'stop-sigterm' timed out. Killing.`); takeover at +64.1 s writes `interrupted` / `logout_timeout` with both unresolved items. | `8.5s-*.json`, `8.5s-user-journal.log` |
+| 8.5t | The cutoff itself (fault `late_last_ack`, controller L4 over SSH): the venue acknowledges the last cancel at +29.1 s, inside the budget, but the terminal write is delayed past it. `write_terminal` checks the deadline inside its transaction and refuses; the worker journals `end_budget_exceeded` (`at: terminal`, +31.1 s) and exits; takeover writes `interrupted` / `logout_timeout` with nothing unresolved and every order cancelled. | `8.5t-journal.json`, `8.5t-lifecycle.jsonl` |
+| 8.6 | Lingering on, gateway unavailable: `clipper.service` stopped (`inactive`) before G3 logs out. The worker's own watch of its controller's login sees `closing` (`logout_observed` `by: worker`), runs the same end procedure and seals `logout`; the service was still `inactive` when the seal was read. Restarted, the service only repairs app.db (`takeover_repair_only`, `ended:logout`). | `8.6-journal.json`, `8.6-after-restart-lifecycle.jsonl` |
+| 8.7a | **Lingering off**, the controller's logout is the user's last (`8.7a-logins-before.txt`: one clipper login), through COSMIC's dialog, with the 8.4 order book. Both watchers see `closing` (the worker's own started the end; the check's text names the service's) and it is sealed `logout` 0.69 s after detection; the login is removed at +0.0 s and the system stops `user@1000.service` at +10.1 s (`UserStopDelaySec=10`), after the seal. | `8.7a-journal.json`, `8.7a-system-journal.log` |
+| 8.7b | **Lingering off**, no watcher at all: the service stopped and the worker's own watch disabled (fault `no_self_watch`). Nothing happens until the system stops the user manager; at that instant (+0.01 s) the worker's SIGTERM is classified `user_manager_stopping` with the controller's login gone, and the same end procedure seals `logout` / `user_manager_stopping` 0.62 s later, inside the user manager's 5 s stop timeout. This is the role §4 gives `ExecStop=` (see the design choices). | `8.7b-worker.jsonl`, `8.7b-journal.json`, `8.7b-system-journal.log` |
+| 8.5o | **Lingering off**, last logout through COSMIC's dialog, with the drain stalled: the login is removed at +11.6 s (COSMIC was slow this time), the user manager is stopped at +21.9 s and the worker is **SIGKILLed at +27.1 s** with it, before D24's 30 s, with no terminal record and no supervised stop. At the next start, takeover reads the persisted logout (the journal's `logout_observed` and app.db's `session_ending`) and writes `interrupted` / `logout_timeout`; every event is kept. | `8.5o-*.json`, `8.5o-system-journal.log` (`user@1000.service: Killing process … (python) with signal SIGKILL`) |
+| 8.9 | `integrity_check` is `ok` on app.db and all eight journals. | `8.9-integrity.json` |
+
+### D24 at the last logout: escalated
+
+D24 gives a logout end 30 s. That holds whenever the user manager outlives the logout: with **lingering on**
+(the reference workstation and the guest as provisioned: 8.4, 8.5, 8.5s, 8.6), or when the user keeps another
+login. It does **not** hold at the user's **last logout with lingering off**. Then logind stops `user@<uid>.service`
+`UserStopDelaySec` (10 s on Pop!_OS) after the last login is *removed*, and Ubuntu's `user@.service.d/timeout.conf`
+kills everything in it 5 s later (M3-7). The end gets the time COSMIC takes to remove the login, plus 15 s:
+
+| Run | Logout | Login removed | User manager stopped | Worker killed |
+|---|---|---|---|---|
+| 2 | COSMIC dialog | +0.05 s | +10.1 s | **+15.3 s** |
+| 4 | COSMIC dialog | +14.0 s | +24.2 s | **+29.5 s** |
+| 5 | COSMIC dialog | +0.1 s | +10.3 s | **+15.5 s** |
+| 6 | COSMIC dialog | +0.1 s | +10.2 s | **+15.2 s** |
+| 8 | COSMIC dialog | +0.1 s | +10.2 s | **+15.5 s** |
+| 12 | COSMIC dialog | +11.6 s | +21.9 s | **+27.1 s** |
+| 1 | `terminate-session` | +90 s (M4-3) | +100 s | (the 30 s supervisor acted first) |
+
+The outcome stays D24's (`interrupted` / `logout_timeout`, history kept), but the graceful part can be about half
+as long as promised. A normal end takes well under a second here (0.6–0.77 s across runs), so only a slow venue is affected.
+The options (from the Codex review and the systemd documentation):
+
+1. **Amend D24**: 30 s while the user manager stays; at the last logout without lingering, the end is bounded
+   by `UserStopDelaySec` + the user manager's stop timeout (about 15 s on Ubuntu and Pop!_OS), and the outcome
+   past it is the same `logout_timeout`. Nothing system-wide changes.
+2. **Require or enable lingering** while a paper session exists (`loginctl enable-linger`, which any user may do for
+   themselves under polkit's default `set-self-linger` rule, checked on the guest). The user manager and Clipper then outlive every
+   logout, and D24's 30 s always holds; the cost is a user manager that runs from boot.
+3. **Ship system-wide drop-ins** in the `.deb`: a `logind.conf.d` `UserStopDelaySec=` of at least 30 s and/or a
+   later-sorting `user@.service.d` `TimeoutStopSec=`. Root-owned, they affect every user's logout and (for the
+   timeout) shutdown.
+
+A logind inhibitor does not help: delay inhibitors cover shutdown and sleep, not logout.
+
+### Design choices made for check 8 (spike, for review)
+
+- **Login attribution** (M4-1): a caller's login is its process's audit session ID when that names a live login of
+  this user; otherwise the login of the display server its `WAYLAND_DISPLAY` / `DISPLAY` socket belongs to;
+  otherwise none. A same-user process can still claim another login by setting its display variables, which stays
+  within D2's same-user threat model.
+- **The controller lives in app.db; transfers are journalled by the worker.** A transfer is journal-first (the
+  worker commits `control_transferred`), then one app.db transaction moves the controller, bumps its epoch and
+  invalidates pending approvals. If the service dies between the two, adoption makes app.db follow the worker's
+  controller (`controller_reconciled_from_journal`). Control actions, `prepare` and the watcher's decision are
+  serialised by one lock.
+- **Synthetic orders**, not NautilusTrader's sandbox: receipts with their approval binding, a latency queue for
+  deferred commands, and a venue that acknowledges a cancel after 0.5 s. That is enough to test that cancels
+  resolve and deferred submits are withdrawn. The sandbox `LiveNode` comes with check 9's halt tests (M5).
+- **The worker is the authority on who controls and on whether its controller has logged out.** It journals
+  every transfer, so it knows the controller. It refuses `submit`, `cancel`, `stop` and `end` that do not name its
+  current controller's login, and a transfer whose `from` is not its controller. Each check runs in the same
+  critical section as the action, so a gateway whose app.db lags a transfer cannot act for the old controller. A
+  transfer whose reply is lost asks the worker and makes app.db follow it. If the worker cannot answer, control of
+  that session is fenced (`controller_unknown`) until it can.
+- **Logout is observed by the worker, reported by three sources.** The service's logind watcher (sd-login change
+  notification plus a 1 s poll) sends `logout`. The worker also watches its own controller's login, so the end
+  does not depend on the gateway (8.6); this watch keeps running during an end. And SIGTERM is classified when the
+  user manager stops (8.7b). Whichever comes first, the worker *observes* a logout only for its current
+  controller's login, and only once that login is `closing` or gone (8.3), and journals `logout_observed`. No
+  transfer is accepted after that.
+- **The worker enforces D24's budget itself** (8.5, 8.5t). The budget runs on the monotonic clock from the
+  earliest observation, over whatever end is under way. A stop or drain that stalls is cut short too. Past the
+  budget, the worker journals `end_budget_exceeded` and exits with no terminal record, so takeover writes
+  `interrupted` / `logout_timeout`. **Rule:** a clean seal is *decided* inside the terminal transaction, under the
+  journal's write lock, at least 1 s before the deadline. A storage stall longer than that can still delay its
+  COMMIT past the deadline, which no timestamp check can rule out.
+- **The service supervises only what the worker recorded** (8.5s). Its backstop reads the journal's earliest
+  `logout_observed` and the worker's own report of the time left (`hello`). It stops the unit 3 s after the
+  budget, so the worker's own exit always comes first; in run 7 the two fired 30 ms apart. The app.db row
+  (`session_ending`) only drives delivery of the watcher's `logout` and names takeover's reason. It never starts or
+  withholds a stop, so a former controller's logout can never end the session. Codex passes 4 to 7 shaped this design
+  (see the review table).
+- **SIGTERM instead of `ExecStop=`.** §4 has the unit's `ExecStop=` trigger the drain. The spike's worker runs the
+  same end procedure from its SIGTERM handler. Systemd sends SIGTERM at the same point when no `ExecStop=` is set,
+  and this starts no extra process inside the 5 s budget. A literal `ExecStop=` is untested.
+- **The logout cause is persisted** in the journal (`logout_observed`, written by the worker) and in app.db
+  (`session_ending`, written by the service at detection). A takeover after the user manager killed everything still
+  writes `logout_timeout` (8.5o).
+- A logout end that begins while the system is stopping is recorded as D34's `stopped` / `system_shutdown`.
+  An sd-login error is never read as a logout.
+
+### Independent review (Codex, seven passes)
+
+Each pass got the spec, the code, the harness and the raw evidence, not this README.
+
+| Pass | Outcome |
+|---|---|
+| 1 (run 4) | Three blocking: (1) D24's 30 s is cut short at the last logout, and with lingering on a drain could still seal a clean `logout` during the supervised stop's SIGTERM grace; (2) a logout detected for the former controller could end the new controller's session, and a crash between the journal and app.db could split control; (3) an MCP grant could end every session through "Stop service". Important: one-shot logout delivery and supervision; a reboot racing into `logout`; sd-login errors read as "gone"; `prepare` and `end` outside the control lock; a `closing` login still able to act; controller boot IDs unchecked. All fixed except D24's budget (escalated above); 8.3, 8.1 and the new 8.5/8.5s cover the fixes. |
+| 2 (run 5) | The MCP bypass, `prepare`/`end` outside the lock, sd-login errors and controller boot IDs fixed; the rest partly. Two still blocking: a late clean seal when the last acknowledgement or the terminal commit crosses the cutoff, and a lost transfer reply leaving app.db on the old controller while the worker trusted the gateway. Important: the two watchers' deadlines could differ; a "Stop service" drain reaping a logout-in-progress worker lost `logout_timeout`; pre-M4 journals broke takeover. All fixed; 8.5t and the extended 8.3 cover them. |
+| 3 (run 6, not kept) | 8.5t and the extended 8.3 earned. Three narrower blocking gaps: a clean seal whose check passed just before the cutoff could still COMMIT after it, and the worker snapshotted its deadline once; after a lost transfer reply *and* a failed follow-up, the former controller could still `/end` or `/release` (the worker's drain and transfer paths did not check the controller); the worker's controller check and its action were separate lock holds. Fixed: a monotonic, live deadline with a 1 s commit margin checked inside the terminal transaction; the controller checked in the same critical section as every order-changing action, `end` and transfer (`from` must be the worker's controller); a gateway that cannot confirm the controller fences control (`controller_unknown`) until the worker answers. 8.3 adds a foreign `end` and a foreign transfer. |
+| 4 (run 8, not kept) | The direct authority paths closed; 8.3, 8.5, 8.5s and 8.5t earned. Two items: (1) a seal whose check passes under the write lock could still COMMIT after the deadline if storage stalls longer than the 1 s margin, and a SIGTERM-started logout end kept no status, so a later earlier detection could not shorten its deadline; (2) after a doubly lost transfer reply, the service could still supervise-stop the worker for the *former* controller's logout. Fixed: the SIGTERM status is recorded; the supervisor asks the worker first and stops only a logout end the worker accepted (or a silent worker whose controller is confirmed), withdrawing a stale one; the watcher skips an unconfirmed controller; the worker switches controllers only after the transfer's COMMIT, in the same lock hold. The storage-stall case is bounded by a rule rather than code (see the design choices). |
+| 5 (code; run 9) | Three more: a `hello` could overtake an in-flight transfer, so a former controller's logout could still reach supervision; SIGTERM classification could lose an earlier detection; a stop or drain stalled before the controller's logout escaped the budget. Rather than patch each race, the design changed: the worker observes and journals its controller's logout, and the service supervises only what the worker recorded (above). |
+| 6 (code; run 10) | The normal former-controller and SIGTERM races closed. Four left: `observe_logout` published its deadline before its journal write; supervision still needed the app.db row; the global locks can delay the backstop; the silent-worker fallback used the first journalled detection only, and an EOF passed as a `hello`. Fixed: journal first, publish after; supervision reads the journal for every running session; every earlier observation is journalled; a reply counts only if it carries the session. The global locks are carried forward. |
+| 7 (code; run 12) | The journal-first observation, supervision without the app.db row, and the EOF handling confirmed fixed. Three items. (1) A log write between the observation's commit and the flag that refuses transfers: fixed, and the supervisor now also refuses to stop a session whose observed login is not the worker's controller. (2) A worker *fenced* at adoption is never supervised, so a silent fenced worker with a journalled logout can stay alive. (3) A "Stop service" drain overlapping a logout holds the monitor lock past the backstop when the worker ignores its own budget (`end_hang`). **Codex classes (2) and (3) as blocking. I have carried them forward**: they need an identity failure at adoption (M3's N2, carry-forward 7) or a Stop service at the same moment as a worker that ignores its budget (M3's drain concurrency, carry-forward 2), and stopping a fenced unit safely needs the identity checks that N2's fix will add. This is for the maintainer to confirm. |
+
+### Findings (M4)
+
+| ID | Finding |
+|---|---|
+| M4-1 | **On COSMIC, apps started from the launcher, the dock or a desktop terminal are user-manager services** (`app-…@….service`, audit session 1), not members of the graphical login. Neither the audit session nor the cgroup names their login; the display server's socket does. A Clipper shell started from the desktop is such a process. |
+| M4-2 | **At the last logout with lingering off, a logout end gets 15 s plus the login's removal time, not 30 s** (see "D24 at the last logout"). Measured from 15.2 to 29.5 s over six runs. |
+| M4-3 | **A login can stay `closing` for 90 s.** After `loginctl terminate-session`, COSMIC's `cosmic-settings-daemon` sometimes ignored SIGTERM until the session scope's 90 s stop timeout (seen in several runs, with lingering on and off; `settle_logins` waits these out). Until then the login still counts, so the user manager is not stopped. |
+| M4-4 | **logind can keep an emptied login in `closing` indefinitely.** Twice (runs 2 and 10) the SSH login that created the `observer` account stayed `closing` after its leader process and scope were gone: 7 minutes in run 2, the rest of the run in run 10. It still counts as a login, so the user manager is never stopped at the "last" logout. The harness now waits for `closing` logins before a lingering-off logout (`settle_logins`). After 30 s it terminates one with no leader process and no scope, which touches no process; it never touches an active login. Once the leftover was gone, the user manager stopped 10 s later. For the product: lingering off does not guarantee that the user manager stops at the user's last logout. |
+| M4-5 | **The worker's own watch usually wins.** The service's watcher and the worker's both see `closing` within milliseconds; in run 12 the worker's own watcher started the end in 8.4, 8.6 and 8.7a (the service's did in other runs). Both paths run the same idempotent end procedure. |
+
+**Carried forward:**
+1. **D24 at the last logout** (above): a maintainer decision.
+2. **"Stop service" is allowed to any human at a login**, not only to the controller of every session it ends.
+   Whether it should need control of each session is a product decision.
+3. **Delivery is one attempt per outbox row** (no retry or expiry yet); check 9 builds the durable outbox.
+4. **`_logout_acked` and the `controller_unknown` fence are in memory**: a restarted service re-sends `logout`
+   (ignored while ending) and re-learns the controller from the worker at adoption.
+5. **A literal `ExecStop=`** (see the design choices) is untested.
+6. **Controller notification** is an app.db row; nothing shows it to the previous controller yet.
+7. **One global control lock**: a stalled `stop` on one session (up to 35 s) delays the service watcher's decision
+   for others; each worker's own watch is unaffected. The product should lock per session.
+8. **The shutdown probe** (`systemctl is-system-running`, up to 2 × 1 s) runs at the start of every logout end; a
+   shutdown that begins just after it is still recorded `logout`. A cheap early signal (logind's
+   `PrepareForShutdown`) should replace it (also M3 carry-forward 9).
+9. **The service's backstop reads wall-clock times** from the journal (`logout_observed.detected_at`). The worker's
+   own budget is monotonic, and a responsive worker's report decides. A wall-clock step can still move the backstop
+   for a silent worker.
+10. **Takeover's `logout_timeout`** is also written for a worker that crashed during its logout end before the
+    budget ran out; D24 has no separate reason for that.
+11. **Fenced workers are not supervised** (Codex pass 7, which classes it as blocking). A worker whose adoption failed
+    is never stopped by the logout backstop. It still enforces its own budget unless it is wedged. Fix together with
+    M3's N2 (retry fences, with identity checks before any stop).
+12. **"Stop service" overlapping a logout** (Codex pass 7, which classes it as blocking). The drain holds the monitor
+    lock for up to about 65 s, so the supervisor cannot act meanwhile. That matters only for a worker that ignores its
+    own budget. Fix with M3's drain concurrency item (parallel, non-blocking drain).
 
 ## Maintainer answers (2026-12-01)
 

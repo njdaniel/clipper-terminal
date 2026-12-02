@@ -1,0 +1,65 @@
+{
+ "http_status": 200,
+ "body": {
+  "peer_pid": 3393,
+  "orders": [
+   {
+    "order_id": "0f4e6ec8af2e-o",
+    "command_id": "0f4e6ec8af2e",
+    "side": "buy",
+    "qty": 1.0,
+    "price": 10.0,
+    "status": "working"
+   },
+   {
+    "order_id": "e33fcb6eadc6-o",
+    "command_id": "e33fcb6eadc6",
+    "side": "buy",
+    "qty": 1.0,
+    "price": 12.0,
+    "status": "working"
+   }
+  ],
+  "commands": [
+   {
+    "command_id": "0f4e6ec8af2e",
+    "kind": "submit",
+    "status": "accepted",
+    "order_id": "0f4e6ec8af2e-o",
+    "approval_id": "84ed66ad3ea0"
+   },
+   {
+    "command_id": "e33fcb6eadc6",
+    "kind": "submit",
+    "status": "accepted",
+    "order_id": "e33fcb6eadc6-o",
+    "approval_id": "8887ca6b1322"
+   },
+   {
+    "command_id": "5597cecb933e",
+    "kind": "submit",
+    "status": "received",
+    "order_id": null,
+    "approval_id": "7a8f0ad70618"
+   },
+   {
+    "command_id": "6a4bee1cc932",
+    "kind": "cancel",
+    "status": "received",
+    "order_id": "0f4e6ec8af2e-o",
+    "approval_id": null
+   }
+  ],
+  "queued": [
+   "5597cecb933e",
+   "6a4bee1cc932"
+  ],
+  "controller": {
+   "principal": "human:1000",
+   "login": "20",
+   "client": null,
+   "via": "release"
+  },
+  "ending": false
+ }
+}

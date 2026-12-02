@@ -1,0 +1,6 @@
+1796235955.427436 pop-os systemd[903]: Stopping clipper-session-2f90b6c88662.service - /opt/clipper/0.0.4/venv/bin/python -I -m clipper_spike.session_worker 2f90b6c88662 1 64771:1758752:b89d04a50aa1a39addb42b35132dfcd6 "{\"logout_budget\":30.0,\"seconds\":7200.0,\"fault\":\"end_hang\",\"controller\":{\"principal\":\"human:1000\",\"login\":\"151\",\"client\":\"cli\"},\"cancel_latency\":0.5}"...
+1796235985.641083 pop-os systemd[903]: clipper-session-2f90b6c88662.service: State 'stop-sigterm' timed out. Killing.
+1796235985.641168 pop-os systemd[903]: clipper-session-2f90b6c88662.service: Killing process 7830 (python) with signal SIGKILL.
+1796235985.644442 pop-os systemd[903]: clipper-session-2f90b6c88662.service: Main process exited, code=killed, status=9/KILL
+1796235985.644527 pop-os systemd[903]: clipper-session-2f90b6c88662.service: Failed with result 'timeout'.
+1796235985.644855 pop-os systemd[903]: Stopped clipper-session-2f90b6c88662.service - /opt/clipper/0.0.4/venv/bin/python -I -m clipper_spike.session_worker 2f90b6c88662 1 64771:1758752:b89d04a50aa1a39addb42b35132dfcd6 "{\"logout_budget\":30.0,\"seconds\":7200.0,\"fault\":\"end_hang\",\"controller\":{\"principal\":\"human:1000\",\"login\":\"151\",\"client\":\"cli\"},\"cancel_latency\":0.5}".

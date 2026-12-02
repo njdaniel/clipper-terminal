@@ -1,0 +1,197 @@
+{
+ "generations": [
+  {
+   "generation": 1,
+   "invocation_id": "b555641dbc1b4f8a880d520321c2dff8",
+   "pid": 17318,
+   "boot_id": "f8ca0c82-e176-4eff-b06a-8e941247e0a7",
+   "runtime": "0.0.4",
+   "started": 1796236209.5178463
+  }
+ ],
+ "events_by_kind": {
+  "cancel_requested": 1,
+  "command_dispatched": 1,
+  "command_received": 2,
+  "controller_bound": 1,
+  "end_started": 1,
+  "logout_observed": 1,
+  "order_accepted": 1,
+  "strategy_suspended": 1,
+  "tick": 9
+ },
+ "max_event_id": 18,
+ "event_count": 18,
+ "events": [
+  {
+   "id": 1,
+   "generation": 1,
+   "kind": "controller_bound",
+   "payload": {
+    "controller": {
+     "principal": "human:1000",
+     "login": "387",
+     "client": "cli"
+    },
+    "generation": 1
+   },
+   "t": 1796236209.517881
+  },
+  {
+   "id": 4,
+   "generation": 1,
+   "kind": "command_received",
+   "payload": {
+    "command_id": "0146bccc2aa9",
+    "kind": "submit",
+    "digest": "b610a17846ac10af3726972f0da6a17f91087923b89eed6761ddf7d500f8cd85",
+    "approval_id": "b149b1a5855c",
+    "actor": "human:1000",
+    "login": "387",
+    "reason": "approved",
+    "order": {
+     "side": "buy",
+     "qty": 1.0,
+     "price": 10.0
+    },
+    "order_id": null,
+    "delay": 0.0
+   },
+   "t": 1796236211.2639804
+  },
+  {
+   "id": 5,
+   "generation": 1,
+   "kind": "command_dispatched",
+   "payload": {
+    "command_id": "0146bccc2aa9"
+   },
+   "t": 1796236211.2770593
+  },
+  {
+   "id": 6,
+   "generation": 1,
+   "kind": "order_accepted",
+   "payload": {
+    "order_id": "0146bccc2aa9-o",
+    "command_id": "0146bccc2aa9",
+    "side": "buy",
+    "qty": 1.0,
+    "price": 10.0
+   },
+   "t": 1796236211.277119
+  },
+  {
+   "id": 14,
+   "generation": 1,
+   "kind": "logout_observed",
+   "payload": {
+    "by": "worker",
+    "login": "387",
+    "state": "closing",
+    "detected_at": 1796236218.4649143,
+    "budget": 30.0
+   },
+   "t": 1796236218.4649608
+  },
+  {
+   "id": 15,
+   "generation": 1,
+   "kind": "end_started",
+   "payload": {
+    "status": "logout",
+    "reason": "controller_logout",
+    "source": "worker_watcher",
+    "controller": {
+     "principal": "human:1000",
+     "login": "387",
+     "client": "cli"
+    }
+   },
+   "t": 1796236218.6229928
+  },
+  {
+   "id": 16,
+   "generation": 1,
+   "kind": "strategy_suspended",
+   "payload": null,
+   "t": 1796236218.6230087
+  },
+  {
+   "id": 17,
+   "generation": 1,
+   "kind": "command_received",
+   "payload": {
+    "command_id": "end-logout-0146bccc2aa9-o",
+    "kind": "cancel",
+    "order_id": "0146bccc2aa9-o",
+    "actor": "end_procedure",
+    "reason": "logout"
+   },
+   "t": 1796236218.6378129
+  },
+  {
+   "id": 18,
+   "generation": 1,
+   "kind": "cancel_requested",
+   "payload": {
+    "command_id": "end-logout-0146bccc2aa9-o",
+    "order_id": "0146bccc2aa9-o"
+   },
+   "t": 1796236218.6551692
+  }
+ ],
+ "last_tick": {
+  "id": 13,
+  "generation": 1,
+  "kind": "tick",
+  "payload": null,
+  "t": 1796236217.5990767
+ },
+ "commands": [
+  {
+   "command_id": "0146bccc2aa9",
+   "kind": "submit",
+   "digest": "b610a17846ac10af3726972f0da6a17f91087923b89eed6761ddf7d500f8cd85",
+   "approval_id": "b149b1a5855c",
+   "actor": "human:1000",
+   "login": "387",
+   "reason": "approved",
+   "order_id": "0146bccc2aa9-o",
+   "payload": "{\"order\": {\"side\": \"buy\", \"qty\": 1.0, \"price\": 10.0}, \"order_id\": null}",
+   "status": "accepted",
+   "received_event": 4,
+   "resolving_event": 6,
+   "t": 1796236211.2639987
+  },
+  {
+   "command_id": "end-logout-0146bccc2aa9-o",
+   "kind": "cancel",
+   "digest": "99b3cb276f036bdf088e02b029c95f9dcde5f647fff94817c37ff2d36736c2de",
+   "approval_id": null,
+   "actor": "end_procedure",
+   "login": null,
+   "reason": "logout",
+   "order_id": "0146bccc2aa9-o",
+   "payload": "{\"order_id\": \"0146bccc2aa9-o\"}",
+   "status": "dispatched",
+   "received_event": 17,
+   "resolving_event": null,
+   "t": 1796236218.6378548
+  }
+ ],
+ "orders": [
+  {
+   "order_id": "0146bccc2aa9-o",
+   "command_id": "0146bccc2aa9",
+   "side": "buy",
+   "qty": 1.0,
+   "price": 10.0,
+   "status": "pending_cancel",
+   "t": 1796236211.2770755
+  }
+ ],
+ "terminal": [],
+ "seal": [],
+ "integrity_check": "ok"
+}

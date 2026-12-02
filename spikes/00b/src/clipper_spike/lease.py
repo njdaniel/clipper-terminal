@@ -28,7 +28,9 @@ from pathlib import Path
 
 from . import paths
 
-LEDGER_TABLES = ("meta", "generations", "events", "terminal", "seal")
+LEDGER_TABLES = ("meta", "generations", "events", "commands", "orders", "terminal", "seal")
+COMMAND_OPEN = ("received", "dispatched")          # a receipt not yet resolved
+ORDER_OPEN = ("working", "pending_cancel")          # an order still live at the (synthetic) venue
 NONCE_LEN = 32  # hex characters
 
 
@@ -207,6 +209,12 @@ def create_journal(session: str, lease_id: LeaseId) -> None:
                   "boot_id TEXT, runtime TEXT, started REAL NOT NULL)")
         c.execute("CREATE TABLE events(id INTEGER PRIMARY KEY AUTOINCREMENT, generation INTEGER NOT NULL, "
                   "kind TEXT NOT NULL, payload TEXT, t REAL NOT NULL)")
+        # check 8 (M4): receipts with their approval binding, and the orders they produce (synthetic venue)
+        c.execute("CREATE TABLE commands(command_id TEXT PRIMARY KEY, kind TEXT NOT NULL, digest TEXT NOT NULL, "
+                  "approval_id TEXT, actor TEXT, login TEXT, reason TEXT, order_id TEXT, payload TEXT, "
+                  "status TEXT NOT NULL, received_event INTEGER, resolving_event INTEGER, t REAL NOT NULL)")
+        c.execute("CREATE TABLE orders(order_id TEXT PRIMARY KEY, command_id TEXT NOT NULL, side TEXT NOT NULL, "
+                  "qty REAL NOT NULL, price REAL NOT NULL, status TEXT NOT NULL, t REAL NOT NULL)")
         c.execute("CREATE TABLE terminal(key INTEGER PRIMARY KEY CHECK(key=1), status TEXT NOT NULL, "
                   "reason TEXT, written_by TEXT NOT NULL, generation INTEGER, last_event_id INTEGER, "
                   "unresolved_receipts TEXT NOT NULL, t REAL NOT NULL)")
@@ -233,6 +241,30 @@ def journal_head(c: sqlite3.Connection) -> dict:
             "terminal": dict(zip(["status", "reason", "written_by", "generation", "t"], term)) if term else None}
 
 
+def unresolved(c: sqlite3.Connection) -> list[dict]:
+    """Receipts not yet resolved and orders still live: what a takeover lists, and what a clean end must clear.
+    A journal created before M4 has no commands/orders tables: nothing is unresolved (Codex pass 2)."""
+    have = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if not {"commands", "orders"} <= have:
+        return []
+    out = [{"command_id": r[0], "kind": r[1], "status": r[2], "order_id": r[3]} for r in c.execute(
+        f"SELECT command_id, kind, status, order_id FROM commands WHERE status IN {COMMAND_OPEN} ORDER BY t")]
+    out += [{"order_id": r[0], "status": r[1]} for r in c.execute(
+        f"SELECT order_id, status FROM orders WHERE status IN {ORDER_OPEN} ORDER BY t")]
+    return out
+
+
+def last_event(c: sqlite3.Connection, kind: str) -> dict | None:
+    r = c.execute("SELECT id, payload, t FROM events WHERE kind=? ORDER BY id DESC LIMIT 1", (kind,)).fetchone()
+    if not r:
+        return None
+    try:
+        payload = json.loads(r[1]) if r[1] else None
+    except ValueError:
+        payload = r[1]
+    return {"id": r[0], "payload": payload, "t": r[2]}
+
+
 def generation_row(c: sqlite3.Connection, generation: int) -> dict | None:
     r = c.execute("SELECT generation, invocation_id, pid, boot_id FROM generations WHERE generation=?",
                   (generation,)).fetchone()
@@ -240,13 +272,19 @@ def generation_row(c: sqlite3.Connection, generation: int) -> dict | None:
 
 
 def write_terminal(c: sqlite3.Connection, status: str, reason: str | None, written_by: str,
-                   generation: int | None, unresolved: list | None = None) -> dict:
-    """Terminal record + seal in ONE transaction. Idempotent: an already sealed journal is left untouched."""
+                   generation: int | None, unresolved: list | None = None, in_time=None) -> dict:
+    """Terminal record + seal in ONE transaction. Idempotent: an already sealed journal is left untouched.
+    With `in_time` (a callable), the deadline is checked inside the transaction, after the write lock is held: if it
+    returns False, nothing is written (a logout end may not seal a clean record after its budget, D24). The caller
+    builds in a margin for the inserts and the COMMIT itself."""
     c.execute("BEGIN IMMEDIATE")
     try:
         if c.execute("SELECT COUNT(*) FROM seal").fetchone()[0]:
             c.execute("ROLLBACK")
             return {"already_sealed": True, **journal_head(c)}
+        if in_time is not None and not in_time():
+            c.execute("ROLLBACK")
+            return {"past_deadline": True, **journal_head(c)}
         last = c.execute("SELECT MAX(id) FROM events").fetchone()[0]
         now = time.time()
         c.execute("INSERT INTO terminal VALUES (1,?,?,?,?,?,?,?)",

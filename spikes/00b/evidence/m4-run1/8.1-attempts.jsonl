@@ -1,0 +1,12 @@
+{"label": "L2 approve", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "approve", "caller_login": "25", "controller_login": "19"}}}
+{"label": "ephemeral approve", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "approve", "caller_login": "36", "controller_login": "19"}}}
+{"label": "no-login approve", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "approve", "caller_login": null, "controller_login": "19"}}}
+{"label": "MCP approve", "reply": {"http_status": 403, "body": {"error": "mcp_cannot_control", "action": "approve"}}}
+{"label": "G1 approve (controller)", "reply": {"http_status": 200, "body": {"approval_id": "f80c0b621884", "command_id": "91b0f472a935", "worker": {"peer_pid": 3399, "receipt": {"command_id": "91b0f472a935", "kind": "submit", "status": "received", "event_id": 5}}}}}
+{"label": "L2 cancel", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "cancel", "caller_login": "25", "controller_login": "19"}}}
+{"label": "MCP cancel", "reply": {"http_status": 403, "body": {"error": "mcp_cannot_control", "action": "cancel"}}}
+{"label": "L2 stop", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "stop", "caller_login": "25", "controller_login": "19"}}}
+{"label": "ephemeral stop", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "stop", "caller_login": "44", "controller_login": "19"}}}
+{"label": "MCP stop", "reply": {"http_status": 403, "body": {"error": "mcp_cannot_control", "action": "stop"}}}
+{"label": "L2 end", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "end", "caller_login": "25", "controller_login": "19"}}}
+{"label": "L2 release", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "release", "caller_login": "25", "controller_login": "19"}}}

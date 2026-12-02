@@ -1,0 +1,13 @@
+{"label": "L2 approve", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "approve", "caller_login": "25", "controller_login": "20"}}}
+{"label": "ephemeral approve", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "approve", "caller_login": "36", "controller_login": "20"}}}
+{"label": "no-login approve", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "approve", "caller_login": null, "controller_login": "20"}}}
+{"label": "MCP approve", "reply": {"http_status": 403, "body": {"error": "mcp_cannot_control", "action": "approve"}}}
+{"label": "G1 approve (controller)", "reply": {"http_status": 200, "body": {"approval_id": "26484dc349a4", "command_id": "8584b1aa87e6", "worker": {"peer_pid": 3435, "receipt": {"command_id": "8584b1aa87e6", "kind": "submit", "status": "received", "event_id": 6}}}}}
+{"label": "L2 cancel", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "cancel", "caller_login": "25", "controller_login": "20"}}}
+{"label": "MCP cancel", "reply": {"http_status": 403, "body": {"error": "mcp_cannot_control", "action": "cancel"}}}
+{"label": "L2 stop", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "stop", "caller_login": "25", "controller_login": "20"}}}
+{"label": "ephemeral stop", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "stop", "caller_login": "44", "controller_login": "20"}}}
+{"label": "MCP stop", "reply": {"http_status": 403, "body": {"error": "mcp_cannot_control", "action": "stop"}}}
+{"label": "L2 end", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "end", "caller_login": "25", "controller_login": "20"}}}
+{"label": "L2 release", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "release", "caller_login": "25", "controller_login": "20"}}}
+{"label": "MCP stop service", "reply": {"http_status": 403, "body": {"error": "mcp_cannot_control", "action": "stop_service"}}}

@@ -1,0 +1,148 @@
+{
+ "session": [
+  {
+   "session": "f803f69f9340",
+   "lease_dev": 64771,
+   "lease_ino": 1758041,
+   "lease_nonce": "3745e39a154f9f7da067f47eef59f969",
+   "seconds": 7200.0,
+   "fault": "",
+   "status": "running",
+   "terminal": null,
+   "created": 1796228347.696998,
+   "updated": 1796228347.9035003
+  }
+ ],
+ "intents": [
+  {
+   "session": "f803f69f9340",
+   "generation": 1,
+   "unit": "clipper-session-f803f69f9340.service",
+   "runtime": "0.0.4",
+   "exec_start": "[\"/opt/clipper/0.0.4/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"f803f69f9340\", \"1\", \"64771:1758041:3745e39a154f9f7da067f47eef59f969\", \"{\\\"seconds\\\":7200.0,\\\"fault\\\":\\\"\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"19\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5}\"]",
+   "state": "running",
+   "invocation_id": "a3360e1f875942c9aeff8795f288d30f",
+   "boot_id": "93499ad2-9fc2-4d2e-818e-f6392c7231bf",
+   "outcome": null,
+   "created": 1796228347.7040627,
+   "updated": 1796228347.900823
+  }
+ ],
+ "controller": [
+  {
+   "session": "f803f69f9340",
+   "principal": "human:1000",
+   "login": "24",
+   "client": "cli",
+   "via": "audit_session",
+   "boot_id": "93499ad2-9fc2-4d2e-818e-f6392c7231bf",
+   "epoch": 2,
+   "since": 1796228357.8188636
+  }
+ ],
+ "approvals": [
+  {
+   "approval_id": "e614dc855bb8",
+   "session": "f803f69f9340",
+   "intent": {
+    "session": "f803f69f9340",
+    "order": {
+     "side": "buy",
+     "qty": 1.0,
+     "price": 10.0
+    },
+    "delay": 0.0
+   },
+   "digest": "f53b663e54e07138779cb1248a41cc3cce4bce756cb64bff844ef8935d4ca55a",
+   "prepared_by": {
+    "principal": "human:1000",
+    "login": "24",
+    "client": "cli"
+   },
+   "controller_epoch": 1,
+   "state": "consumed",
+   "reason": null,
+   "command_id": "7df2e45bc70b",
+   "created": 1796228348.2514064,
+   "updated": 1796228351.0384095
+  },
+  {
+   "approval_id": "1c168e263253",
+   "session": "f803f69f9340",
+   "intent": {
+    "session": "f803f69f9340",
+    "order": {
+     "side": "buy",
+     "qty": 1.0,
+     "price": 11.0
+    },
+    "delay": 0.0
+   },
+   "digest": "9917b1d36bfd00ef5124cec838ff2a0f0bfa6bc342ce9b840c280474a6b48f89",
+   "prepared_by": {
+    "principal": "human:1000",
+    "login": "19",
+    "client": "cli"
+   },
+   "controller_epoch": 1,
+   "state": "invalidated",
+   "reason": "control_transferred",
+   "command_id": null,
+   "created": 1796228356.8912685,
+   "updated": 1796228357.8188636
+  }
+ ],
+ "outbox": [
+  {
+   "command_id": "7df2e45bc70b",
+   "session": "f803f69f9340",
+   "generation": 1,
+   "kind": "submit",
+   "digest": "f53b663e54e07138779cb1248a41cc3cce4bce756cb64bff844ef8935d4ca55a",
+   "approval_id": "e614dc855bb8",
+   "actor": "human:1000",
+   "login": "19",
+   "reason": "approved",
+   "payload": "{\"cmd\": \"submit\", \"command_id\": \"7df2e45bc70b\", \"digest\": \"f53b663e54e07138779cb1248a41cc3cce4bce756cb64bff844ef8935d4ca55a\", \"approval_id\": \"e614dc855bb8\", \"actor\": \"human:1000\", \"login\": \"19\", \"reason\": \"approved\", \"order\": {\"side\": \"buy\", \"qty\": 1.0, \"price\": 10.0}, \"delay\": 0.0}",
+   "state": "receipted",
+   "receipt": "{\"peer_pid\": 3320, \"receipt\": {\"command_id\": \"7df2e45bc70b\", \"kind\": \"submit\", \"status\": \"received\", \"event_id\": 6}}",
+   "created": 1796228351.0384095,
+   "updated": 1796228351.0538516
+  }
+ ],
+ "transfers": [
+  {
+   "transfer_id": "edf5852fbc18",
+   "session": "f803f69f9340",
+   "mode": "take",
+   "frm": {
+    "principal": "human:1000",
+    "login": "19",
+    "client": "cli"
+   },
+   "too": {
+    "principal": "human:1000",
+    "login": "24",
+    "client": "cli",
+    "via": "audit_session"
+   },
+   "reason": "check8.2-take",
+   "journal_event": 15,
+   "invalidated": [
+    "1c168e263253"
+   ],
+   "t": 1796228357.8188636
+  }
+ ],
+ "notifications": [
+  {
+   "id": 1,
+   "session": "f803f69f9340",
+   "to_login": "19",
+   "kind": "control_taken",
+   "detail": "{\"to\": {\"principal\": \"human:1000\", \"login\": \"24\", \"client\": \"cli\", \"via\": \"audit_session\"}, \"reason\": \"check8.2-take\"}",
+   "t": 1796228357.8188636
+  }
+ ],
+ "ending": []
+}

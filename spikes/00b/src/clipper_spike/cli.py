@@ -3,7 +3,11 @@ the server's UID and the protocol version on every call.
 
   clipper status | jobs | job start [--seconds N] | service start | service stop [--yes] | hello
   clipper sessions | session start [--seconds N] [--fault F] [--no-launch] | session launch ID [--fault F]
-  clipper session end ID
+  clipper session end ID | stop ID | control ID | state ID
+  clipper session order ID [--side S --qty Q --price P --delay D] | approve ID APPROVAL | cancel ID ORDER [--delay D]
+  clipper session take ID [--yes] [--reason R] | release ID --to LOGIN [--reason R]
+  clipper whoami                         (the login the service attributes this process to)
+  clipper --as-mcp CLIENT ...            (send the MCP grant in CLIENT's token file: an MCP principal)
   clipper runtime info | list | prune [--yes]
   clipper mcp grant --client NAME --scopes a,b | rotate --client NAME [--grace S] | revoke --client NAME | grants
 """
@@ -71,8 +75,9 @@ def prune(yes: bool) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(prog="clipper")
+    ap.add_argument("--as-mcp", default=None)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("status", "jobs", "hello"):
+    for name in ("status", "jobs", "hello", "whoami"):
         sub.add_parser(name)
     job = sub.add_parser("job").add_subparsers(dest="sub", required=True)
     job.add_parser("start").add_argument("--seconds", type=float, default=60)
@@ -88,7 +93,29 @@ def main() -> int:
     sl = ses.add_parser("launch")
     sl.add_argument("session")
     sl.add_argument("--fault", default="")
-    ses.add_parser("end").add_argument("session")
+    for name in ("end", "stop", "control", "state"):
+        ses.add_parser(name).add_argument("session")
+    so = ses.add_parser("order")
+    so.add_argument("session")
+    so.add_argument("--side", default="buy")
+    so.add_argument("--qty", type=float, default=1)
+    so.add_argument("--price", type=float, default=1.0)
+    so.add_argument("--delay", type=float, default=0)
+    sa = ses.add_parser("approve")
+    sa.add_argument("session")
+    sa.add_argument("approval")
+    sc = ses.add_parser("cancel")
+    sc.add_argument("session")
+    sc.add_argument("order")
+    sc.add_argument("--delay", type=float, default=0)
+    st = ses.add_parser("take")
+    st.add_argument("session")
+    st.add_argument("--yes", action="store_true")
+    st.add_argument("--reason", default="")
+    sr = ses.add_parser("release")
+    sr.add_argument("session")
+    sr.add_argument("--to", required=True)
+    sr.add_argument("--reason", default="")
     rt = sub.add_parser("runtime").add_subparsers(dest="sub", required=True)
     rt.add_parser("info")
     rt.add_parser("list")
@@ -103,6 +130,12 @@ def main() -> int:
     mcp.add_parser("revoke").add_argument("--client", required=True)
     mcp.add_parser("grants")
     a = ap.parse_args()
+    hdr = {"X-Clipper-Client": "cli"}
+    if a.as_mcp:
+        hdr["X-Clipper-Grant"] = grant_file(a.as_mcp).read_text().strip()
+
+    def call(method, path, body=None, timeout=30):
+        return native_request(method, path, body, headers=hdr, timeout=timeout)
 
     try:
         if a.cmd == "hello":
@@ -121,17 +154,42 @@ def main() -> int:
                 if not sys.stdin.isatty() or input("Stop the Clipper service? Running work is drained. [y/N] ") != "y":
                     out({"stop": "not confirmed"})
                     return 1
-            code, body = native_request("POST", "/v1/service/drain", {}, timeout=300)
+            code, body = call("POST", "/v1/service/drain", {}, timeout=300)
+        elif a.cmd == "whoami":
+            code, body = call("GET", "/v1/whoami")
         elif a.cmd == "sessions":
             code, body = native_request("GET", "/v1/sessions")
         elif a.cmd == "session":
+            base = f"/v1/sessions/{getattr(a, 'session', '')}"
             if a.sub == "start":
-                code, body = native_request("POST", "/v1/sessions", {"seconds": a.seconds, "fault": a.fault,
-                                                                     "launch": not a.no_launch})
+                code, body = call("POST", "/v1/sessions", {"seconds": a.seconds, "fault": a.fault,
+                                                           "launch": not a.no_launch})
             elif a.sub == "launch":
-                code, body = native_request("POST", f"/v1/sessions/{a.session}/launch", {"fault": a.fault})
+                code, body = call("POST", f"{base}/launch", {"fault": a.fault})
+            elif a.sub == "end":
+                code, body = call("POST", f"{base}/end", {}, timeout=60)
+            elif a.sub == "stop":
+                code, body = call("POST", f"{base}/stop", {}, timeout=60)
+            elif a.sub == "control":
+                code, body = call("GET", f"{base}/control")
+            elif a.sub == "state":
+                code, body = call("GET", f"{base}/worker-state")
+            elif a.sub == "order":
+                code, body = call("POST", f"{base}/orders", {"side": a.side, "qty": a.qty, "price": a.price,
+                                                             "delay": a.delay})
+            elif a.sub == "approve":
+                code, body = call("POST", f"{base}/approvals/{a.approval}/approve", {})
+            elif a.sub == "cancel":
+                code, body = call("POST", f"{base}/orders/{a.order}/cancel", {"delay": a.delay})
+            elif a.sub == "take":
+                if not a.yes and not (sys.stdin.isatty() and input(
+                        "Take control of this session? The current controller is notified and pending approvals "
+                        "are invalidated. [y/N] ") == "y"):
+                    out({"take": "not confirmed"})
+                    return 1
+                code, body = call("POST", f"{base}/control/take", {"confirm": True, "reason": a.reason})
             else:
-                code, body = native_request("POST", f"/v1/sessions/{a.session}/end", {}, timeout=60)
+                code, body = call("POST", f"{base}/control/release", {"to_login": a.to, "reason": a.reason})
         elif a.cmd == "runtime":
             if a.sub == "info":
                 out(runtime_info())

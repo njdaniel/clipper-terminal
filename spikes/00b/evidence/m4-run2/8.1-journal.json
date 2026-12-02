@@ -1,0 +1,119 @@
+{
+ "generations": [
+  {
+   "generation": 1,
+   "invocation_id": "a3360e1f875942c9aeff8795f288d30f",
+   "pid": 3320,
+   "boot_id": "93499ad2-9fc2-4d2e-818e-f6392c7231bf",
+   "runtime": "0.0.4",
+   "started": 1796228347.846445
+  }
+ ],
+ "events_by_kind": {
+  "command_dispatched": 1,
+  "command_received": 1,
+  "controller_bound": 1,
+  "order_accepted": 1,
+  "tick": 9
+ },
+ "max_event_id": 13,
+ "event_count": 13,
+ "events": [
+  {
+   "id": 1,
+   "generation": 1,
+   "kind": "controller_bound",
+   "payload": {
+    "controller": {
+     "principal": "human:1000",
+     "login": "19",
+     "client": "cli"
+    },
+    "generation": 1
+   },
+   "t": 1796228347.846482
+  },
+  {
+   "id": 6,
+   "generation": 1,
+   "kind": "command_received",
+   "payload": {
+    "command_id": "7df2e45bc70b",
+    "kind": "submit",
+    "digest": "f53b663e54e07138779cb1248a41cc3cce4bce756cb64bff844ef8935d4ca55a",
+    "approval_id": "e614dc855bb8",
+    "actor": "human:1000",
+    "login": "19",
+    "reason": "approved",
+    "order": {
+     "side": "buy",
+     "qty": 1.0,
+     "price": 10.0
+    },
+    "order_id": null,
+    "delay": 0.0
+   },
+   "t": 1796228351.0522618
+  },
+  {
+   "id": 7,
+   "generation": 1,
+   "kind": "command_dispatched",
+   "payload": {
+    "command_id": "7df2e45bc70b"
+   },
+   "t": 1796228351.0673594
+  },
+  {
+   "id": 8,
+   "generation": 1,
+   "kind": "order_accepted",
+   "payload": {
+    "order_id": "7df2e45bc70b-o",
+    "command_id": "7df2e45bc70b",
+    "side": "buy",
+    "qty": 1.0,
+    "price": 10.0
+   },
+   "t": 1796228351.0674214
+  }
+ ],
+ "last_tick": {
+  "id": 13,
+  "generation": 1,
+  "kind": "tick",
+  "payload": null,
+  "t": 1796228355.9011807
+ },
+ "commands": [
+  {
+   "command_id": "7df2e45bc70b",
+   "kind": "submit",
+   "digest": "f53b663e54e07138779cb1248a41cc3cce4bce756cb64bff844ef8935d4ca55a",
+   "approval_id": "e614dc855bb8",
+   "actor": "human:1000",
+   "login": "19",
+   "reason": "approved",
+   "order_id": "7df2e45bc70b-o",
+   "payload": "{\"order\": {\"side\": \"buy\", \"qty\": 1.0, \"price\": 10.0}, \"order_id\": null}",
+   "status": "accepted",
+   "received_event": 6,
+   "resolving_event": 8,
+   "t": 1796228351.0522795
+  }
+ ],
+ "orders": [
+  {
+   "order_id": "7df2e45bc70b-o",
+   "command_id": "7df2e45bc70b",
+   "side": "buy",
+   "qty": 1.0,
+   "price": 10.0,
+   "status": "working",
+   "t": 1796228351.0673766
+  }
+ ],
+ "terminal": [],
+ "seal": [],
+ "integrity_check": "ok"
+}

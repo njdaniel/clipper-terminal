@@ -34,7 +34,7 @@ from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
-from . import __version__, launcher, lease, paths
+from . import __version__, control, launcher, lease, paths
 from .auth import Credentials, open_db
 from .peer import PROTOCOL_VERSION, PeerCheckedH11
 
@@ -217,17 +217,123 @@ def fault_refused(fault: str) -> JSONResponse | None:
     return None
 
 
+def caller(request: Request) -> dict:
+    """Who is calling: an MCP principal (a valid grant), or the human principal and the login its process is in."""
+    c = request.scope.get("client")
+    pid = c[1] if c and c[0] == "peer-pid" else None
+    token = request.headers.get("x-clipper-grant")
+    grant = creds.check_grant(token) if token else None
+    if token and grant is None:
+        raise control.Refused(401, "invalid_grant")
+    return control.who(pid, grant, request.headers.get("x-clipper-client"))
+
+
+def refused(e: control.Refused) -> JSONResponse:
+    return JSONResponse(status_code=e.status, content=e.body())
+
+
+@native.get("/v1/whoami")
+def whoami(request: Request):
+    try:
+        return caller(request)
+    except control.Refused as e:
+        return refused(e)
+
+
 @native.post("/v1/sessions")
-def create_session(req: SessionRequest):
+def create_session(req: SessionRequest, request: Request):
     if (bad := fault_refused(req.fault)) is not None:
         return bad
+    try:
+        w = caller(request)
+        control.check_creator(w)   # paper sessions start only from an active login; it becomes the controller
+    except control.Refused as e:
+        launcher.log("session_create_refused", why=e.code, **e.detail)
+        return refused(e)
     with _admission:
         if _state["admission"] != "open":
             return admission_refused()
         rec = launcher.create_session(req.seconds, req.fault)
+        rec["controller"] = control.bind_creator(rec["session"], w)
         if req.launch:
             rec["launch"] = launcher.launch(rec["session"], req.fault)
     return rec
+
+
+class OrderRequest(BaseModel):
+    side: str = "buy"
+    qty: float = 1
+    price: float = 1.0
+    delay: float = 0
+
+
+class CancelRequest(BaseModel):
+    delay: float = 0
+
+
+class TakeRequest(BaseModel):
+    confirm: bool = False
+    reason: str = ""
+
+
+class ReleaseRequest(BaseModel):
+    to_login: str
+    reason: str = ""
+
+
+def _control(fn, *a):
+    try:
+        return fn(*a)
+    except control.Refused as e:
+        return refused(e)
+
+
+@native.get("/v1/sessions/{session}/control")
+def session_control(session: str, request: Request):
+    def f():
+        w = caller(request)
+        ctrl = control.controller(session)
+        if ctrl is None:
+            raise control.Refused(404, "no_such_session")
+        return {"controller": ctrl, "caller": w, "is_controller": bool(w["login"]) and w["login"] == ctrl["login"]
+                and w["principal"] == ctrl["principal"], "ending": launcher.ending(session)}
+    return _control(f)
+
+
+@native.post("/v1/sessions/{session}/orders")
+def prepare_order(session: str, req: OrderRequest, request: Request):
+    return _control(lambda: control.prepare(session, caller(request),
+                                            {"side": req.side, "qty": req.qty, "price": req.price}, req.delay))
+
+
+@native.post("/v1/sessions/{session}/approvals/{approval_id}/approve")
+def approve(session: str, approval_id: str, request: Request):
+    return _control(lambda: control.approve(session, approval_id, caller(request)))
+
+
+@native.post("/v1/sessions/{session}/orders/{order_id}/cancel")
+def cancel_order(session: str, order_id: str, req: CancelRequest, request: Request):
+    return _control(lambda: control.cancel(session, order_id, caller(request), req.delay))
+
+
+@native.post("/v1/sessions/{session}/stop")
+def stop_session(session: str, request: Request):
+    return _control(lambda: control.stop(session, caller(request)))
+
+
+@native.post("/v1/sessions/{session}/control/take")
+def take_control(session: str, req: TakeRequest, request: Request):
+    return _control(lambda: control.take(session, caller(request), req.confirm, req.reason))
+
+
+@native.post("/v1/sessions/{session}/control/release")
+def release_control(session: str, req: ReleaseRequest, request: Request):
+    return _control(lambda: control.release(session, caller(request), req.to_login, req.reason))
+
+
+@native.get("/v1/sessions/{session}/worker-state")
+def worker_state(session: str):
+    return launcher.worker_call(session, {"cmd": "state"}, timeout=5)
 
 
 @native.post("/v1/sessions/{session}/launch")
@@ -261,14 +367,24 @@ def list_sessions():
 
 
 @native.post("/v1/sessions/{session}/end")
-def end_session(session: str):
-    return launcher.worker_call(session, {"cmd": "drain", "reason": "user_end"}, timeout=35)
+def end_session(session: str, request: Request):
+    return _control(lambda: control.end(session, caller(request)))
 
 
 @native.post("/v1/service/drain")
-def drain_service():
+def drain_service(request: Request):
     """"Stop service": admit no new work, cancel backtests, end paper sessions through their end procedure,
-    report the outcome, then exit (0, so Restart=on-failure does not restart it)."""
+    report the outcome, then exit (0, so Restart=on-failure does not restart it). A human at a login only: an MCP
+    principal can never end sessions (D15), and a caller with no login is no one's desktop (Codex review, M4)."""
+    try:
+        w = caller(request)
+        if w["kind"] != "human":
+            raise control.Refused(403, "mcp_cannot_control", action="stop_service")
+        if not w["login"]:
+            raise control.Refused(403, "no_login", action="stop_service")
+    except control.Refused as e:
+        launcher.log("drain_refused", why=e.code, **e.detail)
+        return refused(e)
     with _admission:
         if _state["admission"] == "draining":
             return JSONResponse(status_code=409, content={"error": "already_draining"})
@@ -625,6 +741,7 @@ def main() -> int:
     launcher.log("adoption_pass", results=adopted)
     stop_monitor = threading.Event()
     threading.Thread(target=launcher.monitor_loop, args=(stop_monitor,), daemon=True).start()
+    threading.Thread(target=launcher.watcher_loop, args=(stop_monitor,), daemon=True).start()
     threading.Thread(target=activation_loop, daemon=True).start()
     asyncio.run(serve_all(str(sock), web_sock))
     return EXIT_REEXEC if paths.read_active() != paths.this_runtime() else 0

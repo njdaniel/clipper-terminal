@@ -1,0 +1,32 @@
+{
+ "http_status": 200,
+ "body": {
+  "transfer_id": "edf5852fbc18",
+  "mode": "take",
+  "from": {
+   "principal": "human:1000",
+   "login": "19",
+   "client": "cli"
+  },
+  "to": {
+   "principal": "human:1000",
+   "login": "24",
+   "client": "cli",
+   "via": "audit_session"
+  },
+  "journal_event": 15,
+  "approvals_invalidated": [
+   "1c168e263253"
+  ],
+  "controller": {
+   "session": "f803f69f9340",
+   "principal": "human:1000",
+   "login": "24",
+   "client": "cli",
+   "via": "audit_session",
+   "boot_id": "93499ad2-9fc2-4d2e-818e-f6392c7231bf",
+   "epoch": 2,
+   "since": 1796228357.8188636
+  }
+ }
+}

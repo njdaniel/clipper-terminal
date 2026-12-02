@@ -35,16 +35,20 @@ import threading
 import time
 import uuid
 
-from . import lease, paths
+from . import lease, logins, paths
 from .auth import open_db
 
 RUNNING_STATES = {"active", "activating", "deactivating", "reloading"}
 KNOWN_INACTIVE = {"inactive", "failed"}
 FAULTS = {"", "hang_before_lease", "children", "drop_lease_after_start", "crash_after_intent",
-          "crash_after_unit_request", "stop_overrun"}
-WORKER_FAULTS = {"hang_before_lease", "children", "drop_lease_after_start", "stop_overrun"}  # passed on argv
+          "crash_after_unit_request", "stop_overrun", "cancel_stall", "end_hang", "no_self_watch",
+          "late_last_ack"}
+WORKER_FAULTS = {"hang_before_lease", "children", "drop_lease_after_start", "stop_overrun", "cancel_stall",
+                 "end_hang", "no_self_watch", "late_last_ack"}  # passed to the worker
 
 _launching: set[str] = set()   # launches in flight in THIS process (between intent insert and InvocationID)
+SUPERVISOR_GRACE = 3.0   # seconds after the logout budget before the service's supervised stop
+_logout_acked: set[str] = set()   # sessions whose worker accepted this service's logout request
 _mon_lock = threading.Lock()
 _last_logged: dict[str, str] = {}
 
@@ -87,6 +91,12 @@ def db():
         session TEXT NOT NULL, generation INTEGER NOT NULL, unit TEXT NOT NULL, runtime TEXT NOT NULL,
         exec_start TEXT NOT NULL, state TEXT NOT NULL, invocation_id TEXT, boot_id TEXT NOT NULL,
         outcome TEXT, created REAL NOT NULL, updated REAL NOT NULL, PRIMARY KEY(session, generation))""")
+    # check 8: the persisted cause of an end the service started (logout), so recovery can write logout_timeout
+    c.execute("""CREATE TABLE IF NOT EXISTS session_ending(
+        session TEXT PRIMARY KEY, cause TEXT NOT NULL, login TEXT, login_state TEXT, source TEXT NOT NULL,
+        started REAL NOT NULL, deadline REAL NOT NULL, supervised_stop REAL)""")
+    from . import control
+    control.init_db(c)
     return c
 
 
@@ -201,8 +211,15 @@ def launch(session: str, fault: str = "") -> dict:
     python = str(paths.RUNTIMES_ROOT / runtime / "venv/bin/python") if runtime != "dev" else sys.executable
     unit = f"clipper-session-{session}.service"
     worker_fault = fault if fault in WORKER_FAULTS else ""
+    from . import control
+    ctrl = control.controller(session) or {}
+    if not ctrl or ctrl["boot_id"] != lease.boot_id():
+        return {"error": "controller_not_current", "controller": ctrl}   # bound in an earlier boot: rebind first
+    cfg = {"logout_budget": float(spike_config().get("logout_budget_seconds", 30)),"seconds": row["seconds"], "fault": worker_fault,
+           "controller": {k: ctrl.get(k) for k in ("principal", "login", "client")} if ctrl else {},
+           "cancel_latency": float(spike_config().get("cancel_latency_seconds", 0.5))}
     exec_start = [python, "-I", "-m", "clipper_spike.session_worker", session, str(generation),
-                  lease_id(row).arg(), str(row["seconds"])] + ([worker_fault] if worker_fault else [])
+                  lease_id(row).arg(), json.dumps(cfg, separators=(",", ":"))]
     now = time.time()
     _launching.add(session)
     try:
@@ -270,7 +287,7 @@ def takeover(it: dict, reason: str) -> dict:
         term = head["terminal"]
         set_intent(session, gen, state="ended", outcome=json.dumps({"repaired_from_journal": term}))
         set_status(session, f"ended:{term['status']}", term)
-        log("takeover_repair_only", session=session, reason=reason, terminal=term, **checks)
+        log("takeover_repair_only", session=session, reason_if_unsealed=reason, terminal=term, **checks)
         return {"result": "repaired", "terminal": term, **checks}
     try:
         fd = lease.acquire(session, lid)
@@ -289,7 +306,7 @@ def takeover(it: dict, reason: str) -> dict:
                 term = head["terminal"]
                 set_intent(session, gen, state="ended", outcome=json.dumps({"repaired_from_journal": term}))
                 set_status(session, f"ended:{term['status']}", term)
-                log("takeover_repair_only", session=session, reason=reason, terminal=term, **checks)
+                log("takeover_repair_only", session=session, reason_if_unsealed=reason, terminal=term, **checks)
                 return {"result": "repaired", "terminal": term, **checks}
             if it["state"] == "starting":
                 ok = head["generation"] is None or head["generation"] < gen
@@ -300,8 +317,15 @@ def takeover(it: dict, reason: str) -> dict:
                 set_status(session, "takeover_blocked:generation_mismatch")
                 log_once(f"tk:{session}", "takeover_refused", session=session, **out)
                 return out
+            started = lease.last_event(c, "end_started")
+            observed = lease.last_event(c, "logout_observed")
+            if reason in ("worker_exited", "drain", "drain_unreachable") and (observed or (
+                    started and isinstance(started["payload"], dict) and started["payload"].get("status") == "logout")):
+                reason = "logout_timeout"   # the worker had observed its controller's logout (journalled)
+            checks["end_started"] = started
+            pending = lease.unresolved(c)
             res = lease.write_terminal(c, "interrupted", reason, "service-takeover", head["generation"],
-                                       unresolved=[])
+                                       unresolved=pending)
         finally:
             c.close()
     finally:
@@ -309,7 +333,8 @@ def takeover(it: dict, reason: str) -> dict:
     term = res["terminal"]
     set_intent(session, gen, state="ended", outcome=json.dumps({"takeover": reason, "terminal": term}))
     set_status(session, f"ended:{term['status']}", term)
-    log("takeover", session=session, reason=reason, terminal=term, last_event_id=res["last_event_id"], **checks)
+    log("takeover", session=session, reason=reason, terminal=term, last_event_id=res["last_event_id"],
+        unresolved=pending, **checks)
     return {"result": "taken_over", "terminal": term, **checks}
 
 
@@ -320,7 +345,30 @@ def stop_unit(unit: str, wait: float = 40) -> dict:
 
 
 def reason_for_gone(it: dict) -> str:
-    return "reboot" if it["boot_id"] != lease.boot_id() else "worker_exited"
+    if it["boot_id"] != lease.boot_id():
+        return "reboot"
+    e = ending(it["session"])
+    if e and e["cause"] == "logout":
+        return "logout_timeout"   # a logout end that did not finish (overran, or the worker was killed)
+    return "worker_exited"
+
+
+ENDING_COLS = ["session", "cause", "login", "login_state", "source", "started", "deadline", "supervised_stop"]
+
+
+def ending(session: str) -> dict | None:
+    with db() as c:
+        r = c.execute(f"SELECT {', '.join(ENDING_COLS)} FROM session_ending WHERE session=?", (session,)).fetchone()
+    return dict(zip(ENDING_COLS, r)) if r else None
+
+
+def record_ending(session: str, cause: str, login: str | None, login_state: str | None, source: str,
+                  started: float) -> bool:
+    budget = float(spike_config().get("logout_budget_seconds", 30))
+    with db() as c:
+        cur = c.execute("INSERT OR IGNORE INTO session_ending VALUES (?,?,?,?,?,?,?,?)",
+                        (session, cause, login, login_state, source, started, started + budget, None))
+        return cur.rowcount == 1
 
 
 def fence(it: dict, why: str, **kw) -> None:
@@ -357,6 +405,21 @@ def adopt_one(it: dict) -> dict:
         set_intent(session, gen, state="running")
         set_status(session, "running")
         log("adopted", session=session, generation=gen, **checks)
+        from . import control
+        control.reconcile(session, hello.get("controller") or {})   # the journal's writer is the authority
+        req = hello.get("end_request") or []
+        if hello.get("state") == "ending" and not ending(session) and req and req[0] in ("logout", None):
+            c = lease.open_journal(session, readonly=True)
+            try:
+                started = lease.last_event(c, "end_started")
+            finally:
+                c.close()
+            p = (started or {}).get("payload") or {}
+            if req[0] == "logout" or (isinstance(p, dict) and p.get("status") == "logout"):
+                # begun while the service was away (committed or only requested): supervise it from now on
+                record_ending(session, "logout", (hello.get("controller") or {}).get("login"), None,
+                              req[2] if len(req) > 2 else "worker", started["t"] if started else time.time())
+                log("adopted_logout_in_progress", session=session, end_request=req, end_started=started)
         return {"session": session, "action": "adopted", **checks}
     set_intent(session, gen, state="fenced")
     set_status(session, "adoption_refused:" + ",".join(failed))
@@ -399,6 +462,142 @@ def monitor_one(it: dict, timeout: float) -> None:
             takeover(it, "launch_timeout")
     elif unit_inactive(s):
         takeover(it, reason_for_gone(it))
+    elif it["state"] == "running":
+        supervise_ending(it, s)
+
+
+def journal_logout_observed(session: str) -> dict | None:
+    """The worker's own record of its controller's logout: the earliest detection journalled, and the budget."""
+    c = lease.open_journal(session, readonly=True)
+    try:
+        rows = c.execute("SELECT payload FROM events WHERE kind='logout_observed'").fetchall()
+    finally:
+        c.close()
+    obs = [json.loads(r[0]) for r in rows if r[0]]
+    if not obs:
+        return None
+    first = min(obs, key=lambda o: float(o.get("detected_at") or 0))
+    return {"detected_at": float(first["detected_at"]), "budget": float(first.get("budget") or 30), "login": first.get("login"),
+            "count": len(obs)}
+
+
+def supervise_ending(it: dict, s: dict) -> None:
+    """D24 step 4: a logout end still running past its budget gets a supervised stop (the unit's TimeoutStopSec=30,
+    then SIGKILL), then terminal takeover records `interrupted` / `logout_timeout`.
+
+    What is supervised is only what the WORKER recorded (it is the authority on who controls and on whether its
+    controller has logged out): its own report of the time left, or, if it does not answer, the journal's
+    `logout_observed`. The app.db row (session_ending) only drives delivery of the service watcher's `logout` and
+    names the takeover reason; it neither starts nor withholds supervision (Codex passes 4 to 6)."""
+    if not unit_running(s):
+        return
+    e = ending(it["session"])
+    if e and e["source"] == "service_watcher" and it["session"] not in _logout_acked and time.time() < e["deadline"]:
+        _send_logout(it, e["login"], e["login_state"], e["started"])   # delivery is retried until accepted
+    seen = journal_logout_observed(it["session"])
+    if not seen:
+        if e and e["source"] == "service_watcher" and time.time() > e["deadline"] + SUPERVISOR_GRACE:
+            # the worker never observed this logout: if it names another controller the row is stale; withdraw it
+            hello = worker_call(it["session"], {"cmd": "hello"}, timeout=5, expect_pid=int(s.get("MainPID") or 0))
+            if hello.get("session") and (hello.get("controller") or {}).get("login") != e["login"]:
+                with db() as c:
+                    c.execute("DELETE FROM session_ending WHERE session=? AND source='service_watcher'",
+                              (it["session"],))
+                from . import control
+                control.reconcile(it["session"], hello.get("controller") or {})
+                log("supervision_withdrawn", session=it["session"], why="not_controller_login", ending=e,
+                    worker_controller=hello.get("controller"))
+        return
+    # the worker enforces the budget itself (it exits at the deadline, no terminal); the supervisor is the backstop
+    # and acts only SUPERVISOR_GRACE later, so the two never race at the same instant (run 7)
+    if time.time() < seen["detected_at"] + seen["budget"] + SUPERVISOR_GRACE:
+        return
+    if e and e["supervised_stop"] is not None:
+        if time.time() - e["supervised_stop"] > 45:   # the stop was lost (crash, failed systemctl): retry it
+            log("supervised_stop_retry", session=it["session"], first=e["supervised_stop"])
+        else:
+            return
+    hello = worker_call(it["session"], {"cmd": "hello"}, timeout=5, expect_pid=int(s.get("MainPID") or 0))
+    if hello.get("session"):   # a real answer (an EOF yields no `session`): the worker's own clock decides
+        if (hello.get("controller") or {}).get("login") != seen["login"]:   # defence in depth: never stop a session
+            log_once(f"sup:{it['session']}", "supervised_stop_withheld", session=it["session"],   # for another login
+                     why="observed_login_not_controller", journal=seen, worker_controller=hello.get("controller"))
+            return
+        left = hello.get("logout_deadline_in")
+        if left is not None and left + SUPERVISOR_GRACE > 0:
+            return
+        basis = {"worker_deadline_in": left, "journal": seen}
+    else:
+        basis = {"worker": hello, "journal": seen}
+    if not e:   # the worker observed the logout itself (the service was away): record it so the stop is tracked
+        record_ending(it["session"], "logout", seen["login"], None, "worker_journal", seen["detected_at"])
+    now = time.time()
+    with db() as c:
+        c.execute("UPDATE session_ending SET supervised_stop=? WHERE session=?", (now, it["session"]))
+    log("logout_timeout_supervised_stop", session=it["session"], detected_at=seen["detected_at"],
+        overran_by=round(now - seen["detected_at"] - seen["budget"], 3), unit_active_state=s.get("ActiveState"),
+        basis=basis)
+    threading.Thread(target=_supervised_stop, args=(it,), daemon=True).start()
+
+
+def _supervised_stop(it: dict) -> None:
+    stopped = stop_unit(it["unit"])
+    log("supervised_stop_done", session=it["session"], **stopped)
+    with _mon_lock:
+        cur = intents("session=? AND generation=?", (it["session"], it["generation"]))[0]
+        if cur["state"] in ("running", "fenced"):
+            takeover(cur, "logout_timeout")
+
+
+# ======================================================================================================= logind watcher
+def watch_once() -> None:
+    """The controller's login entering `closing`, or gone, starts the session's logout end (D24 steps 1-3)."""
+    from . import control
+    for it in intents("state='running'"):
+        session = it["session"]
+        try:
+            with control._ctl_lock:   # no transfer can interleave between reading the controller and recording
+                ctrl = control.controller(session)
+                if not ctrl or ending(session) or session in control._unsure:   # unconfirmed controller: wait
+                    continue
+                st = logins.session_state(ctrl["login"])
+                if not logins.logged_out(st):   # active/online, or an sd-login error: not a logout
+                    continue
+                now = time.time()
+                recorded = record_ending(session, "logout", ctrl["login"], st or "gone", "service_watcher", now)
+            if recorded:
+                log("logout_detected", session=session, login=ctrl["login"], login_state=st or "gone",
+                    by="service_watcher", deadline=now + float(spike_config().get("logout_budget_seconds", 30)))
+                threading.Thread(target=_send_logout, args=(it, ctrl["login"], st or "gone", now),
+                                 daemon=True).start()
+        except Exception as exc:  # isolate (review I3)
+            log_once(f"watch:{session}", "watcher_session_error", session=session, error=repr(exc))
+
+
+def _send_logout(it: dict, login: str, st: str | None, detected_at: float) -> None:
+    s = unit_show(it["unit"])
+    rep = worker_call(it["session"], {"cmd": "logout", "reason": "controller_logout", "login": login,
+                                      "login_state": st, "detected_at": detected_at},
+                      timeout=5, expect_pid=int(s.get("MainPID") or 0))
+    log("logout_requested", session=it["session"], reply=rep)
+    if rep.get("accepted"):
+        _logout_acked.add(it["session"])
+    elif rep.get("error") in ("not_controller_login", "login_not_ended"):
+        # the worker (the one arbiter of who controls) says this is not its controller's logout: forget it
+        with db() as c:
+            c.execute("DELETE FROM session_ending WHERE session=? AND source='service_watcher'", (it["session"],))
+        log("logout_withdrawn", session=it["session"], why=rep["error"], reply=rep)
+
+
+def watcher_loop(stop: threading.Event) -> None:
+    mon = logins.Monitor()
+    log("logind_watcher_started", monitor_fd=mon.fd)
+    while not stop.is_set():
+        try:
+            watch_once()
+        except Exception as exc:  # keep watching; record the fault
+            log("watcher_error", error=repr(exc))
+        mon.wait(1.0)
 
 
 def monitor_once() -> None:

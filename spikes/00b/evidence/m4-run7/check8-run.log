@@ -1,0 +1,612 @@
+
+######## 0. guest: m1-notoolchain + clipper 0.0.4; observer account; graphical login G1  [17:14:25]
+a86b8ea1f2e8c0a92986a18dbf35bd0657cf27ff88620d26373f6a81b6865f73  clipper-runtime-0.0.4_0.0.4_amd64.deb
+94dc906d19335fffd173eb172c377cb44a89a8b854dc0fe5726e67b8551c9607  clipper_0.0.4_amd64.deb
+Processing triggers for gnome-menus (3.36.0-1.1ubuntu3)…
+Processing triggers for desktop-file-utils (0.27-2build1)…
+0
+uid=1002(observer) gid=1002(observer) groups=1002(observer)
+clipper 0.0.4
+clipper-runtime-0.0.4 0.0.4
+cosmic-session 1.12.0~1795553902~24.04~3eaaa04
+libwebkit2gtk-4.1-0 2.52.6-0ubuntu0.24.04.2
+systemd 255.4-1ubuntu8.19pop0~1795122377~24.04~262549a
+7.2.15-76070215-generic
+PRETTY_NAME="Pop!_OS 24.04 LTS"
+UserStopDelayUSec t 10000000
+KillUserProcesses b false
+InhibitDelayMaxUSec t 5000000
+KillExcludeUsers as 0
+[Login]
+--- user@.service drop-ins
+# /usr/lib/systemd/system/user@.service
+#  SPDX-License-Identifier: LGPL-2.1-or-later
+#  This file is part of systemd.
+#  systemd is free software; you can redistribute it and/or modify it
+#  under the terms of the GNU Lesser General Public License as published by
+#  the Free Software Foundation; either version 2.1 of the License, or
+#  (at your option) any later version.
+TimeoutStopSec=120s
+# /usr/lib/systemd/system/user@.service.d/10-login-barrier.conf
+#  SPDX-License-Identifier: LGPL-2.1-or-later
+#  This file is part of systemd.
+#  systemd is free software; you can redistribute it and/or modify it
+#  under the terms of the GNU Lesser General Public License as published by
+#  the Free Software Foundation; either version 2.1 of the License, or
+#  (at your option) any later version.
+# Make sure user instances are started after logins are allowed. However this
+# is not desirable for user@0.service since root should be able to log in
+# earlier during the boot process especially if something goes wrong.
+# /usr/lib/systemd/system/user@.service.d/timeout.conf
+# Avoid long hangs during shutdown if user services fail/hang due to X.org
+# going away too early
+TimeoutStopSec=5
+Linger=yes
+G1=20
+{
+ "http_status": 200,
+ "body": {
+  "protocol_version": 1,
+  "code_version": "0.0.4",
+  "runtime": "0.0.4",
+  "instance": "11410a42f459435f95ca6fbb6495ae5f",
+  "epoch": "459120643c1ee793",
+  "client_protocol_version": 1
+ }
+}
+
+######## A. logins: G1 (graphical, via the launcher), L2 (persistent SSH), an ephemeral SSH login, a caller with no login  [17:15:32]
+L2=26 (ssh pid 3704073)
+{
+ "http_status": 200,
+ "body": {
+  "kind": "human",
+  "principal": "human:1000",
+  "login": "30",
+  "via": "audit_session",
+  "login_state": "active",
+  "client": "cli",
+  "pid": 3355
+ }
+}
+{
+ "http_status": 200,
+ "body": {
+  "kind": "human",
+  "principal": "human:1000",
+  "login": "20",
+  "via": "display:WAYLAND_DISPLAY=wayland-1",
+  "login_state": "active",
+  "client": "cli",
+  "pid": 3297
+ }
+}
+{
+ "http_status": 200,
+ "body": {
+  "kind": "human",
+  "principal": "human:1000",
+  "login": "26",
+  "via": "audit_session",
+  "login_state": "active",
+  "client": "cli",
+  "pid": 3329
+ }
+}
+{
+ "http_status": 200,
+ "body": {
+  "kind": "human",
+  "principal": "human:1000",
+  "login": null,
+  "via": "none",
+  "login_state": null,
+  "client": "cli",
+  "pid": 3391
+ }
+}
+{
+ "clipper_logins": [
+  {
+   "login": "20",
+   "state": "active",
+   "class": "user",
+   "line": "20 1000 clipper  seat0 tty1 active no -"
+  },
+  {
+   "login": "26",
+   "state": "active",
+   "class": "user",
+   "line": "26 1000 clipper  -     -    active no -"
+  }
+ ],
+ "me": {
+  "login": null,
+  "via": "none",
+  "audit_session": "32",
+  "pid": 3436
+ }
+}
+{'G1': ('20', 'display:WAYLAND_DISPLAY=wayland-1'), 'L2': ('26', 'audit_session'), 'ephemeral': ('30', 'audit_session'), 'nologin': (None, 'none')}
+RESULT PASS   8.0 login attribution: G1's agent (started by COSMIC's launcher, a user-manager service) is attributed to the seat0 login through its display server; L2 and an ephemeral SSH login by audit session; a user service with no display has no login
+
+######## 8.1 S1 is created by G1 (its controller); non-controllers attempt approve, cancel, stop, end and release  [17:15:39]
+S1=bd6647948517
+A1=64c4f3d4c81a (prepared by L2: non-controllers may prepare)
+O1=ed9dc989ea94-o
+{"label": "L2 approve", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "approve", "caller_login": "26", "controller_login": "20"}}}
+{"label": "ephemeral approve", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "approve", "caller_login": "37", "controller_login": "20"}}}
+{"label": "no-login approve", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "approve", "caller_login": null, "controller_login": "20"}}}
+{"label": "MCP approve", "reply": {"http_status": 403, "body": {"error": "mcp_cannot_control", "action": "approve"}}}
+{"label": "G1 approve (controller)", "reply": {"http_status": 200, "body": {"approval_id": "64c4f3d4c81a", "command_id": "ed9dc989ea94", "worker": {"peer_pid": 3702, "receipt": {"command_id": "ed9dc989ea94", "kind": "submit", "status": "received", "event_id": 7}}}}}
+{"label": "L2 cancel", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "cancel", "caller_login": "26", "controller_login": "20"}}}
+{"label": "MCP cancel", "reply": {"http_status": 403, "body": {"error": "mcp_cannot_control", "action": "cancel"}}}
+{"label": "L2 stop", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "stop", "caller_login": "26", "controller_login": "20"}}}
+{"label": "ephemeral stop", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "stop", "caller_login": "45", "controller_login": "20"}}}
+{"label": "MCP stop", "reply": {"http_status": 403, "body": {"error": "mcp_cannot_control", "action": "stop"}}}
+{"label": "L2 end", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "end", "caller_login": "26", "controller_login": "20"}}}
+{"label": "L2 release", "reply": {"http_status": 403, "body": {"error": "not_controller", "action": "release", "caller_login": "26", "controller_login": "20"}}}
+{"label": "MCP stop service", "reply": {"http_status": 403, "body": {"error": "mcp_cannot_control", "action": "stop_service"}}}
+L2 approve 403 not_controller 26
+ephemeral approve 403 not_controller 37
+no-login approve 403 not_controller None
+MCP approve 403 mcp_cannot_control None
+G1 approve (controller) 200 None None
+L2 cancel 403 not_controller 26
+MCP cancel 403 mcp_cannot_control None
+L2 stop 403 not_controller 26
+ephemeral stop 403 not_controller 45
+MCP stop 403 mcp_cannot_control None
+L2 end 403 not_controller 26
+L2 release 403 not_controller 26
+MCP stop service 403 mcp_cannot_control None
+RESULT PASS   8.1 every non-controller attempt (another login: approve, cancel, stop, end, release; an ephemeral login; a caller with no login; an MCP principal) is refused before reaching the worker; the controller's approve succeeds; the session keeps running
+
+######## 8.2 transfer control with an approval pending: L2 takes control from G1, then releases it back  [17:15:52]
+A2=1289d1a3f4f1 (pending under G1)
+{
+ "http_status": 200,
+ "body": {
+  "transfer_id": "8bb320e120da",
+  "mode": "take",
+  "from": {
+   "principal": "human:1000",
+   "login": "20",
+   "client": "cli"
+  },
+  "to": {
+   "principal": "human:1000",
+   "login": "26",
+   "client": "cli",
+   "via": "audit_session"
+  },
+  "journal_event": 20,
+  "approvals_invalidated": [
+   "1289d1a3f4f1"
+  ],
+  "controller": {
+   "session": "bd6647948517",
+   "principal": "human:1000",
+   "login": "26",
+   "client": "cli",
+   "via": "audit_session",
+   "boot_id": "10682d66-5a95-4043-a757-ca10ddaf6382",
+   "epoch": 2,
+   "since": 1796231754.6857986
+  }
+ }
+}
+{"http_status": 428, "body": {"error": "confirmation_required", "controller_login": "20"}}
+{
+ "http_status": 403,
+ "body": {
+  "error": "not_controller",
+  "action": "approve",
+  "caller_login": "20",
+  "controller_login": "26"
+ }
+}
+{
+ "http_status": 409,
+ "body": {
+  "error": "approval_invalidated",
+  "approval_id": "1289d1a3f4f1"
+ }
+}
+{
+ "http_status": 200,
+ "body": {
+  "transfer_id": "8cc7353a8f95",
+  "mode": "release",
+  "from": {
+   "principal": "human:1000",
+   "login": "26",
+   "client": "cli"
+  },
+  "to": {
+   "principal": "human:1000",
+   "login": "20",
+   "client": null,
+   "via": "release"
+  },
+  "journal_event": 23,
+  "approvals_invalidated": [],
+  "controller": {
+   "session": "bd6647948517",
+   "principal": "human:1000",
+   "login": "20",
+   "client": null,
+   "via": "release",
+   "boot_id": "10682d66-5a95-4043-a757-ca10ddaf6382",
+   "epoch": 3,
+   "since": 1796231757.1289918
+  }
+ }
+}
+unconfirmed 428 confirmation_required | take 200 ['1289d1a3f4f1'] | A2 by L2 409 approval_invalidated | A2 by G1 403 not_controller
+journal [(20, 'take', '20', '26', 'check8.2-take'), (23, 'release', '26', '20', 'check8.2-release')]
+controller [{'session': 'bd6647948517', 'principal': 'human:1000', 'login': '20', 'client': None, 'via': 'release', 'boot_id': '10682d66-5a95-4043-a757-ca10ddaf6382', 'epoch': 3, 'since': 1796231757.1289918}] notifications [('20', 'control_taken'), ('26', 'control_released')]
+RESULT PASS   8.2 take needs confirmation; the take invalidates the approval pending under G1 (neither login can approve it); control_transferred is journalled by the worker with both principals, both logins and the reason (take, then release back); G1 is notified; G1 controls again at epoch 3
+
+######## 8.3 the non-controller (L2) logs out: S1 keeps running  [17:15:57]
+{
+ "error": "not_controller_login",
+ "controller_login": "20"
+}
+{
+ "error": "not_controller_login",
+ "controller_login": "20",
+ "controller": {
+  "principal": "human:1000",
+  "login": "20",
+  "client": null,
+  "via": "release"
+ }
+}
+{
+ "error": "not_controller_login",
+ "controller_login": "20",
+ "controller": {
+  "principal": "human:1000",
+  "login": "20",
+  "client": null,
+  "via": "release"
+ }
+}
+{
+ "error": "controller_mismatch",
+ "controller": {
+  "principal": "human:1000",
+  "login": "20",
+  "client": null,
+  "via": "release"
+ }
+}
+worker 3702 -> 3702 (active); last tick before 24; L2 now: Failed to get path for session '26': No session '26' known
+stale logout to the worker: {'error': 'not_controller_login', 'controller_login': '20'}
+foreign submit to the worker: not_controller_login
+foreign end: not_controller_login | foreign transfer: controller_mismatch
+ticks 24 -> 38 | L2: Failed to get path for session '26': No session '26' known
+RESULT PASS   8.3 after the non-controller's logout (L2, a former controller, terminated) the session keeps running: same worker, still ticking, no logout detected, no end started, G1 still the controller; sent straight to the worker, a logout, an order and an end naming L2 are refused (not_controller_login) and a transfer from L2 is refused (controller_mismatch)
+
+######## 8.4 (lingering on) the controller G1 logs out through COSMIC's dialog, with working orders and a queued submit and cancel  [17:16:12]
+{
+ "http_status": 200,
+ "body": {
+  "approval_id": "8d8c21a309ba",
+  "command_id": "8638ecf67453",
+  "worker": {
+   "peer_pid": 3702,
+   "receipt": {
+    "command_id": "8638ecf67453",
+    "kind": "submit",
+    "status": "received",
+    "event_id": 40
+   }
+  }
+ }
+}
+{
+ "http_status": 200,
+ "body": {
+  "approval_id": "bf8c781ff596",
+  "command_id": "7eb35cb70fa7",
+  "worker": {
+   "peer_pid": 3702,
+   "receipt": {
+    "command_id": "7eb35cb70fa7",
+    "kind": "submit",
+    "status": "received",
+    "event_id": 46
+   }
+  }
+ }
+}
+{
+ "http_status": 200,
+ "body": {
+  "command_id": "dc7677fb0963",
+  "worker": {
+   "peer_pid": 3702,
+   "receipt": {
+    "command_id": "dc7677fb0963",
+    "kind": "cancel",
+    "status": "received",
+    "event_id": 47
+   }
+  }
+ }
+}
+detected closing by service_watcher | terminal logout controller_logout worker | 0.701 s after detection | orders [('ea94-o', 'cancelled'), ('7453-o', 'cancelled')]
+withdrawn [('7eb35cb70fa7', 'withdrawn_by_logout')] | user cancel [('cancelled', 'order_cancelled')] | end cancels [('7453-o', 'cancelled')]
+RESULT PASS   8.4 the controller's logout (COSMIC dialog) ends S1 as 'logout' within 30 s of the login closing: the queued submit is withdrawn, the queued cancel and the end procedure's cancels all resolve, the journal is sealed with no unresolved receipt; the service is untouched
+
+######## 8.5 (lingering on) drain forced past 30 s: G2 logs out (terminate-session) while a cancel never resolves  [17:16:29]
+G2=101
+S2=62bb166ecaa2
+{
+ "http_status": 200,
+ "body": {
+  "approval_id": "6a3304c65bda",
+  "command_id": "d6e5c8f85e7e",
+  "worker": {
+   "peer_pid": 6761,
+   "receipt": {
+    "command_id": "d6e5c8f85e7e",
+    "kind": "submit",
+    "status": "received",
+    "event_id": 4
+   }
+  }
+ }
+}
+detected +0; worker end_budget_exceeded +30.0 s; takeover +30.6 s; supervised stop: True
+terminal interrupted logout_timeout service-takeover unresolved [{'command_id': 'end-logout-d6e5c8f85e7e-o', 'kind': 'cancel', 'status': 'dispatched', 'order_id': 'd6e5c8f85e7e-o'}, {'order_id': 'd6e5c8f85e7e-o', 'status': 'pending_cancel'}]
+RESULT FAIL   8.5 a logout end past its 30 s budget is not allowed to finish cleanly: the worker journals end_budget_exceeded at the budget and exits with no terminal record, and takeover records 'interrupted' / 'logout_timeout' with the unresolved cancel and order; every event is kept
+
+######## 8.5s (lingering on) a worker that cannot end itself (fault end_hang): the service's supervised stop at 30 s, SIGKILL after TimeoutStopSec=30  [17:17:35]
+L3=147 (persistent SSH login)
+S2s=0f6b17fc1f22
+{
+ "http_status": 200,
+ "body": {
+  "approval_id": "ae7ed958d129",
+  "command_id": "e6b01b1393b5",
+  "worker": {
+   "peer_pid": 7766,
+   "receipt": {
+    "command_id": "e6b01b1393b5",
+    "kind": "submit",
+    "status": "received",
+    "event_id": 4
+   }
+  }
+ }
+}
+detected +0; supervised stop +30.2 s; takeover +60.4 s; killed by unit timeout: True; sigterm while ending: [True]
+RESULT PASS   8.5s the backstop: a logout end that overruns and ignores its budget gets the service's supervised stop at 30 s (its SIGTERM changes nothing; SIGKILL after the unit's TimeoutStopSec=30), then takeover records 'interrupted' / 'logout_timeout'; every event is kept
+
+######## 8.5t (lingering on) the last cancel resolves just inside the budget but the clean seal would land after it (fault late_last_ack): still not a clean end  [17:18:47]
+L4=213 (persistent SSH login)
+S2t=d9d18e2568e5
+{
+ "http_status": 200,
+ "body": {
+  "approval_id": "4b8e1397d0cd",
+  "command_id": "f3e4ebe72a00",
+  "worker": {
+   "peer_pid": 9118,
+   "receipt": {
+    "command_id": "f3e4ebe72a00",
+    "kind": "submit",
+    "status": "received",
+    "event_id": 3
+   }
+  }
+ }
+}
+detected +0; last order_cancelled +29.1 s; end_budget_exceeded (terminal) +31.1 s; terminal interrupted logout_timeout service-takeover unresolved []
+RESULT PASS   8.5t a logout end whose last cancel resolves at 29 s but whose terminal write would commit after 30 s does not seal 'logout': the write is refused inside its transaction (end_budget_exceeded at the terminal), and takeover records 'interrupted' / 'logout_timeout' with nothing unresolved
+
+######## 8.6 (lingering on) the gateway is unavailable: clipper.service stopped, then the controller G3 logs out  [17:19:29]
+G3=254
+S3=b85af6b8d6ca
+{
+ "http_status": 200,
+ "body": {
+  "approval_id": "458215fc3402",
+  "command_id": "f6564e80e136",
+  "worker": {
+   "peer_pid": 10769,
+   "receipt": {
+    "command_id": "f6564e80e136",
+    "kind": "submit",
+    "status": "received",
+    "event_id": 3
+   }
+  }
+ }
+}
+{
+ "http_status": 200,
+ "body": {
+  "approval_id": "a40bdcd56ed8",
+  "command_id": "541009f5ca81",
+  "worker": {
+   "peer_pid": 10769,
+   "receipt": {
+    "command_id": "541009f5ca81",
+    "kind": "submit",
+    "status": "received",
+    "event_id": 8
+   }
+  }
+ }
+}
+service: inactive
+service during logout: inactive inactive | detected [{'by': 'worker', 'login': '254', 'state': 'closing'}] | end worker_watcher | terminal logout controller_logout worker | app.db ended:logout
+RESULT PASS   8.6 with the service (gateway) stopped, the controller's logout still ends S3 as 'logout': the worker's own watch of its controller's login starts the end procedure, cancels resolve, the journal is sealed; the restarted service only repairs app.db
+
+######## 8.7 lingering OFF: the controller's logout is the user's last; the user manager stops 10 s after the last login is removed and gets 5 s  [17:20:08]
+Linger=no
+140 1002 observer       -     -    closing no -
+254 1000 clipper        seat0 tty1 closing no -
+266  988 cosmic-greeter seat0 tty1 active  no -
+281 1002 observer       -     -    active  no -
+
+######## 8.7a (lingering off) 8.4 again: G4 logs out through COSMIC's dialog with working orders and a queued submit and cancel  [17:20:08]
+G4=285
+service up
+S4=cbd992f2e595
+{
+ "http_status": 409,
+ "body": {
+  "error": "session_not_running"
+ }
+}
+{
+ "http_status": 200,
+ "body": {
+  "approval_id": "0ca0680f0429",
+  "command_id": "f8bb0d78671c",
+  "worker": {
+   "peer_pid": 12404,
+   "receipt": {
+    "command_id": "f8bb0d78671c",
+    "kind": "submit",
+    "status": "received",
+    "event_id": 4
+   }
+  }
+ }
+}
+{
+ "http_status": 200,
+ "body": {
+  "approval_id": "9314ce4293e6",
+  "command_id": "e8745aa2aa32",
+  "worker": {
+   "peer_pid": 12404,
+   "receipt": {
+    "command_id": "e8745aa2aa32",
+    "kind": "submit",
+    "status": "received",
+    "event_id": 10
+   }
+  }
+ }
+}
+{
+ "http_status": 200,
+ "body": {
+  "command_id": "e879c443e595",
+  "worker": {
+   "peer_pid": 12404,
+   "receipt": {
+    "command_id": "e879c443e595",
+    "kind": "cancel",
+    "status": "received",
+    "event_id": 12
+   }
+  }
+ }
+}
+settle_logins: clipper login 254 still closing (1s): session-254.scope 7076 closing 
+settle_logins: clipper login 254 still closing (11s): session-254.scope 7076 closing 
+settle_logins: clipper login 254 still closing (21s): session-254.scope 7076 closing 
+settle_logins: clipper login 254 still closing (31s): session-254.scope 7076 closing 
+140 1002 observer -     -    closing no -
+285 1000 clipper  seat0 tty1 active  no -
+374 1002 observer -     -    active  no -
+user@1000: inactive
+detected closing | terminal 0.59 s after detection | session removed +0.1 s | user manager stop +10.3 s
+RESULT FAIL   8.7a lingering off, last logout through COSMIC's dialog: S4 ends 'logout' (the service's watcher, at 'closing'), cancels resolve, sealed, before the user manager even begins to stop; then the user manager stops
+
+######## 8.7b (lingering off) ExecStop path: service stopped and the worker's own watch disabled; only the user manager stopping ends S5  [17:21:49]
+G5=401
+service up
+S5=2b7ea94751cf
+{
+ "http_status": 200,
+ "body": {
+  "approval_id": "fdfa65576972",
+  "command_id": "2834d1b572ff",
+  "worker": {
+   "peer_pid": 16036,
+   "receipt": {
+    "command_id": "2834d1b572ff",
+    "kind": "submit",
+    "status": "received",
+    "event_id": 4
+   }
+  }
+ }
+}
+{
+ "http_status": 200,
+ "body": {
+  "approval_id": "e5f4a78b9a49",
+  "command_id": "0d4b147d7a25",
+  "worker": {
+   "peer_pid": 16036,
+   "receipt": {
+    "command_id": "0d4b147d7a25",
+    "kind": "submit",
+    "status": "received",
+    "event_id": 9
+   }
+  }
+ }
+}
+inactive
+140 1002 observer -     -    closing no -
+401 1000 clipper  seat0 tty1 active  no -
+414 1002 observer -     -    active  no -
+user@1000: inactive
+user manager stop -> sigterm +0.01 s | classified user_manager_stopping None | end {'status': 'logout', 'reason': 'user_manager_stopping', 'source': 'sigterm', 'controller': {'principal': 'human:1000', 'login': '401', 'client': 'cli'}} | terminal ('logout', 'user_manager_stopping', '0.58 s after sigterm')
+RESULT PASS   8.7b lingering off, no watcher running: when the user manager stops at the last logout, SIGTERM runs the same end procedure, classified 'logout', and it completes inside the user manager's 5 s stop budget (cancels resolved, sealed)
+
+######## 8.5o (lingering off) 8.5 again at the last logout, through COSMIC's dialog: how long does a logout end really get? (M3-7 against D24)  [17:22:38]
+G6=441
+service up
+S6=ecd21f14fd04
+{
+ "http_status": 200,
+ "body": {
+  "approval_id": "7debed62fca8",
+  "command_id": "68528fe1312d",
+  "worker": {
+   "peer_pid": 18098,
+   "receipt": {
+    "command_id": "68528fe1312d",
+    "kind": "submit",
+    "status": "received",
+    "event_id": 4
+   }
+  }
+ }
+}
+140 1002 observer -     -    closing no -
+441 1000 clipper  seat0 tty1 active  no -
+452 1002 observer -     -    active  no -
+user@1000: failed
+detected +0 | login removed +0.0 s | user manager stop +10.1 s | worker SIGKILL +15.1 s | own budget - | first: user manager SIGKILL
+supervised stop: False | ending persisted: [('logout', 'service_watcher')] | terminal interrupted logout_timeout service-takeover
+RESULT PASS   8.5o lingering off, last logout through COSMIC's dialog: an overrunning logout end never seals a clean 'logout'; it is cut short by the user manager's stop (10 s after the login is removed, plus its 5 s stop timeout) or by its own 30 s budget, whichever comes first, and the next start's takeover records 'interrupted' / 'logout_timeout'; every event kept. Records which came first and when
+
+######## integrity of every database  [17:23:35]
+{
+ "app.db": "ok",
+ "0f6b17fc1f22.journal.db": "ok",
+ "2b7ea94751cf.journal.db": "ok",
+ "62bb166ecaa2.journal.db": "ok",
+ "b85af6b8d6ca.journal.db": "ok",
+ "bd6647948517.journal.db": "ok",
+ "cbd992f2e595.journal.db": "ok",
+ "d9d18e2568e5.journal.db": "ok",
+ "ecd21f14fd04.journal.db": "ok"
+}
+{'app.db': 'ok', '0f6b17fc1f22.journal.db': 'ok', '2b7ea94751cf.journal.db': 'ok', '62bb166ecaa2.journal.db': 'ok', 'b85af6b8d6ca.journal.db': 'ok', 'bd6647948517.journal.db': 'ok', 'cbd992f2e595.journal.db': 'ok', 'd9d18e2568e5.journal.db': 'ok', 'ecd21f14fd04.journal.db': 'ok'}
+RESULT PASS   8.9 app.db and every session journal pass integrity_check
+
+######## done  [17:23:36]

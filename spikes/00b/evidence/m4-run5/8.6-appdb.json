@@ -1,0 +1,138 @@
+{
+ "session": [
+  {
+   "session": "94215d85d5b3",
+   "lease_dev": 64771,
+   "lease_ino": 1758774,
+   "lease_nonce": "dcc2b084b01814dc381f012da0662fca",
+   "seconds": 7200.0,
+   "fault": "",
+   "status": "ended:logout",
+   "terminal": {
+    "status": "logout",
+    "reason": "controller_logout",
+    "written_by": "worker",
+    "generation": 1,
+    "t": 1796230370.3080773
+   },
+   "created": 1796230365.3867571,
+   "updated": 1796230372.762617
+  }
+ ],
+ "intents": [
+  {
+   "session": "94215d85d5b3",
+   "generation": 1,
+   "unit": "clipper-session-94215d85d5b3.service",
+   "runtime": "0.0.4",
+   "exec_start": "[\"/opt/clipper/0.0.4/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"94215d85d5b3\", \"1\", \"64771:1758774:dcc2b084b01814dc381f012da0662fca\", \"{\\\"logout_budget\\\":30.0,\\\"seconds\\\":7200.0,\\\"fault\\\":\\\"\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"212\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5}\"]",
+   "state": "ended",
+   "invocation_id": "f5a5aa4023f347d0929619ac412cda6c",
+   "boot_id": "6f114b28-c7f6-40ff-8aa3-71a2d7aa67ac",
+   "outcome": "{\"repaired_from_journal\": {\"status\": \"logout\", \"reason\": \"controller_logout\", \"written_by\": \"worker\", \"generation\": 1, \"t\": 1796230370.3080773}}",
+   "created": 1796230365.394074,
+   "updated": 1796230372.7605364
+  }
+ ],
+ "controller": [
+  {
+   "session": "94215d85d5b3",
+   "principal": "human:1000",
+   "login": "212",
+   "client": "cli",
+   "via": "display:WAYLAND_DISPLAY=wayland-1",
+   "boot_id": "6f114b28-c7f6-40ff-8aa3-71a2d7aa67ac",
+   "epoch": 1,
+   "since": 1796230365.3895245
+  }
+ ],
+ "approvals": [
+  {
+   "approval_id": "af35cafac567",
+   "session": "94215d85d5b3",
+   "intent": {
+    "session": "94215d85d5b3",
+    "order": {
+     "side": "buy",
+     "qty": 1.0,
+     "price": 10.0
+    },
+    "delay": 0.0
+   },
+   "digest": "caac6c15e20a82b3e0b937eb205c504c5014b883440f2cef47981b2d57925a0a",
+   "prepared_by": {
+    "principal": "human:1000",
+    "login": "212",
+    "client": "cli"
+   },
+   "controller_epoch": 1,
+   "state": "consumed",
+   "reason": null,
+   "command_id": "2b0f62462163",
+   "created": 1796230365.9353364,
+   "updated": 1796230366.5063205
+  },
+  {
+   "approval_id": "554571b99583",
+   "session": "94215d85d5b3",
+   "intent": {
+    "session": "94215d85d5b3",
+    "order": {
+     "side": "buy",
+     "qty": 1.0,
+     "price": 11.0
+    },
+    "delay": 600.0
+   },
+   "digest": "0167aaf0926d17970cbd58805dc42ff3a014d646c687ba82f3c277665992f245",
+   "prepared_by": {
+    "principal": "human:1000",
+    "login": "212",
+    "client": "cli"
+   },
+   "controller_epoch": 1,
+   "state": "consumed",
+   "reason": null,
+   "command_id": "73631731c3fc",
+   "created": 1796230368.0667307,
+   "updated": 1796230368.638519
+  }
+ ],
+ "outbox": [
+  {
+   "command_id": "2b0f62462163",
+   "session": "94215d85d5b3",
+   "generation": 1,
+   "kind": "submit",
+   "digest": "caac6c15e20a82b3e0b937eb205c504c5014b883440f2cef47981b2d57925a0a",
+   "approval_id": "af35cafac567",
+   "actor": "human:1000",
+   "login": "212",
+   "reason": "approved",
+   "payload": "{\"cmd\": \"submit\", \"command_id\": \"2b0f62462163\", \"digest\": \"caac6c15e20a82b3e0b937eb205c504c5014b883440f2cef47981b2d57925a0a\", \"approval_id\": \"af35cafac567\", \"actor\": \"human:1000\", \"login\": \"212\", \"reason\": \"approved\", \"order\": {\"side\": \"buy\", \"qty\": 1.0, \"price\": 10.0}, \"delay\": 0.0}",
+   "state": "receipted",
+   "receipt": "{\"peer_pid\": 9910, \"receipt\": {\"command_id\": \"2b0f62462163\", \"kind\": \"submit\", \"status\": \"received\", \"event_id\": 3}}",
+   "created": 1796230366.5063205,
+   "updated": 1796230366.518973
+  },
+  {
+   "command_id": "73631731c3fc",
+   "session": "94215d85d5b3",
+   "generation": 1,
+   "kind": "submit",
+   "digest": "0167aaf0926d17970cbd58805dc42ff3a014d646c687ba82f3c277665992f245",
+   "approval_id": "554571b99583",
+   "actor": "human:1000",
+   "login": "212",
+   "reason": "approved",
+   "payload": "{\"cmd\": \"submit\", \"command_id\": \"73631731c3fc\", \"digest\": \"0167aaf0926d17970cbd58805dc42ff3a014d646c687ba82f3c277665992f245\", \"approval_id\": \"554571b99583\", \"actor\": \"human:1000\", \"login\": \"212\", \"reason\": \"approved\", \"order\": {\"side\": \"buy\", \"qty\": 1.0, \"price\": 11.0}, \"delay\": 600.0}",
+   "state": "receipted",
+   "receipt": "{\"peer_pid\": 9910, \"receipt\": {\"command_id\": \"73631731c3fc\", \"kind\": \"submit\", \"status\": \"received\", \"event_id\": 9}}",
+   "created": 1796230368.638519,
+   "updated": 1796230368.649398
+  }
+ ],
+ "transfers": [],
+ "notifications": [],
+ "ending": []
+}
