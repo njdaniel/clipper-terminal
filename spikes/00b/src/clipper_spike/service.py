@@ -105,7 +105,12 @@ def running_jobs() -> list[dict]:
             if s.get("ActiveState") in RUNNING_STATES:
                 out.append({"job_id": job_id, "unit": unit, "runtime": runtime, **s})
             else:
-                c.execute("UPDATE launch_intents SET state='ended' WHERE job_id=?", (job_id,))
+                try:
+                    c.execute("UPDATE launch_intents SET state='ended' WHERE job_id=?", (job_id,))
+                except sqlite3.Error as exc:
+                    if not lease.disk_full(exc):
+                        raise
+                    print(f"clipper: could not update backtest state: {exc}", file=sys.stderr)
     return out
 
 
@@ -293,6 +298,10 @@ class CancelRequest(BaseModel):
     delay: float = Field(default=0, ge=0, allow_inf_nan=False)
 
 
+class HaltRequest(BaseModel):
+    reason: str = ""
+
+
 class TakeRequest(BaseModel):
     confirm: bool = False
     reason: str = ""
@@ -341,6 +350,16 @@ def cancel_order(session: str, order_id: str, req: CancelRequest, request: Reque
 @native.post("/v1/sessions/{session}/stop")
 def stop_session(session: str, request: Request):
     return _control(lambda: control.stop(session, caller(request)))
+
+
+@native.post("/v1/sessions/{session}/halt")
+def halt_session(session: str, req: HaltRequest, request: Request):
+    return _control(lambda: control.halt(session, caller(request), req.reason))
+
+
+@native.post("/v1/sessions/{session}/reenable")
+def reenable_session(session: str, request: Request):
+    return _control(lambda: control.reenable(session, caller(request)))
 
 
 @native.post("/v1/sessions/{session}/control/take")
@@ -425,34 +444,56 @@ def drain_service(request: Request):
             return JSONResponse(status_code=409, content={"error": "already_draining"})
         _state["admission"] = "draining"
     report = {"started": time.time(), "service_pid": os.getpid(), "epoch": creds.epoch}
-    launcher.log("drain_started", **report)
-    hold = float(spike_config().get("drain_hold_seconds", 0))
-    if hold:
-        launcher.log("drain_hold", seconds=hold)
-        time.sleep(hold)
-    jobs = []
-    for j in running_jobs():
-        r = launcher.stop_unit(j["unit"])
-        with db() as c:
-            c.execute("UPDATE launch_intents SET state='ended' WHERE job_id=?", (j["job_id"],))
-        jobs.append({"job_id": j["job_id"], "unit": j["unit"], "outcome": "cancelled", **r})
-    report["backtests_cancelled"] = jobs
-    report["paper_sessions"] = launcher.drain_sessions()
-    report["finished"] = time.time()
-    # only a worker-written `drained`, reached without a forced stop, counts (review I4)
-    report["outcome"] = ("drained" if all(p["drained"] for p in report["paper_sessions"])
-                         else "drained_with_interruptions")
-    (paths.state_dir() / "drain-report.json").write_text(json.dumps(report, indent=1))
-    launcher.log("drain_finished", outcome=report["outcome"], sessions=len(report["paper_sessions"]),
-                 backtests=len(jobs))
+    failures = []
+
+    def drain_step(label, operation, fallback=None):
+        try:
+            return operation()
+        except (OSError, sqlite3.Error) as exc:
+            if not lease.disk_full(exc):
+                raise
+            failures.append(label)
+            with contextlib.suppress(OSError):
+                print(f"clipper: drain {label}: {exc}", file=sys.stderr, flush=True)
+            return fallback
+
+    def save_job(job_id):
+        with contextlib.closing(db()) as c:
+            c.execute("UPDATE launch_intents SET state='ended' WHERE job_id=?", (job_id,))
 
     def _exit():
         time.sleep(0.5)
-        launcher.log("service_exiting_after_drain")
-        for srv in _servers:
-            srv.should_exit = True
-    threading.Thread(target=_exit, daemon=True).start()
-    return report
+        try:
+            drain_step("exit log", lambda: launcher.log("service_exiting_after_drain"))
+        finally:
+            for srv in _servers:
+                srv.should_exit = True
+
+    try:
+        drain_step("start log", lambda: launcher.log("drain_started", **report))
+        hold = float(spike_config().get("drain_hold_seconds", 0))
+        if hold:
+            drain_step("hold log", lambda: launcher.log("drain_hold", seconds=hold))
+            time.sleep(hold)
+        jobs = []
+        for j in drain_step("backtest listing", running_jobs, []):
+            stopped = drain_step("backtest stop", lambda: launcher.stop_unit(j["unit"]))
+            if stopped is not None:
+                drain_step("backtest status", lambda: save_job(j["job_id"]))
+                jobs.append({"job_id": j["job_id"], "unit": j["unit"], "outcome": "cancelled", **stopped})
+        report["backtests_cancelled"] = jobs
+        report["paper_sessions"] = drain_step("paper sessions", launcher.drain_sessions, [])
+        report["finished"] = time.time()
+        report["outcome"] = ("drained" if not failures and all(p["drained"] for p in report["paper_sessions"])
+                             else "drained_with_interruptions")
+        drain_step("report", lambda: (paths.state_dir() / "drain-report.json").write_text(json.dumps(report, indent=1)))
+        drain_step("finish log", lambda: launcher.log("drain_finished", outcome=report["outcome"],
+                                                    sessions=len(report["paper_sessions"]), backtests=len(jobs)))
+        if failures:
+            report["storage_errors"] = failures
+        return report
+    finally:
+        threading.Thread(target=_exit, daemon=True).start()
 
 
 @native.get("/v1/jobs")

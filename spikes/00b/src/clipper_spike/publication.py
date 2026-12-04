@@ -51,6 +51,7 @@ def publish_session(row: dict) -> int:
                       ((session, *event) for event in events))
         c.execute("INSERT INTO publication_heads VALUES (?,?) ON CONFLICT(session) DO UPDATE SET event_id=excluded.event_id",
                   (session, events[-1][0]))
+        killpoint("gw_in_publish_txn")
     return len(events)
 
 

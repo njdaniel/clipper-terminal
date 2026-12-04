@@ -11,6 +11,7 @@ Secrets are only ever compared and stored as SHA-256 digests and never logged.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import secrets
 import sqlite3
@@ -106,7 +107,7 @@ class Credentials:
     def create_grant(self, client: str, scopes: list[str]) -> str:
         token = secrets.token_urlsafe(32)
         now = time.time()
-        with self._db() as c:
+        with contextlib.closing(self._db()) as c, c:
             c.execute("BEGIN IMMEDIATE")
             c.execute("INSERT INTO grants(client, scopes, created, revoked_at) VALUES (?,?,?,NULL) "
                       "ON CONFLICT(client) DO UPDATE SET scopes=excluded.scopes, revoked_at=NULL",
@@ -118,7 +119,7 @@ class Credentials:
     def rotate_grant(self, client: str, grace: float) -> str | None:
         now = time.time()
         token = secrets.token_urlsafe(32)
-        with self._db() as c:
+        with contextlib.closing(self._db()) as c, c:
             c.execute("BEGIN IMMEDIATE")
             row = c.execute("SELECT revoked_at FROM grants WHERE client=?", (client,)).fetchone()
             if row is None or row[0] is not None:
@@ -130,7 +131,7 @@ class Credentials:
 
     def revoke_grant(self, client: str) -> bool:
         now = time.time()
-        with self._db() as c:
+        with contextlib.closing(self._db()) as c, c:
             c.execute("BEGIN IMMEDIATE")
             n = c.execute("UPDATE grants SET revoked_at=? WHERE client=? AND revoked_at IS NULL", (now, client)).rowcount
             c.execute("UPDATE grant_tokens SET revoked_at=? WHERE client=? AND revoked_at IS NULL", (now, client))
@@ -140,7 +141,7 @@ class Credentials:
         """Principal for a grant token, or None if unknown, revoked or past its rotation grace."""
         if not token:
             return None
-        with self._db() as c:
+        with contextlib.closing(self._db()) as c:
             row = c.execute("""SELECT g.client, g.scopes, t.not_after, t.revoked_at, g.revoked_at
                                FROM grant_tokens t JOIN grants g ON g.client = t.client
                                WHERE t.token_digest = ?""", (digest(token),)).fetchone()
@@ -152,7 +153,7 @@ class Credentials:
         return {"principal": f"mcp:{client}", "client": client, "scopes": scopes.split(",") if scopes else []}
 
     def list_grants(self) -> list[dict]:
-        with self._db() as c:
+        with contextlib.closing(self._db()) as c:
             rows = c.execute("""SELECT g.client, g.scopes, g.created, g.revoked_at,
                                 (SELECT COUNT(*) FROM grant_tokens t WHERE t.client=g.client AND t.revoked_at IS NULL
                                  AND (t.not_after IS NULL OR t.not_after > ?))

@@ -2,10 +2,10 @@
 
 Gateway boundaries:
     gw_after_outbox_commit, gw_after_receipt_reply, gw_after_publish_read,
-    gw_after_takeover_terminal, gw_after_expiry_lookup.
+    gw_after_takeover_terminal, gw_after_expiry_lookup, gw_in_publish_txn.
 Worker boundaries:
     wk_before_receipt_commit, wk_after_receipt_commit, wk_after_dispatch_commit,
-    wk_after_fill_commit, wk_after_terminal_commit.
+    wk_after_fill_commit, wk_after_cancel_ack_commit, wk_after_terminal_commit.
 
 The (N+1)th matching hit records the name, PID and wall time in killpoints.fired.json before SIGKILL.
 Without an arm file each call costs one stat. An arm can be shared by several workers.

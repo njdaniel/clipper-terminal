@@ -127,6 +127,7 @@ def create_lease(session: str) -> LeaseId:
     """Session creation only: O_EXCL, so an existing path is never reused or replaced."""
     d = sessions_dir()
     d.mkdir(mode=0o700, parents=True, exist_ok=True)
+    _fsync_dir(d.parent)  # persist the sessions/ entry before recording a session in app.db
     nonce = secrets.token_hex(NONCE_LEN // 2)
     fd = os.open(lease_path(session), os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
     try:
@@ -341,9 +342,17 @@ def receipt(c: sqlite3.Connection, command_id: str) -> dict | None:
     if not c.execute("SELECT 1 FROM sqlite_master WHERE name='commands' AND type='table'").fetchone():
         return None  # M3 journals predate receipts
     columns = ("command_id", "kind", "digest", "status", "event_id", "order_id", "resolving_event")
-    row = c.execute("SELECT command_id, kind, digest, status, received_event, order_id, resolving_event FROM commands "
+    row = c.execute("SELECT command_id, kind, digest, status, received_event, order_id, resolving_event, payload FROM commands "
                     "WHERE command_id=?", (command_id,)).fetchone()
-    return dict(zip(columns, row)) if row else None
+    if not row:
+        return None
+    rec = dict(zip(columns, row))
+    if rec["status"] == "refused":
+        rec["refusal_reason"] = json.loads(row[-1])["refusal_reason"]
+    elif rec["status"] in ("refused_expired", "refused_policy"):
+        rec["refusal_reason"] = rec["status"]  # journals written before round-one fixes
+        rec["status"] = "refused"
+    return rec
 
 
 def unresolved(c: sqlite3.Connection) -> list[dict]:

@@ -47,17 +47,26 @@ def init_db(c) -> None:
         digest TEXT NOT NULL, approval_id TEXT, actor TEXT NOT NULL, login TEXT, reason TEXT, payload TEXT NOT NULL,
         state TEXT NOT NULL, receipt TEXT, created REAL NOT NULL, updated REAL NOT NULL,
         dispatch_expiry REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
-        policy_revision TEXT NOT NULL DEFAULT 'synthetic-v1')""")
-    if "dispatch_expiry" not in {r[1] for r in c.execute("PRAGMA table_info(outbox)")}:
+        policy_revision TEXT NOT NULL DEFAULT 'synthetic-v1', halt_pending INTEGER NOT NULL DEFAULT 0)""")
+    needed = {"dispatch_expiry", "halt_pending"}
+    if not needed <= {r[1] for r in c.execute("PRAGMA table_info(outbox)")}:
         c.execute("BEGIN IMMEDIATE")
         try:
-            if "dispatch_expiry" not in {r[1] for r in c.execute("PRAGMA table_info(outbox)")}:
+            columns = {r[1] for r in c.execute("PRAGMA table_info(outbox)")}
+            if "dispatch_expiry" not in columns:
                 c.execute("ALTER TABLE outbox ADD COLUMN dispatch_expiry REAL NOT NULL DEFAULT 0")
                 c.execute("ALTER TABLE outbox ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0")
                 c.execute("ALTER TABLE outbox ADD COLUMN policy_revision TEXT NOT NULL DEFAULT 'synthetic-v1'")
                 c.execute("UPDATE outbox SET dispatch_expiry=created+?, attempts=(state!='pending'), policy_revision=?, "
                           "state=CASE WHEN state='delivery_failed' THEN 'pending' ELSE state END",
                           (dispatch_ttl(), LEGACY_POLICY_REVISION))
+            if "halt_pending" not in columns:
+                c.execute("ALTER TABLE outbox ADD COLUMN halt_pending INTEGER NOT NULL DEFAULT 0")
+                c.execute("UPDATE outbox SET state='refused', receipt=json_set(receipt, "
+                          "'$.error', json_extract(receipt,'$.receipt.status'), '$.receipt.refusal_reason', "
+                          "json_extract(receipt,'$.receipt.status'), '$.receipt.status', 'refused') "
+                          "WHERE state='receipted' AND json_extract(receipt,'$.receipt.status') "
+                          "IN ('refused_expired','refused_policy')")
             c.execute("COMMIT")
         except BaseException:
             if c.in_transaction:
@@ -69,6 +78,9 @@ def init_db(c) -> None:
     c.execute("""CREATE TABLE IF NOT EXISTS notifications(
         id INTEGER PRIMARY KEY AUTOINCREMENT, session TEXT NOT NULL, to_login TEXT, kind TEXT NOT NULL,
         detail TEXT, t REAL NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS session_halts(
+        session TEXT PRIMARY KEY, operation_id TEXT NOT NULL, actor TEXT NOT NULL, login TEXT, actor_kind TEXT NOT NULL,
+        reason TEXT NOT NULL, halt_event INTEGER, reenable_id TEXT, reenable_actor TEXT, reenable_login TEXT)""")
 
 
 _ctl_lock = threading.Lock()   # control actions are serialised: a transfer and an approval never interleave
@@ -117,7 +129,8 @@ def controller(session: str) -> dict | None:
 def who(pid: int | None, grant: dict | None, client: str | None) -> dict:
     """The caller: an MCP principal (grant), or a human principal with the login its process belongs to."""
     if grant:
-        return {"kind": "mcp", "principal": grant["principal"], "login": None, "via": "grant", "client": client}
+        return {"kind": "mcp", "principal": grant["principal"], "login": None, "via": "grant", "client": client,
+                "scopes": grant["scopes"]}
     lg = logins.login_of_pid(pid) if pid else {"login": None, "via": "no_peer_pid"}
     return {"kind": "human", "principal": f"human:{os.getuid()}", "login": lg.get("login"), "via": lg.get("via"),
             "login_state": lg.get("state"), "client": client or "unknown", "pid": pid}
@@ -272,6 +285,8 @@ def outbox(where: str, args: tuple = ()) -> list[dict]:
         row["payload"] = {**json.loads(row["payload"]), "generation": row["generation"],
                           "policy_revision": row["policy_revision"], "dispatch_expiry": row["dispatch_expiry"]}
         row["receipt"] = json.loads(row["receipt"]) if row["receipt"] else None
+        if row["state"] == "refused":
+            row["refusal_reason"] = (row["receipt"] or {}).get("error")
     return out
 
 
@@ -285,7 +300,7 @@ def enqueue(c, it: dict, row: dict, now: float) -> None:
 
 def record_delivery(command_id: str, state: str, rep: dict) -> None:
     with tx() as c:
-        c.execute("UPDATE outbox SET state=?, receipt=?, updated=? WHERE command_id=? AND state='pending'",
+        c.execute("UPDATE outbox SET state=?, receipt=?, updated=?, halt_pending=0 WHERE command_id=? AND state='pending'",
                   (state, json.dumps(rep), time.time(), command_id))
 
 
@@ -313,6 +328,31 @@ def expiry_lookup(it: dict, row: dict, session_row: dict, unit: dict, pid: int |
         os.close(fd)
 
 
+def settle_lookup(row: dict, rep: dict, missing_state: str, missing_reply: dict | None = None) -> dict:
+    if not rep.get("lookup"):
+        return rep
+    killpoint("gw_after_expiry_lookup")
+    receipt = rep.get("receipt")
+    cid = row["command_id"]
+    if receipt is None:
+        rep = missing_reply or rep
+        record_delivery(cid, missing_state, rep)
+    elif receipt["digest"] != row["digest"]:
+        rep = {"error": "conflict", "command_id": cid}
+        record_delivery(cid, "conflict", rep)
+    else:
+        rep = {**rep, **admission_result(receipt)}
+        record_delivery(cid, "refused" if receipt["status"] == "refused" else "receipted", rep)
+    return rep
+
+
+def admission_result(receipt: dict) -> dict:
+    result = {"receipt": receipt}
+    if receipt["status"] == "refused":
+        result["error"] = receipt["refusal_reason"]
+    return result
+
+
 def deliver(command_id: str) -> dict:
     """Attempt one delivery, or settle an expired row. Only an authoritative answer can settle expiry."""
     with _delivery_lock:
@@ -330,20 +370,13 @@ def deliver(command_id: str) -> dict:
         unit = launcher.unit_show(it["unit"])
         pid = launcher.worker_pid(it, session_row, unit)
         expires = row["dispatch_expiry"]
-        if time.time() >= expires:
+        if row["halt_pending"] or time.time() >= expires:
             rep = expiry_lookup(it, row, session_row, unit, pid)
-            if not rep.get("lookup"):
-                return rep
-            killpoint("gw_after_expiry_lookup")
-            receipt = rep.get("receipt")
-            if receipt is None:
-                record_delivery(command_id, "expired_undelivered", rep)
-            elif receipt["digest"] == row["digest"]:
-                record_delivery(command_id, "receipted", rep)
-            else:
-                rep = {"error": "conflict", "command_id": command_id}
-                record_delivery(command_id, "conflict", rep)
-            return rep
+            expired = "expired_by_halt" if row["halt_pending"] else "expired_undelivered"
+            return settle_lookup(row, rep, expired)
+        gate = halt_row(session)
+        if gate and (row["kind"] == "submit" or gate["halt_event"] is None or gate["reenable_id"]):
+            return {"error": "halt_delivery_pending"}
         if pid is None or it["state"] != "running" or session_row["status"] == "finalization_pending":
             return {"error": "delivery_pending"}
         with tx() as c:
@@ -354,9 +387,13 @@ def deliver(command_id: str) -> dict:
         rep = launcher.worker_call(session, row["payload"], timeout=2, expect_pid=pid, deadline=expires)
         if rep.get("receipt"):
             killpoint("gw_after_receipt_reply")
-            record_delivery(command_id, "receipted", rep)
+            record_delivery(command_id, "refused" if rep["receipt"]["status"] == "refused" else "receipted", rep)
         elif rep.get("error") == "conflict":
             record_delivery(command_id, "conflict", rep)
+        elif rep.get("error") in ("not_controller_login", "not_controller_actor"):
+            # A previous delivery might have committed before control moved. Its receipt wins.
+            lookup = expiry_lookup(it, row, session_row, unit, pid)
+            return settle_lookup(row, lookup, "refused", rep)
     return rep
 
 
@@ -371,6 +408,7 @@ def try_delivery(command_id: str) -> dict:
 def delivery_loop(stop: threading.Event) -> None:
     while not stop.is_set():
         try:
+            retry_gates()
             for row in outbox("state='pending'"):
                 if stop.is_set():
                     return
@@ -380,6 +418,96 @@ def delivery_loop(stop: threading.Event) -> None:
         stop.wait(0.25)
 
 
+def halt_row(session: str) -> dict | None:
+    with contextlib.closing(launcher.db_readonly()) as c:
+        c.row_factory = sqlite3.Row
+        row = c.execute("SELECT * FROM session_halts WHERE session=?", (session,)).fetchone()
+        return dict(row) if row else None
+
+
+def sync_gate(it: dict, gate: dict) -> dict:
+    """Deliver a committed gate transition. Caller holds the lock shared with delivery and expiry."""
+    reenabling = gate["reenable_id"] is not None
+    if gate["halt_event"] is not None and not reenabling:
+        return {"event_id": gate["halt_event"], "halted": True}
+    session = it["session"]
+    row = launcher.session_row(session)
+    pid = launcher.worker_pid(it, row, launcher.unit_show(it["unit"]))
+    if pid is None:
+        return {"error": "gate_delivery_pending"}
+    if reenabling:
+        cmd = {"cmd": "reenable", "operation_id": gate["reenable_id"], "actor": gate["reenable_actor"],
+               "login": gate["reenable_login"], "actor_kind": "human"}
+    else:
+        cmd = {"cmd": "halt", **{k: gate[k] for k in ("operation_id", "actor", "login", "actor_kind", "reason")}}
+    rep = launcher.worker_call(session, {**cmd, "generation": it["generation"]}, timeout=2, expect_pid=pid)
+    if rep.get("event_id"):
+        with tx() as c:
+            if reenabling:
+                c.execute("DELETE FROM session_halts WHERE session=? AND reenable_id=?",
+                          (session, gate["reenable_id"]))
+            else:
+                c.execute("UPDATE session_halts SET halt_event=? WHERE session=? AND operation_id=?",
+                          (rep["event_id"], session, gate["operation_id"]))
+    return rep
+
+
+def retry_gates() -> None:
+    with contextlib.closing(launcher.db_readonly()) as c:
+        sessions = c.execute("SELECT session FROM session_halts WHERE halt_event IS NULL OR reenable_id IS NOT NULL").fetchall()
+    for (session,) in sessions:
+        with _delivery_lock:
+            gate = halt_row(session)
+            live = launcher.intents("session=? AND state='running'", (session,))
+            if gate and live:
+                sync_gate(live[0], gate)
+
+
+@serialised
+def halt(session: str, w: dict, reason: str) -> dict:
+    if w["kind"] == "mcp":
+        if "paper:halt" not in w.get("scopes", ()):
+            raise Refused(403, "missing_scope", scope="paper:halt")
+    else:
+        require_controller(session, w, "halt")
+    it = running_intent(session)
+    with _delivery_lock:
+        gate = halt_row(session)
+        if gate and gate["reenable_id"]:
+            raise Refused(409, "reenable_pending")
+        if gate is None:
+            with tx() as c:
+                c.execute("INSERT INTO session_halts (session, operation_id, actor, login, actor_kind, reason) "
+                          "VALUES (?,?,?,?,?,?)", (session, uuid.uuid4().hex, w["principal"], w["login"], w["kind"],
+                                                   reason or "requested"))
+                c.execute("UPDATE outbox SET halt_pending=1 WHERE session=? AND state='pending'", (session,))
+            gate = halt_row(session)
+        rep = sync_gate(it, gate)
+    for row in outbox("session=? AND halt_pending=1 AND state='pending'", (session,)):
+        try_delivery(row["command_id"])
+    return {"halted": True, "applied": bool(rep.get("event_id")), "worker": rep}
+
+
+@serialised
+def reenable(session: str, w: dict) -> dict:
+    require_controller(session, w, "reenable")
+    it = running_intent(session)
+    with _delivery_lock:
+        gate = halt_row(session)
+        if gate is None:
+            return {"halted": False, "applied": True}
+        if gate["halt_event"] is None or outbox("session=? AND halt_pending=1 AND state='pending'", (session,)):
+            raise Refused(409, "halt_pending")
+        if not gate["reenable_id"]:
+            with tx() as c:
+                c.execute("UPDATE session_halts SET reenable_id=?, reenable_actor=?, reenable_login=? WHERE session=?",
+                          (uuid.uuid4().hex, w["principal"], w["login"], session))
+            gate = halt_row(session)
+        rep = sync_gate(it, gate)
+    applied = bool(rep.get("event_id"))
+    return {"halted": not applied, "applied": applied, "worker": rep}
+
+
 @serialised
 def approve(session: str, approval_id: str, w: dict) -> dict:
     ctrl = require_controller(session, w, "approve")
@@ -387,6 +515,8 @@ def approve(session: str, approval_id: str, w: dict) -> dict:
     cid = uuid.uuid4().hex[:12]
     with _delivery_lock:
         with tx() as c:
+            if c.execute("SELECT 1 FROM session_halts WHERE session=?", (session,)).fetchone():
+                raise Refused(409, "halted")
             a = c.execute("SELECT session, intent, digest, controller_epoch, state, command_id FROM approvals "
                           "WHERE approval_id=?", (approval_id,)).fetchone()
             if not a or a[0] != session:
@@ -457,6 +587,9 @@ def transfer(session: str, w: dict, mode: str, to: dict, reason: str) -> dict:
     ensure_known(session)
     ctrl = controller(session)
     it = running_intent(session)
+    gate = halt_row(session)
+    if gate and (gate["halt_event"] is None or gate["reenable_id"]):
+        raise Refused(409, "gate_delivery_pending")
     if launcher.ending(session):
         raise Refused(409, "session_ending")
     tid = uuid.uuid4().hex[:12]

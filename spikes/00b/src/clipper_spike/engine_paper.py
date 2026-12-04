@@ -255,6 +255,7 @@ class EnginePaper:
         self._started = asyncio.Event()
         self._watermark = 0
         self._pending: dict[str, _Pending] = {}
+        self._withdrawn: set[str] = set()
         self._submits: dict[str, tuple[str, str]] = {}
         self._changes: dict[tuple[str, str], tuple[str, str]] = {}
         self._reported: set[str] = set()
@@ -378,6 +379,7 @@ class EnginePaper:
             return
         self._halt_reason = reason
         withdrawn = tuple(self._pending.values())
+        self._withdrawn.update(self._pending)
         self._pending.clear()
         self._emit(
             "halted",
@@ -435,6 +437,8 @@ class EnginePaper:
     ) -> str:
         if not math.isfinite(delay_s) or delay_s < 0:
             raise ValueError("delay_s must be finite and nonnegative")
+        if command_id in self._withdrawn:
+            raise ValueError(f"withdrawn by halt: {command_id}")
         if self._blocked(command_id, order_id, origin, action):
             return order_id
         if command_id in self._pending or (
@@ -479,6 +483,10 @@ class EnginePaper:
         return order
 
     def _cancel(self, command_id: str, order_id: str, origin: str) -> bool:
+        if command_id in self._withdrawn:
+            self._emit("refused", command_id=command_id, order_id=order_id, origin=origin, action="cancel",
+                       reason="withdrawn_by_halt")
+            return False
         if self._blocked(command_id, order_id, origin, "cancel"):
             return False
         if self._working_order(command_id, order_id, origin, "cancel") is None:

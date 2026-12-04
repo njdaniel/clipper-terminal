@@ -9,6 +9,7 @@ one event stream open (the "connection" whose behaviour under rotation and revoc
   the grant file and reconnects with the new token, and the principal stays the same;
 * on revocation the stream closes and stays closed; tools return `grant_invalid`.
 Stream state is written to <state>/mcp-<client>.json for the harness. Logs go to stderr (§8).
+The halt_session tool forwards the grant to the service, which enforces paper:halt.
 """
 
 from __future__ import annotations
@@ -47,8 +48,8 @@ class GrantSession:
             os.replace(tmp, f)
         print(f"clipper-mcp[{self.client}]: {event} {kw}", file=sys.stderr, flush=True)
 
-    def call(self, method: str, path: str) -> tuple[int, dict]:
-        return native_request(method, path, headers={"X-Clipper-Grant": self.token() or ""})
+    def call(self, method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
+        return native_request(method, path, body, headers={"X-Clipper-Grant": self.token() or ""})
 
     def stream_forever(self) -> None:
         while True:
@@ -129,6 +130,12 @@ def main() -> int:
     def stream_state() -> dict:
         """State of this adapter's event stream to the Clipper service."""
         return {k: v for k, v in session.status.items() if k != "events"}
+
+    @server.tool()
+    def halt_session(session_id: str, reason: str = "") -> dict:
+        """Suspend a paper session's strategy and new submits while leaving working orders live."""
+        code, body = session.call("POST", f"/v1/sessions/{session_id}/halt", {"reason": reason})
+        return body if code == 200 else {**body, "http_status": code}
 
     server.run("stdio")
     return 0

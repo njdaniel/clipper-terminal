@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import errno
 import functools
@@ -20,9 +21,10 @@ import tempfile
 import threading
 import time
 import unittest
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from clipper_spike import control, launcher, lease, paths, publication, service
+from clipper_spike import cli, control, launcher, lease, paths, publication, service
 from clipper_spike.session_worker import POLICY_REVISION, Worker, digest
 
 HUMAN = {"kind": "human", "principal": "human:test", "login": "test-login", "login_state": "active",
@@ -319,10 +321,10 @@ with patch.object(launcher, 'unit_show', return_value={self.unit.return_value!r}
                 refusal = json.loads(stream.readline())["receipt"]
             lookup.join(timeout=5)
             self.assertFalse(lookup.is_alive())
-        self.assertEqual(refusal["status"], "refused_expired")
+        self.assertEqual((refusal["status"], refusal["refusal_reason"]), ("refused", "refused_expired"))
         self.assertEqual(refusal["event_id"], refusal["resolving_event"])
         self.assertEqual(answer["receipt"], refusal)
-        self.assertEqual(self.outbox_row(cid)["state"], "receipted")
+        self.assertEqual(self.outbox_row(cid)["state"], "refused")
         same = launcher.worker_call(session, payload)
         self.assertTrue(same["duplicate"])
         self.assertEqual(same["receipt"], refusal)
@@ -357,7 +359,7 @@ with patch.object(launcher, 'unit_show', return_value={self.unit.return_value!r}
         self.assertEqual(len(replies), 2)
         self.assertEqual(replies[0]["receipt"], replies[1]["receipt"])
         receipt = replies[0]["receipt"]
-        self.assertEqual(receipt["status"], "refused_expired")
+        self.assertEqual((receipt["status"], receipt["refusal_reason"]), ("refused", "refused_expired"))
         self.assertEqual(receipt["event_id"], receipt["resolving_event"])
 
     def test_digest_conflict_is_journalled_and_old_controller_cannot_deliver(self):
@@ -366,14 +368,14 @@ with patch.object(launcher, 'unit_show', return_value={self.unit.return_value!r}
         payload = self.outbox_row(cid)["payload"]
         changed = {**payload, "digest": "changed"}
         self.assertEqual(launcher.worker_call(session, changed)["error"], "conflict")
-        self.assertEqual(launcher.worker_call(session, {**payload, "order": {"qty": 2}})["error"], "digest_mismatch")
+        self.assertTrue(launcher.worker_call(session, {**payload, "order": {"qty": 2}})["duplicate"])
         self.assertEqual(len(self.journal(session, "SELECT * FROM events WHERE kind='command_conflict'")), 1)
         self.assertEqual(len(self.journal(session, "SELECT * FROM commands")), 1)
         rep = launcher.worker_call(session, {"cmd": "control", "from": HUMAN, "to": {**HUMAN, "login": "next"}})
         self.assertIn("event_id", rep)
         cid = self.enqueue_without_worker(session, qty=1)
         self.assertEqual(control.deliver(cid)["error"], "not_controller_login")
-        self.assertEqual(self.outbox_row(cid)["state"], "pending")
+        self.assertEqual(self.outbox_row(cid)["state"], "refused")
 
     def test_delayed_controller_cancel_still_resolves_during_clean_end(self):
         session, proc = self.make_session()
@@ -420,6 +422,8 @@ with patch.object(launcher, 'unit_show', return_value={self.unit.return_value!r}
         before = publication.listing(session, 0, 1000)
         self.wait_for(lambda: len(self.journal(session, "SELECT * FROM cash")) >= 5, proc=proc)
         self.gateway_crash("gw_after_publish_read", f"publication.publish_session(launcher.session_row({session!r}))")
+        self.assertEqual(publication.listing(session, 0, 1000), before)
+        self.gateway_crash("gw_in_publish_txn", f"publication.publish_session(launcher.session_row({session!r}))")
         self.assertEqual(publication.listing(session, 0, 1000), before)
         with control.tx() as c:
             c.execute("CREATE TRIGGER fail_head BEFORE UPDATE ON publication_heads "
@@ -526,8 +530,14 @@ with patch.object(launcher, 'unit_show', return_value={self.unit.return_value!r}
         with patch.object(worker, "ev", side_effect=rejected_write):
             with self.assertRaisesRegex(sqlite3.OperationalError, FULL), worker.tx():
                 worker.ev("tick")
-            self.assertEqual(worker.receive_command("submit", payload)["error"], "storage_failure")
+            self.assertTrue(worker.receive_command("submit", payload)["duplicate"])
+            refusal = {**payload, "command_id": "storage-cid"}
+            self.assertEqual(worker.receive_command("submit", refusal)["error"], "refusal_pending")
+            self.assertIsNone(lease.receipt(c, "storage-cid"))
             self.assertFalse(lease.journal_head(c)["sealed"])
+            lease.release_reserve(session)
+            self.assertEqual(worker.receive_command("submit", refusal)["error"], "storage_failure")
+            self.assertEqual(lease.receipt(c, "storage-cid")["status"], "refused")
             worker.end_for_storage()
         self.assertFalse(reserve.exists())
         self.assertEqual(worker.result["terminal"]["reason"], "storage_full")
@@ -588,6 +598,369 @@ with patch.object(launcher, 'unit_show', return_value={self.unit.return_value!r}
         self.assertEqual((record["state"], record["attempts"], record["dispatch_expiry"]), ("pending", 1, 40))
         self.assertEqual(record["command_id"], "old")
         self.assertEqual(record["digest"], "d")
+        with control.tx() as c:
+            c.execute("ALTER TABLE outbox DROP COLUMN halt_pending")
+            c.execute("UPDATE outbox SET state='receipted', receipt=? WHERE command_id='old'",
+                      (json.dumps({"receipt": {"status": "refused_expired"}}),))
+        with contextlib.closing(launcher.db()):
+            pass
+        historical = self.outbox_row("old")
+        self.assertEqual((historical["state"], historical["refusal_reason"]), ("refused", "refused_expired"))
+
+    def direct_worker(self, session, **cfg):
+        lid = launcher.lease_id(launcher.session_row(session))
+        worker = Worker(session, 1, lid, {"fault": "no_self_watch", "controller": HUMAN, **cfg})
+        self.addCleanup(os.close, lease.acquire(session, lid))
+        worker.db = self.enterContext(contextlib.closing(lease.open_journal(session)))
+        with worker.tx():
+            worker.db.execute("INSERT INTO generations VALUES (1,?,1,?,'dev',?)",
+                              (ACTIVE["InvocationID"], lease.boot_id(), time.time()))
+        return worker
+
+    def test_refused_cancel_cannot_execute_when_target_later_works(self):
+        session, _ = self.make_session()
+        aid = control.prepare(session, HUMAN, {"qty": 1}, 0.5)["approval_id"]
+        submit = control.approve(session, aid, HUMAN)["command_id"]
+        cancel = control.cancel(session, f"{submit}-o", HUMAN, 0)
+        cid = cancel["command_id"]
+        worker = cancel["worker"]
+        self.assertEqual(worker["error"], "order_not_working")
+        self.assertEqual((worker["receipt"]["status"], self.outbox_row(cid)["state"]), ("refused", "refused"))
+        self.wait_for(lambda: self.journal(session, "SELECT * FROM orders WHERE status='working'"))
+        self.assertEqual(control.deliver(cid), worker)
+        replay = launcher.worker_call(session, self.outbox_row(cid)["payload"])
+        self.assertTrue(replay["duplicate"])
+        self.assertEqual(replay["receipt"], worker["receipt"])
+        self.assertEqual(self.outbox_row(cid)["attempts"], 1)
+        self.assertEqual(self.journal(session, "SELECT reason FROM commands WHERE command_id=?", (cid,)),
+                         [("order_not_working",)])
+        self.assertEqual(self.journal(session, "SELECT COUNT(*) FROM events WHERE kind='command_refused'"), [(1,)])
+        self.assertEqual(self.journal(session, "SELECT COUNT(*) FROM events WHERE kind='cancel_requested'"), [(0,)])
+
+    def test_admission_order_and_conflict_during_exit_grace(self):
+        session, _ = self.make_session(run=False)
+        worker = self.direct_worker(session)
+        cid = self.enqueue_without_worker(session, qty=1)
+        payload = self.outbox_row(cid)["payload"]
+        wrong_login = {"cmd": "submit", "command_id": "check8-3-foreign", "login": "other", "order": {"price": 9}}
+        self.assertEqual(worker.dispatch_request(wrong_login)["error"], "not_controller_login")
+        self.assertEqual(worker.dispatch_request({**wrong_login, "generation": 2})["error"], "generation_mismatch")
+        old_packet = dict(payload)
+        del old_packet["generation"]
+        self.assertEqual(worker.dispatch_request(old_packet)["error"], "generation_mismatch")
+        self.assertEqual(self.journal(session, "SELECT COUNT(*) FROM commands"), [(0,)])
+        worker.request_end("stopped", "user_stop", "controller")
+        refusal = worker.dispatch_request(payload)
+        self.assertEqual(refusal["error"], "session_ending")
+        self.assertEqual(refusal["receipt"]["status"], "refused")
+        self.assertTrue(worker.dispatch_request(payload)["duplicate"])
+        lease.write_terminal(worker.db, "stopped", "user_stop", "worker", 1)
+        before = self.journal(session, "SELECT * FROM events")
+        changed = worker.dispatch_request({**payload, "digest": "changed"})
+        self.assertEqual(changed, {"error": "conflict", "command_id": cid, "journaled": False,
+                                   "detail": "journal_sealed"})
+        self.assertEqual(worker.dispatch_request(payload)["receipt"], refusal["receipt"])
+        self.assertEqual(worker.dispatch_request({**payload, "command_id": "new"})["error"], "admission_closed")
+        self.assertEqual(self.journal(session, "SELECT * FROM events"), before)
+
+    def test_stale_adoption_loses_to_terminal_repair(self):
+        session, proc = self.make_session()
+        it = self.intent(session)
+        original = launcher.update_live_intent
+
+        def repair_before_update(saved, state, status):
+            rep = launcher.worker_call(session, {"cmd": "stop", "login": HUMAN["login"]})
+            self.assertTrue(rep["ended"])
+            proc.wait(timeout=5)
+            launcher.repair_terminal(it, launcher.journal_head(session))
+            self.assertFalse(original(saved, state, status))
+            return False
+
+        with patch.object(launcher, "update_live_intent", side_effect=repair_before_update):
+            self.assertEqual(launcher.adopt_one(it)["action"], "already_ended")
+        self.assertEqual(self.intent(session)["state"], "ended")
+        self.assertEqual(launcher.session_row(session)["status"], "ended:stopped")
+        self.unit.return_value = {**INACTIVE, "InvocationID": "not-the-sealed-worker"}
+        self.assertEqual(launcher.takeover(it, "worker_exited")["result"], "repaired")
+
+    def test_storage_budget_exits_cancel_stall_without_sealing(self):
+        session, _ = self.make_session(run=False)
+        worker = self.direct_worker(session, fault="cancel_stall", storage_budget=0.25)
+        worker.watch_controller = lambda: None
+        with worker.tx():
+            worker.db.execute("INSERT INTO orders VALUES ('live','test','buy',1,1,'working',?)", (time.time(),))
+        started = time.monotonic()
+        with patch.object(worker, "ev", side_effect=sqlite3.OperationalError(FULL)):
+            with self.assertRaisesRegex(sqlite3.OperationalError, FULL), worker.tx():
+                worker.ev("tick")
+        first_deadline = worker.storage_deadline
+        worker.freeze_storage()
+        self.assertEqual(worker.storage_deadline, first_deadline)
+        worker.end_for_storage()
+        self.assertLess(time.monotonic() - started, 2)
+        self.assertEqual(worker.result, {"abandoned": "storage_budget_exceeded"})
+        self.assertFalse(lease.journal_head(worker.db)["sealed"])
+        self.assertEqual(worker.db.execute("SELECT status FROM orders").fetchone(), ("pending_cancel",))
+
+    def test_storage_watchdog_exits_even_when_worker_loop_is_blocked(self):
+        code = """
+import time
+from clipper_spike import lease
+from clipper_spike.session_worker import Worker
+w = Worker('test', 1, lease.LeaseId(1, 2, 'test'), {'storage_budget': 0.1})
+w.process_worker = True
+w.freeze_storage()
+time.sleep(10)
+"""
+        proc = subprocess.run([sys.executable, "-c", code], timeout=3, capture_output=True)
+        self.assertEqual(proc.returncode, 1, proc.stderr.decode())
+
+    def test_full_drain_report_and_logs_do_not_prevent_exit(self):
+        full = OSError(errno.ENOSPC, "disk full")
+        server = SimpleNamespace(should_exit=False)
+        logs = io.StringIO()
+        # The thread starts synchronously in this test and never touches a real unit manager.
+        def start_exit(*, target, daemon):
+            return SimpleNamespace(start=target)
+
+        with (patch.object(service, "caller", return_value=HUMAN),
+              patch.object(service, "creds", SimpleNamespace(epoch="epoch")),
+              patch.dict(service._state, {"admission": "open"}),
+              patch.object(service, "_servers", [server]),
+              patch.object(service, "running_jobs", return_value=[{"job_id": "job", "unit": "fake"}]),
+              patch.object(service, "db", side_effect=sqlite3.OperationalError(FULL)),
+              patch.object(launcher, "stop_unit", return_value={"after_stop": "inactive"}) as stop,
+              patch.object(launcher, "log", side_effect=full),
+              patch.object(launcher, "drain_sessions", return_value=[{"drained": True}]) as drain,
+              patch.object(Path, "write_text", side_effect=full),
+              patch.object(service.threading, "Thread", side_effect=start_exit),
+              patch.object(service.time, "sleep"), contextlib.redirect_stderr(logs)):
+            report = service.drain_service(None)
+        stop.assert_called_once_with("fake")
+        drain.assert_called_once()
+        self.assertTrue(server.should_exit)
+        self.assertIn("backtest status", report["storage_errors"])
+        self.assertIn("clipper: drain report", logs.getvalue())
+        self.assertIn("clipper: drain exit log", logs.getvalue())
+
+    def test_takeover_reason_precedence_even_when_seal_needs_reserve(self):
+        for changed_boot, logout, expected in ((True, True, "reboot"), (False, True, "logout_timeout"),
+                                                (False, False, "storage_full")):
+            with self.subTest(changed_boot=changed_boot, logout=logout):
+                session, _ = self.make_session(run=False)
+                if changed_boot:
+                    launcher.set_intent(session, 1, boot_id="before-reboot")
+                with contextlib.closing(lease.open_journal(session)) as c:
+                    c.execute("INSERT INTO generations VALUES (1,?,1,?,'dev',?)",
+                              (ACTIVE["InvocationID"], lease.boot_id(), time.time()))
+                    for kind in (["logout_observed", "storage_failure"] if logout else ["storage_failure"]):
+                        c.execute("INSERT INTO events(generation, kind, payload, t) VALUES (1,?,'{}',?)",
+                                  (kind, time.time()))
+                write_terminal = lease.write_terminal
+                with patch.object(lease, "write_terminal") as first:
+                    # Simulate a first write failing and the retry using the released reserve.
+                    def retry(*args, **kwargs):
+                        if first.call_count == 1:
+                            raise sqlite3.OperationalError(FULL)
+                        return write_terminal(*args, **kwargs)
+                    first.side_effect = retry
+                    term = launcher.takeover(self.intent(session), "drain")["terminal"]
+                self.assertEqual(term["reason"], expected)
+                self.assertFalse(lease.reserve_path(session).exists())
+
+    def test_first_session_fsyncs_parent_directory(self):
+        self.assertFalse(lease.sessions_dir().exists())
+        with patch.object(lease, "_fsync_dir", wraps=lease._fsync_dir) as sync:
+            self.make_session(run=False)
+        synced = [call.args[0] for call in sync.call_args_list]
+        self.assertIn(lease.sessions_dir().parent, synced)
+        self.assertIn(lease.sessions_dir(), synced)
+
+    def test_cancel_ack_killpoint_preserves_outcome(self):
+        session, proc = self.make_session()
+        cid = self.approve(session, qty=1)["command_id"]
+        self.wait_for(lambda: self.journal(session, "SELECT * FROM orders WHERE status='working'"))
+        self.arm("wk_after_cancel_ack_commit")
+        cancel = control.cancel(session, f"{cid}-o", HUMAN, 0)
+        self.assertIn("receipt", cancel["worker"])
+        self.assertEqual(proc.wait(timeout=5), -signal.SIGKILL)
+        self.fired("wk_after_cancel_ack_commit", proc.pid)
+        self.assertEqual(self.journal(session, "SELECT DISTINCT status FROM commands"), [("cancelled",)])
+        self.assertEqual(self.journal(session, "SELECT status FROM orders"), [("cancelled",)])
+        self.unit.return_value = INACTIVE
+        self.assertEqual(launcher.takeover(self.intent(session), "worker_exited")["terminal"]["unresolved_receipts"], [])
+
+    def test_cancel_rejected_at_dispatch_does_not_hit_dispatch_killpoint(self):
+        session, _ = self.make_session(run=False)
+        worker = self.direct_worker(session)
+        cid = self.enqueue_without_worker(session, fill_after=0)
+        worker.dispatch_request(self.outbox_row(cid)["payload"])
+        worker.dispatch_due(time.monotonic())
+        with patch.object(launcher, "worker_pid", return_value=None):
+            cancel = control.cancel(session, f"{cid}-o", HUMAN, 10)["command_id"]
+        worker.dispatch_request(self.outbox_row(cancel)["payload"])
+        worker.dispatch_due(time.monotonic())  # fill before the cancel is due
+        with patch("clipper_spike.session_worker.killpoint") as point:
+            worker.dispatch_due(time.monotonic() + 20)
+        point.assert_not_called()
+        self.assertEqual(lease.receipt(worker.db, cancel)["status"], "rejected")
+
+    def test_halt_endpoint_withdraws_and_expires_while_working_orders_stay_live(self):
+        from fastapi import Request
+        from clipper_spike.auth import Credentials
+
+        session, _ = self.make_session(strategy_rate=8)
+        working = self.approve(session, fill_after=3)["command_id"]
+        cancel_target = self.approve(session, qty=1)["command_id"]
+        self.wait_for(lambda: len(self.journal(session, "SELECT * FROM orders WHERE command_id IN (?,?)",
+                                               (working, cancel_target))) == 2)
+        delayed = control.prepare(session, HUMAN, {"qty": 1}, 10)["approval_id"]
+        with patch.object(control, "record_delivery", side_effect=sqlite3.OperationalError(FULL)):
+            withdrawn = control.approve(session, delayed, HUMAN)["command_id"]
+        lost_payload = self.outbox_row(withdrawn)["payload"]
+        absent = self.enqueue_without_worker(session, qty=1)
+
+        creds = Credentials("instance", "epoch", [], service.db)
+        permitted = creds.create_grant("bot", ["paper:halt"])
+        denied = creds.create_grant("observer", ["workspace:read"])
+
+        def request(token):
+            return Request({"type": "http", "client": ("peer-pid", 123),
+                            "headers": [(b"x-clipper-grant", token.encode())] if token else []})
+
+        with patch.object(service, "creds", creds), patch.object(control.logins, "login_of_pid", return_value={
+            "login": HUMAN["login"], "state": "active", "via": "test",
+        }):
+            denied_resp = service.halt_session(session, service.HaltRequest(reason="risk"), request(denied))
+            self.assertEqual(denied_resp.status_code, 403)
+            self.assertIsNone(control.halt_row(session))
+            halt = service.halt_session(session, service.HaltRequest(reason="risk"), request(permitted))
+            self.assertTrue(halt["applied"])
+            self.assertEqual(self.outbox_row(absent)["state"], "expired_by_halt")
+            self.assertEqual(self.outbox_row(absent)["attempts"], 0)
+            self.assertEqual(self.outbox_row(withdrawn)["state"], "receipted")
+            self.assertEqual(self.outbox_row(withdrawn)["receipt"]["receipt"]["status"], "withdrawn")
+            halt_event = halt["worker"]["event_id"]
+            payload = self.journal(session, "SELECT payload FROM events WHERE id=?", (halt_event,))[0][0]
+            self.assertEqual((json.loads(payload)["actor"], json.loads(payload)["reason"]), ("mcp:bot", "risk"))
+            hold = control.prepare(session, HUMAN, {"qty": 1}, 0)["approval_id"]
+            with self.assertRaisesRegex(control.Refused, "halted"):
+                control.approve(session, hold, HUMAN)
+            self.assertEqual(control.approval(hold)["state"], "pending")
+            fresh = launcher.worker_call(session, {**lost_payload, "command_id": "fresh-while-halted"})
+            self.assertEqual(fresh["receipt"]["refusal_reason"], "halted")
+
+            cancelled = control.cancel(session, f"{cancel_target}-o", HUMAN, 0)["command_id"]
+            self.wait_for(lambda: self.journal(session, "SELECT 1 FROM commands WHERE command_id=? AND status='cancelled'",
+                                               (cancelled,)))
+            eid = self.wait_for(lambda: self.journal(session, "SELECT event_id FROM attribution WHERE command_id=?",
+                                                     (working,)))[0][0]
+            self.assertGreater(eid, halt_event)
+            self.assertEqual(self.journal(session, "SELECT id FROM events WHERE id>? AND kind='command_received' "
+                                          "AND json_extract(payload,'$.actor')='strategy'", (halt_event,)), [])
+            self.assertEqual(service.reenable_session(session, request(permitted)).status_code, 403)
+
+        # The controller ID in this fixture is synthetic, so supply the verified caller here.
+        with patch.object(service, "caller", return_value=HUMAN):
+            result = service.reenable_session(session, None)
+        self.assertTrue(result["applied"])
+        self.assertIsNone(control.halt_row(session))
+        self.assertFalse(service.worker_state(session)["halted"])
+        replay = launcher.worker_call(session, lost_payload)
+        self.assertTrue(replay["duplicate"])
+        self.assertEqual(replay["receipt"]["status"], "withdrawn")
+        self.assertEqual(self.journal(session, "SELECT 1 FROM orders WHERE command_id=?", (withdrawn,)), [])
+        self.assertEqual(control.approve(session, hold, HUMAN)["worker"]["receipt"]["status"], "received")
+        self.wait_for(lambda: self.journal(session, "SELECT id FROM events WHERE id>? AND kind='command_received' "
+                                           "AND json_extract(payload,'$.actor')='strategy'",
+                                           (result["worker"]["event_id"],)))
+
+    def test_halt_and_reenable_converge_after_lost_ipc(self):
+        session, _ = self.make_session()
+        call = launcher.worker_call
+        pending = self.enqueue_without_worker(session, qty=1)
+
+        def unreachable(session, cmd, **kwargs):
+            if cmd["cmd"] == "halt":
+                return {"error": "worker_unreachable"}
+            return call(session, cmd, **kwargs)
+
+        with patch.object(launcher, "worker_call", side_effect=unreachable):
+            self.assertFalse(control.halt(session, HUMAN, "retry")["applied"])
+        self.assertEqual(self.outbox_row(pending)["state"], "expired_by_halt")
+        self.assertIsNone(control.halt_row(session)["halt_event"])
+        with self.assertRaisesRegex(control.Refused, "halt_pending"):
+            control.reenable(session, HUMAN)
+        control.retry_gates()
+        self.assertTrue(service.worker_state(session)["halted"])
+
+        def lost_reply(session, cmd, **kwargs):
+            reply = call(session, cmd, **kwargs)
+            return {"error": "worker_unreachable"} if cmd["cmd"] == "reenable" else reply
+
+        with patch.object(launcher, "worker_call", side_effect=lost_reply):
+            self.assertFalse(control.reenable(session, HUMAN)["applied"])
+        self.assertIsNotNone(control.halt_row(session)["reenable_id"])
+        control.retry_gates()
+        self.assertIsNone(control.halt_row(session))
+        self.assertFalse(service.worker_state(session)["halted"])
+        self.assertEqual(self.journal(session, "SELECT kind FROM events WHERE kind IN ('halted','reenabled') ORDER BY id"),
+                         [("halted",), ("reenabled",)])
+
+    def test_halt_cli_and_mcp_tool_use_native_endpoint(self):
+        from clipper_spike import mcp_stub
+
+        with (patch.object(sys, "argv", ["clipper", "session", "halt", "s", "--reason", "risk"]),
+              patch.object(cli, "native_request", return_value=(200, {"halted": True})) as request,
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(cli.main(), 0)
+        self.assertEqual(request.call_args.args[:3], ("POST", "/v1/sessions/s/halt", {"reason": "risk"}))
+        with (patch.object(sys, "argv", ["clipper", "session", "reenable", "s"]),
+              patch.object(cli, "native_request", return_value=(200, {"halted": False})) as request,
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(cli.main(), 0)
+        self.assertEqual(request.call_args.args[:3], ("POST", "/v1/sessions/s/reenable", {}))
+
+        tools = {}
+
+        def tool():
+            def register(function):
+                tools[function.__name__] = function
+                return function
+            return register
+
+        server = SimpleNamespace(tool=tool, run=lambda _: None)
+        with (patch.object(sys, "argv", ["clipper-mcp", "--grant-file", "test.token"]),
+              patch.object(mcp_stub.GrantSession, "token", return_value="TEST"),
+              patch.object(mcp_stub, "native_request", side_effect=[(200, {"principal": "mcp:bot"}),
+                                                                    (200, {"halted": True})]) as request,
+              patch.object(mcp_stub.threading, "Thread", return_value=SimpleNamespace(start=lambda: None)),
+              patch("mcp.server.mcpserver.MCPServer", return_value=server)):
+            self.assertEqual(mcp_stub.main(), 0)
+            self.assertEqual(tools["halt_session"]("s", "risk"), {"halted": True})
+        self.assertEqual(request.call_args.args, ("POST", "/v1/sessions/s/halt", {"reason": "risk"}))
+        self.assertEqual(request.call_args.kwargs["headers"], {"X-Clipper-Grant": "TEST"})
+
+    def test_engine_adapter_rejects_withdrawn_id_after_reenable(self):
+        from clipper_spike.engine_paper import EnginePaper, Limit
+
+        async def probe():
+            events = []
+            with patch("clipper_spike.engine_paper.LiveNode"), patch("clipper_spike.engine_paper._PaperStrategy"):
+                paper = EnginePaper(lambda kind, payload: events.append(kind), seed=9900, scripted=False)
+            paper._running = True
+            limit = Limit("BUY", 1, "100.00")
+            paper.submit("withdrawn", limit, delay_s=30)
+            paper.halt("test")
+            paper.reenable()
+            with self.assertRaisesRegex(ValueError, "withdrawn by halt"):
+                paper.submit("withdrawn", limit)
+            self.assertFalse(paper.cancel("withdrawn", "working"))
+            self.assertEqual(events.count("withdrawn_by_halt"), 1)
+            self.assertEqual(events.count("queued"), 1)
+            paper.submit("fresh", limit)
+
+        asyncio.run(probe())
 
     def test_killpoint_skip(self):
         self.arm("test", skip=2)

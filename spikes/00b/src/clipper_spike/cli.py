@@ -6,6 +6,7 @@ the server's UID and the protocol version on every call.
   clipper session end ID | stop ID | control ID | state ID
   clipper session order ID [--side S --qty Q --price P --delay D --fill-after S]
   clipper session approve ID APPROVAL | cancel ID ORDER [--delay D] | outbox ID | published ID [--after SEQ]
+  clipper session halt ID [--reason R] | reenable ID
   clipper session take ID [--yes] [--reason R] | release ID --to LOGIN [--reason R]
   clipper whoami                         (the login the service attributes this process to)
   clipper --as-mcp CLIENT ...            (send the MCP grant in CLIENT's token file: an MCP principal)
@@ -94,8 +95,11 @@ def main() -> int:
     sl = ses.add_parser("launch")
     sl.add_argument("session")
     sl.add_argument("--fault", default="")
-    for name in ("end", "stop", "control", "state", "outbox"):
+    for name in ("end", "stop", "control", "state", "outbox", "reenable"):
         ses.add_parser(name).add_argument("session")
+    halt = ses.add_parser("halt")
+    halt.add_argument("session")
+    halt.add_argument("--reason", default="")
     pub = ses.add_parser("published")
     pub.add_argument("session")
     pub.add_argument("--after", type=int, default=0)
@@ -176,6 +180,10 @@ def main() -> int:
                 code, body = call("POST", f"{base}/end", {}, timeout=60)
             elif a.sub == "stop":
                 code, body = call("POST", f"{base}/stop", {}, timeout=60)
+            elif a.sub == "halt":
+                code, body = call("POST", f"{base}/halt", {"reason": a.reason})
+            elif a.sub == "reenable":
+                code, body = call("POST", f"{base}/reenable", {})
             elif a.sub == "control":
                 code, body = call("GET", f"{base}/control")
             elif a.sub == "state":

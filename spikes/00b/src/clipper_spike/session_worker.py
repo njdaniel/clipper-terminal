@@ -26,7 +26,8 @@ events until each cancel resolves; then write the terminal record and seal in on
 Statuses: `stopped` (duration elapsed: `completed`; the controller's stop: `user_stop`; SIGTERM: see below),
 `drained` ("Stop service"), `logout` (the controller's login ended, D24).
 Storage exhaustion freezes admission and strategy, frees the terminal reserve, and attempts a `stopped` /
-`storage_full` seal. If cleanup writes fail, the seal records any unresolved work. A failed seal leaves takeover.
+`storage_full` seal within the monotonic storage budget. If cleanup writes fail, the seal records unresolved work.
+Halt withdraws queued submits and suspends strategy orders while leaving working orders and controller cancels live.
 
 Who starts a logout end: the service's logind watcher (primary), or this worker's own watch of its controller's
 login (a backstop that needs no gateway: check 8.6), or SIGTERM when the user manager stops at the last logout.
@@ -160,7 +161,11 @@ class Worker:
         self.strategy_rate = float(cfg.get("strategy_orders_per_second", 0))
         self.strategy_fill_after = float(cfg.get("strategy_fill_after", 0.2))
         self.logout_budget = float(cfg.get("logout_budget", 30))
+        self.storage_budget = float(cfg.get("storage_budget", 30))
         self.end_deadline: float | None = None   # monotonic deadline from the earliest observed controller logout
+        self.storage_deadline: float | None = None
+        self.storage_done = threading.Event()
+        self.process_worker = False
         self.logout_seen = False
         self.logout_detected_at: float | None = None
         self.invocation = os.environ.get("INVOCATION_ID")
@@ -173,6 +178,8 @@ class Worker:
         self.queue: list[dict] = []            # latency queue: receipted commands not yet dispatched
         self.venue: list[tuple[float, str, str]] = []   # (monotonic due, kind, order_id)
         self.storage_failed = False
+        self.halted = False
+        self.gate_events: dict[str, int] = {}
 
     # ---------------------------------------------------------------------------------------------- journal
     def ev(self, kind: str, payload=None) -> int:
@@ -189,21 +196,30 @@ class Worker:
                 yield
                 self.db.execute("COMMIT")
             except BaseException as exc:
-                if self.db.in_transaction:
-                    self.db.execute("ROLLBACK")
                 if isinstance(exc, Exception) and lease.disk_full(exc):
                     self.freeze_storage()
+                if self.db.in_transaction:
+                    self.db.execute("ROLLBACK")
                 raise
 
     def freeze_storage(self) -> None:
         with self.lock:
             if not self.storage_failed:
                 self.storage_failed = True
+                self.storage_deadline = time.monotonic() + self.storage_budget
                 self.end_request = ("stopped", "storage_full", "storage_failure")
+                if self.process_worker:
+                    threading.Thread(target=self.storage_watchdog, daemon=True).start()
                 log("storage_failure", session=self.session)
+
+    def storage_watchdog(self) -> None:
+        # The main loop usually exits first. Bound an unresponsive venue or a blocked SQLite call too.
+        if not self.storage_done.wait(max(0, self.storage_deadline - time.monotonic())):
+            os._exit(1)  # SIGTERM would run the ordinary stop path again
 
     # ---------------------------------------------------------------------------------------------- startup
     def start(self) -> int:
+        self.process_worker = True
         inherited = session_fds(self.session, self.lease_id)
         if inherited:
             return refuse("inherited_descriptor", EX_INHERITED, session=self.session, fds=inherited)
@@ -283,7 +299,7 @@ class Worker:
                 if not isinstance(req, dict):
                     return
                 # A lost or timed-out delivery can still be in flight. A later lookup cannot overtake it.
-                if req.get("cmd") == "lookup":
+                if req.get("cmd") in ("lookup", "halt", "reenable"):
                     for event in previous:
                         event.wait()
                 elif req.get("cmd") not in ("submit", "cancel"):
@@ -323,6 +339,8 @@ class Worker:
                 return {"lookup": True, "receipt": lease.receipt(self.db, req["command_id"])}
         if cmd == "control":
             return self.control(req)
+        if cmd in ("halt", "reenable"):
+            return self.paper_gate(req)
         if cmd == "state":
             return self.state()
         if cmd in ("stop", "end"):   # the controller's stop / end: checked and requested under one lock hold
@@ -406,77 +424,107 @@ class Worker:
 
     # ---------------------------------------------------------------------------------------------- commands
     def receive_command(self, kind: str, req: dict, *, strategy: bool = False) -> dict:
-        """Check admission and commit its result before a reply or any in-memory dispatch."""
+        """A command is admitted only after its receipt or final refusal commits."""
         cid = req["command_id"]
-        body = {k: req.get(k) for k in ("order", "order_id")}
-        delay = req.get("delay", 0)
-        policy = req.get("policy_revision")
+        supplied_digest = req.get("digest")
+        with self.lock:
+            # The M4 authority probe omits generation. An explicit mismatch always fails first;
+            # missing generation never admits a command, even from the correct controller.
+            if req.get("generation", self.generation) != self.generation:
+                return {"error": "generation_mismatch"}
+            if not strategy and (bad := self.not_controller(req, kind)) is not None:
+                return bad
+            if "generation" not in req:
+                return {"error": "generation_mismatch"}
+            if not strategy and (not self.controller.get("principal") or req.get("actor") != self.controller["principal"]):
+                return {"error": "not_controller_actor"}
+            if row := lease.receipt(self.db, cid):
+                if row["digest"] == supplied_digest:
+                    return {**self.admission_reply(row), "duplicate": True}
+                conflict = {"error": "conflict", "command_id": cid, "journaled": False}
+                if self.db.execute("SELECT 1 FROM seal").fetchone():
+                    return {**conflict, "detail": "journal_sealed"}
+                try:
+                    with self.tx():
+                        self.ev("command_conflict", {"command_id": cid, "digest": supplied_digest,
+                                                     "existing_digest": row["digest"]})
+                except Exception as exc:
+                    if not lease.disk_full(exc):
+                        raise
+                    return {**conflict, "detail": "storage_failure"}
+                return {**conflict, "journaled": True}
+            if self.db.execute("SELECT 1 FROM seal").fetchone():
+                # Immutable: there can never be an admission record for this new ID.
+                return {"error": "admission_closed", "reason": "session_ending", "detail": "journal_sealed"}
+            if not isinstance(supplied_digest, str):
+                return {"error": "missing_digest"}
+
+            body = {k: req.get(k) for k in ("order", "order_id")}
+            delay = req.get("delay", 0)
+            binding = {k: req.get(k) for k in ("approval_id", "actor", "login", "reason", "policy_revision")}
+            try:
+                with self.tx():
+                    why = self.admission_refusal(kind, req, body, strategy)
+                    status = "refused" if why else "received"
+                    event = "command_received"
+                    if why:
+                        body["refusal_reason"] = why
+                        body["authorization_reason"] = binding["reason"]
+                        event = why if why in ("refused_expired", "refused_policy") else "command_refused"
+                    eid = self.ev(event, {"command_id": cid, "kind": kind, "digest": supplied_digest, **binding,
+                                          **body, "why": why, "delay": delay, "dispatch_expiry": req.get("dispatch_expiry")})
+                    self.db.execute("INSERT INTO commands VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                                    (cid, kind, supplied_digest, binding["approval_id"], binding["actor"],
+                                     binding["login"], why or binding["reason"], body["order_id"], json.dumps(body),
+                                     status, eid, eid if why else None, time.time()))
+                    killpoint("wk_before_receipt_commit")
+            except Exception as exc:
+                if not lease.disk_full(exc):
+                    raise
+                return {"error": "refusal_pending", "reason": "storage_failure"}
+            killpoint("wk_after_receipt_commit")
+            if not why:
+                self.queue.append({"command_id": cid, "kind": kind, **body, "due": time.monotonic() + delay})
+            rec = lease.receipt(self.db, cid)
+        log(event, session=self.session, command_id=cid, kind=kind, event_id=eid, refusal_reason=why)
+        return self.admission_reply(rec)
+
+    @staticmethod
+    def admission_reply(receipt: dict) -> dict:
+        if receipt["status"] == "refused":
+            return {"error": receipt["refusal_reason"], "receipt": receipt}
+        return {"receipt": receipt}
+
+    def admission_refusal(self, kind: str, req: dict, body: dict, strategy: bool) -> str | None:
+        """Run under the journal write lock, after generation, authority and idempotency checks."""
+        if self.storage_failed:
+            return "storage_failure"
+        if self.end_request or self.ending:
+            return "session_ending"
+        if kind == "submit" and self.halted:
+            return "halted"
+        delay, expiry, policy = req.get("delay", 0), req.get("dispatch_expiry"), req.get("policy_revision")
+        if not (isinstance(expiry, (int, float)) and math.isfinite(expiry)
+                and isinstance(delay, (int, float)) and math.isfinite(delay) and delay >= 0):
+            return "invalid_dispatch_timing"
+        if time.time() >= expiry:
+            return "refused_expired"
         if kind == "submit":
             intent = {"session": self.session, "order": body["order"], "delay": delay}
         else:
             intent = body if policy == LEGACY_POLICY_REVISION else {**body, "delay": delay}
-        expected = digest(intent)
-        d = req.get("digest")
-        with self.lock:
-            if self.storage_failed:
-                return {"error": "storage_failure"}
-            if req.get("generation") != self.generation:
-                return {"error": "generation_mismatch"}
-            if not strategy and (bad := self.not_controller(req, kind)) is not None:
-                return bad
-            if not strategy and (not self.controller.get("principal") or req.get("actor") != self.controller["principal"]):
-                return {"error": "not_controller_actor"}
-            if row := lease.receipt(self.db, cid):
-                if row["digest"] != d:
-                    if self.db.execute("SELECT 1 FROM seal").fetchone():
-                        return {"error": "session_ending", "command_id": cid}
-                    with self.tx():
-                        self.ev("command_conflict", {"command_id": cid, "digest": d, "existing_digest": row["digest"]})
-                    return {"error": "conflict", "command_id": cid}
-                if d == expected:
-                    return {"receipt": row, "duplicate": True}
-            if d != expected:
-                return {"error": "digest_mismatch", "command_id": cid}
-            approved = kind == "cancel" or strategy or req.get("approval_id")
-            if policy not in (POLICY_REVISION, LEGACY_POLICY_REVISION) or not approved:
-                return {"error": "authorization_mismatch", "command_id": cid}
-            expiry = req.get("dispatch_expiry")
-            if not (isinstance(expiry, (int, float)) and math.isfinite(expiry)
-                    and isinstance(delay, (int, float)) and math.isfinite(delay) and delay >= 0):
-                return {"error": "invalid_dispatch_timing", "command_id": cid}
-            with self.tx():
-                # Test expiry after obtaining the journal write lock. Dispatch delay starts after admission.
-                status = "received"
-                if self.db.execute("SELECT 1 FROM seal").fetchone():
-                    return {"error": "session_ending", "command_id": cid}
-                if time.time() >= expiry:
-                    status = "refused_expired"
-                elif self.end_request or self.ending:
-                    self.ev("command_refused", {"command_id": cid, "kind": kind, "why": "session_ending"})
-                    return {"error": "session_ending", "command_id": cid}
-                elif kind == "cancel":
-                    o = self.db.execute("SELECT status FROM orders WHERE order_id=?", (body["order_id"],)).fetchone()
-                    if not o or o[0] not in lease.ORDER_OPEN:
-                        self.ev("command_refused", {"command_id": cid, "kind": kind, "why": "order_not_working"})
-                        return {"error": "order_not_working", "order_id": body["order_id"]}
-                if status == "received" and kind == "submit" and not self.permitted_order(body["order"]):
-                    status = "refused_policy"
-                binding = {k: req.get(k) for k in ("approval_id", "actor", "login", "reason", "policy_revision")}
-                event = "command_received" if status == "received" else status
-                eid = self.ev(event, {"command_id": cid, "kind": kind, "digest": d, **binding, **body,
-                                      "delay": delay, "dispatch_expiry": req["dispatch_expiry"]})
-                resolving = None if status == "received" else eid
-                self.db.execute("INSERT INTO commands VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                                (cid, kind, d, binding["approval_id"], binding["actor"], binding["login"],
-                                 binding["reason"], body["order_id"], json.dumps(body), status, eid, resolving,
-                                 time.time()))
-                killpoint("wk_before_receipt_commit")
-            killpoint("wk_after_receipt_commit")
-            if status == "received":
-                self.queue.append({"command_id": cid, "kind": kind, **body, "due": time.monotonic() + delay})
-            rec = lease.receipt(self.db, cid)
-        log(event, session=self.session, command_id=cid, kind=kind, event_id=eid)
-        return {"receipt": rec}
+        if req["digest"] != digest(intent):
+            return "digest_mismatch"
+        approved = kind == "cancel" or strategy or req.get("approval_id")
+        if policy not in (POLICY_REVISION, LEGACY_POLICY_REVISION) or not approved:
+            return "authorization_mismatch"
+        if kind == "submit" and not self.permitted_order(body["order"]):
+            return "refused_policy"
+        if kind == "cancel":
+            order = self.db.execute("SELECT status FROM orders WHERE order_id=?", (body["order_id"],)).fetchone()
+            if not order or order[0] not in lease.ORDER_OPEN:
+                return "order_not_working"
+        return None
 
     def permitted_order(self, order: dict) -> bool:
         """One synthetic instrument. Reserve gross open notional in the receipt/working order projections."""
@@ -529,14 +577,48 @@ class Worker:
             cmds = [dict(zip(columns, r)) for r in self.db.execute(f"SELECT {', '.join(columns)} FROM commands ORDER BY t")]
             queued = [q["command_id"] for q in self.queue]
         return {"orders": orders, "commands": cmds, "queued": queued, "controller": self.controller,
-                "ending": bool(self.end_request or self.ending), "storage_failure": self.storage_failed}
+                "ending": bool(self.end_request or self.ending), "storage_failure": self.storage_failed,
+                "halted": self.halted}
+
+    def paper_gate(self, req: dict) -> dict:
+        """Commit the latch and all queued submit withdrawals under the dispatch lock."""
+        halt = req["cmd"] == "halt"
+        with self.lock:
+            if req.get("generation") != self.generation:
+                return {"error": "generation_mismatch"}
+            actor = req.get("actor")
+            mcp_halt = halt and req.get("actor_kind") == "mcp" and isinstance(actor, str) and actor.startswith("mcp:")
+            if not mcp_halt:
+                if (bad := self.not_controller(req, req["cmd"])) is not None:
+                    return bad
+                if req.get("actor_kind") != "human" or actor != self.controller.get("principal"):
+                    return {"error": "not_controller_actor"}
+            op = req["operation_id"]
+            if op in self.gate_events:
+                return {"event_id": self.gate_events[op], "halted": self.halted}
+            if self.end_request or self.ending or self.db.execute("SELECT 1 FROM seal").fetchone():
+                return {"error": "session_ending"}
+            withdrawn = [q for q in self.queue if halt and q["kind"] == "submit"]
+            with self.tx():
+                eid = self.ev("halted" if halt else "reenabled", {"actor": actor, "login": req.get("login"),
+                              "reason": req.get("reason"), "operation_id": op})
+                for q in withdrawn:
+                    cid = q["command_id"]
+                    resolving = self.ev("withdrawn_by_halt", {"command_id": cid, "halt_event": eid})
+                    self.db.execute("UPDATE commands SET status='withdrawn', resolving_event=? WHERE command_id=?",
+                                    (resolving, cid))
+            self.halted = halt
+            self.gate_events[op] = eid
+            for q in withdrawn:
+                self.queue.remove(q)
+            return {"event_id": eid, "halted": halt}
 
     def dispatch_due(self, now: float, submits: bool = True) -> None:
         """Dispatch due queued commands, then apply due venue acknowledgements."""
         with self.lock:
             if self.storage_failed and not self.ending:
                 return
-            submits = submits and not (self.end_request or self.ending or self.storage_failed)
+            submits = submits and not (self.end_request or self.ending or self.storage_failed or self.halted)
             due = [q for q in self.queue if q["due"] <= now and (submits or q["kind"] == "cancel")]
             for q in due:
                 (self._dispatch_submit if q["kind"] == "submit" else self._dispatch_cancel)(q)
@@ -572,7 +654,8 @@ class Worker:
                 self.ev("cancel_requested", {"command_id": q["command_id"], "order_id": q["order_id"]})
                 self.db.execute("UPDATE orders SET status='pending_cancel' WHERE order_id=?", (q["order_id"],))
                 self.db.execute("UPDATE commands SET status='dispatched' WHERE command_id=?", (q["command_id"],))
-        killpoint("wk_after_dispatch_commit")
+        if st and st[0] == "working":
+            killpoint("wk_after_dispatch_commit")
         if st and st[0] == "working" and self.fault not in ("cancel_stall", "end_hang"):
             lat = 29.0 if self.fault == "late_last_ack" else self.cancel_latency
             self.venue.append((time.monotonic() + lat, "cancel", q["order_id"]))
@@ -586,6 +669,7 @@ class Worker:
             self.db.execute("UPDATE orders SET status='cancelled' WHERE order_id=?", (oid,))
             self.db.execute("UPDATE commands SET status='cancelled', resolving_event=? WHERE command_id=? "
                             "OR (kind='cancel' AND order_id=? AND status='dispatched')", (eid, row[1], oid))
+        killpoint("wk_after_cancel_ack_commit")
 
     def _fill(self, oid: str) -> None:
         cid, side, qty, price, status, approval, actor = self.db.execute(
@@ -712,6 +796,9 @@ class Worker:
                 self.queue.remove(q)
         log("end_cancels_sent", session=self.session, unresolved=lease.unresolved(self.db))
         while True:   # process venue events until each cancel resolves (cancel_stall: never)
+            if self.storage_overdue():
+                self.result = {"abandoned": "storage_budget_exceeded"}
+                return
             self.dispatch_due(time.monotonic(), submits=False)
             self.watch_controller()
             if self.storage_failed and reason != "storage_full":
@@ -737,6 +824,9 @@ class Worker:
                 return
             res = self.seal(status, reason, self.in_time if budgeted() else None)
         if res.get("past_deadline"):   # the last cancel resolved, but after the budget: still not a clean end
+            if self.storage_overdue():
+                self.result = {"abandoned": "storage_budget_exceeded"}
+                return
             with self.tx():
                 self.ev("end_budget_exceeded", {"status": status, "reason": reason, "budget": self.logout_budget,
                                                 "unresolved": [], "at": "terminal"})
@@ -747,8 +837,12 @@ class Worker:
             seconds=round(time.time() - t0, 3), result=self.result)
 
     def seal(self, status: str, reason: str, in_time) -> dict:
-        res = lease.write_terminal(self.db, status, reason, "worker", self.generation, in_time=in_time)
+        def before_deadlines():
+            return not self.storage_overdue() and (in_time is None or in_time())
+
+        res = lease.write_terminal(self.db, status, reason, "worker", self.generation, in_time=before_deadlines)
         if res.get("terminal"):
+            self.storage_done.set()
             if not res["already_sealed"]:
                 killpoint("wk_after_terminal_commit")
             self.result = res
@@ -758,9 +852,17 @@ class Worker:
                 log("reserve_cleanup_failed", session=self.session, error=str(exc))
         return res
 
+    def storage_overdue(self) -> bool:
+        return self.storage_deadline is not None and time.monotonic() >= self.storage_deadline
+
     def end_for_storage(self) -> None:
         try:
             lease.release_reserve(self.session)
+            if self.storage_overdue():
+                self.result = {"abandoned": "storage_budget_exceeded"}
+                return
+            with self.tx():
+                self.ev("storage_failure", {"budget": self.storage_budget})
             self.end_procedure()
         except Exception as exc:
             if not lease.disk_full(exc):
@@ -773,7 +875,7 @@ class Worker:
                 if not lease.disk_full(terminal_exc):
                     raise
         if not self.result:
-            self.result = {"abandoned": "storage_full"}
+            self.result = {"abandoned": "storage_budget_exceeded" if self.storage_overdue() else "storage_full"}
             log("storage_terminal_pending", session=self.session)
 
     # ---------------------------------------------------------------------------------------------- run
@@ -795,15 +897,16 @@ class Worker:
                     with self.tx():
                         self.ev("lease_path_replaced")
                     log("lease_path_replaced_detected", session=self.session)
-            if self.strategy_rate > 0 and now >= next_order and self.end_request is None:
+            if self.strategy_rate > 0 and now >= next_order:
                 next_order = now + 1 / self.strategy_rate
-                order = {"side": "buy", "qty": 1, "price": 1.0, "fill_after": self.strategy_fill_after}
-                self.receive_command("submit", {"command_id": f"strategy-{self.generation}-{time.monotonic_ns()}",
-                                                "generation": self.generation, "actor": "strategy",
-                                                "policy_revision": POLICY_REVISION, "dispatch_expiry": time.time() + 30,
-                                                "reason": "synthetic_strategy", "order": order,
-                                                "digest": digest({"session": self.session, "order": order, "delay": 0})},
-                                     strategy=True)
+                with self.lock:
+                    if not self.halted and self.end_request is None:
+                        order = {"side": "buy", "qty": 1, "price": 1.0, "fill_after": self.strategy_fill_after}
+                        self.receive_command("submit", {
+                            "command_id": f"strategy-{self.generation}-{time.monotonic_ns()}",
+                            "generation": self.generation, "actor": "strategy", "policy_revision": POLICY_REVISION,
+                            "dispatch_expiry": time.time() + 30, "reason": "synthetic_strategy", "order": order,
+                            "digest": digest({"session": self.session, "order": order, "delay": 0})}, strategy=True)
             self.watch_controller()
             if now >= end:
                 self.request_end("stopped", "completed", "duration")
@@ -822,7 +925,8 @@ class Worker:
         if self.storage_failed and not self.result:
             self.end_for_storage()
         self.ended.set()
-        time.sleep(0.5)  # let a waiting caller read the result
+        if not self.storage_failed or (self.result or {}).get("terminal"):
+            time.sleep(0.5)  # let a waiting caller read the result
         self.sock.close()
         lease.worker_socket(self.session).unlink(missing_ok=True)
         return 0
