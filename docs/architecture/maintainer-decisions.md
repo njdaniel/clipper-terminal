@@ -686,3 +686,42 @@ sleep, not logout.
 **Verified by:** proof 0B checks 8.7a (a clean `logout` seal at the last logout
 without lingering) and 8.5o (a stalled end there is killed with the user manager
 before 30 s and taken over as `logout_timeout`).
+
+### D36. MCP halt relies on the Clipper gate; upstream `HALTED` only where the engine exposes it
+
+**Decision (2026-12-04):** this amends the MCP `paper:halt` rules in overview §7 ("Limits, stops and halt", D15).
+- **The Clipper gate is the halt.** While halted, the gate refuses every
+  strategy-originated submit, modify and cancel. That does not depend on the
+  engine's trading state.
+- **Upstream `HALTED`** is set as well **only where the pinned engine's Python API
+  can set it**. NautilusTrader 2.0.0rc9's Python API cannot: it exposes the
+  `TradingState` enum but no setter, and `RiskEngineConfig` has no such option.
+  So on the current pin, halt is the Clipper gate alone.
+- **The withdrawable latency queue is Clipper's own**, in front of the engine.
+  The engine's sandbox latency model stays at zero for paper sessions. An order
+  already in the engine's own latency queue cannot be withdrawn: rc9 accepted
+  one even with `HALTED` set. The spec's "commands receipted but still in the
+  sandbox latency queue" therefore means Clipper's queue.
+
+**Why:** proof 0B check 9.9 (issue #5, M5) ran on the pinned engine build. The
+gate's results all passed:
+- `on_stop` was not invoked at halt;
+- working orders stayed live and filled afterwards;
+- a delayed submit was withdrawn as `withdrawn_by_halt`;
+- 240 halt-versus-dispatch races each resolved to exactly one outcome.
+
+A Rust probe against the same build showed what native `HALTED` does: it
+denies submits and modifies, and lets cancels through. It would add defence in
+depth only. The maintainer chose this option over:
+- patching a setter into Clipper's engine build;
+- waiting for upstream.
+
+Asking upstream for a Python setter stays open as a later improvement.
+
+**Spec change** (applied when the ADRs are amended in Epic 00E, D28):
+- §7, "Upstream `HALTED`. It is set as well…" becomes *"Upstream `HALTED` is set as
+  well where the pinned engine exposes it (not on 2.0.0rc9); the Clipper gate's
+  refusal does not depend on it"*.
+- §7, "The latch" becomes *"commands receipted but still in Clipper's dispatch
+  queue (in front of the engine, whose own sandbox latency is zero), which are not
+  yet working orders, are withdrawn"*.

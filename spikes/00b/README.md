@@ -26,6 +26,7 @@ checks 5–9. It is authoritative. Later accepted changes that bear on 0B are li
 | D29 / D30 | Do not bear on 0B. D30's gate settings are used by the paper worker where it runs the engine (check 9 halt tests). |
 | **D34** (maintainer, 2026-12-02): an orderly reboot ends a paper session through its stop procedure | Check 7.8 is re-scored against D34, and 7.8o adds a stop procedure that overruns `TimeoutStopSec`. Overview §4 changes at the Epic 00E ADR amendments (D28). |
 | **D35** (maintainer, 2026-12-04): at the last logout without lingering, the logout end gets what the user manager allows (amends D24) | Check 8.7a and 8.5o are scored against D35: 30 s while the user manager stays, about 15 s at the last logout with lingering off. |
+| **D36** (maintainer, 2026-12-04): MCP halt relies on the Clipper gate; upstream `HALTED` only where the engine exposes it | Check 9.9 is scored against D36: (e) records rc9's native `HALTED` behaviour from a Rust probe, since the Python API cannot set it; the withdrawable latency queue is Clipper's. |
 
 ## Environments
 
