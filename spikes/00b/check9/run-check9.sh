@@ -9,6 +9,7 @@
 # 9.6 Seal: 30 rolled-back mutation attempts on the real sealed journal with a fill.
 # 9.7 ext4 ENOSPC: mount layout, allocated reserve, pressure/API evidence and recovery for data and shared state.
 # 9.8 Hard power cuts: host acknowledgement ledgers, boot/timing records, integrity and replay for each iteration.
+# 9.9 Engine probe and MCP halt: grant scope, receipt lookup, withdrawal, fills/cancels and controller re-enable.
 set -Eeuo pipefail
 
 usage() {
@@ -21,7 +22,7 @@ HERE=$(cd -- "$(dirname -- "$0")" && pwd)
 DEBS=$(realpath -- "$1")
 EV=$(realpath -m -- "$2")
 shift 2
-ONLY=9.1,9.2,9.3,9.4,9.5,9.6,9.7,9.8
+ONLY=9.1,9.2,9.3,9.4,9.5,9.6,9.7,9.8,9.9
 ITERATIONS=30
 while (( $# )); do
     (( $# >= 2 )) || usage
@@ -32,7 +33,7 @@ while (( $# )); do
     esac
     shift 2
 done
-[[ $ONLY =~ ^9\.[1-8](,9\.[1-8])*$ && $ITERATIONS =~ ^[1-9][0-9]*$ ]] || usage
+[[ $ONLY =~ ^9\.[1-9](,9\.[1-9])*$ && $ITERATIONS =~ ^[1-9][0-9]*$ ]] || usage
 
 VERSION=0.0.5
 RUNTIME=clipper-runtime-$VERSION
@@ -226,9 +227,10 @@ agent() {
 }
 
 configure() {
-    local rate=$1 ttl=$2
-    note "Configuring strategy rate ${rate}/s, fill delay 0.2s, dispatch TTL ${ttl}s"
-    printf '{"strategy_orders_per_second":%s,"strategy_fill_after":0.2,"dispatch_ttl_seconds":%s}\n' "$rate" "$ttl" |
+    local rate=$1 ttl=$2 budget=$3
+    note "Configuring strategy rate ${rate}/s, fill delay 0.2s, dispatch TTL ${ttl}s, storage budget ${budget}s"
+    printf '{"strategy_orders_per_second":%s,"strategy_fill_after":0.2,"dispatch_ttl_seconds":%s,"storage_budget_seconds":%s}\n' \
+        "$rate" "$ttl" "$budget" |
         atomic_config spike.json
 }
 
@@ -277,7 +279,7 @@ state_matches() {
 new_session() {
     local rate=${1:-0} ttl=${2:-8}
     local duration=${3:-600}
-    configure "$rate" "$ttl"
+    configure "$rate" "$ttl" "${4:-30}"
     controller
     save "$D/session-start.json" agent clipper session start --seconds "$duration"
     SID=$(json "d['body']['session']" < "$D/session-start.json")
@@ -376,7 +378,11 @@ assert (row['receipt']['receipt'] is not None) == bool($has_receipt), row" "$D/r
 }
 
 boundary_case() {
-    local boundary=$1 unit expected_pid
+    local boundary=$1 unit expected_pid cancel_order=''
+    if [[ $boundary == gw_in_publish_txn || $boundary == gw_after_publish_read ]]; then
+        publication_boundary "$boundary"
+        return
+    fi
     new_session
     if [[ $boundary == gw_after_expiry_lookup ]]; then
         stage_expired gw_after_receipt_reply alive 1
@@ -397,6 +403,11 @@ assert row['state'] == 'pending' and row['attempts'] == 1, row" "$D/after-kill.j
     fi
 
     seed_load
+    if [[ $boundary == wk_after_cancel_ack_commit ]]; then
+        submit_order cancel-target
+        cancel_order=$SUBMITTED-o
+        wait_working "$cancel_order"
+    fi
     dump before-arm
     unit=clipper.service
     if [[ $boundary == wk_* ]]; then unit=$WORKER; fi
@@ -405,6 +416,11 @@ assert row['state'] == 'pending' and row['attempts'] == 1, row" "$D/after-kill.j
     arm "$boundary"
     case $boundary in
         gw_after_takeover_terminal) kill_worker ;;
+        wk_after_cancel_ack_commit)
+            save "$D/cancel-reply.json" agent clipper session cancel "$SID" "$cancel_order"
+            assert_json 'r, = files
+assert r["http_status"] == 200 and r["body"]["worker"]["receipt"]["status"] == "received", r' "$D/cancel-reply.json"
+            ;;
         wk_after_terminal_commit)
             agent stop_load
             # A lost response is expected when the worker dies after committing its terminal.
@@ -425,6 +441,7 @@ assert old_events == after["journal"]["events"][:len(old_events)]' "$D/before-ar
         controller_stop
     fi
     recover_and_verify
+    if [[ -n $cancel_order ]]; then assert_cancelled "$cancel_order"; fi
     case $boundary in
         wk_after_terminal_commit)
             assert_json 's, = files
@@ -435,6 +452,62 @@ assert s["journal"]["head"]["terminal"]["written_by"] == "worker"' "$D/recovered
 assert s["journal"]["head"]["terminal"]["written_by"] == "service-takeover"' "$D/recovered.json"
             ;;
     esac
+}
+
+# Stage an unambiguous backlog, with a fixed app.db prefix, before entering the publisher.
+publication_boundary() {
+    local boundary=$1 head
+    new_session 12
+    seed_load --count 1
+    stop_gateway
+    dump before-arm
+    head=$(json "d['app']['publication_heads'][0]['event_id'] if d['app']['publication_heads'] else 0" < "$D/before-arm.json")
+    wait_until 20 'unpublished events while the gateway is down' state_matches "(d['head']['last_event_id'] or 0) > $head"
+    arm "$boundary"
+    uctl start clipper.service
+    fired "$boundary" clipper.service auto fired
+    dump after-kill
+    assert_json 'before, after = files
+for key in ("published", "publication_heads"):
+    assert before["app"][key] == after["app"][key], key' "$D/before-arm.json" "$D/after-kill.json"
+    start_gateway
+    controller_stop
+    recover_and_verify
+}
+
+# Keep preparation and approval replies together with the associated order evidence.
+prepare_order() {
+    local label=$1
+    shift
+    save "$D/$label-prepare.json" agent clipper session order "$SID" "$@"
+    APPROVAL=$(json "d['body']['approval_id']" < "$D/$label-prepare.json")
+}
+
+submit_order() {
+    local label=$1
+    shift
+    prepare_order "$label" "$@"
+    save "$D/$label-approve.json" agent clipper session approve "$SID" "$APPROVAL"
+    assert_json 'r, = files
+assert r["http_status"] == 200 and r["body"]["worker"]["receipt"]["status"] == "received", r' "$D/$label-approve.json"
+    SUBMITTED=$(json "d['body']['command_id']" < "$D/$label-approve.json")
+}
+
+wait_working() {
+    wait_until 20 "working order $1" state_matches "d['order_status'].get('$1') == 'working'"
+}
+
+assert_cancelled() {
+    local order=$1
+    assert_json "r, s = files
+j = s['journal']
+cid = r['body']['command_id']
+cmd, = [c for c in j['commands'] if c['command_id'] == cid]
+assert (cmd['reason'], cmd['kind'], cmd['status'], cmd['order_id']) == ('controller_cancel', 'cancel', 'cancelled', '$order'), cmd
+event, = [e for e in j['events'] if e['id'] == cmd['resolving_event']]
+assert event['kind'] == 'order_cancelled' and event['payload']['order_id'] == '$order', event
+assert [o['status'] for o in j['orders'] if o['order_id'] == '$order'] == ['cancelled']" \
+        "$D/cancel-reply.json" "$D/recovered.json"
 }
 
 expiry_case() {
@@ -460,7 +533,7 @@ assert s["journal"]["head"]["terminal"]["written_by"] == "service-takeover"' "$D
 }
 
 conflict_case() {
-    local cid
+    local cid refused_cid
     new_session
     seed_load --count 1
     dump before-conflict
@@ -469,7 +542,10 @@ conflict_case() {
     dump after-conflict
     assert_json 'before, reply, after = files
 cid = reply["command_id"]
+assert reply["generation_mismatch"]["error"] == "generation_mismatch", reply
+assert reply["wrong_controller"]["error"] == "not_controller_login", reply
 assert reply["reply"]["error"] == "conflict" and reply["reply"]["command_id"] == cid, reply
+assert reply["reply"]["journaled"] is True, reply
 assert reply["changed_digest"] != reply["original_digest"], reply
 assert before["app"]["outbox"] == after["app"]["outbox"]
 assert before["journal"]["commands"] == after["journal"]["commands"]
@@ -481,8 +557,24 @@ for s, count in ((before, 0), (after, 1)):
         assert events[0] == {"command_id": cid, "digest": reply["changed_digest"],
                              "existing_digest": reply["original_digest"]}, events' \
         "$D/before-conflict.json" "$D/conflict-reply.json" "$D/after-conflict.json"
-    controller_stop
+    save "$D/refused-cancel.json" agent clipper session cancel "$SID" "$cid-missing"
+    refused_cid=$(json "d['body']['command_id']" < "$D/refused-cancel.json")
+    save "$D/refused-replay.json" probe worker-call "$SID" replay "$refused_cid"
+    save "$D/sealed-conflict.json" agent "${PROBE[@]}" worker-call "$SID" sealed-conflict "$cid"
     recover_and_verify
+    assert_json "cancel, replay, sealed, s = files
+refusal = cancel['body']['worker']
+reply = sealed['reply']
+assert cancel['http_status'] == 200 and refusal['error'] == 'order_not_working', refusal
+assert refusal['receipt']['status'] == 'refused' and refusal['receipt']['refusal_reason'] == refusal['error'], refusal
+assert replay['duplicate'] and replay['receipt'] == refusal['receipt'] and replay['error'] == refusal['error'], replay
+rows = {row['command_id']: row for row in s['app']['outbox']}
+assert rows['$refused_cid']['state'] == 'refused' and rows['$refused_cid']['attempts'] == 1
+assert sealed['stop']['ended'] and sealed['stop']['sealed'], sealed
+assert (reply['error'], reply['command_id'], reply['journaled'], reply['detail']) == (
+    'conflict', '$cid', False, 'journal_sealed'), reply
+assert sum(e['kind'] == 'command_conflict' for e in s['journal']['events']) == 1" \
+        "$D/refused-cancel.json" "$D/refused-replay.json" "$D/sealed-conflict.json" "$D/recovered.json"
 }
 
 # Page the public native feed by publish_seq, even when a strategy made more than one page.
@@ -648,15 +740,18 @@ mount_pressure_disk() {
 fill_disk() {
     # Allocate as clipper so ext4's root-only reserve cannot hide ENOSPC from the workload.
     # Descend to one filesystem block when the kernel declines a larger fallocate.
-    asc "$PY" -I - "$FILL" <<'PY'
+    asc "$PY" -I - "$FILL" "${1:-0}" "${2:-0}" <<'PY'
 import errno
 import json
 import os
+import select
 import sys
 import time
 from pathlib import Path
 
 path = Path(sys.argv[1])
+pid, budget = int(sys.argv[2]), float(sys.argv[3])
+worker = os.pidfd_open(pid) if pid else None
 start = time.time()
 stat = os.statvfs(path.parent)
 block = stat.f_frsize
@@ -680,11 +775,22 @@ try:
             allocated += size
     os.fsync(fd)
     stat = os.fstat(fd)
-    print(json.dumps({'error': 'ENOSPC', 'available_before': before,
-                      'available_after': os.statvfs(path.parent).f_bavail * block,
-                      'allocated_bytes': stat.st_blocks * 512, 'seconds': time.time() - start}))
+    full = time.monotonic()
+    evidence = {'error': 'ENOSPC', 'available_before': before,
+                'available_after': os.statvfs(path.parent).f_bavail * block,
+                'allocated_bytes': stat.st_blocks * 512, 'seconds': time.time() - start}
+    if worker is not None:
+        # Keep the filesystem full while observing process exit. The budget starts at the
+        # worker's first failed write, which can follow our first ENOSPC by a polling interval.
+        grace = 6
+        exited = bool(select.select([worker], [], [], budget + grace)[0])
+        evidence.update(worker_pid=pid, worker_exited=exited, storage_budget_seconds=budget,
+                        observation_grace_seconds=grace, observed_exit_after_enospc=time.monotonic() - full)
+    print(json.dumps(evidence))
 finally:
     os.close(fd)
+    if worker is not None:
+        os.close(worker)
 PY
 }
 
@@ -724,9 +830,9 @@ assert r["prepare_statuses"] == {"200": 1}, r' "$D/prepare-after-pressure.json"
 }
 
 pressure_case() {
-    local layout=$1
+    local layout=$1 budget=10 worker_pid
     mount_pressure_disk "$layout"
-    new_session 40
+    new_session 40 8 600 "$budget"
     seed_load --count 1
     wait_until 15 'at least five strategy fills before allocating the filler' state_matches "d['fills'] >= 6"
     dump before-pressure
@@ -734,7 +840,13 @@ pressure_case() {
 assert s["journal"]["reserve"]["allocated_bytes"] >= 8 * 1024 * 1024, s["journal"]["reserve"]
 assert not s["journal"]["head"]["sealed"]' "$D/before-pressure.json"
     note 'Allocating ext4 blocks to ENOSPC while the worker is committing strategy fills'
-    save "$D/fill-disk.json" fill_disk
+    worker_pid=$(pid_of "$WORKER")
+    [[ $worker_pid =~ ^[1-9][0-9]*$ ]]
+    save "$D/fill-disk.json" fill_disk "$worker_pid" "$budget"
+    assert_json 'r, = files
+assert r["worker_exited"], r
+assert r["observed_exit_after_enospc"] <= r["storage_budget_seconds"] + r["observation_grace_seconds"], r' \
+        "$D/fill-disk.json"
     wait_until 35 'a committed seal or API finalization_pending under pressure' pressure_observed
     dump under-pressure
     save "$D/space-under-pressure.txt" asc df -B1 "$DATA" "$STATE"
@@ -754,9 +866,182 @@ assert len(j["cash"]) >= len(before["journal"]["cash"])' \
     settled
     dump after-free
     assert_json 's, = files
-assert s["journal"]["head"]["terminal"]["reason"] == "storage_full", s["journal"]["head"]' "$D/after-free.json"
+j = s["journal"]
+# Same boot and controller stayed logged in. Reboot and logout take precedence when present.
+assert not any(e["kind"] == "logout_observed" for e in j["events"]), j["head"]
+assert j["head"]["terminal"]["reason"] == "storage_full", j["head"]' "$D/after-free.json"
     if [[ $layout == shared ]]; then app_write_pressure; fi
     recover_and_verify
+}
+
+engine_halt_case() {
+    local file
+    note 'Copying and running the check 9.9 engine probe in the installed runtime'
+    asc mkdir -p "$REMOTE/halt"
+    for file in "$HERE"/halt/*; do
+        [[ -f $file ]] || continue
+        asc bash -ec 'cat > "$1"' bash "$REMOTE/halt/${file##*/}" < "$file"
+    done
+    local status=0
+    save "$D/engine-halt.json" asc "$PY" -I "$REMOTE/halt/run_halt.py" || status=$?
+    note "Engine probe exit status $status"
+    assert_json 'r, = files
+assert r["status"] == "PASS", r' "$D/engine-halt.json"
+}
+
+hold_worker_socket() {
+    local socket=/run/user/$CLIPPER_UID/clipper/sessions/$SID.sock
+    HELD_SOCKET=${socket%.sock}.check9-held
+    note "Holding the gateway's worker socket path for $SID while the worker keeps its lease"
+    asc bash -ec 'test -S "$1"; test ! -e "$2"; mv -T -- "$1" "$2"' bash "$socket" "$HELD_SOCKET"
+}
+
+restore_worker_socket() {
+    local socket=${HELD_SOCKET%.check9-held}.sock
+    note "Restoring the worker socket for $SID"
+    asc bash -ec 'if test -S "$1"; then test ! -e "$2"; mv -T -- "$1" "$2"; fi' bash "$HELD_SOCKET" "$socket" || return 1
+    HELD_SOCKET=
+}
+
+blocked_approval() {
+    local label=$1
+    shift
+    prepare_order "$label" "$@"
+    save "$D/$label-approve.json" agent clipper session approve "$SID" "$APPROVAL"
+    assert_json 'r, = files
+assert r["http_status"] == 200 and r["body"]["worker"]["error"] == "worker_unreachable", r
+assert r["body"]["worker"].get("receipt") is None, r' "$D/$label-approve.json"
+    SUBMITTED=$(json "d['body']['command_id']" < "$D/$label-approve.json")
+}
+
+halt_service_case() {
+    local working cancel_target queued absent queued_approval hold_approval strategy_before reason=check9-risk
+    new_session 8 120
+    seed_load --count 1
+    HALT_GRANTS=1
+    note 'Creating the check 9 MCP grants using the CLI guest token files'
+    agent clipper mcp grant --client check9-halt --scopes paper:halt >/dev/null
+    agent clipper mcp grant --client check9-read --scopes workspace:read >/dev/null
+    save "$D/scope-denial.json" agent clipper --as-mcp check9-read session halt "$SID" --reason "$reason" || [[ $? == 1 ]]
+    assert_json 'r, = files
+assert r["http_status"] == 403 and r["body"]["error"] == "missing_scope" and r["body"]["scope"] == "paper:halt", r' \
+        "$D/scope-denial.json"
+    dump after-scope-denial
+    assert_json 'r, = files
+assert not r["app"]["session_halts"] and not any(e["kind"] == "halted" for e in r["journal"]["events"])' \
+        "$D/after-scope-denial.json"
+    submit_order cancel-target
+    cancel_target=$SUBMITTED-o
+    wait_working "$cancel_target"
+    submit_order live-fill --fill-after 45
+    working=$SUBMITTED-o
+    wait_working "$working"
+    hold_worker_socket
+    blocked_approval queued --delay 600
+    queued=$SUBMITTED
+    queued_approval=$APPROVAL
+    blocked_approval absent
+    absent=$SUBMITTED
+    note "Delivering queued command $queued directly on the held socket, leaving $absent undelivered"
+    save "$D/held-receipt.json" probe worker-call "$SID" replay-held "$queued"
+    dump pre-halt
+    assert_json "receipt, s = files
+j = s['journal']
+assert receipt['receipt']['command_id'] == '$queued' and receipt['receipt']['status'] == 'received', receipt
+assert any(r['actor'] == 'strategy' for r in j['commands']), 'strategy did not run before halt'
+working = {o['order_id']: o['status'] for o in j['orders']}
+assert working.get('$working') == working.get('$cancel_target') == 'working', working
+rows = {r['command_id']: r for r in s['app']['outbox']}
+assert all(rows[cid]['state'] == 'pending' for cid in ('$queued', '$absent'))
+assert not any(r['command_id'] == '$absent' for r in j['commands'])
+assert not any(o['command_id'] == '$queued' for o in j['orders'])" "$D/held-receipt.json" "$D/pre-halt.json"
+
+    save "$D/halt-reply.json" agent clipper --as-mcp check9-halt session halt "$SID" --reason "$reason"
+    dump halt-latched
+    assert_json "r, s = files
+assert r['http_status'] == 200 and r['body']['halted'] and not r['body']['applied'], r
+gate, = s['app']['session_halts']
+assert gate['actor'] == 'mcp:check9-halt' and gate['reason'] == '$reason' and gate['halt_event'] is None, gate
+assert {r['command_id'] for r in s['app']['outbox'] if r['state'] == 'pending' and r['halt_pending']} == {'$queued', '$absent'}" \
+        "$D/halt-reply.json" "$D/halt-latched.json"
+    restore_worker_socket
+    wait_until 25 'the worker halt and its pending receipt lookups' state_matches "d['halt_event'] is not None and d['pending'] == 0"
+    dump halted
+    save "$D/halted-outbox.json" asc clipper session outbox "$SID"
+    assert_json "before, after = files
+old = {r['command_id']: r for r in before['app']['outbox']}
+rows = {r['command_id']: r for r in after['app']['outbox']}
+events = {e['id']: e for e in after['journal']['events']}
+gate, = after['app']['session_halts']
+halt = events[gate['halt_event']]
+assert halt['kind'] == 'halted' and halt['payload'] == {
+    'actor': 'mcp:check9-halt', 'login': None, 'reason': '$reason', 'operation_id': gate['operation_id']}, halt
+missing = rows['$absent']
+kept = rows['$queued']
+assert missing['state'] == 'expired_by_halt' and missing['updated'] < missing['dispatch_expiry'], missing
+assert missing['receipt']['lookup'] is True and missing['receipt']['receipt'] is None, missing
+assert kept['state'] == 'receipted' and kept['receipt']['lookup'] is True, kept
+assert kept['receipt']['receipt']['status'] == 'withdrawn', kept
+assert all(rows[cid]['attempts'] == old[cid]['attempts'] for cid in ('$queued', '$absent'))
+cmd, = [c for c in after['journal']['commands'] if c['command_id'] == '$queued']
+withdrawal = events[cmd['resolving_event']]
+assert cmd['status'] == 'withdrawn' and withdrawal['kind'] == 'withdrawn_by_halt', withdrawal
+assert withdrawal['payload'] == {'command_id': '$queued', 'halt_event': halt['id']}, withdrawal" \
+        "$D/halt-latched.json" "$D/halted.json"
+
+    prepare_order while-halted --fill-after 0.2
+    hold_approval=$APPROVAL
+    save "$D/halted-approve.json" agent clipper session approve "$SID" "$hold_approval" || [[ $? == 1 ]]
+    assert_json 'r, = files
+assert r["http_status"] == 409 and r["body"]["error"] == "halted", r' "$D/halted-approve.json"
+    save "$D/cancel-reply.json" agent clipper session cancel "$SID" "$cancel_target"
+    wait_until 20 'the controller cancel acknowledgement while halted' state_matches "d['order_status'].get('$cancel_target') == 'cancelled'"
+    save "$D/non-controller-reenable.json" guest "clipper session reenable $SID" || [[ $? == 1 ]]
+    assert_json "r, = files
+assert r['http_status'] == 403 and r['body']['error'] == 'not_controller', r
+assert r['body']['caller_login'] and r['body']['controller_login'] == '$LOGIN' and r['body']['caller_login'] != '$LOGIN', r" \
+        "$D/non-controller-reenable.json"
+    wait_until 55 'the working order to fill while halted' state_matches "d['order_status'].get('$working') == 'filled'"
+    dump before-reenable
+    strategy_before=$(json "sum(c['actor'] == 'strategy' for c in d['journal']['commands'])" < "$D/before-reenable.json")
+    save "$D/reenable.json" agent clipper session reenable "$SID"
+    assert_json 'r, = files
+assert r["http_status"] == 200 and r["body"]["applied"] and not r["body"]["halted"], r' "$D/reenable.json"
+    save "$D/withdrawn-replay.json" probe worker-call "$SID" replay "$queued"
+    save "$D/withdrawn-reapprove.json" agent clipper session approve "$SID" "$queued_approval" || [[ $? == 1 ]]
+    save "$D/approve-after-reenable.json" agent clipper session approve "$SID" "$hold_approval"
+    assert_json 'r, = files
+assert r["http_status"] == 200 and r["body"]["worker"]["receipt"]["status"] == "received", r' "$D/approve-after-reenable.json"
+    wait_until 20 'strategy receipt after re-enable' state_matches "d['strategy_receipts'] > $strategy_before"
+    controller_stop
+    recover_and_verify
+    assert_cancelled "$cancel_target"
+    save "$D/lifecycle.json" probe lifecycle "$SID"
+    save "$D/final-outbox.json" asc clipper session outbox "$SID"
+    assert_json "before, enabled, replay, reapprove, s = files
+j = s['journal']
+assert not s['app']['session_halts']
+halt, = [e for e in j['events'] if e['kind'] == 'halted']
+reenabled, = [e for e in j['events'] if e['kind'] == 'reenabled']
+assert reenabled['id'] == enabled['body']['worker']['event_id'] and reenabled['payload']['login'] == '$LOGIN', reenabled
+assert reenabled['payload']['actor'] == 'human:$CLIPPER_UID', reenabled
+gate, = before['app']['session_halts']
+assert gate['halt_event'] == halt['id'] and gate['reenable_id'] is None, gate
+approval, = [a for a in before['app']['approvals'] if a['approval_id'] == '$hold_approval']
+assert approval['state'] == 'pending' and approval['command_id'] is None, approval
+fills = [e for e in j['events'] if e['kind'] == 'order_filled' and e['payload']['order_id'] == '$working']
+assert len(fills) == 1 and halt['id'] < fills[0]['id'] < reenabled['id'], fills
+assert any(o['order_id'] == '$working' and o['status'] == 'filled' for o in before['journal']['orders'])
+cancel, = [e for e in j['events'] if e['kind'] == 'order_cancelled' and e['payload']['order_id'] == '$cancel_target']
+assert halt['id'] < cancel['id'] < reenabled['id'], cancel
+strategy = [c['received_event'] for c in j['commands'] if c['actor'] == 'strategy']
+assert any(eid < halt['id'] for eid in strategy) and any(eid > reenabled['id'] for eid in strategy)
+assert not any(halt['id'] < eid < reenabled['id'] for eid in strategy), strategy
+assert replay['duplicate'] is True and replay['receipt']['command_id'] == '$queued' and replay['receipt']['status'] == 'withdrawn', replay
+assert reapprove['http_status'] == 409 and reapprove['body']['error'] == 'approval_consumed' and reapprove['body']['command_id'] == '$queued', reapprove
+assert not any(o['command_id'] == '$queued' for o in j['orders'])
+assert [c['status'] for c in j['commands'] if c['command_id'] == '$queued'] == ['withdrawn']" \
+        "$D/before-reenable.json" "$D/reenable.json" "$D/withdrawn-replay.json" "$D/withdrawn-reapprove.json" "$D/recovered.json"
 }
 
 timing() { printf '%s\t%s\n' "$1" "$(date +%s.%N)" >> "$D/timings.tsv"; }
@@ -861,6 +1146,12 @@ case_cleanup() {
         uctl show clipper.service "$WORKER" -p ActiveState -p Result -p MainPID -p ExecMainStatus > "$D/failure-units.txt"
     fi
     asc rm -f "$CONFIG/killpoints.json" || rc=1
+    if [[ -n $HELD_SOCKET ]]; then restore_worker_socket || rc=1; fi
+    if (( HALT_GRANTS )); then
+        note 'Revoking the check 9 MCP grants'
+        asc clipper mcp revoke --client check9-halt >/dev/null || rc=1
+        asc clipper mcp revoke --client check9-read >/dev/null || rc=1
+    fi
     if [[ -n $CTL_PID ]]; then
         if kill -0 "$CTL_PID" 2>/dev/null; then
             printf 'exit\n' >&9
@@ -890,6 +1181,7 @@ run_case() {
         D=$EV/$name
         mkdir -p "$D"
         SID='' WORKER='' CTL_PID='' CTL_DIR='' PRESSURE_STATE='' POWER_CASE=0 PRESSURE=0 BOOT_RECOVERY=0
+        HELD_SOCKET='' HALT_GRANTS=0
         trap 'note "Case failed at line $LINENO (status $?)"' ERR
         trap 'case_cleanup "$?"; exit "$?"' EXIT
         trap 'exit 143' TERM
@@ -938,6 +1230,10 @@ section() {
                 run_group_case "$label" power_case
             done
             ;;
+        9.9)
+            run_group_case 9.9-engine engine_halt_case
+            run_group_case 9.9-service halt_service_case
+            ;;
     esac
 }
 
@@ -947,7 +1243,7 @@ finish() {
     set +e
     if (( ! ${SETUP_COMPLETE:-0} )); then
         local id
-        for id in 9.1 9.2 9.3 9.4 9.5 9.6 9.7 9.8; do
+        for id in 9.1 9.2 9.3 9.4 9.5 9.6 9.7 9.8 9.9; do
             if [[ ,$ONLY, == *,$id,* ]]; then result FAIL "$id" 'setup failed, see check9-run.log'; fi
         done
     fi
@@ -997,7 +1293,7 @@ printf '%s\n' "${BOUNDARIES[@]}" > "$EV/boundaries.txt"
 SETUP_COMPLETE=1
 VM_UNUSABLE=0
 FAILED=0
-for id in 9.1 9.2 9.3 9.4 9.5 9.6 9.7 9.8; do
+for id in 9.1 9.2 9.3 9.4 9.5 9.6 9.7 9.8 9.9; do
     [[ ,$ONLY, == *,$id,* ]] || continue
     if (( VM_UNUSABLE )); then
         result FAIL "$id" 'VM unavailable or unsafe to continue after cleanup failure'

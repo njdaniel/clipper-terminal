@@ -17,7 +17,7 @@ from clipper_spike import lease, paths
 
 APP_TABLES = (
     "sessions", "session_intents", "approvals", "outbox", "published", "publication_heads",
-    "session_terminal_heads",
+    "session_terminal_heads", "session_halts",
 )
 JSON_COLUMNS = {"intent", "prepared_by", "payload", "receipt", "terminal", "outcome", "unresolved_receipts"}
 
@@ -92,13 +92,18 @@ def progress(session):
         row = app.execute("SELECT status FROM sessions WHERE session=?", (session,)).fetchone()
         intents = [row[0] for row in app.execute("SELECT state FROM session_intents WHERE session=?", (session,))]
         pub = app.execute("SELECT event_id FROM publication_heads WHERE session=?", (session,)).fetchone()
+        gate = app.execute("SELECT halt_event FROM session_halts WHERE session=?", (session,)).fetchone()
         pending = app.execute("SELECT count(*) FROM outbox WHERE session=? AND state='pending'", (session,)).fetchone()[0]
     with closing(readonly(lease.journal_path(session))) as db:
         db.execute("BEGIN")
         head = lease.journal_head(db)
         fills = db.execute("SELECT count(*) FROM cash").fetchone()[0]
+        order_status = dict(db.execute("SELECT order_id, status FROM orders"))
+        strategy_receipts = db.execute("SELECT count(*) FROM commands WHERE actor='strategy'").fetchone()[0]
     return {"status": row[0] if row else None, "intents": intents, "publish_head": pub[0] if pub else 0,
-            "pending": pending, "head": head, "fills": fills, "reserve": reserve(session)}
+            "pending": pending, "head": head, "fills": fills, "reserve": reserve(session),
+            "order_status": order_status, "strategy_receipts": strategy_receipts,
+            "halt_event": gate[0] if gate else None}
 
 
 def writer_settings():
@@ -152,16 +157,43 @@ def worker_request(session, action, value):
     from clipper_spike.launcher import worker_call
     from clipper_spike.session_worker import digest
 
-    if action == "conflict":
-        row, = [row for row in appdb(session)["outbox"] if row["command_id"] == value]
-        payload = row["payload"]
-        order = {**payload["order"], "price": payload["order"]["price"] + 1}
-        payload = {**payload, "order": order, "generation": row["generation"],
-                   "dispatch_expiry": row["dispatch_expiry"], "policy_revision": row["policy_revision"],
-                   "digest": digest({"session": session, "order": order, "delay": payload["delay"]})}
-        return {"command_id": value, "original_digest": row["digest"], "changed_digest": payload["digest"],
-                "reply": worker_call(session, payload)}
-    return worker_call(session, {"cmd": "stop", "login": value}, timeout=35)
+    if action == "stop":
+        return worker_call(session, {"cmd": "stop", "login": value}, timeout=35)
+    row, = [row for row in appdb(session)["outbox"] if row["command_id"] == value]
+    payload = {**row["payload"], "generation": row["generation"], "dispatch_expiry": row["dispatch_expiry"],
+               "policy_revision": row["policy_revision"]}
+    if action == "replay":
+        return worker_call(session, payload)
+    if action == "replay-held":
+        # Deliver precisely the committed outbox packet to the same listener while the gateway's
+        # usual pathname is unavailable. This stages a committed receipt the gateway has not seen.
+        file = lease.worker_socket(session)
+        with patch.object(lease, "worker_socket", return_value=file.with_suffix(".check9-held")):
+            return worker_call(session, payload)
+    order = {**payload["order"], "price": payload["order"]["price"] + 1}
+    changed = {**payload, "order": order, "digest": digest({"session": session, "order": order, "delay": payload["delay"]})}
+    if action == "sealed-conflict":
+        # The real worker answers in its brief exit grace. Use the same process and open
+        # the second socket immediately after the worker confirms that the journal is sealed.
+        stopped = worker_call(session, {"cmd": "stop", "login": payload["login"]}, timeout=35)
+        return {"stop": stopped, "reply": worker_call(session, changed)}
+    return {
+        "command_id": value, "original_digest": row["digest"], "changed_digest": changed["digest"],
+        "generation_mismatch": worker_call(session, {**changed, "login": "check9-foreign",
+                                                     "generation": row["generation"] + 1}),
+        "wrong_controller": worker_call(session, {**changed, "login": "check9-foreign"}),
+        "reply": worker_call(session, changed),
+    }
+
+
+def lifecycle(session):
+    evidence = {}
+    for name in ("lifecycle.log", "worker.log"):
+        file = paths.state_dir() / name
+        with file.open() as stream:
+            candidates = (line for line in stream if session in line)
+            evidence[name] = [row for row in map(json.loads, candidates) if row.get("session") == session]
+    return evidence
 
 
 def pin_app(ready):
@@ -176,11 +208,11 @@ def pin_app(ready):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("appdb", "journal", "dump", "progress", "seal-attempts", "worker-call"):
+    for name in ("appdb", "journal", "dump", "progress", "seal-attempts", "worker-call", "lifecycle"):
         command = sub.add_parser(name)
         command.add_argument("session")
         if name == "worker-call":
-            command.add_argument("action", choices=("conflict", "stop"))
+            command.add_argument("action", choices=("conflict", "sealed-conflict", "replay", "replay-held", "stop"))
             command.add_argument("value")
     for name in ("integrity", "writer-settings"):
         sub.add_parser(name)
@@ -200,7 +232,8 @@ def main():
     elif args.command == "writer-settings":
         result = writer_settings()
     else:
-        query = {"appdb": appdb, "journal": journal, "progress": progress, "seal-attempts": seal_attempts}
+        query = {"appdb": appdb, "journal": journal, "progress": progress, "seal-attempts": seal_attempts,
+                 "lifecycle": lifecycle}
         result = query[args.command](args.session)
     print(json.dumps(result, indent=2, allow_nan=False))
 

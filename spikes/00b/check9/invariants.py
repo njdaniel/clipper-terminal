@@ -71,7 +71,7 @@ def verify(data, acks, errors):
         need(cid in commands and commands[cid]["order_id"] == order["order_id"], f"{cid}: order has no receipt")
         need((order["status"] == "filled") == (cid in fills), f"{cid}: order status disagrees with fill ledger")
     receipts = Counter(event["payload"]["command_id"] for event in events.values()
-                       if event["kind"] in {"command_received", "refused_expired", "refused_policy"})
+                       if event["kind"] in {"command_received", "command_refused", "refused_expired", "refused_policy"})
     need(receipts == Counter({cid: 1 for cid in commands}), "receipt events and receipt rows disagree")
     for cid, row in commands.items():
         received = events.get(row["received_event"], {})
@@ -95,13 +95,31 @@ def verify(data, acks, errors):
             approval = approvals.get(row["approval_id"], {})
             need(approval.get("command_id") == cid and approval.get("state") == "consumed"
                  and approval.get("digest") == row["digest"], f"{cid}: orphan outbox command")
-        if row["state"] == "receipted":
+        need(not row["halt_pending"], f"{cid}: halt reconciliation did not clear the pending flag")
+        if row["state"] == "receipted" or (row["state"] == "refused" and saved):
             need(receipt is not None and receipt["digest"] == row["digest"]
                  and saved.get("command_id") == cid and saved.get("digest") == row["digest"]
                  and saved.get("event_id") == receipt["received_event"], f"{cid}: outbox receipt disagrees with journal")
-        elif row["state"] == "expired_undelivered":
-            need(receipt is None and outcome.get("lookup") is True and outcome.get("receipt", False) is None
-                 and row["updated"] >= row["dispatch_expiry"], f"{cid}: expiration lacks a verified absence of receipt")
+            if receipt is not None:
+                reason = receipt["payload"].get("refusal_reason")
+                if receipt["status"] in {"refused_expired", "refused_policy"}:
+                    reason = receipt["status"]  # A migrated outbox can refer to a pre-fix journal.
+                if row["state"] == "refused":
+                    need(bool(reason) and outcome.get("error") == saved.get("refusal_reason") == reason
+                         and saved.get("status") == "refused"
+                         and receipt["resolving_event"] == receipt["received_event"],
+                         f"{cid}: durable refusal or its reason disagrees with the journal")
+                else:
+                    need(not reason and saved.get("status") != "refused", f"{cid}: refusal recorded as a receipt")
+        elif row["state"] == "refused":
+            # Authority refusals are made before worker admission. The gateway checks for a prior receipt.
+            need(receipt is None and outcome.get("error") in {"not_controller_login", "not_controller_actor"},
+                 f"{cid}: final authority refusal has a receipt or lacks a reason")
+        elif row["state"] in {"expired_undelivered", "expired_by_halt"}:
+            need(receipt is None and outcome.get("lookup") is True and outcome.get("receipt", False) is None,
+                 f"{cid}: expiration lacks a verified absence of receipt")
+            if row["state"] == "expired_undelivered":
+                need(row["updated"] >= row["dispatch_expiry"], f"{cid}: expired before its dispatch deadline")
         elif row["state"] == "conflict":
             need(False, f"{cid}: unexpected digest conflict during ordinary delivery")
         else:
