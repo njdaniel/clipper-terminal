@@ -9,13 +9,15 @@ one event stream open (the "connection" whose behaviour under rotation and revoc
   the grant file and reconnects with the new token, and the principal stays the same;
 * on revocation the stream closes and stays closed; tools return `grant_invalid`.
 Stream state is written to <state>/mcp-<client>.json for the harness. Logs go to stderr (§8).
-The halt_session tool forwards the grant to the service, which enforces paper:halt.
+The halt_session tool accepts canonical session IDs. Requests require a nonempty grant file, and the service
+enforces paper:halt.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -34,8 +36,9 @@ class GrantSession:
 
     def token(self) -> str | None:
         try:
-            return open(self.grant_file).read().strip()
-        except OSError:
+            with open(self.grant_file) as f:
+                return f.read().strip() or None
+        except (OSError, UnicodeError):
             return None
 
     def _save(self, event: str, **kw) -> None:
@@ -49,7 +52,10 @@ class GrantSession:
         print(f"clipper-mcp[{self.client}]: {event} {kw}", file=sys.stderr, flush=True)
 
     def call(self, method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
-        return native_request(method, path, body, headers={"X-Clipper-Grant": self.token() or ""})
+        token = self.token()
+        if not token:
+            return 401, {"error": "grant_invalid"}
+        return native_request(method, path, body, headers={"X-Clipper-Grant": token})
 
     def stream_forever(self) -> None:
         while True:
@@ -134,7 +140,10 @@ def main() -> int:
     @server.tool()
     def halt_session(session_id: str, reason: str = "") -> dict:
         """Suspend a paper session's strategy and new submits while leaving working orders live."""
-        code, body = session.call("POST", f"/v1/sessions/{session_id}/halt", {"reason": reason})
+        if not isinstance(session_id, str) or re.fullmatch(r"[0-9a-f]{12}", session_id) is None:
+            return {"error": "invalid_session_id"}
+        target = f"/v1/sessions/{session_id}/halt"
+        code, body = session.call("POST", target, {"reason": reason})
         return body if code == 200 else {**body, "http_status": code}
 
     server.run("stdio")

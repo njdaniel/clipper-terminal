@@ -768,6 +768,36 @@ time.sleep(10)
                 self.assertEqual(term["reason"], expected)
                 self.assertFalse(lease.reserve_path(session).exists())
 
+    def test_persisted_logout_outranks_storage_in_every_takeover_path(self):
+        for status, changed_boot, expected in (("running", False, "logout_timeout"),
+                                              ("finalization_pending", False, "logout_timeout"),
+                                              ("finalization_pending", True, "reboot")):
+            with self.subTest(status=status, changed_boot=changed_boot):
+                session, _ = self.make_session(run=False)
+                with contextlib.closing(lease.open_journal(session)) as c:
+                    c.execute("INSERT INTO generations VALUES (1,?,1,?,'dev',?)",
+                              (ACTIVE["InvocationID"], lease.boot_id(), time.time()))
+                    c.execute("INSERT INTO events(generation, kind, payload, t) VALUES (1,'storage_failure','{}',?)",
+                              (time.time(),))
+                launcher.record_ending(session, "logout", HUMAN["login"], "gone", "service_watcher", time.time())
+                launcher.set_status(session, status)
+                if changed_boot:
+                    launcher.set_intent(session, 1, boot_id="before-reboot")
+                it = self.intent(session)
+                self.assertEqual(launcher.reason_for_gone(it), expected)
+                # Drain supplies its own fallback, so takeover has to consult app.db too.
+                write_terminal = lease.write_terminal
+
+                def first_write_full(*args, **kwargs):
+                    if seal.call_count == 1:
+                        raise sqlite3.OperationalError(FULL)
+                    return write_terminal(*args, **kwargs)
+
+                with patch.object(lease, "write_terminal", side_effect=first_write_full) as seal:
+                    term = launcher.takeover(it, "drain")["terminal"]
+                self.assertEqual(term["reason"], expected)
+                self.assertEqual(seal.call_count, 2)
+
     def test_first_session_fsyncs_parent_directory(self):
         self.assertFalse(lease.sessions_dir().exists())
         with patch.object(lease, "_fsync_dir", wraps=lease._fsync_dir) as sync:
@@ -930,16 +960,96 @@ time.sleep(10)
             return register
 
         server = SimpleNamespace(tool=tool, run=lambda _: None)
-        with (patch.object(sys, "argv", ["clipper-mcp", "--grant-file", "test.token"]),
-              patch.object(mcp_stub.GrantSession, "token", return_value="TEST"),
+        grant_file = paths.config_dir() / "test.token"
+        grant_file.write_text("TEST\n")
+        session_id = "012345abcdef"
+        with (patch.object(sys, "argv", ["clipper-mcp", "--grant-file", str(grant_file)]),
               patch.object(mcp_stub, "native_request", side_effect=[(200, {"principal": "mcp:bot"}),
                                                                     (200, {"halted": True})]) as request,
               patch.object(mcp_stub.threading, "Thread", return_value=SimpleNamespace(start=lambda: None)),
               patch("mcp.server.mcpserver.MCPServer", return_value=server)):
             self.assertEqual(mcp_stub.main(), 0)
-            self.assertEqual(tools["halt_session"]("s", "risk"), {"halted": True})
-        self.assertEqual(request.call_args.args, ("POST", "/v1/sessions/s/halt", {"reason": "risk"}))
+            self.assertEqual(tools["halt_session"](session_id, "risk"), {"halted": True})
+            for suffix in ("/", "?", "#", "..", "%2f", "\n"):
+                with self.subTest(suffix=suffix):
+                    self.assertEqual(tools["halt_session"](session_id + suffix), {"error": "invalid_session_id"})
+            for invalid in ("", session_id[:-1], session_id.upper()):
+                self.assertEqual(tools["halt_session"](invalid), {"error": "invalid_session_id"})
+            self.assertEqual(request.call_count, 2)
+            grant_file.unlink()
+            self.assertEqual(tools["halt_session"](session_id), {"error": "grant_invalid", "http_status": 401})
+            for empty in ("", " \n"):
+                grant_file.write_text(empty)
+                self.assertEqual(tools["halt_session"](session_id), {"error": "grant_invalid", "http_status": 401})
+                self.assertEqual(tools["whoami"](), {"error": "grant_invalid", "http_status": 401})
+            self.assertEqual(request.call_count, 2)
+        self.assertEqual(request.call_args.args, ("POST", f"/v1/sessions/{session_id}/halt", {"reason": "risk"}))
         self.assertEqual(request.call_args.kwargs["headers"], {"X-Clipper-Grant": "TEST"})
+
+    def test_native_rejects_invalid_grants_and_launch_requires_the_active_creator(self):
+        from httpx import ASGITransport, AsyncClient
+        from clipper_spike.auth import Credentials
+
+        creds = Credentials("instance", "epoch", [], service.db)
+        token = creds.create_grant("bot", ["paper:halt"])
+        revoked = creds.create_grant("revoked", ["paper:halt"])
+        self.assertTrue(creds.revoke_grant("revoked"))
+        session = launcher.create_session(30)["session"]
+        login = {"login": HUMAN["login"], "state": "active", "via": "test"}
+        with patch.object(control.logins, "login_of_pid", return_value=login):
+            control.bind_creator(session, control.who(123, None, "cli"))
+
+        async def inline(func, *args, **kwargs):
+            # The sandbox blocks the event-loop wakeup socket used by the thread-pool boundary.
+            return func(*args)
+
+        async def probe():
+            base = f"/v1/sessions/{session}"
+            transport = ASGITransport(app=service.native, client=("peer-pid", 123))
+            async with AsyncClient(transport=transport, base_url="http://clipper") as client:
+                for headers in ([('X-Clipper-Grant', '')], [('X-Clipper-Grant', 'invalid')],
+                                [('X-Clipper-Grant', revoked)], [('X-Clipper-Grant', token), ('X-Clipper-Grant', '')]):
+                    for suffix in ("halt", "launch"):
+                        reply = await client.post(f"{base}/{suffix}", headers=headers, json={})
+                        self.assertEqual((reply.status_code, reply.json()), (401, {"error": "invalid_grant"}))
+                reply = await client.get("/v1/hello", headers={"X-Clipper-Grant": ""})
+                self.assertEqual(reply.status_code, 401)
+                lookup.assert_not_called()
+                halt.assert_not_called()
+
+                reply = await client.post(f"{base}/launch", headers={"X-Clipper-Grant": token}, json={})
+                self.assertEqual(reply.status_code, 403)
+                self.assertEqual(reply.json()["error"], "mcp_cannot_control")
+                lookup.assert_not_called()
+
+                reply = await client.post(f"{base}/halt", headers={"X-Clipper-Grant": token}, json={})
+                self.assertEqual(reply.status_code, 200)
+                self.assertEqual(halt.call_args.args[1]["principal"], "mcp:bot")
+                lookup.assert_not_called()
+
+                for wrong, state, error in (("another-login", "active", "not_controller"),
+                                             (HUMAN["login"], "online", "login_not_active"),
+                                             (None, None, "no_login")):
+                    lookup.return_value = {**login, "login": wrong, "state": state}
+                    reply = await client.post(f"{base}/launch", json={})
+                    self.assertEqual(reply.status_code, 403)
+                    self.assertEqual(reply.json()["error"], error)
+                lookup.return_value = login
+                with patch.object(lease, "boot_id", return_value="another-boot"):
+                    reply = await client.post(f"{base}/launch", json={})
+                self.assertEqual((reply.status_code, reply.json()["error"]), (409, "controller_not_current"))
+                launch.assert_not_called()
+
+                reply = await client.post(f"{base}/launch", json={})
+                self.assertEqual((reply.status_code, reply.json()), (200, {"session": session}))
+                launch.assert_called_once_with(session, "")
+
+        with (patch("anyio.to_thread.run_sync", new=inline), patch.object(service, "creds", creds),
+              patch.dict(service._state, {"admission": "open"}),
+              patch.object(control.logins, "login_of_pid", return_value=login) as lookup,
+              patch.object(control, "halt", return_value={"halted": True}) as halt,
+              patch.object(launcher, "launch", return_value={"session": session}) as launch):
+            asyncio.run(probe())
 
     def test_engine_adapter_rejects_withdrawn_id_after_reenable(self):
         from clipper_spike.engine_paper import EnginePaper, Limit

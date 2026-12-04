@@ -59,3 +59,5 @@ rows. A reply with `applied: false` indicates a durable gate transition still aw
 - **9.2** An outbox row stays `pending` while a fence prevents authoritative lookup and takeover cannot run.
 - **8.2** A transfer can commit in the worker and then fail in app.db, leaving the gateway on the previous controller until reconciliation.
 - **8.5** A storage stall can overrun the logout seal's one-second commit margin. M4 accepted this limitation.
+- **9.9** `expired_by_halt` for an ID the worker never saw exists only in app.db. A same-UID caller on the private
+  worker socket could replay the ID after re-enable and before its original TTL. The gateway never retries it.

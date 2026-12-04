@@ -33,7 +33,7 @@ import time
 import uuid
 
 import uvicorn
-from fastapi import FastAPI, Request, WebSocket
+from fastapi import Depends, FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -129,7 +129,28 @@ def instance_id() -> str:
 
 
 # ======================================================================= native app (Unix socket)
-native = FastAPI(title="clipper-spike-native", version=__version__)
+MCP_GRANT_HEADER = "x-clipper-grant"
+
+
+def _grant(request: Request) -> dict | None:
+    """A presented grant selects MCP authentication for the entire native request."""
+    tokens = request.headers.getlist(MCP_GRANT_HEADER)
+    if not tokens:
+        return None
+    if not hasattr(request.state, "mcp_grant"):
+        grant = creds.check_grant(tokens[0]) if len(tokens) == 1 and tokens[0] else None
+        if grant is None:
+            raise control.Refused(401, "invalid_grant")
+        request.state.mcp_grant = grant
+    return request.state.mcp_grant
+
+
+native = FastAPI(title="clipper-spike-native", version=__version__, dependencies=[Depends(_grant)])
+
+
+@native.exception_handler(control.Refused)
+async def native_refusal(request: Request, exc: control.Refused):
+    return refused(exc)
 
 
 @native.exception_handler(sqlite3.Error)
@@ -156,10 +177,6 @@ class GrantRequest(BaseModel):
 
 class RotateRequest(BaseModel):
     grace_seconds: float = 10
-
-
-def _grant(request: Request) -> dict | None:
-    return creds.check_grant(request.headers.get("x-clipper-grant"))
 
 
 @native.get("/v1/hello")
@@ -247,11 +264,7 @@ def caller(request: Request) -> dict:
     """Who is calling: an MCP principal (a valid grant), or the human principal and the login its process is in."""
     c = request.scope.get("client")
     pid = c[1] if c and c[0] == "peer-pid" else None
-    token = request.headers.get("x-clipper-grant")
-    grant = creds.check_grant(token) if token else None
-    if token and grant is None:
-        raise control.Refused(401, "invalid_grant")
-    return control.who(pid, grant, request.headers.get("x-clipper-client"))
+    return control.who(pid, _grant(request), request.headers.get("x-clipper-client"))
 
 
 def refused(e: control.Refused) -> JSONResponse:
@@ -393,13 +406,20 @@ def session_published(session: str, after: int = 0, limit: int = 256):
 
 
 @native.post("/v1/sessions/{session}/launch")
-def launch_session(session: str, req: LaunchRequest):
-    if (bad := fault_refused(req.fault)) is not None:
-        return bad
-    with _admission:
-        if _state["admission"] != "open":
-            return admission_refused()
-        r = launcher.launch(session, req.fault)
+def launch_session(session: str, req: LaunchRequest, request: Request):
+    try:
+        w = caller(request)
+        control.check_creator(w)
+        with _admission:
+            # An unlaunched session's controller is its creator. Transfer requires a running worker.
+            control.require_controller(session, w, "launch")
+            if (bad := fault_refused(req.fault)) is not None:
+                return bad
+            if _state["admission"] != "open":
+                return admission_refused()
+            r = launcher.launch(session, req.fault)
+    except control.Refused as exc:
+        return refused(exc)
     return JSONResponse(status_code=409 if "error" in r else 200, content=r)
 
 
@@ -508,7 +528,7 @@ def list_jobs():
 # ---- grants: managed by the human's native clients only; an MCP principal can never manage grants (§8)
 @native.post("/v1/grants")
 def create_grant(req: GrantRequest, request: Request):
-    if request.headers.get("x-clipper-grant"):
+    if MCP_GRANT_HEADER in request.headers:
         return JSONResponse(status_code=403, content={"error": "grant_management_not_allowed_for_mcp"})
     token = creds.create_grant(req.client, req.scopes)
     _append("auth.log", {"event": "grant_created", "client": req.client, "scopes": req.scopes})
@@ -517,7 +537,7 @@ def create_grant(req: GrantRequest, request: Request):
 
 @native.post("/v1/grants/{client}/rotate")
 def rotate_grant(client: str, req: RotateRequest, request: Request):
-    if request.headers.get("x-clipper-grant"):
+    if MCP_GRANT_HEADER in request.headers:
         return JSONResponse(status_code=403, content={"error": "grant_management_not_allowed_for_mcp"})
     token = creds.rotate_grant(client, req.grace_seconds)
     if token is None:
@@ -528,7 +548,7 @@ def rotate_grant(client: str, req: RotateRequest, request: Request):
 
 @native.delete("/v1/grants/{client}")
 def revoke_grant(client: str, request: Request):
-    if request.headers.get("x-clipper-grant"):
+    if MCP_GRANT_HEADER in request.headers:
         return JSONResponse(status_code=403, content={"error": "grant_management_not_allowed_for_mcp"})
     ok = creds.revoke_grant(client)
     _append("auth.log", {"event": "grant_revoked", "client": client, "was_live": ok})
@@ -551,8 +571,8 @@ def mcp_whoami(request: Request):
 @native.get("/v1/mcp/stream")
 def mcp_stream(request: Request):
     """NDJSON event stream for an MCP grant. Closes as soon as the presenting token stops being valid."""
-    token = request.headers.get("x-clipper-grant")
-    g = creds.check_grant(token)
+    token = request.headers.get(MCP_GRANT_HEADER)
+    g = _grant(request)
     if g is None:
         return JSONResponse(status_code=401, content={"error": "grant_invalid"})
     _append("auth.log", {"event": "mcp_stream_opened", "principal": g["principal"]})

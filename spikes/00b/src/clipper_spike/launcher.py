@@ -465,11 +465,11 @@ def takeover(it: dict, reason: str) -> dict:
             started = lease.last_event(c, "end_started")
             observed = lease.last_event(c, "logout_observed")
             checks["end_started"] = started
-            logged_out = observed or (started and isinstance(started["payload"], dict)
-                                      and started["payload"].get("status") == "logout")
+            journal_logout = observed or (started and isinstance(started["payload"], dict)
+                                          and started["payload"].get("status") == "logout")
             if it["boot_id"] != lease.boot_id():
                 reason = "reboot"
-            elif logged_out:
+            elif journal_logout or reason == "logout_timeout" or persisted_logout(session):
                 reason = "logout_timeout"
             elif storage_failure or lease.last_event(c, "storage_failure") or lease.storage_recovery(c, session):
                 reason = "storage_full"
@@ -478,7 +478,7 @@ def takeover(it: dict, reason: str) -> dict:
             except (sqlite3.Error, OSError) as exc:
                 if not lease.disk_full(exc):
                     raise
-                if reason != "reboot" and not logged_out:
+                if reason not in ("reboot", "logout_timeout"):
                     reason = "storage_full"
                 lease.release_reserve(session)
                 res = lease.write_terminal(c, "interrupted", reason, "service-takeover", head["generation"])
@@ -504,11 +504,10 @@ def stop_unit(unit: str, wait: float = 40) -> dict:
 def reason_for_gone(it: dict) -> str:
     if it["boot_id"] != lease.boot_id():
         return "reboot"
+    if persisted_logout(it["session"]):
+        return "logout_timeout"
     if (session_row(it["session"]) or {}).get("status") == "finalization_pending":
         return "storage_full"  # the journal check takes precedence over this fallback
-    e = ending(it["session"])
-    if e and e["cause"] == "logout":
-        return "logout_timeout"   # a logout end that did not finish (overran, or the worker was killed)
     return "worker_exited"
 
 
@@ -519,6 +518,10 @@ def ending(session: str) -> dict | None:
     with contextlib.closing(db_readonly()) as c:
         r = c.execute(f"SELECT {', '.join(ENDING_COLS)} FROM session_ending WHERE session=?", (session,)).fetchone()
     return dict(zip(ENDING_COLS, r)) if r else None
+
+
+def persisted_logout(session: str) -> bool:
+    return (ending(session) or {}).get("cause") == "logout"
 
 
 def record_ending(session: str, cause: str, login: str | None, login_state: str | None, source: str,
