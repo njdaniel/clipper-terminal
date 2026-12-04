@@ -642,3 +642,47 @@ The effective budget is the smaller of the two. D34's outcome is unchanged: an
 overrun still ends `interrupted` on the next start. The same 5 s bound applies
 whenever the user manager itself stops, which matters for D24's 30-second logout
 drain at a last logout with lingering off. That is open for check 8.
+
+### D35. At the last logout without lingering, the logout end gets what the user manager allows
+
+**Decision (2026-12-04):** this amends D24. A logout end keeps its **30-second
+budget** whenever the user manager outlives the logout: with lingering on, or
+when the user keeps another login. At the user's **last logout with lingering
+off**, the end is bounded by the user manager's own lifetime instead. That is
+logind's `UserStopDelaySec` after the login is removed, plus the user manager's
+stop timeout (10 s + 5 s on Ubuntu and Pop!_OS). The outcome past either bound is
+D24's: the session ends `interrupted` with reason `logout_timeout`, with its
+history kept. Clipper changes nothing system-wide, and it does not enable
+lingering for the user.
+
+**Why:** proof 0B check 8 (issue #5, M4, finding M4-2) measured the last-logout
+end at 15.2 to 29.5 s over six runs (15 s plus the time COSMIC takes to remove
+the login). A normal logout end took 0.6–0.77 s, so only a slow venue is
+affected. The alternatives were rejected:
+- enabling lingering while a paper session exists keeps a user manager running
+  from boot;
+- shipping `logind.conf.d` or `user@.service.d` drop-ins changes every user's
+  logout and shutdown.
+
+A logind inhibitor cannot help, because delay inhibitors cover shutdown and
+sleep, not logout.
+
+**Spec change** (applied when the ADRs are amended in Epic 00E, D28):
+- §4 "Logout of the controller's login", step 2: *"with a 30-second budget"*
+  becomes *"with a 30-second budget, or, at the user's last logout with lingering
+  off, whatever the user manager's stop allows (about 15 s on Ubuntu and
+  Pop!_OS)"*.
+- §4, the `ExecStop` paragraph: add *"The user manager then kills the worker
+  `UserStopDelaySec` plus its stop timeout after the last login is removed.
+  An end that has not sealed by then is taken over as `interrupted` /
+  `logout_timeout` on the next start."*
+- ADR-016 and the implementation plan's logout item say "within 30 s". Both
+  gain the same last-logout bound.
+- Lingering off also does not guarantee that the user manager stops at the last
+  logout. logind can keep an emptied login `closing` indefinitely (M4-4), so the
+  session can outlive the logout. The worker's own budget still ends it within
+  30 s of the observed logout.
+
+**Verified by:** proof 0B checks 8.7a (a clean `logout` seal at the last logout
+without lingering) and 8.5o (a stalled end there is killed with the user manager
+before 30 s and taken over as `logout_timeout`).

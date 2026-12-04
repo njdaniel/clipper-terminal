@@ -1,6 +1,6 @@
 # Phase 0 · proof 0B: packages, channels, lifecycle and durability (plan)
 
-**Status:** plan approved 2026-12-01 (D31). **M0 complete. M1: check 5 PASS** (D32 exception). **M2: check 6 PASS** after an independent security review; webview results pending workstation confirmation (answer 3). **M3: check 7 PASS, 18 of 18**, after D34 (orderly reboot) and three independent review passes. **M4: check 8, 13 of 13 sub-checks pass** after seven Codex review passes. Escalated: D24's 30 s logout budget is not available at the last logout with lingering off (M4-2); two hardening items carried forward for the maintainer to confirm. M5 (check 9) next.
+**Status:** plan approved 2026-12-01 (D31). **M0 complete. M1: check 5 PASS** (D32 exception). **M2: check 6 PASS** after an independent security review; webview results pending workstation confirmation (answer 3). **M3: check 7 PASS, 18 of 18**, after D34 (orderly reboot) and three independent review passes. **M4: check 8, 13 of 13 sub-checks pass** after seven Codex review passes. D24's 30 s logout budget is not available at the last logout with lingering off (M4-2): resolved by **D35** (D24 amended). Two hardening items carried forward for the maintainer to confirm. **M5 (check 9) in progress.**
 **Issue:** #5 (parent #3; architecture #1 / PR #2).
 **Specification:** the [pinned revision-4 validation spec](https://github.com/njdaniel/clipper-terminal/blob/899859b8465be65121a6887d217ef20a68cf3d5f/docs/architecture/desktop-validation.md#0b-package-channels-lifecycle-and-durability),
 checks 5–9. It is authoritative. Later accepted changes that bear on 0B are listed under
@@ -25,6 +25,7 @@ checks 5–9. It is authoritative. Later accepted changes that bear on 0B are li
 | 0A deviation 2: the Ubuntu 22.04 build base belongs to 0B | The restricted engine wheel is **rebuilt in the 22.04 container** (0A built it on the host, glibc 2.39). The resulting glibc floor is recorded. |
 | D29 / D30 | Do not bear on 0B. D30's gate settings are used by the paper worker where it runs the engine (check 9 halt tests). |
 | **D34** (maintainer, 2026-12-02): an orderly reboot ends a paper session through its stop procedure | Check 7.8 is re-scored against D34, and 7.8o adds a stop procedure that overruns `TimeoutStopSec`. Overview §4 changes at the Epic 00E ADR amendments (D28). |
+| **D35** (maintainer, 2026-12-04): at the last logout without lingering, the logout end gets what the user manager allows (amends D24) | Check 8.7a and 8.5o are scored against D35: 30 s while the user manager stays, about 15 s at the last logout with lingering off. |
 
 ## Environments
 
@@ -541,7 +542,7 @@ These are left as tested, so the evidence matches the code.
 
 ## M4 results: logout and the controller, check 8 (2026-12-02)
 
-### Verdict: **check 8: 13 of 13 sub-checks pass. D24's 30 s is not available at the last logout with lingering off (escalated). Two hardening items that the last Codex pass classes as blocking are carried forward, for the maintainer to confirm.**
+### Verdict: **check 8: 13 of 13 sub-checks pass. D24's 30 s is not available at the last logout with lingering off (escalated; resolved by D35, option 1). Two hardening items that the last Codex pass classes as blocking are carried forward, for the maintainer to confirm.**
 
 - One clean run (run 12) from snapshot `m1-notoolchain`, packages `clipper` and `clipper-runtime` 0.0.4. Raw
   output: [`evidence/m4/check8-run.log`](evidence/m4/check8-run.log). Verdicts:
@@ -587,7 +588,11 @@ logins; "ephemeral" are one-command SSH logins.
 | 8.5o | **Lingering off**, last logout through COSMIC's dialog, with the drain stalled: the login is removed at +11.6 s (COSMIC was slow this time), the user manager is stopped at +21.9 s and the worker is **SIGKILLed at +27.1 s** with it, before D24's 30 s, with no terminal record and no supervised stop. At the next start, takeover reads the persisted logout (the journal's `logout_observed` and app.db's `session_ending`) and writes `interrupted` / `logout_timeout`; every event is kept. | `8.5o-*.json`, `8.5o-system-journal.log` (`user@1000.service: Killing process … (python) with signal SIGKILL`) |
 | 8.9 | `integrity_check` is `ok` on app.db and all eight journals. | `8.9-integrity.json` |
 
-### D24 at the last logout: escalated
+### D24 at the last logout: escalated, resolved by D35
+
+**Resolution (2026-12-04): option 1.** The maintainer amended D24 (**D35**): 30 s while the user manager stays; at the
+last logout with lingering off, the end is bounded by the user manager's stop, and the outcome past it is the same
+`logout_timeout`. Nothing system-wide changes. 8.7a and 8.5o already show that behaviour, so no rerun is needed.
 
 D24 gives a logout end 30 s. That holds whenever the user manager outlives the logout: with **lingering on**
 (the reference workstation and the guest as provisioned: 8.4, 8.5, 8.5s, 8.6), or when the user keeps another
@@ -693,7 +698,7 @@ Each pass got the spec, the code, the harness and the raw evidence, not this REA
 | M4-5 | **The worker's own watch usually wins.** The service's watcher and the worker's both see `closing` within milliseconds; in run 12 the worker's own watcher started the end in 8.4, 8.6 and 8.7a (the service's did in other runs). Both paths run the same idempotent end procedure. |
 
 **Carried forward:**
-1. **D24 at the last logout** (above): a maintainer decision.
+1. **D24 at the last logout** (above): resolved by D35 (option 1).
 2. **"Stop service" is allowed to any human at a login**, not only to the controller of every session it ends.
    Whether it should need control of each session is a product decision.
 3. **Delivery is one attempt per outbox row** (no retry or expiry yet); check 9 builds the durable outbox.
