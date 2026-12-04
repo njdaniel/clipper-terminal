@@ -15,8 +15,9 @@
   can be acquired (inode and nonce), and the journal's last generation matches the intent. It writes
   `interrupted`, with the reason, the last durable event and unresolved receipts, plus the seal, in one
   transaction under the lease. A journal that is already sealed needs no lease: app.db is repaired from it
-  read-only (review I6). An intent stuck in `starting` (no journal generation) is resolved by stopping the unit,
-  then taking over.
+  read-only (review I6). Terminal repair copies the head and updates both app.db rows atomically. Takeover
+  releases the reserve on storage exhaustion and retries fenced `finalization_pending` sessions. An intent stuck
+  in `starting` (no journal generation) is resolved by stopping the unit, then taking over.
 * **Isolation.** Each session is handled in its own try/except during adoption and monitoring: one broken session
   is fenced and logged, never crashes the service (review I3).
 * **Drain** ("Stop service"): admit no new work, cancel backtests, end each paper session through its end
@@ -25,9 +26,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import socket
+import sqlite3
 import struct
 import subprocess
 import sys
@@ -37,6 +40,7 @@ import uuid
 
 from . import lease, logins, paths
 from .auth import open_db
+from .faults import killpoint
 
 RUNNING_STATES = {"active", "activating", "deactivating", "reloading"}
 KNOWN_INACTIVE = {"inactive", "failed"}
@@ -51,6 +55,7 @@ SUPERVISOR_GRACE = 3.0   # seconds after the logout budget before the service's 
 _logout_acked: set[str] = set()   # sessions whose worker accepted this service's logout request
 _mon_lock = threading.Lock()
 _last_logged: dict[str, str] = {}
+_finalizing: dict[str, tuple[dict, dict]] = {}  # API overlay when app.db itself cannot persist the fence
 
 
 def spike_config() -> dict:
@@ -66,11 +71,15 @@ def faults_allowed() -> bool:
 
 
 def log(event: str, **kw) -> None:
-    paths.state_dir().mkdir(parents=True, exist_ok=True)
-    with open(paths.state_dir() / "lifecycle.log", "a") as f:
-        f.write(json.dumps({"t": time.time(), "event": event, "service_pid": os.getpid(), **kw}) + "\n")
-        f.flush()
-        os.fsync(f.fileno())
+    try:
+        paths.state_dir().mkdir(parents=True, exist_ok=True)
+        with open(paths.state_dir() / "lifecycle.log", "a") as f:
+            f.write(json.dumps({"t": time.time(), "event": event, "service_pid": os.getpid(), **kw}) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+    except OSError as exc:
+        if not lease.disk_full(exc):
+            raise
 
 
 def log_once(key: str, event: str, **kw) -> None:
@@ -78,6 +87,11 @@ def log_once(key: str, event: str, **kw) -> None:
     if _last_logged.get(key) != sig:
         _last_logged[key] = sig
         log(event, **kw)
+
+
+def db_readonly():
+    p = paths.state_dir() / "app.db"
+    return sqlite3.connect(f"{p.as_uri()}?mode=ro", uri=True, isolation_level=None, timeout=10)
 
 
 def db():
@@ -95,8 +109,11 @@ def db():
     c.execute("""CREATE TABLE IF NOT EXISTS session_ending(
         session TEXT PRIMARY KEY, cause TEXT NOT NULL, login TEXT, login_state TEXT, source TEXT NOT NULL,
         started REAL NOT NULL, deadline REAL NOT NULL, supervised_stop REAL)""")
-    from . import control
+    from . import control, publication
     control.init_db(c)
+    publication.init_db(c)
+    c.execute("""CREATE TABLE IF NOT EXISTS session_terminal_heads(
+        session TEXT PRIMARY KEY, last_event_id INTEGER)""")
     return c
 
 
@@ -107,16 +124,32 @@ SESSION_COLS = ["session", "lease_dev", "lease_ino", "lease_nonce", "seconds", "
 
 
 def intents(where: str = "1=1", args: tuple = ()) -> list[dict]:
-    with db() as c:
+    with contextlib.closing(db_readonly()) as c:
         rows = c.execute(f"SELECT {', '.join(INTENT_COLS)} FROM session_intents WHERE {where} "
                          "ORDER BY created", args).fetchall()
     return [dict(zip(INTENT_COLS, r)) for r in rows]
 
 
 def session_row(session: str) -> dict | None:
-    with db() as c:
-        r = c.execute(f"SELECT {', '.join(SESSION_COLS)} FROM sessions WHERE session=?", (session,)).fetchone()
-    return dict(zip(SESSION_COLS, r)) if r else None
+    return next(iter(session_rows(session)), None)
+
+
+def session_rows(session: str | None = None) -> list[dict]:
+    pending = _finalizing.copy()
+    try:
+        with contextlib.closing(db_readonly()) as c:
+            query = f"SELECT {', '.join(SESSION_COLS)} FROM sessions"
+            rows = c.execute(query + " WHERE session=?", (session,)) if session else c.execute(query + " ORDER BY created")
+            out = {r[0]: dict(zip(SESSION_COLS, r)) for r in rows}
+    except sqlite3.Error as exc:
+        if not (lease.disk_full(exc) or pending or str(exc) == "no such table: sessions"
+                or not (paths.state_dir() / "app.db").exists()):
+            raise
+        out = {}
+    for sid, (row, _) in pending.items():
+        if session is None or session == sid:
+            out[sid] = {**out.get(sid, row), "status": "finalization_pending", "terminal": None}
+    return list(out.values())
 
 
 def lease_id(row: dict) -> lease.LeaseId:
@@ -125,13 +158,13 @@ def lease_id(row: dict) -> lease.LeaseId:
 
 def set_intent(session: str, generation: int, **kw) -> None:
     sets = ", ".join(f"{k}=?" for k in kw)
-    with db() as c:
+    with contextlib.closing(db()) as c:
         c.execute(f"UPDATE session_intents SET {sets}, updated=? WHERE session=? AND generation=?",
                   (*kw.values(), time.time(), session, generation))
 
 
 def set_status(session: str, status: str, terminal: dict | None = None) -> None:
-    with db() as c:
+    with contextlib.closing(db()) as c:
         c.execute("UPDATE sessions SET status=?, terminal=COALESCE(?, terminal), updated=? WHERE session=?",
                   (status, json.dumps(terminal) if terminal else None, time.time(), session))
 
@@ -158,20 +191,27 @@ def unit_running(s: dict) -> bool:
     return s.get("ActiveState") in RUNNING_STATES
 
 
-def worker_call(session: str, cmd: dict, timeout: float = 5, expect_pid: int | None = None) -> dict:
+def worker_call(session: str, cmd: dict, timeout: float = 5, expect_pid: int | None = None,
+                deadline: float | None = None) -> dict:
     """One request on the worker's private socket; refuses a socket served by another UID, or (when given) by a
     process other than the unit's main process."""
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM | socket.SOCK_CLOEXEC)
     s.settimeout(timeout)
     try:
+        if deadline is not None and time.time() >= deadline:
+            return {"error": "dispatch_expired"}
         s.connect(str(lease.worker_socket(session)))
         pid, uid, _ = struct.unpack("3i", s.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
         if uid != os.getuid():
             return {"error": "wrong_uid_worker", "uid": uid}
         if expect_pid is not None and pid != expect_pid:
             return {"error": "wrong_pid_worker", "pid": pid, "expected": expect_pid}
+        if deadline is not None and time.time() >= deadline:
+            return {"error": "dispatch_expired"}
         s.sendall((json.dumps(cmd) + "\n").encode())
-        return {"peer_pid": pid, **json.loads(s.makefile().readline() or "{}")}
+        with s.makefile() as stream:
+            line = stream.readline()
+        return {"peer_pid": pid, **json.loads(line)} if line else {"error": "worker_unreachable"}
     except (OSError, ValueError) as exc:
         return {"error": "worker_unreachable", "detail": str(exc)}
     finally:
@@ -192,7 +232,7 @@ def create_session(seconds: float, fault: str = "") -> dict:
     lid = lease.create_lease(session)
     lease.create_journal(session, lid)
     now = time.time()
-    with db() as c:
+    with contextlib.closing(db()) as c:
         c.execute("INSERT INTO sessions VALUES (?,?,?,?,?,?,?,?,?,?)",
                   (session, lid.dev, lid.ino, lid.nonce, seconds, fault, "created", None, now, now))
     log("session_created", session=session, lease_dev=lid.dev, lease_ino=lid.ino,
@@ -215,15 +255,18 @@ def launch(session: str, fault: str = "") -> dict:
     ctrl = control.controller(session) or {}
     if not ctrl or ctrl["boot_id"] != lease.boot_id():
         return {"error": "controller_not_current", "controller": ctrl}   # bound in an earlier boot: rebind first
-    cfg = {"logout_budget": float(spike_config().get("logout_budget_seconds", 30)),"seconds": row["seconds"], "fault": worker_fault,
+    settings = spike_config()
+    cfg = {"logout_budget": float(settings.get("logout_budget_seconds", 30)), "seconds": row["seconds"], "fault": worker_fault,
            "controller": {k: ctrl.get(k) for k in ("principal", "login", "client")} if ctrl else {},
-           "cancel_latency": float(spike_config().get("cancel_latency_seconds", 0.5))}
+           "cancel_latency": float(settings.get("cancel_latency_seconds", 0.5)),
+           "strategy_orders_per_second": float(settings.get("strategy_orders_per_second", 0)),
+           "strategy_fill_after": float(settings.get("strategy_fill_after", 0.2))}
     exec_start = [python, "-I", "-m", "clipper_spike.session_worker", session, str(generation),
                   lease_id(row).arg(), json.dumps(cfg, separators=(",", ":"))]
     now = time.time()
     _launching.add(session)
     try:
-        with db() as c:
+        with contextlib.closing(db()) as c:
             c.execute("INSERT INTO session_intents VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                       (session, generation, unit, runtime, json.dumps(exec_start), "starting", None,
                        lease.boot_id(), None, now, now))
@@ -268,6 +311,69 @@ def fill_invocation(it: dict, s: dict) -> dict:
 
 
 # ======================================================================================================= takeover
+def same_invocation(it: dict, s: dict) -> bool:
+    """A collected inactive unit can have no InvocationID. A different recorded invocation fences takeover."""
+    current = s.get("InvocationID")
+    return not (it["invocation_id"] and current and current.strip("0") and current != it["invocation_id"])
+
+
+def worker_pid(it: dict, row: dict, s: dict) -> int | None:
+    pid = int(s.get("MainPID") or 0)
+    lid = lease_id(row)
+    if (pid and unit_running(s) and it["invocation_id"] and it["invocation_id"] == s.get("InvocationID")
+            and lease.path_identity(it["session"], lid) == "ok" and pid in lease.lease_holders(lid)):
+        return pid
+    return None
+
+
+def repair_terminal(it: dict, head: dict) -> dict:
+    """Copy a sealed journal's terminal and head. A repeated repair leaves rows and timestamps alone."""
+    term = head["terminal"]
+    session, gen = it["session"], it["generation"]
+    last = head["last_event_id"]
+    if not head["sealed"] or term is None or term["last_event_id"] != last:
+        raise lease.LeaseError("invalid_terminal", session)
+    if head["generation"] != gen and not (term["written_by"] == "service-takeover"
+                                           and (head["generation"] or 0) < gen):
+        raise lease.LeaseError("generation_mismatch", session)
+    if term["generation"] != head["generation"]:
+        raise lease.LeaseError("terminal_generation_mismatch", session)
+    try:
+        lease.release_reserve(session)  # a crash after seal may have left blocks that app.db now needs
+    except OSError as exc:
+        log("reserve_cleanup_failed", session=session, error=str(exc))
+    outcome = ({"takeover": term["reason"], "terminal": term} if term["written_by"] == "service-takeover"
+               else {"repaired_from_journal": term})
+    encoded_outcome = json.dumps(outcome)
+    encoded_terminal = json.dumps(term)
+    status = f"ended:{term['status']}"
+    from . import control
+    with control.tx() as c:
+        now = time.time()
+        c.execute("UPDATE session_intents SET state='ended', outcome=?, updated=? WHERE session=? AND generation=? "
+                  "AND (state!='ended' OR outcome IS NOT ?)", (encoded_outcome, now, session, gen, encoded_outcome))
+        c.execute("UPDATE sessions SET status=?, terminal=?, updated=? WHERE session=? "
+                  "AND (status!=? OR terminal IS NOT ?)", (status, encoded_terminal, now, session, status, encoded_terminal))
+        c.execute("INSERT INTO session_terminal_heads VALUES (?,?) ON CONFLICT(session) DO UPDATE "
+                  "SET last_event_id=excluded.last_event_id WHERE last_event_id IS NOT excluded.last_event_id",
+                  (session, last))
+    _finalizing.pop(session, None)
+    return term
+
+
+def pending_finalization(it: dict, row: dict, exc: Exception) -> dict:
+    session = it["session"]
+    _finalizing[session] = (row, it)
+    try:
+        with contextlib.closing(db()) as c:
+            c.execute("UPDATE sessions SET status='finalization_pending', updated=? WHERE session=? "
+                      "AND status!='finalization_pending'", (time.time(), session))
+    except (sqlite3.Error, OSError):
+        pass  # the monitor retries from the unchanged intent; the API uses the in-memory fence
+    log_once(f"tk:{session}", "finalization_pending", session=session, error=str(exc))
+    return {"result": "finalization_pending"}
+
+
 def takeover(it: dict, reason: str) -> dict:
     """Terminal takeover. Returns {"result": ...}; refusals leave the session fenced and are retried."""
     session, gen = it["session"], it["generation"]
@@ -276,65 +382,92 @@ def takeover(it: dict, reason: str) -> dict:
     s = unit_show(it["unit"])
     checks = {"unit_active_state": s.get("ActiveState"), "unit_invocation_id": s.get("InvocationID") or None,
               "intent_invocation_id": it["invocation_id"], "unit_error": s.get("error")}
-    if not unit_inactive(s):
-        refusal = "unit_state_unknown" if "ActiveState" not in s else "unit_active"
+    if not unit_inactive(s) or not same_invocation(it, s):
+        refusal = ("unit_invocation_mismatch" if unit_inactive(s) else
+                   "unit_active" if "ActiveState" in s else "unit_state_unknown")
         out = {"result": "refused", "refusal": refusal, **checks}
         log_once(f"tk:{session}", "takeover_refused", session=session, **out)
         return out
     # a sealed journal is immutable (triggers): repair app.db from it without the lease (review I6)
-    head = journal_head(session)
-    if head["sealed"]:
-        term = head["terminal"]
-        set_intent(session, gen, state="ended", outcome=json.dumps({"repaired_from_journal": term}))
-        set_status(session, f"ended:{term['status']}", term)
+    def repaired(head):
+        term = repair_terminal(it, head)
         log("takeover_repair_only", session=session, reason_if_unsealed=reason, terminal=term, **checks)
         return {"result": "repaired", "terminal": term, **checks}
+
+    head = None
+    try:
+        with contextlib.closing(lease.open_journal(session, readonly=True)) as c:
+            lease.check_journal_identity(c, session, lid)
+            head = lease.journal_head(c)
+    except (sqlite3.Error, OSError) as exc:
+        if not lease.disk_full(exc):
+            raise
+    else:
+        if head["sealed"]:
+            return repaired(head)
     try:
         fd = lease.acquire(session, lid)
     except lease.LeaseError as e:
         out = {"result": "refused", "refusal": e.code, "detail": e.detail, **checks}
-        set_status(session, f"takeover_blocked:{e.code}")
+        if row["status"] != "finalization_pending":
+            set_status(session, f"takeover_blocked:{e.code}")
         log_once(f"tk:{session}", "takeover_refused", session=session, **out)
         return out
     try:
-        c = lease.open_journal(session)
         try:
+            journal = lease.open_journal(session)
+        except (sqlite3.Error, OSError) as exc:
+            if not lease.disk_full(exc):
+                raise
+            lease.release_reserve(session)
+            reason = "storage_full"
+            journal = lease.open_journal(session)
+        with contextlib.closing(journal) as c:
+            lease.check_journal_identity(c, session, lid)
             head = lease.journal_head(c)   # re-read under the lease
             checks.update(lease_acquired=True, journal_generation=head["generation"], intent_generation=gen,
                           intent_state=it["state"])
             if head["sealed"]:
-                term = head["terminal"]
-                set_intent(session, gen, state="ended", outcome=json.dumps({"repaired_from_journal": term}))
-                set_status(session, f"ended:{term['status']}", term)
-                log("takeover_repair_only", session=session, reason_if_unsealed=reason, terminal=term, **checks)
-                return {"result": "repaired", "terminal": term, **checks}
+                return repaired(head)
             if it["state"] == "starting":
-                ok = head["generation"] is None or head["generation"] < gen
+                ok = (head["generation"] or 0) <= gen  # the generation commit may have beaten promotion in app.db
             else:
                 ok = head["generation"] == gen
             if not ok:
                 out = {"result": "refused", "refusal": "generation_mismatch", **checks}
-                set_status(session, "takeover_blocked:generation_mismatch")
+                if row["status"] != "finalization_pending":
+                    set_status(session, "takeover_blocked:generation_mismatch")
                 log_once(f"tk:{session}", "takeover_refused", session=session, **out)
                 return out
+            g = lease.generation_row(c, gen)
+            if g and it["invocation_id"] and g["invocation_id"] != it["invocation_id"]:
+                return {"result": "refused", "refusal": "journal_invocation_mismatch", **checks}
             started = lease.last_event(c, "end_started")
             observed = lease.last_event(c, "logout_observed")
             if reason in ("worker_exited", "drain", "drain_unreachable") and (observed or (
                     started and isinstance(started["payload"], dict) and started["payload"].get("status") == "logout")):
                 reason = "logout_timeout"   # the worker had observed its controller's logout (journalled)
             checks["end_started"] = started
-            pending = lease.unresolved(c)
-            res = lease.write_terminal(c, "interrupted", reason, "service-takeover", head["generation"],
-                                       unresolved=pending)
-        finally:
-            c.close()
+            if row["status"] == "finalization_pending" or lease.storage_recovery(c, session):
+                reason = "storage_full"
+            try:
+                res = lease.write_terminal(c, "interrupted", reason, "service-takeover", head["generation"])
+            except (sqlite3.Error, OSError) as exc:
+                if not lease.disk_full(exc):
+                    raise
+                reason = "storage_full"
+                lease.release_reserve(session)
+                res = lease.write_terminal(c, "interrupted", reason, "service-takeover", head["generation"])
+            killpoint("gw_after_takeover_terminal")
+    except (sqlite3.Error, OSError) as exc:
+        if not lease.disk_full(exc) or (head and head["sealed"]):
+            raise
+        return pending_finalization(it, row, exc)
     finally:
         os.close(fd)   # releases the lease
-    term = res["terminal"]
-    set_intent(session, gen, state="ended", outcome=json.dumps({"takeover": reason, "terminal": term}))
-    set_status(session, f"ended:{term['status']}", term)
+    term = repair_terminal(it, res)
     log("takeover", session=session, reason=reason, terminal=term, last_event_id=res["last_event_id"],
-        unresolved=pending, **checks)
+        unresolved=term["unresolved_receipts"], **checks)
     return {"result": "taken_over", "terminal": term, **checks}
 
 
@@ -345,6 +478,8 @@ def stop_unit(unit: str, wait: float = 40) -> dict:
 
 
 def reason_for_gone(it: dict) -> str:
+    if (session_row(it["session"]) or {}).get("status") == "finalization_pending":
+        return "storage_full"
     if it["boot_id"] != lease.boot_id():
         return "reboot"
     e = ending(it["session"])
@@ -357,7 +492,7 @@ ENDING_COLS = ["session", "cause", "login", "login_state", "source", "started", 
 
 
 def ending(session: str) -> dict | None:
-    with db() as c:
+    with contextlib.closing(db_readonly()) as c:
         r = c.execute(f"SELECT {', '.join(ENDING_COLS)} FROM session_ending WHERE session=?", (session,)).fetchone()
     return dict(zip(ENDING_COLS, r)) if r else None
 
@@ -365,7 +500,7 @@ def ending(session: str) -> dict | None:
 def record_ending(session: str, cause: str, login: str | None, login_state: str | None, source: str,
                   started: float) -> bool:
     budget = float(spike_config().get("logout_budget_seconds", 30))
-    with db() as c:
+    with contextlib.closing(db()) as c:
         cur = c.execute("INSERT OR IGNORE INTO session_ending VALUES (?,?,?,?,?,?,?,?)",
                         (session, cause, login, login_state, source, started, started + budget, None))
         return cur.rowcount == 1
@@ -382,6 +517,11 @@ def adopt_one(it: dict) -> dict:
     session, gen = it["session"], it["generation"]
     lid = lease_id(session_row(session))
     s = unit_show(it["unit"])
+    if it["state"] == "ended":
+        with contextlib.closing(lease.open_journal(session, readonly=True)) as c:
+            lease.check_journal_identity(c, session, lid)
+            head = lease.journal_head(c)
+        return {"session": session, "action": "repaired", "terminal": repair_terminal(it, head)}
     if unit_inactive(s):
         return {"session": session, "action": "takeover", **takeover(it, reason_for_gone(it))}
     if not unit_running(s):
@@ -431,11 +571,14 @@ def adopt_all() -> list[dict]:
     """At service start: adopt each live intent whose unit is active, or fence it; take over the rest.
     Intents still `starting` are left to the monitor (promotion or the launch timeout)."""
     out = []
-    for it in intents("state IN ('running', 'fenced')"):
+    for it in intents("state IN ('running', 'fenced', 'ended')"):
         try:
             out.append(adopt_one(it))
         except Exception as exc:  # one broken session must not stop the service (review I3)
-            fence(it, "fenced:error", error=repr(exc))
+            if lease.disk_full(exc):
+                raise  # retry startup reconciliation after app.db becomes writable
+            if it["state"] != "ended":
+                fence(it, "fenced:error", error=repr(exc))
             out.append({"session": it["session"], "action": "fenced_on_error", "error": repr(exc)})
     return out
 
@@ -445,15 +588,24 @@ def monitor_one(it: dict, timeout: float) -> None:
     session, gen = it["session"], it["generation"]
     s = unit_show(it["unit"])
     if it["state"] == "starting":
+        if unit_inactive(s):
+            rc = json.loads(it["outcome"]).get("systemd_run_rc") if it["outcome"] else None
+            try:
+                started = journal_head(session)["generation"] == gen
+            except (sqlite3.Error, OSError) as exc:
+                if not lease.disk_full(exc):
+                    raise
+                started = False  # takeover will retry opening the journal under the lease
+            reason = reason_for_gone(it) if started else (
+                "launch_failed" if rc or it["invocation_id"] else "launch_lost")
+            takeover(it, reason)
+            return
         head = journal_head(session)
         if head["generation"] == gen:
             it = fill_invocation(it, s)
             set_intent(session, gen, state="running")
             set_status(session, "running")
             log("intent_running", session=session, generation=gen, invocation_id=it["invocation_id"])
-        elif unit_inactive(s):
-            rc = json.loads(it["outcome"]).get("systemd_run_rc") if it["outcome"] else None
-            takeover(it, "launch_failed" if rc else ("launch_lost" if it["invocation_id"] is None else "launch_failed"))
         elif unit_running(s) and time.time() - it["created"] > timeout:
             log("intent_stuck_starting", session=session, generation=gen, age=time.time() - it["created"],
                 unit_active_state=s.get("ActiveState"), journal_generation=head["generation"])
@@ -500,7 +652,7 @@ def supervise_ending(it: dict, s: dict) -> None:
             # the worker never observed this logout: if it names another controller the row is stale; withdraw it
             hello = worker_call(it["session"], {"cmd": "hello"}, timeout=5, expect_pid=int(s.get("MainPID") or 0))
             if hello.get("session") and (hello.get("controller") or {}).get("login") != e["login"]:
-                with db() as c:
+                with contextlib.closing(db()) as c:
                     c.execute("DELETE FROM session_ending WHERE session=? AND source='service_watcher'",
                               (it["session"],))
                 from . import control
@@ -532,7 +684,7 @@ def supervise_ending(it: dict, s: dict) -> None:
     if not e:   # the worker observed the logout itself (the service was away): record it so the stop is tracked
         record_ending(it["session"], "logout", seen["login"], None, "worker_journal", seen["detected_at"])
     now = time.time()
-    with db() as c:
+    with contextlib.closing(db()) as c:
         c.execute("UPDATE session_ending SET supervised_stop=? WHERE session=?", (now, it["session"]))
     log("logout_timeout_supervised_stop", session=it["session"], detected_at=seen["detected_at"],
         overran_by=round(now - seen["detected_at"] - seen["budget"], 3), unit_active_state=s.get("ActiveState"),
@@ -584,7 +736,7 @@ def _send_logout(it: dict, login: str, st: str | None, detected_at: float) -> No
         _logout_acked.add(it["session"])
     elif rep.get("error") in ("not_controller_login", "login_not_ended"):
         # the worker (the one arbiter of who controls) says this is not its controller's logout: forget it
-        with db() as c:
+        with contextlib.closing(db()) as c:
             c.execute("DELETE FROM session_ending WHERE session=? AND source='service_watcher'", (it["session"],))
         log("logout_withdrawn", session=it["session"], why=rep["error"], reply=rep)
 
@@ -603,7 +755,13 @@ def watcher_loop(stop: threading.Event) -> None:
 def monitor_once() -> None:
     with _mon_lock:
         timeout = float(spike_config().get("launch_timeout_seconds", 20))
-        for it in intents("state IN ('starting', 'running', 'fenced')"):
+        try:
+            live = live_sessions()
+        except (sqlite3.Error, OSError):
+            live = [it for _, it in _finalizing.copy().values()]
+            if not live:
+                raise
+        for it in live:
             if it["session"] in _launching:
                 continue
             try:
@@ -612,8 +770,16 @@ def monitor_once() -> None:
                 log_once(f"mon:{it['session']}", "monitor_session_error", session=it["session"], error=repr(exc))
 
 
-def monitor_loop(stop: threading.Event) -> None:
+def monitor_loop(stop: threading.Event, retry_adoption: bool = False) -> None:
     while not stop.is_set():
+        if retry_adoption:
+            try:
+                with contextlib.closing(db()):
+                    pass  # finish schema initialization if the startup writes failed
+                log("adoption_pass", results=adopt_all())
+                retry_adoption = False
+            except (sqlite3.Error, OSError) as exc:
+                log_once("adoption", "adoption_retry", error=str(exc))
         try:
             monitor_once()
         except Exception as exc:  # keep supervising; record the fault
@@ -625,6 +791,17 @@ def live_sessions() -> list[dict]:
     """Intents not yet ended. A fenced (adoption- or takeover-blocked) session counts: it may still be running on
     this runtime, so it keeps holding the activation fence until a human resolves it (review I6, decided)."""
     return intents("state IN ('starting', 'running', 'fenced')")
+
+
+def session_intents(session: str) -> list[dict]:
+    pending = _finalizing.get(session)
+    try:
+        rows = intents("session=?", (session,))
+    except (sqlite3.Error, OSError):
+        if pending:
+            return [pending[1].copy()]
+        raise
+    return rows
 
 
 # ======================================================================================================= drain

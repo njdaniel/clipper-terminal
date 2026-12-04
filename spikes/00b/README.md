@@ -701,7 +701,8 @@ Each pass got the spec, the code, the harness and the raw evidence, not this REA
 1. **D24 at the last logout** (above): resolved by D35 (option 1).
 2. **"Stop service" is allowed to any human at a login**, not only to the controller of every session it ends.
    Whether it should need control of each session is a product decision.
-3. **Delivery is one attempt per outbox row** (no retry or expiry yet); check 9 builds the durable outbox.
+3. **Delivery was one attempt per outbox row** in check 8. Check 9 adds the durable outbox and expiry lookup.
+   See [the check 9 harness notes](check9/README.md) for the local suite and VM evidence to collect.
 4. **`_logout_acked` and the `controller_unknown` fence are in memory**: a restarted service re-sends `logout`
    (ignored while ending) and re-learns the controller from the worker at adoption.
 5. **A literal `ExecStop=`** (see the design choices) is untested.

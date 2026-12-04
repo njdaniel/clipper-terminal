@@ -33,12 +33,14 @@ class Credentials:
         self._lock = threading.Lock()
         self._bearers: dict[str, dict] = {}   # digest -> record
         self._tickets: dict[str, dict] = {}   # digest -> record
-        with self._db() as c:
-            c.execute("""CREATE TABLE IF NOT EXISTS grants(client TEXT PRIMARY KEY, scopes TEXT NOT NULL,
-                         created REAL NOT NULL, revoked_at REAL)""")
-            c.execute("""CREATE TABLE IF NOT EXISTS grant_tokens(token_digest TEXT PRIMARY KEY,
-                         client TEXT NOT NULL REFERENCES grants(client), created REAL NOT NULL,
-                         not_after REAL, revoked_at REAL)""")
+
+    @staticmethod
+    def init_db(c):
+        c.execute("""CREATE TABLE IF NOT EXISTS grants(client TEXT PRIMARY KEY, scopes TEXT NOT NULL,
+                     created REAL NOT NULL, revoked_at REAL)""")
+        c.execute("""CREATE TABLE IF NOT EXISTS grant_tokens(token_digest TEXT PRIMARY KEY,
+                     client TEXT NOT NULL REFERENCES grants(client), created REAL NOT NULL,
+                     not_after REAL, revoked_at REAL)""")
 
     # ------------------------------------------------------------------ webview bearers
     def issue_bearer(self, attach_key: str) -> tuple[str, dict]:
@@ -161,6 +163,11 @@ class Credentials:
 
 def open_db(path) -> sqlite3.Connection:
     c = sqlite3.connect(path, isolation_level=None, timeout=10, check_same_thread=False)
-    c.execute("PRAGMA journal_mode=WAL")
-    c.execute("PRAGMA synchronous=FULL")
+    try:
+        if c.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
+            raise sqlite3.OperationalError("app.db requires WAL")
+        c.execute("PRAGMA synchronous=FULL")
+    except BaseException:
+        c.close()
+        raise
     return c

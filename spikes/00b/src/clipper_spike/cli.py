@@ -4,7 +4,8 @@ the server's UID and the protocol version on every call.
   clipper status | jobs | job start [--seconds N] | service start | service stop [--yes] | hello
   clipper sessions | session start [--seconds N] [--fault F] [--no-launch] | session launch ID [--fault F]
   clipper session end ID | stop ID | control ID | state ID
-  clipper session order ID [--side S --qty Q --price P --delay D] | approve ID APPROVAL | cancel ID ORDER [--delay D]
+  clipper session order ID [--side S --qty Q --price P --delay D --fill-after S]
+  clipper session approve ID APPROVAL | cancel ID ORDER [--delay D] | outbox ID | published ID [--after SEQ]
   clipper session take ID [--yes] [--reason R] | release ID --to LOGIN [--reason R]
   clipper whoami                         (the login the service attributes this process to)
   clipper --as-mcp CLIENT ...            (send the MCP grant in CLIENT's token file: an MCP principal)
@@ -93,14 +94,19 @@ def main() -> int:
     sl = ses.add_parser("launch")
     sl.add_argument("session")
     sl.add_argument("--fault", default="")
-    for name in ("end", "stop", "control", "state"):
+    for name in ("end", "stop", "control", "state", "outbox"):
         ses.add_parser(name).add_argument("session")
+    pub = ses.add_parser("published")
+    pub.add_argument("session")
+    pub.add_argument("--after", type=int, default=0)
+    pub.add_argument("--limit", type=int, default=256)
     so = ses.add_parser("order")
     so.add_argument("session")
     so.add_argument("--side", default="buy")
     so.add_argument("--qty", type=float, default=1)
     so.add_argument("--price", type=float, default=1.0)
     so.add_argument("--delay", type=float, default=0)
+    so.add_argument("--fill-after", type=float)
     sa = ses.add_parser("approve")
     sa.add_argument("session")
     sa.add_argument("approval")
@@ -174,9 +180,13 @@ def main() -> int:
                 code, body = call("GET", f"{base}/control")
             elif a.sub == "state":
                 code, body = call("GET", f"{base}/worker-state")
+            elif a.sub == "outbox":
+                code, body = call("GET", f"{base}/outbox")
+            elif a.sub == "published":
+                code, body = call("GET", f"{base}/published?after={a.after}&limit={a.limit}")
             elif a.sub == "order":
                 code, body = call("POST", f"{base}/orders", {"side": a.side, "qty": a.qty, "price": a.price,
-                                                             "delay": a.delay})
+                                                             "delay": a.delay, "fill_after": a.fill_after})
             elif a.sub == "approve":
                 code, body = call("POST", f"{base}/approvals/{a.approval}/approve", {})
             elif a.sub == "cancel":

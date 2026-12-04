@@ -1,4 +1,4 @@
-"""Session controllers and approvals (overview §7 "Controller", D24; proof 0B check 8).
+"""Session controllers, approvals and delivery (overview §7, D24; proof 0B checks 8–9).
 
 * Each paper session has exactly one controller: a human principal bound to a logind session (its *login*) and a
   client. It is set at session creation to the creating caller, who must be a human in an `active` login (paper
@@ -12,7 +12,8 @@
   under the previous one.
 * Approving consumes the approval and writes the outbox row in one app.db transaction, checking that the approval
   was prepared under the current controller (its epoch); the command is then delivered to the worker, which
-  commits the receipt with the approval binding. (Delivery retries and expiry are check 9's.)
+  commits the receipt with the approval binding. A retry loop resumes pending rows with the same ID after a
+  restart. At expiry only an authoritative lookup can settle an unknown outcome.
 """
 
 from __future__ import annotations
@@ -21,12 +22,16 @@ import contextlib
 import functools
 import json
 import os
+import sqlite3
 import threading
 import time
 import uuid
 
-from . import launcher, logins
-from .session_worker import digest
+from . import launcher, lease, logins
+from .faults import killpoint
+from .session_worker import LEGACY_POLICY_REVISION, POLICY_REVISION, digest
+
+DEFAULT_DISPATCH_TTL = 30.0
 
 
 def init_db(c) -> None:
@@ -40,7 +45,24 @@ def init_db(c) -> None:
     c.execute("""CREATE TABLE IF NOT EXISTS outbox(
         command_id TEXT PRIMARY KEY, session TEXT NOT NULL, generation INTEGER NOT NULL, kind TEXT NOT NULL,
         digest TEXT NOT NULL, approval_id TEXT, actor TEXT NOT NULL, login TEXT, reason TEXT, payload TEXT NOT NULL,
-        state TEXT NOT NULL, receipt TEXT, created REAL NOT NULL, updated REAL NOT NULL)""")
+        state TEXT NOT NULL, receipt TEXT, created REAL NOT NULL, updated REAL NOT NULL,
+        dispatch_expiry REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+        policy_revision TEXT NOT NULL DEFAULT 'synthetic-v1')""")
+    if "dispatch_expiry" not in {r[1] for r in c.execute("PRAGMA table_info(outbox)")}:
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            if "dispatch_expiry" not in {r[1] for r in c.execute("PRAGMA table_info(outbox)")}:
+                c.execute("ALTER TABLE outbox ADD COLUMN dispatch_expiry REAL NOT NULL DEFAULT 0")
+                c.execute("ALTER TABLE outbox ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0")
+                c.execute("ALTER TABLE outbox ADD COLUMN policy_revision TEXT NOT NULL DEFAULT 'synthetic-v1'")
+                c.execute("UPDATE outbox SET dispatch_expiry=created+?, attempts=(state!='pending'), policy_revision=?, "
+                          "state=CASE WHEN state='delivery_failed' THEN 'pending' ELSE state END",
+                          (dispatch_ttl(), LEGACY_POLICY_REVISION))
+            c.execute("COMMIT")
+        except BaseException:
+            if c.in_transaction:
+                c.execute("ROLLBACK")
+            raise
     c.execute("""CREATE TABLE IF NOT EXISTS control_transfers(
         transfer_id TEXT PRIMARY KEY, session TEXT NOT NULL, mode TEXT NOT NULL, frm TEXT NOT NULL, too TEXT NOT NULL,
         reason TEXT, journal_event INTEGER, invalidated TEXT NOT NULL, t REAL NOT NULL)""")
@@ -50,6 +72,11 @@ def init_db(c) -> None:
 
 
 _ctl_lock = threading.Lock()   # control actions are serialised: a transfer and an approval never interleave
+_delivery_lock = threading.Lock()  # socket attempts and expiry lookups cannot overtake one another
+
+
+def dispatch_ttl() -> float:
+    return float(launcher.spike_config().get("dispatch_ttl_seconds", DEFAULT_DISPATCH_TTL))
 
 
 def serialised(fn):
@@ -63,12 +90,13 @@ def serialised(fn):
 @contextlib.contextmanager
 def tx():
     c = launcher.db()
-    c.execute("BEGIN IMMEDIATE")
     try:
+        c.execute("BEGIN IMMEDIATE")
         yield c
         c.execute("COMMIT")
     except BaseException:
-        c.execute("ROLLBACK")
+        if c.in_transaction:
+            c.execute("ROLLBACK")
         raise
     finally:
         c.close()
@@ -173,6 +201,8 @@ def require_controller(session: str, w: dict, action: str) -> dict:
 
 
 def running_intent(session: str) -> dict:
+    if (launcher.session_row(session) or {}).get("status") == "finalization_pending":
+        raise Refused(409, "finalization_pending")
     its = launcher.intents("session=? AND state='running'", (session,))
     if not its:
         raise Refused(409, "session_not_running")
@@ -234,15 +264,120 @@ def approval(approval_id: str) -> dict | None:
     return a
 
 
-def deliver(it: dict, row: dict) -> dict:
-    """Deliver one outbox row to the worker (one attempt in M4) and record the receipt."""
-    s = launcher.unit_show(it["unit"])
-    rep = launcher.worker_call(it["session"], row, timeout=10, expect_pid=int(s.get("MainPID") or 0))
+def outbox(where: str, args: tuple = ()) -> list[dict]:
+    with contextlib.closing(launcher.db_readonly()) as c:
+        c.row_factory = sqlite3.Row
+        out = [dict(r) for r in c.execute(f"SELECT * FROM outbox WHERE {where} ORDER BY created, command_id", args)]
+    for row in out:
+        row["payload"] = {**json.loads(row["payload"]), "generation": row["generation"],
+                          "policy_revision": row["policy_revision"], "dispatch_expiry": row["dispatch_expiry"]}
+        row["receipt"] = json.loads(row["receipt"]) if row["receipt"] else None
+    return out
+
+
+def enqueue(c, it: dict, row: dict, now: float) -> None:
+    c.execute("INSERT INTO outbox (command_id, session, generation, kind, digest, approval_id, actor, login, reason, "
+              "payload, state, created, updated, dispatch_expiry, policy_revision) "
+              "VALUES (?,?,?,?,?,?,?,?,?,?,'pending',?,?,?,?)",
+              (row["command_id"], it["session"], it["generation"], row["cmd"], row["digest"], row["approval_id"],
+               row["actor"], row["login"], row["reason"], json.dumps(row), now, now, now + dispatch_ttl(), POLICY_REVISION))
+
+
+def record_delivery(command_id: str, state: str, rep: dict) -> None:
     with tx() as c:
-        c.execute("UPDATE outbox SET state=?, receipt=?, updated=? WHERE command_id=?",
-                  ("receipted" if rep.get("receipt") else "delivery_failed", json.dumps(rep), time.time(),
-                   row["command_id"]))
+        c.execute("UPDATE outbox SET state=?, receipt=?, updated=? WHERE command_id=? AND state='pending'",
+                  (state, json.dumps(rep), time.time(), command_id))
+
+
+def expiry_lookup(it: dict, row: dict, session_row: dict, unit: dict, pid: int | None) -> dict:
+    command_id = row["command_id"]
+    session = row["session"]
+    if pid is not None:
+        return launcher.worker_call(session, {"cmd": "lookup", "command_id": command_id,
+                                              "generation": it["generation"]}, timeout=2, expect_pid=pid)
+    if not launcher.unit_inactive(unit) or not launcher.same_invocation(it, unit) or it["state"] != "ended":
+        return {"error": "receipt_lookup_pending"}
+    lid = launcher.lease_id(session_row)
+    try:
+        fd = lease.acquire(session, lid)
+    except lease.LeaseError:
+        return {"error": "receipt_lookup_pending"}
+    try:
+        with contextlib.closing(lease.open_journal(session, readonly=True)) as c:
+            lease.check_journal_identity(c, session, lid)
+            head = lease.journal_head(c)
+            if head["sealed"] and (head["generation"] or 0) <= it["generation"]:
+                return {"lookup": True, "receipt": lease.receipt(c, command_id)}
+        return {"error": "receipt_lookup_pending"}
+    finally:
+        os.close(fd)
+
+
+def deliver(command_id: str) -> dict:
+    """Attempt one delivery, or settle an expired row. Only an authoritative answer can settle expiry."""
+    with _delivery_lock:
+        row, = outbox("command_id=?", (command_id,))
+        if row["state"] != "pending":
+            return row["receipt"]
+        session, generation = row["session"], row["generation"]
+        intents = launcher.intents("session=? AND generation=?", (session, generation))
+        if not intents:
+            return {"error": "no_launch_intent"}
+        it = intents[0]
+        session_row = launcher.session_row(session)
+        if not session_row:
+            return {"error": "no_such_session"}
+        unit = launcher.unit_show(it["unit"])
+        pid = launcher.worker_pid(it, session_row, unit)
+        expires = row["dispatch_expiry"]
+        if time.time() >= expires:
+            rep = expiry_lookup(it, row, session_row, unit, pid)
+            if not rep.get("lookup"):
+                return rep
+            killpoint("gw_after_expiry_lookup")
+            receipt = rep.get("receipt")
+            if receipt is None:
+                record_delivery(command_id, "expired_undelivered", rep)
+            elif receipt["digest"] == row["digest"]:
+                record_delivery(command_id, "receipted", rep)
+            else:
+                rep = {"error": "conflict", "command_id": command_id}
+                record_delivery(command_id, "conflict", rep)
+            return rep
+        if pid is None or it["state"] != "running" or session_row["status"] == "finalization_pending":
+            return {"error": "delivery_pending"}
+        with tx() as c:
+            updated = c.execute("UPDATE outbox SET attempts=attempts+1, updated=? WHERE command_id=? "
+                                "AND state='pending' AND dispatch_expiry>?", (time.time(), command_id, time.time()))
+            if not updated.rowcount:
+                return {"error": "dispatch_expired"}
+        rep = launcher.worker_call(session, row["payload"], timeout=2, expect_pid=pid, deadline=expires)
+        if rep.get("receipt"):
+            killpoint("gw_after_receipt_reply")
+            record_delivery(command_id, "receipted", rep)
+        elif rep.get("error") == "conflict":
+            record_delivery(command_id, "conflict", rep)
     return rep
+
+
+def try_delivery(command_id: str) -> dict:
+    try:
+        return deliver(command_id)
+    except (sqlite3.Error, OSError, lease.LeaseError, lease.JournalMissing) as exc:
+        launcher.log_once(f"outbox:{command_id}", "outbox_retry", command_id=command_id, error=str(exc))
+        return {"error": "storage_failure" if lease.disk_full(exc) else "delivery_pending"}
+
+
+def delivery_loop(stop: threading.Event) -> None:
+    while not stop.is_set():
+        try:
+            for row in outbox("state='pending'"):
+                if stop.is_set():
+                    return
+                try_delivery(row["command_id"])
+        except (sqlite3.Error, OSError) as exc:
+            launcher.log_once("delivery_loop", "outbox_scan_failed", error=str(exc))
+        stop.wait(0.25)
 
 
 @serialised
@@ -250,35 +385,36 @@ def approve(session: str, approval_id: str, w: dict) -> dict:
     ctrl = require_controller(session, w, "approve")
     it = running_intent(session)
     cid = uuid.uuid4().hex[:12]
-    with tx() as c:
-        a = c.execute("SELECT session, intent, digest, controller_epoch, state FROM approvals WHERE approval_id=?",
-                      (approval_id,)).fetchone()
-        if not a or a[0] != session:
-            raise Refused(404, "no_such_approval")
-        if a[4] != "pending":
-            raise Refused(409, f"approval_{a[4]}", approval_id=approval_id)
-        cur = c.execute("SELECT login, epoch FROM controllers WHERE session=?", (session,)).fetchone()
-        stale = a[3] != cur[1]   # prepared under another controller: never consumable (defence in depth)
+    with _delivery_lock:
+        with tx() as c:
+            a = c.execute("SELECT session, intent, digest, controller_epoch, state, command_id FROM approvals "
+                          "WHERE approval_id=?", (approval_id,)).fetchone()
+            if not a or a[0] != session:
+                raise Refused(404, "no_such_approval")
+            if a[4] != "pending":
+                raise Refused(409, f"approval_{a[4]}", approval_id=approval_id, command_id=a[5])
+            cur = c.execute("SELECT principal, login, boot_id, epoch FROM controllers WHERE session=?",
+                            (session,)).fetchone()
+            if not cur or cur[:3] != (w["principal"], w["login"], ctrl["boot_id"]):
+                raise Refused(409, "controller_not_current", action="approve")
+            now = time.time()
+            stale = a[3] != cur[3]
+            if stale:
+                c.execute("UPDATE approvals SET state='invalidated', reason='controller_changed', updated=? "
+                          "WHERE approval_id=?", (now, approval_id))
+            else:
+                intent = json.loads(a[1])
+                c.execute("UPDATE approvals SET state='consumed', command_id=?, updated=? WHERE approval_id=?",
+                          (cid, now, approval_id))
+                row = {"cmd": "submit", "command_id": cid, "digest": a[2], "approval_id": approval_id,
+                       "actor": w["principal"], "login": w["login"], "reason": "approved", "order": intent["order"],
+                       "delay": intent["delay"]}
+                enqueue(c, it, row, now)
         if stale:
-            c.execute("UPDATE approvals SET state='invalidated', reason='controller_changed', updated=? "
-                      "WHERE approval_id=?", (time.time(), approval_id))
-    if stale:   # raised after the invalidation committed
-        raise Refused(409, "approval_invalidated", approval_id=approval_id)
-    with tx() as c:
-        if c.execute("SELECT state FROM approvals WHERE approval_id=?", (approval_id,)).fetchone()[0] != "pending":
-            raise Refused(409, "approval_not_pending", approval_id=approval_id)
-        intent = json.loads(a[1])
-        now = time.time()
-        c.execute("UPDATE approvals SET state='consumed', command_id=?, updated=? WHERE approval_id=?",
-                  (cid, now, approval_id))
-        row = {"cmd": "submit", "command_id": cid, "digest": a[2], "approval_id": approval_id,
-               "actor": w["principal"], "login": w["login"], "reason": "approved", "order": intent["order"],
-               "delay": intent["delay"]}
-        c.execute("INSERT INTO outbox VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                  (cid, session, it["generation"], "submit", a[2], approval_id, w["principal"], w["login"],
-                   "approved", json.dumps(row), "pending", None, now, now))
+            raise Refused(409, "approval_invalidated", approval_id=approval_id)
+        killpoint("gw_after_outbox_commit")
     _log("approval_consumed", session=session, approval_id=approval_id, command_id=cid, controller=ctrl["login"])
-    return {"approval_id": approval_id, "command_id": cid, "worker": deliver(it, row)}
+    return {"approval_id": approval_id, "command_id": cid, "worker": try_delivery(cid)}
 
 
 @serialised
@@ -286,15 +422,15 @@ def cancel(session: str, order_id: str, w: dict, delay: float) -> dict:
     require_controller(session, w, "cancel")
     it = running_intent(session)
     cid = uuid.uuid4().hex[:12]
-    body = {"order": None, "order_id": order_id}
+    body = {"order": None, "order_id": order_id, "delay": delay}
     row = {"cmd": "cancel", "command_id": cid, "digest": digest(body), "approval_id": None, "actor": w["principal"],
            "login": w["login"], "reason": "controller_cancel", "order_id": order_id, "delay": delay}
     now = time.time()
-    with tx() as c:
-        c.execute("INSERT INTO outbox VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                  (cid, session, it["generation"], "cancel", row["digest"], None, w["principal"], w["login"],
-                   "controller_cancel", json.dumps(row), "pending", None, now, now))
-    return {"command_id": cid, "worker": deliver(it, row)}
+    with _delivery_lock:
+        with tx() as c:
+            enqueue(c, it, row, now)
+        killpoint("gw_after_outbox_commit")
+    return {"command_id": cid, "worker": try_delivery(cid)}
 
 
 @serialised
