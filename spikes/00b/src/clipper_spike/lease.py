@@ -1,4 +1,4 @@
-"""Session lease and journal (overview §7 "Lease and fencing", "Terminal record and seal"; proof 0B check 7).
+"""Session lease and journal (overview §7 "Lease and fencing", "Terminal record and seal"; proof 0B checks 7–9).
 
 * The lease file `sessions/<id>.lock` is created ONCE, at session creation, and never replaced. Its identity is
   recorded then (app.db and the journal's meta row) and passed to the worker on its command line:
@@ -13,11 +13,13 @@
 * The journal (WAL, synchronous=FULL) is created with the session, before launch, and is never created again:
   every later open uses mode=rw (review I3). The terminal record and the seal row are written in one
   transaction under the lease; triggers abort every later INSERT/UPDATE/DELETE on every ledger table,
-  including the seal row.
+  including fill projections, attribution, and the seal row. A separate allocated file reserves filesystem
+  blocks for the terminal WAL write. Its absence in a new, unsealed journal also identifies storage recovery.
 """
 
 from __future__ import annotations
 
+import errno
 import fcntl
 import json
 import os
@@ -28,10 +30,12 @@ from pathlib import Path
 
 from . import paths
 
-LEDGER_TABLES = ("meta", "generations", "events", "commands", "orders", "terminal", "seal")
+LEDGER_TABLES = ("meta", "generations", "events", "commands", "orders", "positions", "cash", "attribution",
+                 "terminal", "seal")
 COMMAND_OPEN = ("received", "dispatched")          # a receipt not yet resolved
 ORDER_OPEN = ("working", "pending_cancel")          # an order still live at the (synthetic) venue
 NONCE_LEN = 32  # hex characters
+RESERVE_BYTES = 8 * 1024 * 1024
 
 
 class LeaseError(Exception):
@@ -69,6 +73,38 @@ def lease_path(session: str) -> Path:
 
 def journal_path(session: str) -> Path:
     return sessions_dir() / f"{session}.journal.db"
+
+
+def reserve_path(session: str) -> Path:
+    return sessions_dir() / f"{session}.reserve"
+
+
+def create_reserve(session: str) -> None:
+    p = reserve_path(session)
+    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+    try:
+        os.posix_fallocate(fd, 0, RESERVE_BYTES)
+        os.fsync(fd)
+    except OSError:
+        p.unlink()
+        raise
+    finally:
+        os.close(fd)
+
+
+def release_reserve(session: str) -> None:
+    try:
+        reserve_path(session).unlink()
+    except FileNotFoundError:
+        return
+    _fsync_dir(sessions_dir())
+
+
+def disk_full(exc: Exception) -> bool:
+    return (isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, errno.EDQUOT)
+            or isinstance(exc, sqlite3.Error) and (
+                getattr(exc, "sqlite_errorcode", 0) & 255 == sqlite3.SQLITE_FULL
+                or str(exc) == "database or disk is full"))
 
 
 def worker_socket(session: str) -> Path:
@@ -188,18 +224,48 @@ def open_journal(session: str, readonly: bool = False) -> sqlite3.Connection:
     p = journal_path(session)
     if not p.exists():
         raise JournalMissing(str(p))
-    c = sqlite3.connect(f"file:{p}?mode={'ro' if readonly else 'rw'}", uri=True, isolation_level=None, timeout=10,
+    c = sqlite3.connect(f"{p.as_uri()}?mode={'ro' if readonly else 'rw'}", uri=True, isolation_level=None, timeout=10,
                         check_same_thread=False)
-    if not readonly:
-        c.execute("PRAGMA journal_mode=WAL")
-        c.execute("PRAGMA synchronous=FULL")
+    try:
+        if not readonly:
+            if c.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
+                raise sqlite3.OperationalError("journals require WAL")
+            c.execute("PRAGMA synchronous=FULL")
+    except BaseException:
+        c.close()
+        raise
     return c
+
+
+def _create_command_tables(c: sqlite3.Connection) -> None:
+    c.execute("CREATE TABLE commands(command_id TEXT PRIMARY KEY, kind TEXT NOT NULL, digest TEXT NOT NULL, "
+              "approval_id TEXT, actor TEXT, login TEXT, reason TEXT, order_id TEXT, payload TEXT, "
+              "status TEXT NOT NULL, received_event INTEGER, resolving_event INTEGER, t REAL NOT NULL)")
+    c.execute("CREATE TABLE orders(order_id TEXT PRIMARY KEY, command_id TEXT NOT NULL, side TEXT NOT NULL, "
+              "qty REAL NOT NULL, price REAL NOT NULL, status TEXT NOT NULL, t REAL NOT NULL)")
+
+
+def _create_fill_tables(c: sqlite3.Connection) -> None:
+    c.execute("CREATE TABLE positions(event_id INTEGER PRIMARY KEY REFERENCES events(id), "
+              "delta REAL NOT NULL, quantity REAL NOT NULL)")
+    c.execute("CREATE TABLE cash(event_id INTEGER PRIMARY KEY REFERENCES events(id), "
+              "delta REAL NOT NULL, balance REAL NOT NULL)")
+    c.execute("CREATE TABLE attribution(event_id INTEGER PRIMARY KEY REFERENCES events(id), "
+              "command_id TEXT NOT NULL REFERENCES commands(command_id), approval_id TEXT, actor TEXT NOT NULL)")
+
+
+def _seal_tables(c: sqlite3.Connection) -> None:
+    for table in LEDGER_TABLES:
+        for op in ("INSERT", "UPDATE", "DELETE"):
+            c.execute(f"CREATE TRIGGER IF NOT EXISTS sealed_{table}_{op.lower()} BEFORE {op} ON {table} "
+                      f"WHEN EXISTS (SELECT 1 FROM seal) BEGIN SELECT RAISE(ABORT, 'journal sealed'); END")
 
 
 def create_journal(session: str, lease_id: LeaseId) -> None:
     c = sqlite3.connect(journal_path(session), isolation_level=None, timeout=10)
     try:
-        c.execute("PRAGMA journal_mode=WAL")
+        if c.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
+            raise sqlite3.OperationalError("journals require WAL")
         c.execute("PRAGMA synchronous=FULL")
         c.execute("BEGIN IMMEDIATE")
         c.execute("CREATE TABLE meta(key INTEGER PRIMARY KEY CHECK(key=1), session TEXT NOT NULL, "
@@ -209,48 +275,89 @@ def create_journal(session: str, lease_id: LeaseId) -> None:
                   "boot_id TEXT, runtime TEXT, started REAL NOT NULL)")
         c.execute("CREATE TABLE events(id INTEGER PRIMARY KEY AUTOINCREMENT, generation INTEGER NOT NULL, "
                   "kind TEXT NOT NULL, payload TEXT, t REAL NOT NULL)")
-        # check 8 (M4): receipts with their approval binding, and the orders they produce (synthetic venue)
-        c.execute("CREATE TABLE commands(command_id TEXT PRIMARY KEY, kind TEXT NOT NULL, digest TEXT NOT NULL, "
-                  "approval_id TEXT, actor TEXT, login TEXT, reason TEXT, order_id TEXT, payload TEXT, "
-                  "status TEXT NOT NULL, received_event INTEGER, resolving_event INTEGER, t REAL NOT NULL)")
-        c.execute("CREATE TABLE orders(order_id TEXT PRIMARY KEY, command_id TEXT NOT NULL, side TEXT NOT NULL, "
-                  "qty REAL NOT NULL, price REAL NOT NULL, status TEXT NOT NULL, t REAL NOT NULL)")
+        _create_command_tables(c)
+        _create_fill_tables(c)
         c.execute("CREATE TABLE terminal(key INTEGER PRIMARY KEY CHECK(key=1), status TEXT NOT NULL, "
                   "reason TEXT, written_by TEXT NOT NULL, generation INTEGER, last_event_id INTEGER, "
                   "unresolved_receipts TEXT NOT NULL, t REAL NOT NULL)")
         c.execute("CREATE TABLE seal(key INTEGER PRIMARY KEY CHECK(key=1), terminal_status TEXT NOT NULL, "
                   "t REAL NOT NULL)")
-        for t in LEDGER_TABLES:
-            for op in ("INSERT", "UPDATE", "DELETE"):
-                c.execute(f"CREATE TRIGGER sealed_{t}_{op.lower()} BEFORE {op} ON {t} "
-                          f"WHEN EXISTS (SELECT 1 FROM seal) BEGIN SELECT RAISE(ABORT, 'journal sealed'); END")
+        _seal_tables(c)
         c.execute("INSERT INTO meta VALUES (1,?,?,?,?,?)",
                   (session, lease_id.dev, lease_id.ino, lease_id.nonce, time.time()))
         c.execute("COMMIT")
     finally:
         c.close()
+    create_reserve(session)
     _fsync_dir(sessions_dir())
 
 
+def upgrade_unsealed(c: sqlite3.Connection, session: str) -> None:
+    """Upgrade an M3/M4 journal only at launch, under the worker's lease, before writing its generation."""
+    tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if "attribution" in tables:
+        return
+    if not reserve_path(session).exists():
+        create_reserve(session)
+        _fsync_dir(sessions_dir())
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        if "commands" not in tables:
+            _create_command_tables(c)
+        _create_fill_tables(c)
+        _seal_tables(c)
+        c.execute("COMMIT")
+    except BaseException:
+        if c.in_transaction:
+            c.execute("ROLLBACK")
+        raise
+
+
+def check_journal_identity(c: sqlite3.Connection, session: str, expected: LeaseId) -> None:
+    meta = c.execute("SELECT session, lease_dev, lease_ino, lease_nonce FROM meta WHERE key=1").fetchone()
+    if meta != (session, *expected):
+        raise LeaseError("journal_lease_mismatch", session)
+
+
+def storage_recovery(c: sqlite3.Connection, session: str) -> bool:
+    """An M5 journal is published to app.db only after its reserve exists. Normal ends release after seal."""
+    return (not reserve_path(session).exists()
+            and bool(c.execute("SELECT 1 FROM sqlite_master WHERE name='attribution' AND type='table'").fetchone()))
+
+
 def journal_head(c: sqlite3.Connection) -> dict:
-    gen = c.execute("SELECT MAX(generation) FROM generations").fetchone()[0]
-    last = c.execute("SELECT MAX(id) FROM events").fetchone()[0]
-    term = c.execute("SELECT status, reason, written_by, generation, t FROM terminal").fetchone()
-    sealed = c.execute("SELECT COUNT(*) FROM seal").fetchone()[0] == 1
-    return {"generation": gen, "last_event_id": last, "sealed": sealed,
-            "terminal": dict(zip(["status", "reason", "written_by", "generation", "t"], term)) if term else None}
+    columns = ("status", "reason", "written_by", "generation", "t", "last_event_id", "unresolved_receipts")
+    gen, last, sealed, *term = c.execute("SELECT (SELECT MAX(generation) FROM generations), "
+                                         "(SELECT MAX(id) FROM events), EXISTS(SELECT 1 FROM seal), "
+                                         f"{', '.join(columns)} FROM (SELECT 1) LEFT JOIN terminal ON key=1").fetchone()
+    terminal = dict(zip(columns, term)) if term[0] is not None else None
+    if terminal:
+        terminal["unresolved_receipts"] = json.loads(terminal["unresolved_receipts"])
+    return {"generation": gen, "last_event_id": last, "sealed": bool(sealed),
+            "terminal": terminal}
+
+
+def receipt(c: sqlite3.Connection, command_id: str) -> dict | None:
+    if not c.execute("SELECT 1 FROM sqlite_master WHERE name='commands' AND type='table'").fetchone():
+        return None  # M3 journals predate receipts
+    columns = ("command_id", "kind", "digest", "status", "event_id", "order_id", "resolving_event")
+    row = c.execute("SELECT command_id, kind, digest, status, received_event, order_id, resolving_event FROM commands "
+                    "WHERE command_id=?", (command_id,)).fetchone()
+    return dict(zip(columns, row)) if row else None
 
 
 def unresolved(c: sqlite3.Connection) -> list[dict]:
     """Receipts not yet resolved and orders still live: what a takeover lists, and what a clean end must clear.
+    Positions, cash and attribution are committed fill projections and have no pending states.
     A journal created before M4 has no commands/orders tables: nothing is unresolved (Codex pass 2)."""
     have = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     if not {"commands", "orders"} <= have:
         return []
-    out = [{"command_id": r[0], "kind": r[1], "status": r[2], "order_id": r[3]} for r in c.execute(
-        f"SELECT command_id, kind, status, order_id FROM commands WHERE status IN {COMMAND_OPEN} ORDER BY t")]
-    out += [{"order_id": r[0], "status": r[1]} for r in c.execute(
-        f"SELECT order_id, status FROM orders WHERE status IN {ORDER_OPEN} ORDER BY t")]
+    command_cols = ("command_id", "kind", "status", "order_id", "approval_id", "actor", "received_event")
+    out = [dict(zip(command_cols, r)) for r in c.execute(
+        f"SELECT {', '.join(command_cols)} FROM commands WHERE status IN {COMMAND_OPEN} ORDER BY t")]
+    out += [{"order_id": r[0], "status": r[1], "command_id": r[2]} for r in c.execute(
+        f"SELECT order_id, status, command_id FROM orders WHERE status IN {ORDER_OPEN} ORDER BY t")]
     return out
 
 
@@ -272,7 +379,7 @@ def generation_row(c: sqlite3.Connection, generation: int) -> dict | None:
 
 
 def write_terminal(c: sqlite3.Connection, status: str, reason: str | None, written_by: str,
-                   generation: int | None, unresolved: list | None = None, in_time=None) -> dict:
+                   generation: int | None, in_time=None) -> dict:
     """Terminal record + seal in ONE transaction. Idempotent: an already sealed journal is left untouched.
     With `in_time` (a callable), the deadline is checked inside the transaction, after the write lock is held: if it
     returns False, nothing is written (a logout end may not seal a clean record after its budget, D24). The caller
@@ -286,12 +393,14 @@ def write_terminal(c: sqlite3.Connection, status: str, reason: str | None, writt
             c.execute("ROLLBACK")
             return {"past_deadline": True, **journal_head(c)}
         last = c.execute("SELECT MAX(id) FROM events").fetchone()[0]
+        pending = unresolved(c)
         now = time.time()
         c.execute("INSERT INTO terminal VALUES (1,?,?,?,?,?,?,?)",
-                  (status, reason, written_by, generation, last, json.dumps(unresolved or []), now))
+                  (status, reason, written_by, generation, last, json.dumps(pending), now))
         c.execute("INSERT INTO seal VALUES (1,?,?)", (status, now))
         c.execute("COMMIT")
     except BaseException:
-        c.execute("ROLLBACK")
+        if c.in_transaction:  # SQLite can roll back on SQLITE_FULL itself
+            c.execute("ROLLBACK")
         raise
     return {"already_sealed": False, **journal_head(c)}

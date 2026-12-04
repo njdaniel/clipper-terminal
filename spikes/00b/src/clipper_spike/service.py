@@ -1,4 +1,4 @@
-"""Proof 0B spike service (checks 5 and 6).
+"""Proof 0B spike gateway (checks 5–9).
 
 Two listeners, one process (overview §3-§4, ADR-016):
 * native app on $XDG_RUNTIME_DIR/clipper/service.sock: shell bootstrap, CLI, clipper-mcp. Every connection is
@@ -9,6 +9,7 @@ Two listeners, one process (overview §3-§4, ADR-016):
 
 Check 7 (M3): paper sessions with a lease file and journal, launch intents, adoption at start, takeover,
 stuck-launch recovery and "Stop service" drain live in launcher.py; this module wires them to the native API.
+Check 9 adds background outbox delivery and journal publication, plus native listings of their durable state.
 
 Check 5 behaviour (launcher, admission fence, activation) is unchanged: when a newer complete runtime is
 installed and no job runs, the service fences admission, writes the runtime state file, runs
@@ -18,11 +19,13 @@ installed and no job runs, the service fences admission, writes the runtime stat
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import fcntl
 import json
 import os
 import secrets
 import socket
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -32,9 +35,9 @@ import uuid
 import uvicorn
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from . import __version__, control, launcher, lease, paths
+from . import __version__, control, launcher, lease, paths, publication
 from .auth import Credentials, open_db
 from .peer import PROTOCOL_VERSION, PeerCheckedH11
 
@@ -65,11 +68,15 @@ def log_fence(event: str, **kw) -> None:
 
 
 def _append(name: str, rec: dict) -> None:
-    paths.state_dir().mkdir(parents=True, exist_ok=True)
-    with open(paths.state_dir() / name, "a") as f:
-        f.write(json.dumps({"t": time.time(), **rec}) + "\n")
-        f.flush()
-        os.fsync(f.fileno())
+    try:
+        paths.state_dir().mkdir(parents=True, exist_ok=True)
+        with open(paths.state_dir() / name, "a") as f:
+            f.write(json.dumps({"t": time.time(), **rec}) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+    except OSError as exc:
+        if not lease.disk_full(exc):
+            raise
 
 
 def db():
@@ -79,6 +86,7 @@ def db():
         job_id TEXT PRIMARY KEY, unit TEXT NOT NULL, runtime TEXT NOT NULL, exec_start TEXT NOT NULL,
         state TEXT NOT NULL, invocation_id TEXT, created REAL NOT NULL)""")
     c.execute("CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, text TEXT NOT NULL, actor TEXT, created REAL)")
+    Credentials.init_db(c)
     return c
 
 
@@ -107,12 +115,25 @@ def instance_id() -> str:
         return json.loads(f.read_text())["instance"]
     except (OSError, ValueError, KeyError):
         inst = uuid.uuid4().hex
-        f.write_text(json.dumps({"instance": inst}))
+        try:
+            f.write_text(json.dumps({"instance": inst}))
+        except OSError as exc:
+            if not lease.disk_full(exc):
+                raise
         return inst
 
 
 # ======================================================================= native app (Unix socket)
 native = FastAPI(title="clipper-spike-native", version=__version__)
+
+
+@native.exception_handler(sqlite3.Error)
+@native.exception_handler(OSError)
+async def database_or_io_error(request: Request, exc: Exception):
+    if lease.disk_full(exc):
+        return JSONResponse(status_code=503, content={"error": "storage_failure", "retryable": True})
+    launcher.log("native_io_error", error_type=type(exc).__name__)
+    return JSONResponse(status_code=500, content={"error": "service_io_error"})
 
 
 class JobRequest(BaseModel):
@@ -262,13 +283,14 @@ def create_session(req: SessionRequest, request: Request):
 
 class OrderRequest(BaseModel):
     side: str = "buy"
-    qty: float = 1
-    price: float = 1.0
-    delay: float = 0
+    qty: float = Field(default=1, allow_inf_nan=False)
+    price: float = Field(default=1.0, allow_inf_nan=False)
+    delay: float = Field(default=0, ge=0, allow_inf_nan=False)
+    fill_after: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
 
 class CancelRequest(BaseModel):
-    delay: float = 0
+    delay: float = Field(default=0, ge=0, allow_inf_nan=False)
 
 
 class TakeRequest(BaseModel):
@@ -302,8 +324,8 @@ def session_control(session: str, request: Request):
 
 @native.post("/v1/sessions/{session}/orders")
 def prepare_order(session: str, req: OrderRequest, request: Request):
-    return _control(lambda: control.prepare(session, caller(request),
-                                            {"side": req.side, "qty": req.qty, "price": req.price}, req.delay))
+    order = req.model_dump(exclude={"delay"}, exclude_none=True)
+    return _control(lambda: control.prepare(session, caller(request), order, req.delay))
 
 
 @native.post("/v1/sessions/{session}/approvals/{approval_id}/approve")
@@ -333,7 +355,22 @@ def release_control(session: str, req: ReleaseRequest, request: Request):
 
 @native.get("/v1/sessions/{session}/worker-state")
 def worker_state(session: str):
+    row = launcher.session_row(session)
+    if row and row["status"] == "finalization_pending":
+        return {"state": "finalization_pending", "session": session}
+    if row and row["status"].startswith("ended:") and row["terminal"]:
+        return {"state": "ended", "session": session, "terminal": json.loads(row["terminal"])}
     return launcher.worker_call(session, {"cmd": "state"}, timeout=5)
+
+
+@native.get("/v1/sessions/{session}/outbox")
+def session_outbox(session: str):
+    return control.outbox("session=?", (session,))
+
+
+@native.get("/v1/sessions/{session}/published")
+def session_published(session: str, after: int = 0, limit: int = 256):
+    return publication.listing(session, max(0, after), max(1, min(limit, 1000)))
 
 
 @native.post("/v1/sessions/{session}/launch")
@@ -350,12 +387,10 @@ def launch_session(session: str, req: LaunchRequest):
 @native.get("/v1/sessions")
 def list_sessions():
     out = []
-    with launcher.db() as c:
-        ids = [r[0] for r in c.execute("SELECT session FROM sessions ORDER BY created").fetchall()]
-    for sid in ids:
-        row = launcher.session_row(sid)
+    for row in launcher.session_rows():
+        sid = row["session"]
         row["terminal"] = json.loads(row["terminal"]) if row["terminal"] else None
-        its = launcher.intents("session=?", (sid,))
+        its = launcher.session_intents(sid)
         for it in its:
             it["unit_state"] = launcher.unit_show(it["unit"])
         try:
@@ -729,7 +764,11 @@ def main() -> int:
     if sock.exists():                            # we hold the lock, so any socket file is stale
         sock.unlink()
     if paths.read_active() is None:
-        paths.write_active(paths.this_runtime(), previous=None, reason="first_start")
+        try:
+            paths.write_active(paths.this_runtime(), previous=None, reason="first_start")
+        except OSError as exc:
+            if not lease.disk_full(exc):
+                raise
     os.umask(0o077)
     creds = Credentials(instance_id(), secrets.token_hex(8),
                         spike_config().get("webview_origins", DEFAULT_ORIGINS), db)
@@ -737,11 +776,19 @@ def main() -> int:
     log_fence("service_started", code_version=__version__, epoch=creds.epoch, web_port=_state["port"])
     # adoption before anything else may launch or take over (overview §4 "Service restart without an upgrade")
     launcher.log("service_started", epoch=creds.epoch, runtime=paths.this_runtime(), boot_id=lease.boot_id())
-    adopted = launcher.adopt_all()
-    launcher.log("adoption_pass", results=adopted)
+    retry_adoption = False
+    try:
+        with contextlib.closing(launcher.db()):
+            pass
+        launcher.log("adoption_pass", results=launcher.adopt_all())
+    except (sqlite3.Error, OSError) as exc:
+        launcher.log("adoption_retry", error=str(exc))
+        retry_adoption = True
     stop_monitor = threading.Event()
-    threading.Thread(target=launcher.monitor_loop, args=(stop_monitor,), daemon=True).start()
+    threading.Thread(target=launcher.monitor_loop, args=(stop_monitor, retry_adoption), daemon=True).start()
     threading.Thread(target=launcher.watcher_loop, args=(stop_monitor,), daemon=True).start()
+    threading.Thread(target=control.delivery_loop, args=(stop_monitor,), daemon=True).start()
+    threading.Thread(target=publication.publisher_loop, args=(stop_monitor,), daemon=True).start()
     threading.Thread(target=activation_loop, daemon=True).start()
     asyncio.run(serve_all(str(sock), web_sock))
     return EXIT_REEXEC if paths.read_active() != paths.this_runtime() else 0
