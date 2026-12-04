@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Check host acknowledgement ledgers against recovered check 9 snapshots."""
+
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+import sys
+
+
+def ledger(path, allow_partial, interrupted_frames):
+    with path.open("rb") as stream:
+        for line in stream:
+            unterminated = not line.endswith(b"\n")
+            if unterminated and not allow_partial:
+                raise ValueError(f"{path}: unterminated acknowledgement line")
+            try:
+                yield json.loads(line)
+            except ValueError as exc:
+                if unterminated:
+                    interrupted_frames.append({"ledger": str(path), "bytes": len(line)})
+                    return  # SSH can lose the tail of the last frame on a power cut.
+                raise ValueError(f"{path}: malformed acknowledgement line") from exc
+
+
+def verify(data, acks, errors):
+    session, app, journal = (data[name] for name in ("session", "app", "journal"))
+
+    def need(condition, detail):
+        if not condition:
+            errors.append(f"{session}: {detail}")
+
+    def unique(entries, key, label):
+        indexed = {entry[key]: entry for entry in entries}
+        need(len(indexed) == len(entries), f"duplicate {label}")
+        return indexed
+
+    for source, db in (("app.db", app), ("journal", journal)):
+        need(db["integrity_check"] == ["ok"], f"{source} integrity_check failed")
+        need(db["reader_settings"]["journal_mode"] == "wal", f"{source} is outside WAL mode")
+        need(db["reader_settings"]["journal_mode"] == "wal", f"{source} is outside WAL mode")
+
+    commands = unique(journal["commands"], "command_id", "receipt")
+    orders = unique(journal["orders"], "command_id", "order for a command")
+    events = unique(journal["events"], "id", "journal event")
+    outbox = unique(app["outbox"], "command_id", "outbox command")
+    approvals = unique(app["approvals"], "approval_id", "approval")
+    fills = Counter()
+    fill_ids = set()
+    for event in events.values():
+        if event["kind"] != "order_filled":
+            continue
+        cid = event["payload"]["command_id"]
+        fills[cid] += 1
+        fill_ids.add(event["id"])
+        need(cid in orders and orders[cid]["order_id"] == event["payload"]["order_id"], f"{cid}: fill has no order")
+        need(cid in commands and commands[cid]["status"] == "filled"
+             and commands[cid]["resolving_event"] == event["id"], f"{cid}: fill has no matching receipt outcome")
+    need(all(count == 1 for count in fills.values()), "duplicate fill for a command")
+    for name in ("positions", "cash", "attribution"):
+        projected = unique(journal[name], "event_id", f"{name} projection")
+        need(projected.keys() == fill_ids, f"{name} projection differs from committed fills")
+    for row in journal["attribution"]:
+        event = events.get(row["event_id"], {})
+        payload = event.get("payload") or {}
+        need(all(row[k] == payload.get(k) for k in ("command_id", "approval_id", "actor")),
+             f"incorrect fill attribution at {row['event_id']}")
+    for cid, order in orders.items():
+        need(cid in commands and commands[cid]["order_id"] == order["order_id"], f"{cid}: order has no receipt")
+        need((order["status"] == "filled") == (cid in fills), f"{cid}: order status disagrees with fill ledger")
+    receipts = Counter(event["payload"]["command_id"] for event in events.values()
+                       if event["kind"] in {"command_received", "refused_expired", "refused_policy"})
+    need(receipts == Counter({cid: 1 for cid in commands}), "receipt events and receipt rows disagree")
+    for cid, row in commands.items():
+        received = events.get(row["received_event"], {})
+        need((received.get("payload") or {}).get("command_id") == cid, f"{cid}: missing receipt event")
+        if row["resolving_event"] is not None:
+            need(row["resolving_event"] in events, f"{cid}: missing resolving event")
+        if row["approval_id"] is not None:
+            need(cid in outbox and outbox[cid]["approval_id"] == row["approval_id"],
+                 f"{cid}: human receipt has no corresponding outbox row")
+
+    for approval in approvals.values():
+        if approval["state"] == "consumed":
+            row = outbox.get(approval["command_id"], {})
+            need(row.get("approval_id") == approval["approval_id"] and row.get("digest") == approval["digest"],
+                 f"{approval['approval_id']}: consumed approval has no matching outbox row")
+    for cid, row in outbox.items():
+        receipt = commands.get(cid)
+        outcome = row["receipt"] or {}
+        saved = outcome.get("receipt") or {}
+        if row["approval_id"] is not None:
+            approval = approvals.get(row["approval_id"], {})
+            need(approval.get("command_id") == cid and approval.get("state") == "consumed"
+                 and approval.get("digest") == row["digest"], f"{cid}: orphan outbox command")
+        if row["state"] == "receipted":
+            need(receipt is not None and receipt["digest"] == row["digest"]
+                 and saved.get("command_id") == cid and saved.get("digest") == row["digest"]
+                 and saved.get("event_id") == receipt["received_event"], f"{cid}: outbox receipt disagrees with journal")
+        elif row["state"] == "expired_undelivered":
+            need(receipt is None and outcome.get("lookup") is True and outcome.get("receipt", False) is None
+                 and row["updated"] >= row["dispatch_expiry"], f"{cid}: expiration lacks a verified absence of receipt")
+        elif row["state"] == "conflict":
+            need(False, f"{cid}: unexpected digest conflict during ordinary delivery")
+        else:
+            need(False, f"{cid}: outbox has no final disposition ({row['state']})")
+
+    unique(acks, "command_id", "acknowledged command")
+    unique(acks, "approval_id", "acknowledged approval")
+    for ack in acks:
+        cid = ack["command_id"]
+        approval = approvals.get(ack["approval_id"], {})
+        row = outbox.get(cid, {})
+        need(ack["approval_state"] == "consumed" and approval.get("state") == "consumed"
+             and approval.get("command_id") == cid and row.get("approval_id") == ack["approval_id"],
+             f"{cid}: acknowledged approval/command is missing from app.db")
+        if ack["receipt"] is not None:
+            received = ack["receipt"]
+            committed = commands.get(cid, {})
+            need(received["command_id"] == cid and received["digest"] == committed.get("digest")
+                 and received["event_id"] == committed.get("received_event"),
+                 f"{cid}: acknowledged receipt is missing or changed")
+
+    by_seq = sorted(app["published"], key=lambda row: row["publish_seq"])
+    unique(by_seq, "publish_seq", "publish sequence")
+    need(all(row["session"] == session for row in by_seq), "published row has wrong session")
+    expected = [(event["id"], event["kind"], event["payload"])
+                for event in sorted(events.values(), key=lambda event: event["id"])]
+    need([(p["event_id"], p["kind"], p["payload"]) for p in by_seq] == expected,
+         "published events differ from journal in content, count or order")
+    last = max(events, default=None)
+    heads = app["publication_heads"]
+    need(([row["event_id"] for row in heads] or [0]) == [last or 0], "publication head disagrees with journal")
+    term, seal, head = journal["terminal"], journal["seal"], journal["head"]
+    sessions, intents = app["sessions"], app["session_intents"]
+    need(len(sessions) == 1 and sessions[0]["session"] == session, "missing or duplicated app.db session")
+    need(len(term) == len(seal) == 1 and head["sealed"], "expected exactly one terminal and seal after recovery")
+    if len(term) == len(seal) == 1:
+        terminal = {key: value for key, value in term[0].items() if key != "key"}
+        status = terminal["status"]
+        need(terminal == head["terminal"] and terminal["last_event_id"] == head["last_event_id"] == last
+             and terminal["generation"] == head["generation"], "journal terminal differs from journal head")
+        need(seal[0]["terminal_status"] == status and seal[0]["t"] == terminal["t"], "terminal and seal disagree")
+        need(len(sessions) == 1 and sessions[0]["terminal"] == terminal and sessions[0]["status"] == f"ended:{status}",
+             "app.db session terminal differs from sealed journal")
+        need(bool(intents) and all(i["state"] == "ended" and i["outcome"][
+            "terminal" if terminal["written_by"] == "service-takeover" else "repaired_from_journal"] == terminal
+            for i in intents), "ended intent differs from sealed journal")
+        need([row["last_event_id"] for row in app["session_terminal_heads"]] == [last], "incorrect copied terminal head")
+        unresolved = [
+            {k: row[k] for k in ("command_id", "kind", "status", "order_id", "approval_id", "actor", "received_event")}
+            for row in commands.values() if row["status"] in {"received", "dispatched"}
+        ] + [{k: row[k] for k in ("order_id", "status", "command_id")}
+             for row in orders.values() if row["status"] in {"working", "pending_cancel"}]
+        canonical = lambda rows: sorted(json.dumps(row, sort_keys=True) for row in rows)
+        need(canonical(terminal["unresolved_receipts"]) == canonical(unresolved), "unresolved work missing from terminal")
+    return {"session": session, "acks": len(acks), "receipts": len(commands), "orders": len(orders),
+            "fills": sum(fills.values()), "journal_events": len(events), "published": len(by_seq)}
+
+
+def read_json(path):
+    return json.loads(path.read_bytes())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dump", type=Path, action="append", required=True)
+    parser.add_argument("--ledger", type=Path, action="append", default=[])
+    parser.add_argument("--integrity", type=Path, help="all-database integrity report from probe9.py")
+    parser.add_argument("--require-ack", action="store_true")
+    parser.add_argument("--allow-partial-tail", action="store_true", help="allow an interrupted final SSH frame")
+    args = parser.parse_args()
+    errors, results, interrupted_frames = [], [], []
+    try:
+        dumps = [read_json(path) for path in args.dump]
+        sessions = {data["session"] for data in dumps}
+        if len(sessions) != len(dumps):
+            errors.append("multiple recovery dumps for the same session")
+        acks = {session: [] for session in sessions}
+        for path in args.ledger:
+            last_sequence = 0
+            for ack in ledger(path, args.allow_partial_tail, interrupted_frames):
+                if type(ack["sequence"]) is not int or ack["sequence"] <= last_sequence:
+                    errors.append(f"{path}: invalid acknowledgement sequence")
+                last_sequence = ack["sequence"]
+                if ack["session"] not in acks:
+                    errors.append(f"{path}: acknowledgement has no recovered session")
+                else:
+                    acks[ack["session"]].append(ack)
+        for data in dumps:
+            results.append(verify(data, acks[data["session"]], errors))
+        if args.require_ack and any(not result["acks"] for result in results):
+            errors.append("missing host acknowledgement evidence")
+        if args.integrity:
+            dbs = read_json(args.integrity)
+            expected = {"app.db", *(f"{session}.journal.db" for session in sessions)}
+            if not expected <= dbs.keys():
+                errors.append("missing database from full integrity report")
+            errors.extend(f"{name}: integrity_check failed: {result}" for name, result in dbs.items() if result != ["ok"])
+    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
+        errors.append(f"invalid evidence: {exc}")
+    verdict = {"verdict": "FAIL" if errors else "PASS", "sessions": results, "violations": errors,
+               "interrupted_frames": interrupted_frames}
+    print(json.dumps(verdict, indent=2))
+    return int(bool(errors))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

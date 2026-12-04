@@ -18,7 +18,7 @@ DEBS=$(realpath "$1"); EV=$(realpath "$2"); mkdir -p "$EV"
 LOG=$EV/check8-run.log; : > "$LOG"; : > "$EV/check8-results.txt"
 C=qemu:///session
 SSHC=(ssh -F "$HOME/vms/clipper-0b/ssh_config" -o BatchMode=yes -o ConnectTimeout=5)
-V=0.0.4
+V=${CLIPPER_V:-0.0.4}   # regression runs on later packages: CLIPPER_V=0.0.5
 PY=/opt/clipper/$V/venv/bin/python
 ST=/home/clipper/.local/state/clipper
 g() { "${SSHC[@]}" clipper-0b "$@"; }                         # an ephemeral clipper SSH login
@@ -231,7 +231,8 @@ step "8.3 the non-controller (L2) logs out: S1 keeps running"
 W1=$(uctl show clipper-session-$S1.service -p MainPID --value); T1=$(P journal "$S1" | J "d['last_tick']['id']")
 T83=$(date +%s); o "sudo loginctl terminate-session $L2"; sleep 12
 P "worker-call $S1 '{\"cmd\":\"logout\",\"login\":\"$L2\",\"login_state\":\"gone\"}'" > "$EV/8.3-stale-logout-reply.json"; cat "$EV/8.3-stale-logout-reply.json" >> "$LOG"
-P "worker-call $S1 '{\"cmd\":\"submit\",\"command_id\":\"check8-3-foreign\",\"login\":\"$L2\",\"order\":{\"price\":9}}'" > "$EV/8.3-foreign-submit-reply.json"; cat "$EV/8.3-foreign-submit-reply.json" >> "$LOG"
+GEN1=$(P journal "$S1" | J "max(g['generation'] for g in d['generations'])")   # M5: the worker checks the generation first
+P "worker-call $S1 '{\"cmd\":\"submit\",\"command_id\":\"check8-3-foreign\",\"generation\":$GEN1,\"login\":\"$L2\",\"order\":{\"price\":9}}'" > "$EV/8.3-foreign-submit-reply.json"; cat "$EV/8.3-foreign-submit-reply.json" >> "$LOG"
 P "worker-call $S1 '{\"cmd\":\"end\",\"login\":\"$L2\"}'" > "$EV/8.3-foreign-end-reply.json"; cat "$EV/8.3-foreign-end-reply.json" >> "$LOG"
 P "worker-call $S1 '{\"cmd\":\"control\",\"from\":{\"login\":\"$L2\"},\"to\":{\"login\":\"$L2\"},\"mode\":\"release\"}'" > "$EV/8.3-foreign-transfer-reply.json"; cat "$EV/8.3-foreign-transfer-reply.json" >> "$LOG"
 W2=$(uctl show clipper-session-$S1.service -p MainPID --value); AS=$(uctl show clipper-session-$S1.service -p ActiveState --value)

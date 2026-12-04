@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Guest evidence probe. Database inspection uses read-only transactions and explicit table allowlists."""
+
+from __future__ import annotations
+
+import argparse
+from contextlib import closing
+import json
+from pathlib import Path
+import re
+import sqlite3
+import tempfile
+import time
+from unittest.mock import patch
+
+from clipper_spike import lease, paths
+
+APP_TABLES = (
+    "sessions", "session_intents", "approvals", "outbox", "published", "publication_heads",
+    "session_terminal_heads",
+)
+JSON_COLUMNS = {"intent", "prepared_by", "payload", "receipt", "terminal", "outcome", "unresolved_receipts"}
+
+
+def readonly(path):
+    db = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True, isolation_level=None, timeout=3)
+    db.row_factory = sqlite3.Row
+    return db
+
+
+def rows(db, sql, args=()):
+    result = [dict(row) for row in db.execute(sql, args)]
+    for row in result:
+        for key, value in row.items():
+            if key in JSON_COLUMNS and value is not None:
+                row[key] = json.loads(value)
+        # The lease nonce is a fencing secret. The inode/device suffice for this evidence.
+        row.pop("lease_nonce", None)
+        row.pop("exec_start", None)
+    return result
+
+
+def settings(db):
+    return {"journal_mode": db.execute("PRAGMA journal_mode").fetchone()[0],
+            "synchronous": db.execute("PRAGMA synchronous").fetchone()[0]}
+
+
+def integrity(db):
+    return [row[0] for row in db.execute("PRAGMA integrity_check")]
+
+
+def reserve(session):
+    try:
+        stat = lease.reserve_path(session).stat()
+    except FileNotFoundError:
+        return {"exists": False, "allocated_bytes": 0}
+    return {"exists": True, "size": stat.st_size, "blocks_512": stat.st_blocks,
+            "allocated_bytes": stat.st_blocks * 512}
+
+
+def journal(session):
+    with closing(readonly(lease.journal_path(session))) as db:
+        db.execute("BEGIN")
+        tables = {table: rows(db, f'SELECT * FROM "{table}" ORDER BY rowid') for table in lease.LEDGER_TABLES}
+        return {**tables, "head": lease.journal_head(db), "reserve": reserve(session),
+                "reader_settings": settings(db), "integrity_check": integrity(db)}
+
+
+def appdb(session):
+    with closing(readonly(paths.state_dir() / "app.db")) as db:
+        db.execute("BEGIN")
+        tables = {table: rows(db, f'SELECT * FROM "{table}" WHERE session=? ORDER BY rowid', (session,))
+                  for table in APP_TABLES}
+        return {**tables, "reader_settings": settings(db), "integrity_check": integrity(db)}
+
+
+def all_integrity():
+    files = [paths.state_dir() / "app.db", *sorted(lease.sessions_dir().glob("*.journal.db"))]
+    with_result = {}
+    for file in files:
+        try:
+            with closing(readonly(file)) as db:
+                with_result[file.name] = integrity(db)
+        except (OSError, sqlite3.Error) as exc:
+            with_result[file.name] = [str(exc)]
+    return with_result
+
+
+def progress(session):
+    with closing(readonly(paths.state_dir() / "app.db")) as app:
+        app.execute("BEGIN")
+        row = app.execute("SELECT status FROM sessions WHERE session=?", (session,)).fetchone()
+        intents = [row[0] for row in app.execute("SELECT state FROM session_intents WHERE session=?", (session,))]
+        pub = app.execute("SELECT event_id FROM publication_heads WHERE session=?", (session,)).fetchone()
+        pending = app.execute("SELECT count(*) FROM outbox WHERE session=? AND state='pending'", (session,)).fetchone()[0]
+    with closing(readonly(lease.journal_path(session))) as db:
+        db.execute("BEGIN")
+        head = lease.journal_head(db)
+        fills = db.execute("SELECT count(*) FROM cash").fetchone()[0]
+    return {"status": row[0] if row else None, "intents": intents, "publish_head": pub[0] if pub else 0,
+            "pending": pending, "head": head, "fills": fills, "reserve": reserve(session)}
+
+
+def writer_settings():
+    from clipper_spike import launcher
+
+    # synchronous is per connection. Exercise the installed production writer factories on scratch databases.
+    with tempfile.TemporaryDirectory(prefix="check9-settings-") as directory:
+        root = Path(directory)
+        with patch.object(paths, "state_dir", return_value=root / "state"), \
+                patch.object(paths, "data_dir", return_value=root / "data"):
+            lid = lease.create_lease("scratch")
+            lease.create_journal("scratch", lid)
+            with closing(launcher.db()) as app, closing(lease.open_journal("scratch")) as journal_db:
+                return {"source": "installed writer factories on disposable databases",
+                        "sqlite_version": sqlite3.sqlite_version, "app.db": settings(app),
+                        "journal": settings(journal_db)}
+
+
+def seal_attempts(session):
+    file = lease.journal_path(session)
+    before = journal(session)
+    if not before["head"]["sealed"] or not before["cash"]:
+        raise SystemExit("seal-attempts requires a sealed journal with a committed fill")
+    attempts = []
+    with closing(sqlite3.connect(f"{file.as_uri()}?mode=rw", uri=True, isolation_level=None)) as db:
+        for table in lease.LEDGER_TABLES:
+            if not before[table]:
+                raise SystemExit(f"seal-attempts requires an existing row in {table}")
+            primary = db.execute(f'PRAGMA table_info("{table}")').fetchone()[1]
+            statements = {
+                "INSERT": f'INSERT INTO "{table}" SELECT * FROM "{table}" LIMIT 1',
+                "UPDATE": f'UPDATE "{table}" SET "{primary}"="{primary}"',
+                "DELETE": f'DELETE FROM "{table}"',
+            }
+            for operation, sql in statements.items():
+                error = code = None
+                db.execute("SAVEPOINT mutation")
+                try:
+                    db.execute(sql)
+                except sqlite3.Error as exc:
+                    error, code = str(exc), exc.sqlite_errorname
+                finally:
+                    db.execute("ROLLBACK TO mutation")
+                    db.execute("RELEASE mutation")
+                attempts.append({"table": table, "operation": operation, "error": error, "code": code})
+    return {"target": "real sealed journal", "path": str(file), "tables": lease.LEDGER_TABLES,
+            "attempts": attempts, "unchanged": before == journal(session)}
+
+
+def worker_request(session, action, value):
+    from clipper_spike.launcher import worker_call
+    from clipper_spike.session_worker import digest
+
+    if action == "conflict":
+        row, = [row for row in appdb(session)["outbox"] if row["command_id"] == value]
+        payload = row["payload"]
+        order = {**payload["order"], "price": payload["order"]["price"] + 1}
+        payload = {**payload, "order": order, "generation": row["generation"],
+                   "dispatch_expiry": row["dispatch_expiry"], "policy_revision": row["policy_revision"],
+                   "digest": digest({"session": session, "order": order, "delay": payload["delay"]})}
+        return {"command_id": value, "original_digest": row["digest"], "changed_digest": payload["digest"],
+                "reply": worker_call(session, payload)}
+    return worker_call(session, {"cmd": "stop", "login": value}, timeout=35)
+
+
+def pin_app(ready):
+    """Keep an app.db read snapshot open so checked WAL frames cannot be recycled under pressure."""
+    with closing(readonly(paths.state_dir() / "app.db")) as db:
+        db.execute("BEGIN")
+        db.execute("SELECT count(*) FROM sessions").fetchone()
+        Path(ready).touch()
+        time.sleep(180)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("appdb", "journal", "dump", "progress", "seal-attempts", "worker-call"):
+        command = sub.add_parser(name)
+        command.add_argument("session")
+        if name == "worker-call":
+            command.add_argument("action", choices=("conflict", "stop"))
+            command.add_argument("value")
+    for name in ("integrity", "writer-settings"):
+        sub.add_parser(name)
+    sub.add_parser("pin-app").add_argument("ready")
+    args = parser.parse_args()
+    if hasattr(args, "session") and not re.fullmatch(r"[a-f0-9]{12}", args.session):
+        parser.error("invalid session ID")
+    if args.command == "pin-app":
+        pin_app(args.ready)
+        return
+    if args.command == "worker-call":
+        result = worker_request(args.session, args.action, args.value)
+    elif args.command == "dump":
+        result = {"session": args.session, "app": appdb(args.session), "journal": journal(args.session)}
+    elif args.command == "integrity":
+        result = all_integrity()
+    elif args.command == "writer-settings":
+        result = writer_settings()
+    else:
+        query = {"appdb": appdb, "journal": journal, "progress": progress, "seal-attempts": seal_attempts}
+        result = query[args.command](args.session)
+    print(json.dumps(result, indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()

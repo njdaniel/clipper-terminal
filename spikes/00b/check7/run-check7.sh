@@ -15,7 +15,7 @@ DEBS=$(realpath "$1"); EV=$(realpath "$2"); mkdir -p "$EV"
 LOG=$EV/check7-run.log; : > "$LOG"; : > "$EV/check7-results.txt"
 C=qemu:///session
 SSH=(ssh -F "$HOME/vms/clipper-0b/ssh_config" -o BatchMode=yes -o ConnectTimeout=5)
-V=0.0.3
+V=${CLIPPER_V:-0.0.3}   # regression runs on later packages: CLIPPER_V=0.0.5
 PY=/opt/clipper/$V/venv/bin/python
 P="$PY ~/check7/probe7.py"
 ST='~/.local/state/clipper'

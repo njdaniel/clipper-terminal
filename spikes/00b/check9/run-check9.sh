@@ -1,0 +1,1015 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2016,SC2094,SC2317
+# Proof 0B M5, from m1-notoolchain. Use a disposable clipper-0b guest.
+# 9.1 SIGKILL at each named boundary: fired markers, outbox/journal snapshots, host acks and replay verdicts.
+# 9.2 Expiry after a lost reply: pending/recovered dumps for live-worker lookup, takeover lookup and no receipt.
+# 9.3 Digest conflict: private socket response and journal snapshots around the conflicting request.
+# 9.4 Gateway outage: native feed, offline strategy fills and final replay through the terminal head.
+# 9.5 Terminal repair: sealed journal and stale app.db, then snapshots after two gateway starts.
+# 9.6 Seal: 30 rolled-back mutation attempts on the real sealed journal with a fill.
+# 9.7 ext4 ENOSPC: mount layout, allocated reserve, pressure/API evidence and recovery for data and shared state.
+# 9.8 Hard power cuts: host acknowledgement ledgers, boot/timing records, integrity and replay for each iteration.
+set -Eeuo pipefail
+
+usage() {
+    echo "Usage: $0 <debs_dir> <evidence_dir> [--only 9.x,...] [--iterations N]" >&2
+    exit 2
+}
+
+(( $# >= 2 )) || usage
+HERE=$(cd -- "$(dirname -- "$0")" && pwd)
+DEBS=$(realpath -- "$1")
+EV=$(realpath -m -- "$2")
+shift 2
+ONLY=9.1,9.2,9.3,9.4,9.5,9.6,9.7,9.8
+ITERATIONS=30
+while (( $# )); do
+    (( $# >= 2 )) || usage
+    case $1 in
+        --only) ONLY=$2 ;;
+        --iterations) ITERATIONS=$2 ;;
+        *) usage ;;
+    esac
+    shift 2
+done
+[[ $ONLY =~ ^9\.[1-8](,9\.[1-8])*$ && $ITERATIONS =~ ^[1-9][0-9]*$ ]] || usage
+
+VERSION=0.0.5
+RUNTIME=clipper-runtime-$VERSION
+PACKAGES=("${RUNTIME}_${VERSION}_amd64.deb" "clipper_${VERSION}_amd64.deb")
+for package in "${PACKAGES[@]}"; do
+    if [[ ! -r $DEBS/$package ]]; then
+        echo "Missing package $DEBS/$package" >&2
+        exit 2
+    fi
+done
+# Preserve every failed run, including a partially received SSH acknowledgement frame.
+mkdir -p -- "$EV"
+if [[ -e $EV/check9-run.log || -e $EV/check9-results.txt ]]; then
+    echo "Use a fresh evidence directory: $EV" >&2
+    exit 2
+fi
+RESULTS=$EV/check9-results.txt
+: > "$RESULTS"
+exec > >(tee "$EV/check9-run.log") 2>&1
+
+export LC_ALL=C
+HOST=clipper-0b
+VM_DIR=$HOME/vms/$HOST
+VIRSH=(virsh -c qemu:///session)
+SSH=(ssh -F "$VM_DIR/ssh_config" -o BatchMode=yes -o ConnectTimeout=5 -o ControlMaster=no
+     -o ControlPath=none -o ServerAliveInterval=2 -o ServerAliveCountMax=3 -T)
+PY=/opt/clipper/$VERSION/venv/bin/python
+REMOTE=/home/clipper/check9
+LOAD=("$PY" -I "$REMOTE/load9.py")
+PROBE=("$PY" -I "$REMOTE/probe9.py")
+CONFIG=/home/clipper/.config/clipper
+STATE=/home/clipper/.local/state/clipper
+DATA=/home/clipper/.local/share/clipper
+DROPIN=/home/clipper/.config/systemd/user/clipper.service.d/90-check9.conf
+MOUNT=/mnt/check9-data
+FILL=$MOUNT/check9-fill
+
+note() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
+fail() { note "FAIL: $*"; return 1; }
+result() { printf 'RESULT %s %s %s\n' "$1" "$2" "$3" | tee -a "$RESULTS"; }
+quote() { printf '%q ' "$@"; }
+py() { python3 -E "$@"; }
+guest() { timeout 240 "${SSH[@]}" -l clipper "$HOST" "$@"; }
+observer() { timeout 75 "${SSH[@]}" -l observer "$HOST" "$@"; }
+asc() { observer "$(quote sudo -n -u clipper -H -- "$@")"; }
+root() { observer "$(quote sudo -n -- "$@")"; }
+uctl() { asc env "XDG_RUNTIME_DIR=/run/user/$CLIPPER_UID" systemctl --user "$@"; }
+probe() { asc "${PROBE[@]}" "$@"; }
+
+wait_until() {
+    local limit=$1 description=$2 start=$SECONDS
+    shift 2
+    note "Waiting up to ${limit}s for $description"
+    until "$@"; do
+        if (( SECONDS - start >= limit )); then
+            fail "timed out waiting for $description"
+            return 1
+        fi
+        sleep 0.4
+    done
+}
+
+save() {
+    local file=$1
+    shift
+    note "Saving ${file#"$EV/"}"
+    "$@" > "$file"
+}
+
+json() {
+    py -c 'import json, sys; d = json.load(sys.stdin); print(eval(sys.argv[1]))' "$1"
+}
+
+assert_json() {
+    local code=$1
+    shift
+    py -c 'import json, sys; from pathlib import Path
+files = [json.loads(Path(path).read_bytes()) for path in sys.argv[2:]]
+exec(sys.argv[1])' "$code" "$@"
+}
+
+ssh_ready() { observer true </dev/null >/dev/null 2>&1; }
+gateway_ready() {
+    asc clipper hello </dev/null 2>/dev/null | json "d['http_status'] == 200 and d['body']['runtime'] == '$VERSION'" |
+        grep -qx True
+}
+start_gateway() {
+    note 'Starting clipper.service and checking its native socket'
+    if uctl is-failed --quiet clipper.service; then uctl reset-failed clipper.service; fi
+    uctl start clipper.service || return 1
+    wait_until 45 'the gateway native socket' gateway_ready
+}
+stop_gateway() {
+    note 'Stopping only clipper.service with systemctl, leaving worker units and the controller running'
+    uctl stop clipper.service
+}
+
+setup() {
+    local state
+    note 'Restoring the check 8 baseline m1-notoolchain'
+    state=$("${VIRSH[@]}" domstate "$HOST")
+    if [[ $state != 'shut off' ]]; then
+        "${VIRSH[@]}" destroy "$HOST"
+    fi
+    NAME=$HOST "$HERE/../vm/snapshot.sh" "$VM_DIR" revert m1-notoolchain
+    save "$EV/disks.xml" "${VIRSH[@]}" dumpxml "$HOST"
+    py - "$EV/disks.xml" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1])
+cache = {disk.find('target').attrib['dev']: disk.find('driver').get('cache')
+         for disk in root.findall('./devices/disk') if disk.get('device') == 'disk'}
+print('Disk cache modes:', cache)
+if any(cache.get(dev) != 'none' for dev in ('vda', 'vdb')):
+    sys.exit('vda and vdb must both use cache=none')
+PY
+    "${VIRSH[@]}" start "$HOST"
+    wait_until 180 'initial guest SSH' guest true
+    note 'Staging check 9 tools and installing both 0.0.5 packages'
+    guest "mkdir -p -m 0700 $REMOTE"
+    for file in "$DEBS/${PACKAGES[0]}" "$DEBS/${PACKAGES[1]}" "$HERE/probe9.py" "$HERE/load9.py"; do
+        guest "cat > $REMOTE/$(basename -- "$file")" < "$file"
+    done
+    save "$EV/package-sha256.txt" sha256sum "$DEBS/${PACKAGES[0]}" "$DEBS/${PACKAGES[1]}"
+    guest "sudo -n apt-get install -y $REMOTE/${PACKAGES[0]} $REMOTE/${PACKAGES[1]}"
+    note 'Provisioning the test-only observer and enabling clipper lingering'
+    guest 'bash -se' <<'GUEST'
+if ! id observer >/dev/null 2>&1; then sudo -n useradd -m -s /bin/bash observer; fi
+printf '%s\n' 'observer ALL=(ALL) NOPASSWD:ALL' | sudo -n tee /etc/sudoers.d/observer >/dev/null
+sudo -n chmod 0440 /etc/sudoers.d/observer
+sudo -n install -d -m 0700 -o observer -g observer /home/observer/.ssh
+sudo -n install -m 0600 -o observer -g observer ~/.ssh/authorized_keys /home/observer/.ssh/authorized_keys
+sudo -n loginctl enable-linger clipper
+GUEST
+    CLIPPER_UID=$(asc id -u)
+    [[ $CLIPPER_UID =~ ^[0-9]+$ ]]
+    save "$EV/guest-versions.txt" observer 'uname -r; grep ^PRETTY_NAME /etc/os-release; dpkg-query -W clipper "clipper-runtime-*" systemd cosmic-session libwebkit2gtk-4.1-0; loginctl show-user clipper -p Linger'
+    if [[ -f $HERE/../evidence/m0/reference-host-versions.txt ]]; then
+        cp "$HERE/../evidence/m0/reference-host-versions.txt" "$EV/reference-host-versions.txt"
+    fi
+    note 'Saving the baseline spike config and setting Restart=no for deterministic gateway crashes'
+    if asc test -f "$CONFIG/spike.json"; then asc cp -p "$CONFIG/spike.json" "$REMOTE/baseline-spike.json"; fi
+    CONFIG_SAVED=1
+    asc mkdir -p "${DROPIN%/*}"
+    printf '[Service]\nRestart=no\n' | asc bash -c 'cat > "$1"' bash "$DROPIN"
+    uctl daemon-reload
+    uctl show clipper.service -p Restart --value | grep -qx no
+    start_gateway
+    save "$EV/writer-settings.json" probe writer-settings
+    assert_json 's, = files
+for name in ("app.db", "journal"):
+    assert s[name] == {"journal_mode": "wal", "synchronous": 2}, s' "$EV/writer-settings.json"
+}
+
+# Keep stdin open to a single SSH login per case. Commands run in that login and return through a
+# side file read by observer. Only load9 stdout uses the SSH stdout stream, directly to the host.
+controller() {
+    local fifo=$D/controller.in
+    CTL_DIR=$REMOTE/${D##*/}
+    asc mkdir -p "$CTL_DIR"
+    mkfifo "$fifo"
+    exec 9<> "$fifo"
+    "${SSH[@]}" -l clipper "$HOST" 'exec bash --noprofile --norc -s' \
+        < "$fifo" 9>&- > "$D/acks.jsonl" &
+    CTL_PID=$!
+    note "Started controller SSH pid $CTL_PID"
+    {
+        printf 'exec 3>&1\n'
+        printf 'start_load() { %s "$@" </dev/null >&3 & load_pid=$!; }\n' "$(quote "${LOAD[@]}")"
+        printf '%s\n' 'stop_load() { if [[ -n ${load_pid:-} ]]; then kill "$load_pid" 2>/dev/null || :; wait "$load_pid" 2>/dev/null || :; unset load_pid; fi; }'
+        printf 'start_pin() { %s pin-app "$1" </dev/null & pin_pid=$!; }\n' "$(quote "${PROBE[@]}")"
+        printf '%s\n' 'stop_pin() { if [[ -n ${pin_pid:-} ]]; then kill "$pin_pid" 2>/dev/null || :; wait "$pin_pid" 2>/dev/null || :; unset pin_pid; fi; }'
+        printf "trap 'stop_load; stop_pin' EXIT\n"
+    } >&9
+    save "$D/controller.json" agent clipper whoami
+    assert_json 'r, = files
+assert r["http_status"] == 200 and r["body"]["kind"] == "human" and r["body"]["login_state"] == "active", r
+assert r["body"]["login"], r' "$D/controller.json"
+    LOGIN=$(json "d['body']['login']" < "$D/controller.json")
+}
+
+agent() {
+    local reply status
+    reply=$CTL_DIR/reply-$(date +%s%N)
+    printf '{ %s; } > %q; rc=$?; printf "%%s\\n" "$rc" > %q; mv %q %q\n' \
+        "$(quote "$@")" "$reply.out" "$reply.tmp" "$reply.tmp" "$reply.done" >&9
+    wait_until 55 "controller command $*" asc test -f "$reply.done" </dev/null
+    status=$(asc cat "$reply.done" </dev/null)
+    asc cat "$reply.out" </dev/null
+    return "$status"
+}
+
+configure() {
+    local rate=$1 ttl=$2
+    note "Configuring strategy rate ${rate}/s, fill delay 0.2s, dispatch TTL ${ttl}s"
+    printf '{"strategy_orders_per_second":%s,"strategy_fill_after":0.2,"dispatch_ttl_seconds":%s}\n' "$rate" "$ttl" |
+        atomic_config spike.json
+}
+
+atomic_config() {
+    asc bash -ec 'umask 077; mkdir -p "$1"; tmp=$(mktemp "$1/.check9.XXXXXX"); cat > "$tmp"; mv -f "$tmp" "$1/$2"' \
+        bash "$CONFIG" "$1"
+}
+
+arm() {
+    note "Arming $1 (skip=${2:-0})"
+    asc rm -f "$CONFIG/killpoints.fired.json"
+    printf '{"name":"%s","skip":%d}\n' "$1" "${2:-0}" | atomic_config killpoints.json
+}
+
+pid_of() { uctl show "$1" -p MainPID --value; }
+unit_down() {
+    local status
+    status=$(uctl show "$1" -p ActiveState --value) || return 1
+    [[ $status == inactive || $status == failed ]]
+}
+
+marker_ready() {
+    asc cat "$CONFIG/killpoints.fired.json" 2>/dev/null |
+        json "d.get('name') == '$1' and 'pid' in d and 'time' in d" 2>/dev/null | grep -qx True
+}
+
+fired() {
+    local boundary=$1 unit=$2 pid=$3 file=$4
+    wait_until 30 "$boundary to fire" marker_ready "$boundary"
+    save "$D/$file.json" asc cat "$CONFIG/killpoints.fired.json"
+    wait_until 25 "$unit to exit" unit_down "$unit"
+    if [[ $pid == auto ]]; then
+        pid=$(uctl show "$unit" -p ExecMainPID --value)
+    fi
+    [[ $(json "d['pid']" < "$D/$file.json") == "$pid" ]] || fail "marker PID differs from killed $unit pid $pid"
+    if [[ $unit == clipper.service ]]; then
+        save "$D/$file-unit.txt" uctl show "$unit" -p Result -p ExecMainCode -p ExecMainStatus
+        grep -qx 'ExecMainStatus=9' "$D/$file-unit.txt"
+    fi
+}
+
+state_matches() {
+    probe progress "$SID" 2>/dev/null | json "$1" 2>/dev/null | grep -qx True
+}
+
+new_session() {
+    local rate=${1:-0} ttl=${2:-8}
+    local duration=${3:-600}
+    configure "$rate" "$ttl"
+    controller
+    save "$D/session-start.json" agent clipper session start --seconds "$duration"
+    SID=$(json "d['body']['session']" < "$D/session-start.json")
+    [[ $SID =~ ^[a-f0-9]{12}$ ]]
+    WORKER=clipper-session-$SID.service
+    assert_json 'r, = files
+assert r["http_status"] == 200 and r["body"]["launch"]["systemd_run_rc"] == 0, r' "$D/session-start.json"
+    note "Session $SID, controller login $LOGIN, worker $WORKER"
+    wait_until 35 "$SID to become running" state_matches "d['status'] == 'running' and d['intents'] == ['running']"
+}
+
+ack_with_receipt() { grep -q '"receipt":{' "$D/acks.jsonl"; }
+
+seed_load() {
+    agent start_load "$SID" "$@"
+    wait_until 25 'at least one host acknowledgement with a receipt' ack_with_receipt
+    wait_until 20 'a committed fill' state_matches "d['fills'] > 0"
+}
+
+controller_stop() {
+    note "Requesting the controller's stop of $SID"
+    save "$D/stop-reply.json" agent clipper session stop "$SID"
+    assert_json 'r, = files
+assert r["http_status"] == 200 and r["body"]["ended"], r' "$D/stop-reply.json"
+}
+
+private_stop() {
+    note "Asking worker $SID to stop via its private socket while the gateway is down"
+    save "$D/private-stop.json" agent "${PROBE[@]}" worker-call "$SID" stop "$LOGIN"
+}
+
+kill_worker() {
+    note "SIGKILL to $WORKER"
+    uctl kill -s SIGKILL "$WORKER"
+    wait_until 25 "$WORKER to exit" unit_down "$WORKER"
+}
+
+settled() {
+    wait_until 65 'a sealed journal, app.db repair, outbox settlement and publication catch-up' state_matches \
+        "d['head']['sealed'] and d['status'].startswith('ended:') and d['intents'] == ['ended'] and d['pending'] == 0 and d['publish_head'] == (d['head']['last_event_id'] or 0)"
+}
+
+dump() { save "$D/$1.json" probe dump "$SID"; }
+
+verify() {
+    local extra=()
+    if [[ -f $D/target-load.jsonl ]]; then extra+=(--ledger "$D/target-load.jsonl"); fi
+    if [[ ${POWER_CASE:-0} == 1 ]]; then extra+=(--allow-partial-tail); fi
+    save "$D/integrity.json" probe integrity
+    if ! save "$D/verdict.json" py "$HERE/invariants.py" --dump "$D/recovered.json" --ledger "$D/acks.jsonl" \
+        --integrity "$D/integrity.json" --require-ack "${extra[@]}"; then
+        cat "$D/verdict.json"
+        return 1
+    fi
+    note 'Recovery invariants passed'
+}
+
+recover_and_verify() {
+    settled
+    dump recovered
+    verify
+}
+
+# Stage one approval at a committed gateway boundary, with the restart held until expiry.
+stage_expired() {
+    local boundary=$1 worker=$2 receipt=$3 gateway_pid
+    seed_load --count 1
+    agent stop_load
+    gateway_pid=$(pid_of clipper.service)
+    arm "$boundary"
+    save "$D/target-load.jsonl" agent "${LOAD[@]}" "$SID" --count 1
+    fired "$boundary" clipper.service "$gateway_pid" staged-fired
+    dump staged
+    TARGET=$(json "[r['command_id'] for r in d['app']['outbox'] if r['state'] == 'pending'][0]" < "$D/staged.json")
+    assert_json 's, = files
+assert sum(r["state"] == "pending" for r in s["app"]["outbox"]) == 1' "$D/staged.json"
+    EXPIRY=$(json "next(r['dispatch_expiry'] for r in d['app']['outbox'] if r['command_id'] == '$TARGET')" < "$D/staged.json")
+    if [[ $worker == gone ]]; then kill_worker; fi
+    note "Holding gateway down through guest dispatch expiry $EXPIRY for $TARGET ($worker worker, receipt=$receipt)"
+    asc "$PY" -I -c 'import sys,time; time.sleep(max(0, float(sys.argv[1])-time.time()) + 0.3)' "$EXPIRY"
+    dump expired-before-restart
+    assert_json "s, = files
+row, = [r for r in s['app']['outbox'] if r['command_id'] == '$TARGET']
+assert row['attempts'] == $receipt and row['state'] == 'pending', row
+assert sum(r['command_id'] == '$TARGET' for r in s['journal']['commands']) == $receipt, s['journal']['commands']" \
+        "$D/expired-before-restart.json"
+}
+
+assert_lookup() {
+    local has_receipt=$1
+    assert_json "s, = files
+row, = [r for r in s['app']['outbox'] if r['command_id'] == '$TARGET']
+assert row['attempts'] == $has_receipt and row['receipt']['lookup'] is True, row
+assert row['state'] == ('receipted' if $has_receipt else 'expired_undelivered'), row
+assert (row['receipt']['receipt'] is not None) == bool($has_receipt), row" "$D/recovered.json"
+}
+
+boundary_case() {
+    local boundary=$1 unit expected_pid
+    new_session
+    if [[ $boundary == gw_after_expiry_lookup ]]; then
+        stage_expired gw_after_receipt_reply alive 1
+        arm "$boundary"
+        note 'Starting gateway to reach the armed expiry-lookup boundary'
+        uctl start clipper.service
+        fired "$boundary" clipper.service auto fired
+        dump after-kill
+        assert_json "s, = files
+row, = [r for r in s['app']['outbox'] if r['command_id'] == '$TARGET']
+assert row['state'] == 'pending' and row['attempts'] == 1, row" "$D/after-kill.json"
+        start_gateway
+        wait_until 30 'expiry settlement with the original worker' state_matches "d['pending'] == 0"
+        controller_stop
+        recover_and_verify
+        assert_lookup 1
+        return
+    fi
+
+    seed_load
+    dump before-arm
+    unit=clipper.service
+    if [[ $boundary == wk_* ]]; then unit=$WORKER; fi
+    expected_pid=$(pid_of "$unit")
+    [[ $expected_pid =~ ^[1-9][0-9]*$ ]]
+    arm "$boundary"
+    case $boundary in
+        gw_after_takeover_terminal) kill_worker ;;
+        wk_after_terminal_commit)
+            agent stop_load
+            # A lost response is expected when the worker dies after committing its terminal.
+            save "$D/stop-reply.json" agent clipper session stop "$SID"
+            ;;
+    esac
+    fired "$boundary" "$unit" "$expected_pid" fired
+    agent stop_load
+    dump after-kill
+    assert_json 'before, after = files
+seen = {r["command_id"]: r["digest"] for r in after["app"]["outbox"]}
+assert all(seen.get(r["command_id"]) == r["digest"] for r in before["app"]["outbox"])
+old_events = before["journal"]["events"]
+assert old_events == after["journal"]["events"][:len(old_events)]' "$D/before-arm.json" "$D/after-kill.json"
+    if [[ $unit == clipper.service ]]; then start_gateway; fi
+    if [[ $boundary == gw_* && $boundary != gw_after_takeover_terminal ]]; then
+        wait_until 30 'pending approvals to settle on the surviving worker' state_matches "d['pending'] == 0"
+        controller_stop
+    fi
+    recover_and_verify
+    case $boundary in
+        wk_after_terminal_commit)
+            assert_json 's, = files
+assert s["journal"]["head"]["terminal"]["written_by"] == "worker"' "$D/recovered.json"
+            ;;
+        wk_*|gw_after_takeover_terminal)
+            assert_json 's, = files
+assert s["journal"]["head"]["terminal"]["written_by"] == "service-takeover"' "$D/recovered.json"
+            ;;
+    esac
+}
+
+expiry_case() {
+    local mode=$1 boundary=gw_after_receipt_reply receipt=1 worker=alive worker_pid
+    new_session 0 12
+    if [[ $mode == no-receipt ]]; then boundary=gw_after_outbox_commit; receipt=0; fi
+    if [[ $mode == takeover ]]; then worker=gone; fi
+    worker_pid=$(pid_of "$WORKER")
+    stage_expired "$boundary" "$worker" "$receipt"
+    start_gateway
+    if [[ $worker == alive ]]; then
+        wait_until 30 'lookup on the still-running worker' state_matches "d['pending'] == 0 and d['status'] == 'running'"
+        [[ $(pid_of "$WORKER") == "$worker_pid" ]]
+        dump lookup-before-stop
+        controller_stop
+    fi
+    recover_and_verify
+    assert_lookup "$receipt"
+    if [[ $worker == gone ]]; then
+        assert_json 's, = files
+assert s["journal"]["head"]["terminal"]["written_by"] == "service-takeover"' "$D/recovered.json"
+    fi
+}
+
+conflict_case() {
+    local cid
+    new_session
+    seed_load --count 1
+    dump before-conflict
+    cid=$(json "d['app']['outbox'][0]['command_id']" < "$D/before-conflict.json")
+    save "$D/conflict-reply.json" probe worker-call "$SID" conflict "$cid"
+    dump after-conflict
+    assert_json 'before, reply, after = files
+cid = reply["command_id"]
+assert reply["reply"]["error"] == "conflict" and reply["reply"]["command_id"] == cid, reply
+assert reply["changed_digest"] != reply["original_digest"], reply
+assert before["app"]["outbox"] == after["app"]["outbox"]
+assert before["journal"]["commands"] == after["journal"]["commands"]
+assert before["journal"]["orders"] == after["journal"]["orders"]
+for s, count in ((before, 0), (after, 1)):
+    events = [e["payload"] for e in s["journal"]["events"] if e["kind"] == "command_conflict"]
+    assert len(events) == count, events
+    if events:
+        assert events[0] == {"command_id": cid, "digest": reply["changed_digest"],
+                             "existing_digest": reply["original_digest"]}, events' \
+        "$D/before-conflict.json" "$D/conflict-reply.json" "$D/after-conflict.json"
+    controller_stop
+    recover_and_verify
+}
+
+# Page the public native feed by publish_seq, even when a strategy made more than one page.
+feed() {
+    local label=$1 cursor=0 size page next
+    while :; do
+        page=$D/$label-after-$cursor.json
+        save "$page" asc clipper session published "$SID" --after "$cursor" --limit 64
+        size=$(json "len(d['body']['events'])" < "$page")
+        if (( size < 64 )); then return; fi
+        next=$(json "d['body']['events'][-1]['publish_seq']" < "$page")
+        (( next > cursor )) || fail "native feed cursor did not advance past $cursor"
+        cursor=$next
+    done
+}
+
+outage_case() {
+    local offline_fills worker_pid
+    new_session 12
+    seed_load --count 1
+    worker_pid=$(pid_of "$WORKER")
+    wait_until 20 'a visible journal prefix on the native feed' state_matches "d['publish_head'] > 0"
+    feed feed-before
+    stop_gateway
+    dump gateway-down
+    offline_fills=$(json "len(d['journal']['cash'])" < "$D/gateway-down.json")
+    wait_until 25 'five more strategy fills with the gateway down' state_matches "d['fills'] >= $offline_fills + 5"
+    [[ $(pid_of "$WORKER") == "$worker_pid" ]]
+    private_stop
+    assert_json 'r, = files
+assert r["ended"], r' "$D/private-stop.json"
+    dump ended-offline
+    assert_json 'before, end = files
+assert end["journal"]["head"]["sealed"] and end["app"]["sessions"][0]["terminal"] is None
+assert before["app"]["published"] == end["app"]["published"]
+assert before["app"]["publication_heads"] == end["app"]["publication_heads"]
+events = end["journal"]["events"][len(before["journal"]["events"]):]
+assert sum(e["kind"] == "order_filled" and e["payload"]["actor"] == "strategy" for e in events) >= 5' \
+        "$D/gateway-down.json" "$D/ended-offline.json"
+    start_gateway
+    recover_and_verify
+    feed feed-recovered
+    py - "$D" <<'PY'
+import json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+dump = json.loads((root / 'recovered.json').read_bytes())
+expected = dump['app']['published']
+for label in ('feed-before', 'feed-recovered'):
+    pages = sorted(root.glob(f'{label}-after-*.json'), key=lambda p: int(p.stem.rsplit('-', 1)[1]))
+    events = []
+    for path in pages:
+        reply = json.loads(path.read_bytes())
+        assert reply['http_status'] == 200, reply
+        assert int(path.stem.rsplit('-', 1)[1]) == (events[-1]['publish_seq'] if events else 0)
+        events.extend(reply['body']['events'])
+    assert events == expected[:len(events)], label
+    if label == 'feed-recovered':
+        assert events == expected, label
+        assert reply['body']['head'] == dump['journal']['head']['last_event_id']
+PY
+}
+
+repair_case() {
+    local boundary=$1 worker_pid gateway_pid
+    new_session
+    seed_load --count 1
+    dump before-terminal
+    case $boundary in
+        wk_after_terminal_commit)
+            worker_pid=$(pid_of "$WORKER")
+            stop_gateway
+            arm "$boundary"
+            private_stop
+            fired "$boundary" "$WORKER" "$worker_pid" fired
+            ;;
+        gw_after_takeover_terminal)
+            gateway_pid=$(pid_of clipper.service)
+            arm "$boundary"
+            kill_worker
+            fired "$boundary" clipper.service "$gateway_pid" fired
+            ;;
+    esac
+    dump before-repair
+    assert_json 's, = files
+assert len(s["journal"]["terminal"]) == len(s["journal"]["seal"]) == 1
+assert s["app"]["sessions"][0]["terminal"] is None and not s["app"]["session_terminal_heads"]
+assert s["app"]["session_intents"][0]["state"] == "running"' \
+        "$D/before-repair.json"
+    start_gateway
+    settled
+    dump first-repair
+    note 'Restarting gateway a second time and comparing durable rows and timestamps'
+    uctl restart clipper.service
+    wait_until 45 'the restarted native socket' gateway_ready
+    recover_and_verify
+    assert_json "before, first, second = files
+assert before['journal']['terminal'] == first['journal']['terminal']
+assert before['journal']['seal'] == first['journal']['seal']
+assert first['app'] == second['app'] and first['journal'] == second['journal']
+t = second['journal']['head']['terminal']
+assert (t['written_by'], t['status']) == ('worker', 'stopped') if '$boundary'.startswith('wk_') else (t['written_by'], t['status']) == ('service-takeover', 'interrupted')" \
+        "$D/before-repair.json" "$D/first-repair.json" "$D/recovered.json"
+}
+
+seal_case() {
+    new_session
+    seed_load --count 1
+    controller_stop
+    recover_and_verify
+    save "$D/seal-attempts.json" probe seal-attempts "$SID"
+    assert_json 'from collections import Counter
+s, = files
+assert s["target"] == "real sealed journal" and s["unchanged"], s
+assert len(s["tables"]) == 10 and "seal" in s["tables"], s
+assert Counter((r["table"], r["operation"]) for r in s["attempts"]) == Counter(
+    (table, op) for table in s["tables"] for op in ("INSERT", "UPDATE", "DELETE")), s
+assert all(r["error"] == "journal sealed" and r["code"] == "SQLITE_CONSTRAINT_TRIGGER" for r in s["attempts"]), s' \
+        "$D/seal-attempts.json"
+}
+
+mount_pressure_disk() {
+    local layout=$1 workers type mounts
+    stop_gateway
+    workers=$(uctl list-units 'clipper-session-*.service' --state=running,activating,deactivating --no-legend --plain)
+    [[ -z $workers ]] || fail "worker units still using the original databases: $workers"
+    type=$(root blkid -s TYPE -s LABEL -o export /dev/vdb)
+    grep -qx 'TYPE=ext4' <<< "$type"
+    grep -qx 'LABEL=clipper-data' <<< "$type"
+    mounts=$(observer "$(quote lsblk -nro MOUNTPOINTS /dev/vdb)")
+    [[ -z $mounts ]] || fail "/dev/vdb is already mounted: $mounts"
+    local path
+    for path in "$MOUNT" "$STATE" "$DATA"; do
+        if root mountpoint -q -- "$path"; then fail "$path is already a mountpoint"; fi
+    done
+    PRESSURE=1
+    note "Mounting /dev/vdb for the $layout layout"
+    root mkdir -p "$MOUNT"
+    asc mkdir -p "$DATA" "$STATE"
+    root mount /dev/vdb "$MOUNT"
+    root install -d -o clipper -g clipper -m 0700 "$MOUNT/${D##*/}" "$MOUNT/${D##*/}/data"
+    if [[ $layout == shared ]]; then
+        PRESSURE_STATE=$MOUNT/${D##*/}/state
+    else
+        PRESSURE_STATE=$REMOTE/pressure-state-${D##*/}
+    fi
+    asc mkdir -m 0700 "$PRESSURE_STATE"
+    if asc test -f "$STATE/runtime.json"; then
+        asc cp "$STATE/runtime.json" "$PRESSURE_STATE/runtime.json"
+    fi
+    root mount --bind "$MOUNT/${D##*/}/data" "$DATA"
+    root mount --bind "$PRESSURE_STATE" "$STATE"
+    save "$D/mounts.txt" root findmnt -o TARGET,SOURCE,FSTYPE,OPTIONS --mountpoint "$DATA"
+    root findmnt -o TARGET,SOURCE,FSTYPE,OPTIONS --mountpoint "$STATE" >> "$D/mounts.txt"
+    save "$D/space-initial.txt" asc df -B1 "$DATA" "$STATE"
+    local data_device state_device
+    data_device=$(asc stat -c %d "$DATA")
+    state_device=$(asc stat -c %d "$STATE")
+    if [[ $layout == shared ]]; then [[ $data_device == "$state_device" ]]; else [[ $data_device != "$state_device" ]]; fi
+    start_gateway
+}
+
+fill_disk() {
+    # Allocate as clipper so ext4's root-only reserve cannot hide ENOSPC from the workload.
+    # Descend to one filesystem block when the kernel declines a larger fallocate.
+    asc "$PY" -I - "$FILL" <<'PY'
+import errno
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+path = Path(sys.argv[1])
+start = time.time()
+stat = os.statvfs(path.parent)
+block = stat.f_frsize
+before = stat.f_bavail * block
+fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+allocated = 0
+try:
+    step = 64 * 1024 * 1024
+    while True:
+        available = os.statvfs(path.parent).f_bavail * block
+        size = max(block, min(step, available))
+        try:
+            os.posix_fallocate(fd, allocated, size)
+        except OSError as exc:
+            if exc.errno != errno.ENOSPC:
+                raise
+            if size == block:
+                break
+            step = max(block, (size // (2 * block)) * block)
+        else:
+            allocated += size
+    os.fsync(fd)
+    stat = os.fstat(fd)
+    print(json.dumps({'error': 'ENOSPC', 'available_before': before,
+                      'available_after': os.statvfs(path.parent).f_bavail * block,
+                      'allocated_bytes': stat.st_blocks * 512, 'seconds': time.time() - start}))
+finally:
+    os.close(fd)
+PY
+}
+
+native_pressure_state() {
+    asc clipper sessions | py -c 'import json, sys
+body = json.load(sys.stdin)
+assert body["http_status"] == 200
+row, = [r for r in body["body"] if r["session"] == sys.argv[1]]
+print(json.dumps({k: row[k] for k in ("session", "status", "terminal", "journal")}))' "$SID"
+}
+
+pressure_observed() {
+    native_pressure_state > "$D/native-under-pressure.json" &&
+        json "d['journal'].get('sealed', False) or d['status'] == 'finalization_pending'" \
+            < "$D/native-under-pressure.json" | grep -qx True
+}
+
+app_write_pressure() {
+    local since
+    note 'Pinning an app.db read snapshot to prevent WAL frame reuse during the app.db write test'
+    agent start_pin "$CTL_DIR/app-pin-ready"
+    wait_until 10 'an established app.db read snapshot' asc test -f "$CTL_DIR/app-pin-ready"
+    since=$(observer 'date +%s')
+    save "$D/app-fill-disk.json" fill_disk
+    save "$D/prepare-under-pressure.json" agent "${LOAD[@]}" "$SID" --prepare-only --count 256 --interval 0
+    assert_json 'r, = files
+assert r["prepare_statuses"].get("500") == 1, r' "$D/prepare-under-pressure.json"
+    save "$D/app-sqlite-full.log" root bash -o pipefail -c \
+        'journalctl --no-pager --since "@$1" _UID="$2" _SYSTEMD_USER_UNIT=clipper.service |
+         grep -F "sqlite3.OperationalError: database or disk is full"' bash "$since" "$CLIPPER_UID"
+    note 'Freeing disk space and dropping the app.db WAL reader'
+    asc rm -- "$FILL"
+    agent stop_pin
+    save "$D/prepare-after-pressure.json" agent "${LOAD[@]}" "$SID" --prepare-only --count 1 --interval 0
+    assert_json 'r, = files
+assert r["prepare_statuses"] == {"200": 1}, r' "$D/prepare-after-pressure.json"
+}
+
+pressure_case() {
+    local layout=$1
+    mount_pressure_disk "$layout"
+    new_session 40
+    seed_load --count 1
+    wait_until 15 'at least five strategy fills before allocating the filler' state_matches "d['fills'] >= 6"
+    dump before-pressure
+    assert_json 's, = files
+assert s["journal"]["reserve"]["allocated_bytes"] >= 8 * 1024 * 1024, s["journal"]["reserve"]
+assert not s["journal"]["head"]["sealed"]' "$D/before-pressure.json"
+    note 'Allocating ext4 blocks to ENOSPC while the worker is committing strategy fills'
+    save "$D/fill-disk.json" fill_disk
+    wait_until 35 'a committed seal or API finalization_pending under pressure' pressure_observed
+    dump under-pressure
+    save "$D/space-under-pressure.txt" asc df -B1 "$DATA" "$STATE"
+    assert_json 'before, api, s = files
+j = s["journal"]
+assert not j["reserve"]["exists"], j["reserve"]
+assert not api["terminal"] or (api["journal"]["sealed"] and api["terminal"] == api["journal"]["terminal"]), api
+if not api["journal"].get("sealed"):
+    assert api["status"] == "finalization_pending" and api["terminal"] is None, api
+if not j["head"]["sealed"]:
+    assert s["app"]["sessions"][0]["terminal"] is None and not s["app"]["session_terminal_heads"]
+assert len(j["cash"]) >= len(before["journal"]["cash"])' \
+        "$D/before-pressure.json" "$D/native-under-pressure.json" "$D/under-pressure.json"
+    note 'Freeing ext4 blocks and waiting for repair and publication'
+    asc rm -- "$FILL"
+    save "$D/space-after-free.txt" asc df -B1 "$DATA" "$STATE"
+    settled
+    dump after-free
+    assert_json 's, = files
+assert s["journal"]["head"]["terminal"]["reason"] == "storage_full", s["journal"]["head"]' "$D/after-free.json"
+    if [[ $layout == shared ]]; then app_write_pressure; fi
+    recover_and_verify
+}
+
+timing() { printf '%s\t%s\n' "$1" "$(date +%s.%N)" >> "$D/timings.tsv"; }
+
+power_case() {
+    local delay boot cut_at
+    POWER_CASE=1
+    timing case_started
+    save "$D/boot-before.txt" observer 'cat /proc/sys/kernel/random/boot_id'
+    new_session 15 8
+    delay=$(py -c 'import random; print(round(random.SystemRandom().uniform(3, 15), 3))')
+    printf '%s\n' "$delay" > "$D/planned-delay-seconds.txt"
+    note "Starting the acknowledgement stream and budgeting ${delay}s until virsh destroy"
+    timing load_requested
+    cut_at=$(py -c 'import sys, time; print(time.monotonic() + float(sys.argv[1]))' "$delay")
+    agent start_load "$SID" --interval 0.045
+    timing load_confirmed
+    py -c 'import sys, time; time.sleep(max(0, float(sys.argv[1]) - time.monotonic()))' "$cut_at"
+    # Keep the load running until QEMU is killed. mtime comes from the host that receives the stream.
+    py - "$D/acks.jsonl" <<'PY_LOAD'
+import sys, time
+from pathlib import Path
+ledger = Path(sys.argv[1])
+assert ledger.read_bytes().count(b'"receipt":{') >= 2, 'fewer than two host receipts before the power cut'
+assert time.time() - ledger.stat().st_mtime < 2.5, 'acknowledgement stream stalled before the power cut'
+PY_LOAD
+    note 'Hard power-off with virsh destroy'
+    timing destroy_requested
+    BOOT_RECOVERY=1
+    "${VIRSH[@]}" destroy "$HOST"
+    timing destroy_finished
+    # The SSH logger can continue to drain buffered, complete frames after QEMU exits.
+    wait_until 20 'the controller SSH stream to close after power loss' controller_gone
+    if wait "$CTL_PID"; then note 'Power cut SSH command exited zero'; else note "Power cut SSH exit status $?"; fi
+    CTL_PID=
+    exec 9>&-
+    timing ack_stream_closed
+    note 'Booting the guest after the hard power-off'
+    timing boot_requested
+    "${VIRSH[@]}" start "$HOST"
+    timing virsh_started
+    wait_until 180 'guest SSH after hard power-off' ssh_ready
+    timing ssh_ready
+    BOOT_RECOVERY=0
+    save "$D/boot-after.txt" observer 'cat /proc/sys/kernel/random/boot_id'
+    boot=$(< "$D/boot-after.txt")
+    [[ $boot != "$(< "$D/boot-before.txt")" ]] || fail 'guest boot ID did not change'
+    start_gateway
+    timing gateway_ready
+    settled
+    timing takeover_and_replay_settled
+    dump recovered
+    verify
+    assert_json 's, = files
+j = s["journal"]
+t = j["head"]["terminal"]
+assert (t["status"], t["reason"], t["written_by"]) == ("interrupted", "reboot", "service-takeover"), t
+assert any(e["kind"] == "order_filled" and e["payload"]["actor"] == "strategy" for e in j["events"]), "no strategy fills"' \
+        "$D/recovered.json"
+    timing checks_finished
+}
+
+controller_gone() { ! kill -0 "$CTL_PID" 2>/dev/null; }
+
+unmount_pressure_disk() {
+    note 'Removing filler and restoring data/state mounts'
+    stop_gateway || return 1
+    if root mountpoint -q "$MOUNT"; then
+        asc rm -f -- "$FILL" || return 1
+    fi
+    local path
+    for path in "$STATE" "$DATA"; do
+        if root mountpoint -q "$path"; then root umount -- "$path" || return 1; fi
+    done
+    if root mountpoint -q "$MOUNT"; then
+        root rm -rf -- "$MOUNT/${D##*/}" || return 1
+        root umount -- "$MOUNT" || return 1
+    fi
+    if [[ $PRESSURE_STATE == "$REMOTE"/pressure-state-* ]]; then
+        asc rm -rf -- "$PRESSURE_STATE" || return 1
+    fi
+}
+
+case_cleanup() {
+    local rc=$1 state
+    trap - EXIT ERR
+    set +e
+    if (( BOOT_RECOVERY )); then
+        state=$("${VIRSH[@]}" domstate "$HOST")
+        if [[ $state == 'shut off' ]]; then "${VIRSH[@]}" start "$HOST"; fi
+        wait_until 180 'guest SSH for power-cut cleanup' ssh_ready || return 90
+    fi
+    if ! ssh_ready; then
+        wait_until 25 'guest SSH for case cleanup' ssh_ready || return 90
+    fi
+    if (( rc != 0 )) && asc test -f "$CONFIG/killpoints.fired.json"; then
+        save "$D/last-marker-on-failure.json" asc cat "$CONFIG/killpoints.fired.json"
+    fi
+    if (( rc != 0 )) && [[ -n $SID ]]; then
+        note "Saving available failure evidence for $SID before cleanup"
+        dump failure-dump
+        uctl show clipper.service "$WORKER" -p ActiveState -p Result -p MainPID -p ExecMainStatus > "$D/failure-units.txt"
+    fi
+    asc rm -f "$CONFIG/killpoints.json" || rc=1
+    if [[ -n $CTL_PID ]]; then
+        if kill -0 "$CTL_PID" 2>/dev/null; then
+            printf 'exit\n' >&9
+            exec 9>&-
+            if ! wait_until 8 'controller logout' controller_gone; then kill "$CTL_PID"; fi
+        fi
+        wait "$CTL_PID" 2>/dev/null
+    fi
+    if [[ -n $WORKER ]]; then
+        if ! unit_down "$WORKER"; then
+            note "Stopping leftover worker unit $WORKER"
+            uctl stop "$WORKER" || unit_down "$WORKER" || return 90
+            wait_until 30 "worker unit $WORKER to stop" unit_down "$WORKER" || return 90
+        fi
+    fi
+    rm -f -- "$D/controller.in"
+    if (( PRESSURE )); then unmount_pressure_disk || return 90; fi
+    if ! gateway_ready; then start_gateway || return 90; fi
+    return "$rc"
+}
+
+# Start cases outside of an if-condition so Bash's errexit remains effective inside each case.
+run_case() {
+    local name=$1 pid
+    shift
+    (
+        D=$EV/$name
+        mkdir -p "$D"
+        SID='' WORKER='' CTL_PID='' CTL_DIR='' PRESSURE_STATE='' POWER_CASE=0 PRESSURE=0 BOOT_RECOVERY=0
+        trap 'note "Case failed at line $LINENO (status $?)"' ERR
+        trap 'case_cleanup "$?"; exit "$?"' EXIT
+        trap 'exit 143' TERM
+        note "Beginning $name"
+        asc rm -f "$CONFIG/killpoints.fired.json"
+        "$@"
+    ) &
+    pid=$!
+    ACTIVE_CASE=$pid
+    if wait "$pid"; then CASE_RC=0; else CASE_RC=$?; fi
+    ACTIVE_CASE=
+    note "Case $name exit status $CASE_RC"
+    if (( CASE_RC == 90 )); then VM_UNUSABLE=1; fi
+}
+
+run_group_case() {
+    if (( VM_UNUSABLE )); then GROUP_FAILED=1; return; fi
+    run_case "$@"
+    if (( CASE_RC )); then GROUP_FAILED=1; fi
+}
+
+section() {
+    local id=$1 item i label
+    GROUP_FAILED=0
+    case $id in
+        9.1)
+            for item in "${BOUNDARIES[@]}"; do run_group_case "9.1-$item" boundary_case "$item"; done
+            ;;
+        9.2)
+            for item in live takeover no-receipt; do run_group_case "9.2-$item" expiry_case "$item"; done
+            ;;
+        9.3) run_group_case 9.3-conflict conflict_case ;;
+        9.4) run_group_case 9.4-outage outage_case ;;
+        9.5)
+            for item in wk_after_terminal_commit gw_after_takeover_terminal; do
+                run_group_case "9.5-$item" repair_case "$item"
+            done
+            ;;
+        9.6) run_group_case 9.6-seal seal_case ;;
+        9.7)
+            for item in data shared; do run_group_case "9.7-$item" pressure_case "$item"; done
+            ;;
+        9.8)
+            for (( i=1; i<=ITERATIONS; i++ )); do
+                printf -v label '9.8-iteration-%03d' "$i"
+                run_group_case "$label" power_case
+            done
+            ;;
+    esac
+}
+
+finish() {
+    local rc=$?
+    trap - EXIT
+    set +e
+    if (( ! ${SETUP_COMPLETE:-0} )); then
+        local id
+        for id in 9.1 9.2 9.3 9.4 9.5 9.6 9.7 9.8; do
+            if [[ ,$ONLY, == *,$id,* ]]; then result FAIL "$id" 'setup failed, see check9-run.log'; fi
+        done
+    fi
+    if [[ -n ${CLIPPER_UID:-} ]] && ssh_ready; then
+        note 'Removing the restart override, test configuration and killpoint files'
+        if [[ ${CONFIG_SAVED:-0} == 1 ]]; then
+            if asc test -f "$REMOTE/baseline-spike.json"; then
+                asc mv -- "$REMOTE/baseline-spike.json" "$CONFIG/spike.json" || rc=1
+            else
+                asc rm -f "$CONFIG/spike.json" || rc=1
+            fi
+            asc rm -f "$DROPIN" "$CONFIG/killpoints.json" "$CONFIG/killpoints.fired.json" || rc=1
+            uctl daemon-reload || rc=1
+        fi
+    fi
+    exit "$rc"
+}
+
+cancel_run() {
+    trap '' INT TERM
+    if [[ -n ${ACTIVE_CASE:-} ]]; then
+        note 'Interrupted; waiting for the active case to release its VM resources'
+        kill -TERM "$ACTIVE_CASE" 2>/dev/null || :
+        wait "$ACTIVE_CASE" || :
+    fi
+    exit 130
+}
+
+trap finish EXIT
+trap cancel_run INT TERM
+setup
+# Extract the literal call sites from this source tree so a new boundary fails visibly if its recipe needs updating.
+mapfile -t BOUNDARIES < <(py - "$HERE/../src/clipper_spike" <<'PY'
+import ast, sys
+from pathlib import Path
+names = set()
+for path in Path(sys.argv[1]).glob('*.py'):
+    for node in ast.walk(ast.parse(path.read_text())):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'killpoint'
+                and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
+            names.add(node.args[0].value)
+print('\n'.join(sorted(names)))
+PY
+)
+if [[ -z ${BOUNDARIES[0]:-} ]]; then fail 'could not find killpoint call sites'; fi
+printf '%s\n' "${BOUNDARIES[@]}" > "$EV/boundaries.txt"
+SETUP_COMPLETE=1
+VM_UNUSABLE=0
+FAILED=0
+for id in 9.1 9.2 9.3 9.4 9.5 9.6 9.7 9.8; do
+    [[ ,$ONLY, == *,$id,* ]] || continue
+    if (( VM_UNUSABLE )); then
+        result FAIL "$id" 'VM unavailable or unsafe to continue after cleanup failure'
+        FAILED=1
+        continue
+    fi
+    section "$id"
+    if (( GROUP_FAILED )); then
+        result FAIL "$id" 'see case evidence and check9-run.log'
+        FAILED=1
+    else
+        result PASS "$id" 'all selected cases passed'
+    fi
+done
+exit "$FAILED"
