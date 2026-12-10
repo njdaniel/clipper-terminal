@@ -1,0 +1,103 @@
+{
+  "boundary": "wk_after_cancel_ack_commit",
+  "marker": {
+    "name": "wk_after_cancel_ack_commit",
+    "pid": 7423,
+    "time": 1796484562.170558
+  },
+  "session": "2681f2f26aa1",
+  "command_id": "f179febb9f7d",
+  "approval_id": null,
+  "journal_prefix_preserved": {
+    "meta": 1,
+    "generations": 1,
+    "events": 18,
+    "positions": 1,
+    "cash": 1,
+    "attribution": 1,
+    "terminal": 1,
+    "seal": 1,
+    "commands": 3,
+    "orders": 2
+  },
+  "prefix_at_crash": {
+    "receipt": {
+      "command_id": "f179febb9f7d",
+      "kind": "cancel",
+      "digest": "d6902a2b63d0eda8a3dcce1ce67c31171ddd7a81621b4337fa9733e066ccb151",
+      "approval_id": null,
+      "actor": "human:1000",
+      "login": "334",
+      "reason": "controller_cancel",
+      "order_id": "2cc644e8d361-o",
+      "payload": {
+        "order": null,
+        "order_id": "2cc644e8d361-o"
+      },
+      "status": "cancelled",
+      "received_event": 15,
+      "resolving_event": 18,
+      "t": 1796484561.5860507
+    },
+    "events": [
+      {
+        "id": 15,
+        "generation": 1,
+        "kind": "command_received",
+        "payload": {
+          "command_id": "f179febb9f7d",
+          "kind": "cancel",
+          "digest": "d6902a2b63d0eda8a3dcce1ce67c31171ddd7a81621b4337fa9733e066ccb151",
+          "approval_id": null,
+          "actor": "human:1000",
+          "login": "334",
+          "reason": "controller_cancel",
+          "policy_revision": "synthetic-v1",
+          "order": null,
+          "order_id": "2cc644e8d361-o",
+          "why": null,
+          "delay": 0.0,
+          "dispatch_expiry": 1796484569.5597212
+        },
+        "t": 1796484561.5860384
+      },
+      {
+        "id": 16,
+        "generation": 1,
+        "kind": "cancel_requested",
+        "payload": {
+          "command_id": "f179febb9f7d",
+          "order_id": "2cc644e8d361-o"
+        },
+        "t": 1796484561.6621408
+      }
+    ],
+    "orders": []
+  },
+  "recovered_outbox": {
+    "state": "receipted",
+    "attempts": 1,
+    "receipt": {
+      "peer_pid": 7423,
+      "receipt": {
+        "command_id": "f179febb9f7d",
+        "kind": "cancel",
+        "digest": "d6902a2b63d0eda8a3dcce1ce67c31171ddd7a81621b4337fa9733e066ccb151",
+        "status": "received",
+        "event_id": 15,
+        "order_id": "2cc644e8d361-o",
+        "resolving_event": null
+      }
+    }
+  },
+  "cancel_ack_event": {
+    "id": 18,
+    "generation": 1,
+    "kind": "order_cancelled",
+    "payload": {
+      "order_id": "2cc644e8d361-o"
+    },
+    "t": 1796484562.167259
+  },
+  "verdict": "PASS"
+}

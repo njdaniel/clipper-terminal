@@ -1,0 +1,14 @@
+{
+  "transport": "stdio",
+  "tools": [
+    "halt_session",
+    "stream_state",
+    "whoami"
+  ],
+  "principal": "mcp:check9-halt",
+  "http_status": 200,
+  "body": {
+    "halted": true,
+    "applied": false
+  }
+}

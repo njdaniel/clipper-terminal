@@ -1,0 +1,6915 @@
+{
+  "check": "9.9",
+  "status": "PASS",
+  "clipper_queue": {
+    "status": "PASS",
+    "checks": {
+      "a_suspension_and_working_fills": {
+        "status": "PASS",
+        "working_at_halt": {
+          "strategy-first": "ACCEPTED",
+          "strategy-second": "ACCEPTED"
+        },
+        "on_stop_calls_at_halt": 0,
+        "strategy_callbacks_while_suspended": 0,
+        "halt_event": {
+          "seq": 10,
+          "kind": "halted",
+          "monotonic": 16.603847786,
+          "reason": "MCP suspension",
+          "upstream_state": "unavailable",
+          "blocker": "rc9 Python LiveNode exposes no risk-engine trading-state setter"
+        },
+        "crossing_quote_ts_ns": 1796485795620079261,
+        "fills_after_halt": [
+          {
+            "seq": 11,
+            "kind": "OrderFilled",
+            "monotonic": 16.604221177,
+            "command_id": "strategy-first",
+            "order_id": "strategy-first",
+            "origin": "strategy",
+            "action": "submit",
+            "event": {
+              "type": "OrderFilled",
+              "trader_id": "CLIPPER-001",
+              "strategy_id": "_PaperStrategy-000",
+              "instrument_id": "HALT.SIM",
+              "client_order_id": "strategy-first",
+              "venue_order_id": "SIM-0-1",
+              "account_id": "SIM-001",
+              "trade_id": "T-b4719459f788b63c-001",
+              "order_side": "BUY",
+              "order_type": "LIMIT",
+              "last_qty": "1",
+              "last_px": "100.00",
+              "currency": "USD",
+              "liquidity_side": "MAKER",
+              "event_id": "32739fc5-33bc-48b8-bd38-a0a74411de58",
+              "ts_event": 1796485795620193108,
+              "ts_init": 1796485795620193108,
+              "reconciliation": false,
+              "info": null,
+              "position_id": "HALT.SIM-_PaperStrategy-000",
+              "commission": "0.00 USD",
+              "causation_id": null
+            }
+          },
+          {
+            "seq": 12,
+            "kind": "OrderFilled",
+            "monotonic": 16.604283652,
+            "command_id": "strategy-second",
+            "order_id": "strategy-second",
+            "origin": "strategy",
+            "action": "submit",
+            "event": {
+              "type": "OrderFilled",
+              "trader_id": "CLIPPER-001",
+              "strategy_id": "_PaperStrategy-000",
+              "instrument_id": "HALT.SIM",
+              "client_order_id": "strategy-second",
+              "venue_order_id": "SIM-0-2",
+              "account_id": "SIM-001",
+              "trade_id": "T-3caf2827756e7e0a-002",
+              "order_side": "BUY",
+              "order_type": "LIMIT",
+              "last_qty": "1",
+              "last_px": "100.00",
+              "currency": "USD",
+              "liquidity_side": "MAKER",
+              "event_id": "d1c345b9-9b81-46d7-9185-325c6e55bea9",
+              "ts_event": 1796485795620206141,
+              "ts_init": 1796485795620206141,
+              "reconciliation": false,
+              "info": null,
+              "position_id": "HALT.SIM-_PaperStrategy-000",
+              "commission": "0.00 USD",
+              "causation_id": null
+            }
+          }
+        ]
+      },
+      "b_delayed_submit": {
+        "status": "PASS",
+        "events": [
+          {
+            "seq": 14,
+            "kind": "queued",
+            "monotonic": 16.612732301,
+            "command_id": "delayed",
+            "order_id": "C-16d79713fa05466859e2d81f3de2c89420c1e223216a56915fa3a78116b547e8",
+            "origin": "controller",
+            "action": "submit",
+            "delay_s": 0.05,
+            "due": 16.662719281,
+            "watermark": 1796485795625628719
+          },
+          {
+            "seq": 16,
+            "kind": "withdrawn_by_halt",
+            "monotonic": 16.61326791,
+            "command_id": "delayed",
+            "order_id": "C-16d79713fa05466859e2d81f3de2c89420c1e223216a56915fa3a78116b547e8",
+            "origin": "controller",
+            "action": "submit",
+            "reason": "MCP while delayed"
+          }
+        ],
+        "engine_cache_status": null,
+        "new_exposure_admission": "refused"
+      },
+      "c_dispatch_race": {
+        "status": "PASS",
+        "iterations": 240,
+        "jitter_seed": 9901,
+        "tally": {
+          "dispatched_then_filled": 104,
+          "withdrawn_by_halt": 136,
+          "inconsistent": 0
+        },
+        "dispatched_orders_accepted_after_halt": 0,
+        "ledger": [
+          {
+            "command_id": "race-0",
+            "order_id": "C-553f54ecc01f3e09c87fe1612b00056d5c10ff656b44a167b8904641dd84b261",
+            "halt_seq": 24,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 0.8182,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                19,
+                "queued"
+              ],
+              [
+                20,
+                "dispatched"
+              ],
+              [
+                21,
+                "OrderInitialized"
+              ],
+              [
+                22,
+                "OrderSubmitted"
+              ],
+              [
+                23,
+                "OrderAccepted"
+              ],
+              [
+                25,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-1",
+            "order_id": "C-67b0963c2fb19a482ec5c519315b496ef174cbfd3d3eb60130bba8cc8486d4be",
+            "halt_seq": 28,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 1.8619,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                27,
+                "queued"
+              ],
+              [
+                29,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-2",
+            "order_id": "C-e47aad7fad82788fb459474c4173a3b78f219e6494a2384461a2fdb784a44818",
+            "halt_seq": 32,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.5698,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                31,
+                "queued"
+              ],
+              [
+                33,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-3",
+            "order_id": "C-273d39580fc27352213f16076153f0db8beab6143ea5f47850aa914843e56b3d",
+            "halt_seq": 36,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.3137,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                35,
+                "queued"
+              ],
+              [
+                37,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-4",
+            "order_id": "C-b4a95b741e388c4172857fb9af37af8c9f3289c69a2ed1b12b6c7509a3d47d31",
+            "halt_seq": 40,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.4932,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                39,
+                "queued"
+              ],
+              [
+                41,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-5",
+            "order_id": "C-84c43f7f9a35daff1f079c259a7bdb488d08ece3f87aac7f9ccf0954485d3bd4",
+            "halt_seq": 44,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.6765,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                43,
+                "queued"
+              ],
+              [
+                45,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-6",
+            "order_id": "C-3d4585004f76a4ab6b777cb737336e581a735bf722f1b8c471f37d5bf6805fb6",
+            "halt_seq": 52,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.7001,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                47,
+                "queued"
+              ],
+              [
+                48,
+                "dispatched"
+              ],
+              [
+                49,
+                "OrderInitialized"
+              ],
+              [
+                50,
+                "OrderSubmitted"
+              ],
+              [
+                51,
+                "OrderAccepted"
+              ],
+              [
+                53,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-7",
+            "order_id": "C-5c37bf6d994cf9f61891c41c583710827c28c79ae3e22ab6f8e3f72e8766ee4b",
+            "halt_seq": 60,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.5043,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                55,
+                "queued"
+              ],
+              [
+                56,
+                "dispatched"
+              ],
+              [
+                57,
+                "OrderInitialized"
+              ],
+              [
+                58,
+                "OrderSubmitted"
+              ],
+              [
+                59,
+                "OrderAccepted"
+              ],
+              [
+                61,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-8",
+            "order_id": "C-413ba426c904e4771fae03d48bc49332a5aafc705d0a7e6ab47b32a19037577a",
+            "halt_seq": 64,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.7056,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                63,
+                "queued"
+              ],
+              [
+                65,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-9",
+            "order_id": "C-6a3b6471c98ca296af490da751d48f69d1ad9fd19627fdddc0ca1b55b4450909",
+            "halt_seq": 72,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.2206,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                67,
+                "queued"
+              ],
+              [
+                68,
+                "dispatched"
+              ],
+              [
+                69,
+                "OrderInitialized"
+              ],
+              [
+                70,
+                "OrderSubmitted"
+              ],
+              [
+                71,
+                "OrderAccepted"
+              ],
+              [
+                73,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-10",
+            "order_id": "C-63e186db1e96e9055bb38cd3f8656ec0e2917d15a75626af4626bace19c2f774",
+            "halt_seq": 80,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.3474,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                75,
+                "queued"
+              ],
+              [
+                76,
+                "dispatched"
+              ],
+              [
+                77,
+                "OrderInitialized"
+              ],
+              [
+                78,
+                "OrderSubmitted"
+              ],
+              [
+                79,
+                "OrderAccepted"
+              ],
+              [
+                81,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-11",
+            "order_id": "C-34fff675180b1a3a121d7bd77e40bb0325e0c8adc82e37f286588519348d98b9",
+            "halt_seq": 84,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 1.1424,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                83,
+                "queued"
+              ],
+              [
+                85,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-12",
+            "order_id": "C-032aede2d1915d78f4ebd4e791cfcb852dd40b31ded5330238d12e5eaf025519",
+            "halt_seq": 92,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.4104,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                87,
+                "queued"
+              ],
+              [
+                88,
+                "dispatched"
+              ],
+              [
+                89,
+                "OrderInitialized"
+              ],
+              [
+                90,
+                "OrderSubmitted"
+              ],
+              [
+                91,
+                "OrderAccepted"
+              ],
+              [
+                93,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-13",
+            "order_id": "C-00669b21f40fb60e2e02803fbd2f0226ba620a537f7a311112c1cdc9363c8c17",
+            "halt_seq": 96,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.6185,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                95,
+                "queued"
+              ],
+              [
+                97,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-14",
+            "order_id": "C-0f963b0d20fad3abedb0d678600cc6f7b320d86999ec508fa939e4205e5b0073",
+            "halt_seq": 100,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.6802,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                99,
+                "queued"
+              ],
+              [
+                101,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-15",
+            "order_id": "C-489bdb5d7d2bb62ed595295f12a356983ba8ca14915f7d83a6cfccb0c3eb31bb",
+            "halt_seq": 104,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 0.1636,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                103,
+                "queued"
+              ],
+              [
+                105,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-16",
+            "order_id": "C-4c6a5764455b9a743b48c5481220f57be2b441f3dbcac54fe2e7c536e00e24ea",
+            "halt_seq": 108,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.9233,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                107,
+                "queued"
+              ],
+              [
+                109,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-17",
+            "order_id": "C-9df3130424c1f4443005a175adce7f02f621ee6e4423c132bd475db27fc229ea",
+            "halt_seq": 112,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 0.7626,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                111,
+                "queued"
+              ],
+              [
+                113,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-18",
+            "order_id": "C-1463e1bcb3ca685a6a61846dc22b9e706de904440245eb80c4fb59522974c2f7",
+            "halt_seq": 116,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.165,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                115,
+                "queued"
+              ],
+              [
+                117,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-19",
+            "order_id": "C-08315de30e592a21d153bc41fc311c7e7c95808c5284d9941646cfe8178716d0",
+            "halt_seq": 120,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.2524,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                119,
+                "queued"
+              ],
+              [
+                121,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-20",
+            "order_id": "C-ffbf4ca4e3c7df3ff4dcdbb12f1de0c177217874249445ad78fb29748b1d7730",
+            "halt_seq": 128,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 0.838,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                123,
+                "queued"
+              ],
+              [
+                124,
+                "dispatched"
+              ],
+              [
+                125,
+                "OrderInitialized"
+              ],
+              [
+                126,
+                "OrderSubmitted"
+              ],
+              [
+                127,
+                "OrderAccepted"
+              ],
+              [
+                129,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-21",
+            "order_id": "C-56dd3468cf1531a961b5381dcffb6cf2f66f5608f12739c6ec4eff03ff9553e4",
+            "halt_seq": 136,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.5877,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                131,
+                "queued"
+              ],
+              [
+                132,
+                "dispatched"
+              ],
+              [
+                133,
+                "OrderInitialized"
+              ],
+              [
+                134,
+                "OrderSubmitted"
+              ],
+              [
+                135,
+                "OrderAccepted"
+              ],
+              [
+                137,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-22",
+            "order_id": "C-b1680cf0f179210aae09e0e725ceb8055c495051f5d42a9311b18f8de720a76a",
+            "halt_seq": 144,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 1.2778,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                139,
+                "queued"
+              ],
+              [
+                140,
+                "dispatched"
+              ],
+              [
+                141,
+                "OrderInitialized"
+              ],
+              [
+                142,
+                "OrderSubmitted"
+              ],
+              [
+                143,
+                "OrderAccepted"
+              ],
+              [
+                145,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-23",
+            "order_id": "C-12572ae29f09cc11e6230c089ed6b6a485ef6922d8d1792c31d5505799599621",
+            "halt_seq": 148,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.1601,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                147,
+                "queued"
+              ],
+              [
+                149,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-24",
+            "order_id": "C-bb8ae142f6a2f84d5b56d10a80dc47137ceafc617253a4396ff358107a141ae0",
+            "halt_seq": 152,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.6133,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                151,
+                "queued"
+              ],
+              [
+                153,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-25",
+            "order_id": "C-59d6f3ccde3f60c20a877366c4a61ce42ca2fd6b203cd954ded8ea93343c77ca",
+            "halt_seq": 160,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 1.7569,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                155,
+                "queued"
+              ],
+              [
+                156,
+                "dispatched"
+              ],
+              [
+                157,
+                "OrderInitialized"
+              ],
+              [
+                158,
+                "OrderSubmitted"
+              ],
+              [
+                159,
+                "OrderAccepted"
+              ],
+              [
+                161,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-26",
+            "order_id": "C-7adccf142d5d362b67a0ab291f881c70d31e875d36343ba1cf5aa9310557dc05",
+            "halt_seq": 168,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 1.7723,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                163,
+                "queued"
+              ],
+              [
+                164,
+                "dispatched"
+              ],
+              [
+                165,
+                "OrderInitialized"
+              ],
+              [
+                166,
+                "OrderSubmitted"
+              ],
+              [
+                167,
+                "OrderAccepted"
+              ],
+              [
+                169,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-27",
+            "order_id": "C-fcaa5d88ead3d7db9ffe85832b2b6b16012fa17257622564f44bb63df222f41f",
+            "halt_seq": 172,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.3207,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                171,
+                "queued"
+              ],
+              [
+                173,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-28",
+            "order_id": "C-97dc65bf741bde8836669f1b0a6c541cb790b8c582b2d2a0d2aa4f8957539e11",
+            "halt_seq": 180,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.416,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                175,
+                "queued"
+              ],
+              [
+                176,
+                "dispatched"
+              ],
+              [
+                177,
+                "OrderInitialized"
+              ],
+              [
+                178,
+                "OrderSubmitted"
+              ],
+              [
+                179,
+                "OrderAccepted"
+              ],
+              [
+                181,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-29",
+            "order_id": "C-da0d24227bff8a54570a815977927f408d0198efa3ee20c4f57e3a9b34970104",
+            "halt_seq": 188,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 1.7555,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                183,
+                "queued"
+              ],
+              [
+                184,
+                "dispatched"
+              ],
+              [
+                185,
+                "OrderInitialized"
+              ],
+              [
+                186,
+                "OrderSubmitted"
+              ],
+              [
+                187,
+                "OrderAccepted"
+              ],
+              [
+                189,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-30",
+            "order_id": "C-0020bd3e5112fd67f95346c87238e672e8c5392415ba32a9fb6807cffb64be99",
+            "halt_seq": 192,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.9581,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                191,
+                "queued"
+              ],
+              [
+                193,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-31",
+            "order_id": "C-fabfc4fc3d4601b0d9db094734bccae0cff6ef13e0477bc6c2264763b60fff89",
+            "halt_seq": 196,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.3266,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                195,
+                "queued"
+              ],
+              [
+                197,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-32",
+            "order_id": "C-b28acbb3607ff4e76cb68c3c57dd54b2e2cb43be7c1f620d747f122fe445e6f5",
+            "halt_seq": 204,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.9875,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                199,
+                "queued"
+              ],
+              [
+                200,
+                "dispatched"
+              ],
+              [
+                201,
+                "OrderInitialized"
+              ],
+              [
+                202,
+                "OrderSubmitted"
+              ],
+              [
+                203,
+                "OrderAccepted"
+              ],
+              [
+                205,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-33",
+            "order_id": "C-a42bc953636153d2bd75a85470fe219f978ef7912b32c1f3fb40db9542d1560c",
+            "halt_seq": 212,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.3805,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                207,
+                "queued"
+              ],
+              [
+                208,
+                "dispatched"
+              ],
+              [
+                209,
+                "OrderInitialized"
+              ],
+              [
+                210,
+                "OrderSubmitted"
+              ],
+              [
+                211,
+                "OrderAccepted"
+              ],
+              [
+                213,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-34",
+            "order_id": "C-b741953b433ad1959c593162b90123779ee8a3518ff0bf1edf2c5a0c90265b21",
+            "halt_seq": 220,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.8964,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                215,
+                "queued"
+              ],
+              [
+                216,
+                "dispatched"
+              ],
+              [
+                217,
+                "OrderInitialized"
+              ],
+              [
+                218,
+                "OrderSubmitted"
+              ],
+              [
+                219,
+                "OrderAccepted"
+              ],
+              [
+                221,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-35",
+            "order_id": "C-cbff89186865a9ee0dfa7ce4059bb5b09ef2abac6d4f2277465167f7522bbe31",
+            "halt_seq": 228,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.3648,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                223,
+                "queued"
+              ],
+              [
+                224,
+                "dispatched"
+              ],
+              [
+                225,
+                "OrderInitialized"
+              ],
+              [
+                226,
+                "OrderSubmitted"
+              ],
+              [
+                227,
+                "OrderAccepted"
+              ],
+              [
+                229,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-36",
+            "order_id": "C-25481b5185207fe55b75bceb9157620424405b92fad8f9aec5668acce6a85daf",
+            "halt_seq": 232,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.0596,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                231,
+                "queued"
+              ],
+              [
+                233,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-37",
+            "order_id": "C-108fea4b91e6a79ede43064b0cb69ae283314da83fe00cd226c3c929bfda3bba",
+            "halt_seq": 236,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.804,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                235,
+                "queued"
+              ],
+              [
+                237,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-38",
+            "order_id": "C-7707b8169c824a483657a26fd3a7a726dfda7b0a4c7deb2d06690d7a50ed3a08",
+            "halt_seq": 240,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.0085,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                239,
+                "queued"
+              ],
+              [
+                241,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-39",
+            "order_id": "C-a99321cae5a8ee11b149aad6ff8d0c94889f2e13e14a521147a7af26eacde276",
+            "halt_seq": 248,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.2564,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                243,
+                "queued"
+              ],
+              [
+                244,
+                "dispatched"
+              ],
+              [
+                245,
+                "OrderInitialized"
+              ],
+              [
+                246,
+                "OrderSubmitted"
+              ],
+              [
+                247,
+                "OrderAccepted"
+              ],
+              [
+                249,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-40",
+            "order_id": "C-08cfcddabb938c06479838be7882b0e9cee8664b54963e542396389d51546975",
+            "halt_seq": 252,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.1567,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                251,
+                "queued"
+              ],
+              [
+                253,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-41",
+            "order_id": "C-b9b059d845f1d22a44a1d9e61b25d79aefbf3c2bc2b60cfec7d21363932a3a25",
+            "halt_seq": 260,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.1415,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                255,
+                "queued"
+              ],
+              [
+                256,
+                "dispatched"
+              ],
+              [
+                257,
+                "OrderInitialized"
+              ],
+              [
+                258,
+                "OrderSubmitted"
+              ],
+              [
+                259,
+                "OrderAccepted"
+              ],
+              [
+                261,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-42",
+            "order_id": "C-24e1e4c6d911d1ca6551014cd75b822d751e3c4da21c73d0a3de376589170285",
+            "halt_seq": 264,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.1931,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                263,
+                "queued"
+              ],
+              [
+                265,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-43",
+            "order_id": "C-e85d9e845a37c9207cb3109ab51816f863c2cf9263feb84969c47ee26364171c",
+            "halt_seq": 272,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.1713,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                267,
+                "queued"
+              ],
+              [
+                268,
+                "dispatched"
+              ],
+              [
+                269,
+                "OrderInitialized"
+              ],
+              [
+                270,
+                "OrderSubmitted"
+              ],
+              [
+                271,
+                "OrderAccepted"
+              ],
+              [
+                273,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-44",
+            "order_id": "C-6f5263c858ca1541c0965c2fc98a9f3646c9051b52e476395c9f663052aa6c0f",
+            "halt_seq": 276,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.5973,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                275,
+                "queued"
+              ],
+              [
+                277,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-45",
+            "order_id": "C-86332fee43a221a294d82d7a4909457573fd5bfd773fa1fc8b77ae88cc87f97b",
+            "halt_seq": 284,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.2745,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                279,
+                "queued"
+              ],
+              [
+                280,
+                "dispatched"
+              ],
+              [
+                281,
+                "OrderInitialized"
+              ],
+              [
+                282,
+                "OrderSubmitted"
+              ],
+              [
+                283,
+                "OrderAccepted"
+              ],
+              [
+                285,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-46",
+            "order_id": "C-22f3a429112c4f13f87ad7e8a4e7b4bca36b9a87450e5b30bc29c67f9b8a93be",
+            "halt_seq": 288,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.4755,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                287,
+                "queued"
+              ],
+              [
+                289,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-47",
+            "order_id": "C-f18ebe9f15be98d74f374fe7befb9a5f5f47a1d515554bca82b0f27f0d5e0ce6",
+            "halt_seq": 296,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.6911,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                291,
+                "queued"
+              ],
+              [
+                292,
+                "dispatched"
+              ],
+              [
+                293,
+                "OrderInitialized"
+              ],
+              [
+                294,
+                "OrderSubmitted"
+              ],
+              [
+                295,
+                "OrderAccepted"
+              ],
+              [
+                297,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-48",
+            "order_id": "C-5df29acb5dd5ff25f7c1412ea9c64f9d5c2b8d0cd5df6b351c907bcd045874cf",
+            "halt_seq": 300,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.0369,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                299,
+                "queued"
+              ],
+              [
+                301,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-49",
+            "order_id": "C-81ad1311f8691fb914c8b5cfa6276f68779fc59bac25b0f3a4efd23c4b859380",
+            "halt_seq": 304,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.279,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                303,
+                "queued"
+              ],
+              [
+                305,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-50",
+            "order_id": "C-ebdb1232f90cf0493171728be25b7398c41afb7006cbeaba8bb0af02d07d1cb0",
+            "halt_seq": 308,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.1718,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                307,
+                "queued"
+              ],
+              [
+                309,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-51",
+            "order_id": "C-5ecebc3a2b2096d381e93ef18b0684ac838e97ef9d7ebb98a1f1cbc2baccf13b",
+            "halt_seq": 312,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.0788,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                311,
+                "queued"
+              ],
+              [
+                313,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-52",
+            "order_id": "C-0f03ef644ee715c8edde4b44b72535320c2584161b815a9e0e57b09cd43f4278",
+            "halt_seq": 316,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.494,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                315,
+                "queued"
+              ],
+              [
+                317,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-53",
+            "order_id": "C-5671f69d9cf6287b7cbed2f74b5f184bc0b1871d4f53a6127805ed1dc2f028c9",
+            "halt_seq": 324,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.2922,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                319,
+                "queued"
+              ],
+              [
+                320,
+                "dispatched"
+              ],
+              [
+                321,
+                "OrderInitialized"
+              ],
+              [
+                322,
+                "OrderSubmitted"
+              ],
+              [
+                323,
+                "OrderAccepted"
+              ],
+              [
+                325,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-54",
+            "order_id": "C-f7c4c1f25e51c55f6bc896f74de8d6724a4ec1605d785b057a2f2ab64c7c2235",
+            "halt_seq": 328,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.7672,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                327,
+                "queued"
+              ],
+              [
+                329,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-55",
+            "order_id": "C-d426e17b3fde6a4f52d5c7b82211e87aad52f2a8948e10e33c860653e640fbe9",
+            "halt_seq": 332,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 0.1712,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                331,
+                "queued"
+              ],
+              [
+                333,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-56",
+            "order_id": "C-c2dd58ab7ea598c8b815f569906f70e88dca1fae29b95a06be4872d128e716f9",
+            "halt_seq": 340,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.4821,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                335,
+                "queued"
+              ],
+              [
+                336,
+                "dispatched"
+              ],
+              [
+                337,
+                "OrderInitialized"
+              ],
+              [
+                338,
+                "OrderSubmitted"
+              ],
+              [
+                339,
+                "OrderAccepted"
+              ],
+              [
+                341,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-57",
+            "order_id": "C-8a1a841179bda46b604697dfc908fdf7f7a0f12df001bc9c3c7416f20aafabab",
+            "halt_seq": 348,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.2695,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                343,
+                "queued"
+              ],
+              [
+                344,
+                "dispatched"
+              ],
+              [
+                345,
+                "OrderInitialized"
+              ],
+              [
+                346,
+                "OrderSubmitted"
+              ],
+              [
+                347,
+                "OrderAccepted"
+              ],
+              [
+                349,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-58",
+            "order_id": "C-e5249853247c0c4a31b9817e1b870337aa1737b8951ac378cf3a66af4d97e791",
+            "halt_seq": 352,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 0.204,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                351,
+                "queued"
+              ],
+              [
+                353,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-59",
+            "order_id": "C-450422589f14bddadee0f1a8ddd6bcdee05fe4e8052e1892b69b622f62eeac72",
+            "halt_seq": 356,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.6837,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                355,
+                "queued"
+              ],
+              [
+                357,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-60",
+            "order_id": "C-4d6a36eed1318135de4225be8b18f3e054e8ce91b022fe1ccc1e32e3c83765cb",
+            "halt_seq": 360,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.3865,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                359,
+                "queued"
+              ],
+              [
+                361,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-61",
+            "order_id": "C-5a5887411c04c36171a2b137a59a1afc18c412cd66a75695d3a9b17ea98f3e16",
+            "halt_seq": 368,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.4636,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                363,
+                "queued"
+              ],
+              [
+                364,
+                "dispatched"
+              ],
+              [
+                365,
+                "OrderInitialized"
+              ],
+              [
+                366,
+                "OrderSubmitted"
+              ],
+              [
+                367,
+                "OrderAccepted"
+              ],
+              [
+                369,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-62",
+            "order_id": "C-103fa3d77dc836e7e5a7d60a9d77e33b29c8330383d345e71c8036d3031f9544",
+            "halt_seq": 372,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 0.0157,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                371,
+                "queued"
+              ],
+              [
+                373,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-63",
+            "order_id": "C-273e826977f25824af3bef2c2eb77f890065cb6df49b1c4bb281fef2540df02e",
+            "halt_seq": 376,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.7738,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                375,
+                "queued"
+              ],
+              [
+                377,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-64",
+            "order_id": "C-efede7e0aca2a829fe1922bcc6d43755c77dc167041dfb58f52c287bf507feb4",
+            "halt_seq": 380,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.921,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                379,
+                "queued"
+              ],
+              [
+                381,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-65",
+            "order_id": "C-6c7c5f75e10a3cc188c141786b67305ae2a422547d4a71feb8464c0ac171e623",
+            "halt_seq": 388,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.903,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                383,
+                "queued"
+              ],
+              [
+                384,
+                "dispatched"
+              ],
+              [
+                385,
+                "OrderInitialized"
+              ],
+              [
+                386,
+                "OrderSubmitted"
+              ],
+              [
+                387,
+                "OrderAccepted"
+              ],
+              [
+                389,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-66",
+            "order_id": "C-f19ff98d5fb55f2a2f1496c5e076b3c2372f7df1d837f3667b591e9ee82a008e",
+            "halt_seq": 392,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.2696,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                391,
+                "queued"
+              ],
+              [
+                393,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-67",
+            "order_id": "C-c134232a7e1a50b0624224620c19625326a6faff2b2b0fbfb4fa36b885fdab9a",
+            "halt_seq": 396,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.6371,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                395,
+                "queued"
+              ],
+              [
+                397,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-68",
+            "order_id": "C-391d92145ac70a99f8a0026851bfd6bf567aecb28556163c2bab566872a5a4cc",
+            "halt_seq": 400,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.3812,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                399,
+                "queued"
+              ],
+              [
+                401,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-69",
+            "order_id": "C-cf977f98e935ea522c87508dea9a68755b8e395bf4c673b4b25d4557dd8e1dd9",
+            "halt_seq": 408,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.8184,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                403,
+                "queued"
+              ],
+              [
+                404,
+                "dispatched"
+              ],
+              [
+                405,
+                "OrderInitialized"
+              ],
+              [
+                406,
+                "OrderSubmitted"
+              ],
+              [
+                407,
+                "OrderAccepted"
+              ],
+              [
+                409,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-70",
+            "order_id": "C-84c14ad05438cc5595fe0b0eb5a6e14bc90b244006b6c1573fd1330491641bb8",
+            "halt_seq": 412,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.9905,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                411,
+                "queued"
+              ],
+              [
+                413,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-71",
+            "order_id": "C-79c07693fb252814cf6f6598d52a24433f0a7be18938eeba2485c8a45740f495",
+            "halt_seq": 420,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.9412,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                415,
+                "queued"
+              ],
+              [
+                416,
+                "dispatched"
+              ],
+              [
+                417,
+                "OrderInitialized"
+              ],
+              [
+                418,
+                "OrderSubmitted"
+              ],
+              [
+                419,
+                "OrderAccepted"
+              ],
+              [
+                421,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-72",
+            "order_id": "C-4f3dab1ff5af9a69256c74998366cd37da83e11e40a18665fdb1ca330db7df4e",
+            "halt_seq": 424,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.4159,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                423,
+                "queued"
+              ],
+              [
+                425,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-73",
+            "order_id": "C-c1d2a1e59fb4b3708b4666d255b44cbc4b65895d26afa9dc7f2550c282698fed",
+            "halt_seq": 432,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.5486,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                427,
+                "queued"
+              ],
+              [
+                428,
+                "dispatched"
+              ],
+              [
+                429,
+                "OrderInitialized"
+              ],
+              [
+                430,
+                "OrderSubmitted"
+              ],
+              [
+                431,
+                "OrderAccepted"
+              ],
+              [
+                433,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-74",
+            "order_id": "C-c684933b653dfd5fbf93d13c805391ffcda3d81689989b2183b6da1f392f392f",
+            "halt_seq": 440,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.2222,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                435,
+                "queued"
+              ],
+              [
+                436,
+                "dispatched"
+              ],
+              [
+                437,
+                "OrderInitialized"
+              ],
+              [
+                438,
+                "OrderSubmitted"
+              ],
+              [
+                439,
+                "OrderAccepted"
+              ],
+              [
+                441,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-75",
+            "order_id": "C-05673ccbb620075ed6d873acae3716024c0a17e012242875776fdc63ada81ec7",
+            "halt_seq": 444,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.9157,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                443,
+                "queued"
+              ],
+              [
+                445,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-76",
+            "order_id": "C-f6d773a900dddd8f34126ca4708fc43a6fb95cc2e5532a9f1543b422915bf87e",
+            "halt_seq": 448,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.2937,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                447,
+                "queued"
+              ],
+              [
+                449,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-77",
+            "order_id": "C-6cc5b51d5163a19dfaff8d3f31bc36b453902c6e0eb8bd019e6a4c22dcf92d39",
+            "halt_seq": 456,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.3378,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                451,
+                "queued"
+              ],
+              [
+                452,
+                "dispatched"
+              ],
+              [
+                453,
+                "OrderInitialized"
+              ],
+              [
+                454,
+                "OrderSubmitted"
+              ],
+              [
+                455,
+                "OrderAccepted"
+              ],
+              [
+                457,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-78",
+            "order_id": "C-b37d4c9cdb47c53ca5464a7062f057f05829b4e50aafdb08a39c72d66ef6222f",
+            "halt_seq": 460,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.6633,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                459,
+                "queued"
+              ],
+              [
+                461,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-79",
+            "order_id": "C-3dd02ca3750c48a33cf71b23d4f600494a65dd4c3b4ac0e8c1fcbcb425b5b626",
+            "halt_seq": 468,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.8222,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                463,
+                "queued"
+              ],
+              [
+                464,
+                "dispatched"
+              ],
+              [
+                465,
+                "OrderInitialized"
+              ],
+              [
+                466,
+                "OrderSubmitted"
+              ],
+              [
+                467,
+                "OrderAccepted"
+              ],
+              [
+                469,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-80",
+            "order_id": "C-d53b354611a09ab736b6adfa62661a30c5636438074d13d6d5e640fe29e07409",
+            "halt_seq": 476,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.5328,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                471,
+                "queued"
+              ],
+              [
+                472,
+                "dispatched"
+              ],
+              [
+                473,
+                "OrderInitialized"
+              ],
+              [
+                474,
+                "OrderSubmitted"
+              ],
+              [
+                475,
+                "OrderAccepted"
+              ],
+              [
+                477,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-81",
+            "order_id": "C-eed82f86922348cd0c121a70f513bc868c97662d395782ee96688017e00ada35",
+            "halt_seq": 480,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.3631,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                479,
+                "queued"
+              ],
+              [
+                481,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-82",
+            "order_id": "C-aa560a86c73be2ecbf62317b3e794f0d47e6402a1fb391d1bfb201367a541df2",
+            "halt_seq": 488,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.8737,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                483,
+                "queued"
+              ],
+              [
+                484,
+                "dispatched"
+              ],
+              [
+                485,
+                "OrderInitialized"
+              ],
+              [
+                486,
+                "OrderSubmitted"
+              ],
+              [
+                487,
+                "OrderAccepted"
+              ],
+              [
+                489,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-83",
+            "order_id": "C-51b4ee3dd31b1d1171dbf2f8d93b3f5bb67cc3ccaaf811b7b161b846b0aa3d7c",
+            "halt_seq": 496,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.9542,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                491,
+                "queued"
+              ],
+              [
+                492,
+                "dispatched"
+              ],
+              [
+                493,
+                "OrderInitialized"
+              ],
+              [
+                494,
+                "OrderSubmitted"
+              ],
+              [
+                495,
+                "OrderAccepted"
+              ],
+              [
+                497,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-84",
+            "order_id": "C-6dd5bef08d0212245e1738598121b7f811418788ab41d57472821d2c54d31d7c",
+            "halt_seq": 504,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.047,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                499,
+                "queued"
+              ],
+              [
+                500,
+                "dispatched"
+              ],
+              [
+                501,
+                "OrderInitialized"
+              ],
+              [
+                502,
+                "OrderSubmitted"
+              ],
+              [
+                503,
+                "OrderAccepted"
+              ],
+              [
+                505,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-85",
+            "order_id": "C-0d767db93d554103bb0d0f678b4568c1036eb6c4730f62df3620802fc5c790e9",
+            "halt_seq": 512,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 1.3064,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                507,
+                "queued"
+              ],
+              [
+                508,
+                "dispatched"
+              ],
+              [
+                509,
+                "OrderInitialized"
+              ],
+              [
+                510,
+                "OrderSubmitted"
+              ],
+              [
+                511,
+                "OrderAccepted"
+              ],
+              [
+                513,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-86",
+            "order_id": "C-f0345c70e18f823c82e9c78f3e02405db6e91284040fda357b00e6c7687dbb3b",
+            "halt_seq": 520,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.0914,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                515,
+                "queued"
+              ],
+              [
+                516,
+                "dispatched"
+              ],
+              [
+                517,
+                "OrderInitialized"
+              ],
+              [
+                518,
+                "OrderSubmitted"
+              ],
+              [
+                519,
+                "OrderAccepted"
+              ],
+              [
+                521,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-87",
+            "order_id": "C-5e6aa0f6e202f80a4032ee7f31e71449c800cb2f5df5c6c62039e71f5b8ebe10",
+            "halt_seq": 528,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.9427,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                523,
+                "queued"
+              ],
+              [
+                524,
+                "dispatched"
+              ],
+              [
+                525,
+                "OrderInitialized"
+              ],
+              [
+                526,
+                "OrderSubmitted"
+              ],
+              [
+                527,
+                "OrderAccepted"
+              ],
+              [
+                529,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-88",
+            "order_id": "C-c4e37599f85d2c3c44b2f767e504758c7c50cd21b3cd8390f3e98aa2b423732f",
+            "halt_seq": 532,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.7763,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                531,
+                "queued"
+              ],
+              [
+                533,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-89",
+            "order_id": "C-14a3512ccf43354931318709770a6dbecddf02182e7bfb4f5a1011c5638b2056",
+            "halt_seq": 540,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.1427,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                535,
+                "queued"
+              ],
+              [
+                536,
+                "dispatched"
+              ],
+              [
+                537,
+                "OrderInitialized"
+              ],
+              [
+                538,
+                "OrderSubmitted"
+              ],
+              [
+                539,
+                "OrderAccepted"
+              ],
+              [
+                541,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-90",
+            "order_id": "C-22825584713b7444a40723824f3f66ce2ebdbfb7f108290fc807f6a7126cc307",
+            "halt_seq": 544,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.597,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                543,
+                "queued"
+              ],
+              [
+                545,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-91",
+            "order_id": "C-54387397519b693160709e57594384a8cde55acad80491d50e2318e8c844f1d6",
+            "halt_seq": 548,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.0214,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                547,
+                "queued"
+              ],
+              [
+                549,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-92",
+            "order_id": "C-1dada11f3bf946970d10327dd1eb990b13117927bfd43413c7dd0f390bc1efc8",
+            "halt_seq": 552,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.0513,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                551,
+                "queued"
+              ],
+              [
+                553,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-93",
+            "order_id": "C-10588524a4810e4fb3e8f2cefc454bd92f0567028b48fb1e978561fb70e0f756",
+            "halt_seq": 556,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.2954,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                555,
+                "queued"
+              ],
+              [
+                557,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-94",
+            "order_id": "C-9b610fd851fc53a1984fe46ced18f366047b1d12d0e25c1bfea3bda427b1812a",
+            "halt_seq": 560,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.1562,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                559,
+                "queued"
+              ],
+              [
+                561,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-95",
+            "order_id": "C-53820912b8a3c97f19abbfb99f791ed472294bcca275100728127da003f589c4",
+            "halt_seq": 564,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.4394,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                563,
+                "queued"
+              ],
+              [
+                565,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-96",
+            "order_id": "C-22e8475f4fa1188cc95c7346b042a99f98120e9b849d65d6a113df6f3c0d1f3c",
+            "halt_seq": 568,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.0245,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                567,
+                "queued"
+              ],
+              [
+                569,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-97",
+            "order_id": "C-3d87f3b437bddd521b37de1c4963b44967030e1097f4e2700f8eb1ac516d5095",
+            "halt_seq": 572,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.9519,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                571,
+                "queued"
+              ],
+              [
+                573,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-98",
+            "order_id": "C-6c0e2738bd6a8a479d3ec3311bfc30863716aecc2060a8bedf243f9c469ce049",
+            "halt_seq": 580,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 1.5787,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                575,
+                "queued"
+              ],
+              [
+                576,
+                "dispatched"
+              ],
+              [
+                577,
+                "OrderInitialized"
+              ],
+              [
+                578,
+                "OrderSubmitted"
+              ],
+              [
+                579,
+                "OrderAccepted"
+              ],
+              [
+                581,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-99",
+            "order_id": "C-cc6e92025840e1a6bd8bb7d8ba90712e778bd9f4ffae71c4549267c073fce1f2",
+            "halt_seq": 584,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.6488,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                583,
+                "queued"
+              ],
+              [
+                585,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-100",
+            "order_id": "C-459d54378f941fbc6e08a71acb7ce44be382178893da772baaa99fe7e4781171",
+            "halt_seq": 588,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.9288,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                587,
+                "queued"
+              ],
+              [
+                589,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-101",
+            "order_id": "C-608157e1c22bedef20627890d55eebdb3fb31c30c0981455b69d9f1c1ccc397c",
+            "halt_seq": 596,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.7228,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                591,
+                "queued"
+              ],
+              [
+                592,
+                "dispatched"
+              ],
+              [
+                593,
+                "OrderInitialized"
+              ],
+              [
+                594,
+                "OrderSubmitted"
+              ],
+              [
+                595,
+                "OrderAccepted"
+              ],
+              [
+                597,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-102",
+            "order_id": "C-cdcf2096791c835824f7b3237d9a94e0b09a5bf04481bb05929fc3c74b8cbb59",
+            "halt_seq": 600,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.2517,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                599,
+                "queued"
+              ],
+              [
+                601,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-103",
+            "order_id": "C-8a21e31677bff040929bec4ee5491bd14e1b3941779b59c3c81857fe5d1677da",
+            "halt_seq": 604,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.7172,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                603,
+                "queued"
+              ],
+              [
+                605,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-104",
+            "order_id": "C-7b8b489d530c5e4aa76cd3f11980893bad76191dcd0b955d1540ff273917fde6",
+            "halt_seq": 608,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.4,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                607,
+                "queued"
+              ],
+              [
+                609,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-105",
+            "order_id": "C-83b878ff6fb6c2c3d01901037cedf2ae58eca76fc995d744962406985489dae0",
+            "halt_seq": 616,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.8771,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                611,
+                "queued"
+              ],
+              [
+                612,
+                "dispatched"
+              ],
+              [
+                613,
+                "OrderInitialized"
+              ],
+              [
+                614,
+                "OrderSubmitted"
+              ],
+              [
+                615,
+                "OrderAccepted"
+              ],
+              [
+                617,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-106",
+            "order_id": "C-d96fa2d7edf939553cbb19327bc93972a44ceaa19da8f2a56c9fceff49c8275c",
+            "halt_seq": 620,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.0394,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                619,
+                "queued"
+              ],
+              [
+                621,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-107",
+            "order_id": "C-5dd07a7a4576c46ad875b093d360fdf5437500861a655e824190b8dc942dc48d",
+            "halt_seq": 628,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.6144,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                623,
+                "queued"
+              ],
+              [
+                624,
+                "dispatched"
+              ],
+              [
+                625,
+                "OrderInitialized"
+              ],
+              [
+                626,
+                "OrderSubmitted"
+              ],
+              [
+                627,
+                "OrderAccepted"
+              ],
+              [
+                629,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-108",
+            "order_id": "C-14759fe11e16fc437d0ad95333969b6896cd3809bf98f80950a596ab82b3a255",
+            "halt_seq": 636,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.6342,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                631,
+                "queued"
+              ],
+              [
+                632,
+                "dispatched"
+              ],
+              [
+                633,
+                "OrderInitialized"
+              ],
+              [
+                634,
+                "OrderSubmitted"
+              ],
+              [
+                635,
+                "OrderAccepted"
+              ],
+              [
+                637,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-109",
+            "order_id": "C-10824e626c744e8831f509176c7b8b9e8cf69b6d3363b2395d6d830733d11e87",
+            "halt_seq": 644,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.7434,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                639,
+                "queued"
+              ],
+              [
+                640,
+                "dispatched"
+              ],
+              [
+                641,
+                "OrderInitialized"
+              ],
+              [
+                642,
+                "OrderSubmitted"
+              ],
+              [
+                643,
+                "OrderAccepted"
+              ],
+              [
+                645,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-110",
+            "order_id": "C-ea35ba24fd2af18abe8e7e1653e3d0bb6d5fb222080eb25d51403d1d9ddf72dd",
+            "halt_seq": 652,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 1.7326,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                647,
+                "queued"
+              ],
+              [
+                648,
+                "dispatched"
+              ],
+              [
+                649,
+                "OrderInitialized"
+              ],
+              [
+                650,
+                "OrderSubmitted"
+              ],
+              [
+                651,
+                "OrderAccepted"
+              ],
+              [
+                653,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-111",
+            "order_id": "C-2acc09b72a922310695245c42b4307ccb2dee5ca58e811a5dcedc97f443cc802",
+            "halt_seq": 656,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.9683,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                655,
+                "queued"
+              ],
+              [
+                657,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-112",
+            "order_id": "C-68b47e145c394ee7a36899274169baa44dcb60568f2836e7cdf6ac7b6c6fdf5d",
+            "halt_seq": 660,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.7709,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                659,
+                "queued"
+              ],
+              [
+                661,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-113",
+            "order_id": "C-8175f9a01574e08bb0c881709d6013e6192556bc219780c686158182b7ee89ab",
+            "halt_seq": 668,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.1515,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                663,
+                "queued"
+              ],
+              [
+                664,
+                "dispatched"
+              ],
+              [
+                665,
+                "OrderInitialized"
+              ],
+              [
+                666,
+                "OrderSubmitted"
+              ],
+              [
+                667,
+                "OrderAccepted"
+              ],
+              [
+                669,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-114",
+            "order_id": "C-7ccc851d74516d85c07e1d6c986d9ac11b334d1df2d28f1de7b03e49c661b0a5",
+            "halt_seq": 672,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.2107,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                671,
+                "queued"
+              ],
+              [
+                673,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-115",
+            "order_id": "C-42e21cdb71f1025ff3e077aa7f598eee3c85705648e5e6abdbf7a7b652414508",
+            "halt_seq": 676,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.4171,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                675,
+                "queued"
+              ],
+              [
+                677,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-116",
+            "order_id": "C-614bb63cb99dc1c6f13439515cfefa88e971e3b4e4fbba18fdf82f237ed1e92c",
+            "halt_seq": 684,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.6771,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                679,
+                "queued"
+              ],
+              [
+                680,
+                "dispatched"
+              ],
+              [
+                681,
+                "OrderInitialized"
+              ],
+              [
+                682,
+                "OrderSubmitted"
+              ],
+              [
+                683,
+                "OrderAccepted"
+              ],
+              [
+                685,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-117",
+            "order_id": "C-f6ba9a2332470aa9ef201b08bef11282de41c99850660ee12dc4e5c0704e0751",
+            "halt_seq": 692,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.747,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                687,
+                "queued"
+              ],
+              [
+                688,
+                "dispatched"
+              ],
+              [
+                689,
+                "OrderInitialized"
+              ],
+              [
+                690,
+                "OrderSubmitted"
+              ],
+              [
+                691,
+                "OrderAccepted"
+              ],
+              [
+                693,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-118",
+            "order_id": "C-5f2e9b8e15748fedce0e1b94083be5d1f445a33f5e7eaf3821f51e01caa4e4d3",
+            "halt_seq": 696,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.6488,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                695,
+                "queued"
+              ],
+              [
+                697,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-119",
+            "order_id": "C-91bb7d8ac1128b847cb65c701a19957fb33dc2ce8f4c3895258dd6b204a55036",
+            "halt_seq": 700,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.3068,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                699,
+                "queued"
+              ],
+              [
+                701,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-120",
+            "order_id": "C-e8aaa30d8d431a7aa40680e43cf66487647dc177ae4415e72c1cd8a75be91566",
+            "halt_seq": 704,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.5691,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                703,
+                "queued"
+              ],
+              [
+                705,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-121",
+            "order_id": "C-359f2b629976bfc2e788ac45d34a1ba77970cb2a2bcc1c07aa7b88f870e80b7e",
+            "halt_seq": 712,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.3611,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                707,
+                "queued"
+              ],
+              [
+                708,
+                "dispatched"
+              ],
+              [
+                709,
+                "OrderInitialized"
+              ],
+              [
+                710,
+                "OrderSubmitted"
+              ],
+              [
+                711,
+                "OrderAccepted"
+              ],
+              [
+                713,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-122",
+            "order_id": "C-bf457da61547f606a4361b3da4167917db6820d7f5c3729117431c703e78c614",
+            "halt_seq": 720,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.2874,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                715,
+                "queued"
+              ],
+              [
+                716,
+                "dispatched"
+              ],
+              [
+                717,
+                "OrderInitialized"
+              ],
+              [
+                718,
+                "OrderSubmitted"
+              ],
+              [
+                719,
+                "OrderAccepted"
+              ],
+              [
+                721,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-123",
+            "order_id": "C-5ae2a9825f6770a1da098fbde2f3a7f8cd558f75013b0aa1adeff5767c174343",
+            "halt_seq": 724,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.9921,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                723,
+                "queued"
+              ],
+              [
+                725,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-124",
+            "order_id": "C-2795b339bf2011a990a42fcf96e039a2447b2a43d5fa8e22db4407e7cedef391",
+            "halt_seq": 728,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.9536,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                727,
+                "queued"
+              ],
+              [
+                729,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-125",
+            "order_id": "C-bdf9db544d04d672dd54527017a1ae3d1a92cc916f5ca7a3a96a88cea483a56b",
+            "halt_seq": 732,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.3872,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                731,
+                "queued"
+              ],
+              [
+                733,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-126",
+            "order_id": "C-338a8dca227e146ad9b626c4bfbac0fd7a0b49f8aa97c1b520b6ddbd11b944ca",
+            "halt_seq": 736,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.4014,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                735,
+                "queued"
+              ],
+              [
+                737,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-127",
+            "order_id": "C-6758d942d0b361b7be075630258ad1f2347a3e54fef36b980e9652661cc83d4d",
+            "halt_seq": 744,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.5776,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                739,
+                "queued"
+              ],
+              [
+                740,
+                "dispatched"
+              ],
+              [
+                741,
+                "OrderInitialized"
+              ],
+              [
+                742,
+                "OrderSubmitted"
+              ],
+              [
+                743,
+                "OrderAccepted"
+              ],
+              [
+                745,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-128",
+            "order_id": "C-29329abd49b9b7d7be745ff62be52cee0a3ae692e6d20c7dba8c935bc67c851b",
+            "halt_seq": 748,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.6055,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                747,
+                "queued"
+              ],
+              [
+                749,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-129",
+            "order_id": "C-0f59f890a5ef2906a1a7b2d12753af14db6821489c959b903add452c8798d5d9",
+            "halt_seq": 756,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.3958,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                751,
+                "queued"
+              ],
+              [
+                752,
+                "dispatched"
+              ],
+              [
+                753,
+                "OrderInitialized"
+              ],
+              [
+                754,
+                "OrderSubmitted"
+              ],
+              [
+                755,
+                "OrderAccepted"
+              ],
+              [
+                757,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-130",
+            "order_id": "C-2a95f0a8ce658d590615be8ad7a008a49645674a3be7ed596fef6cc2734e41ae",
+            "halt_seq": 760,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 0.4881,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                759,
+                "queued"
+              ],
+              [
+                761,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-131",
+            "order_id": "C-7e2155ca82e390c135d13c6fef2233b7759518ed1eb3c6a8668a4ced76fe31f5",
+            "halt_seq": 768,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.7614,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                763,
+                "queued"
+              ],
+              [
+                764,
+                "dispatched"
+              ],
+              [
+                765,
+                "OrderInitialized"
+              ],
+              [
+                766,
+                "OrderSubmitted"
+              ],
+              [
+                767,
+                "OrderAccepted"
+              ],
+              [
+                769,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-132",
+            "order_id": "C-df7ad4c8999efa511759006e2bfbe6101f074ece0732ada113c237e26bf9bbea",
+            "halt_seq": 772,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 0.3273,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                771,
+                "queued"
+              ],
+              [
+                773,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-133",
+            "order_id": "C-b3482dbf12e67c55079d4957c15a8d7af7df4977d8fe0986b279609663df571d",
+            "halt_seq": 780,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.096,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                775,
+                "queued"
+              ],
+              [
+                776,
+                "dispatched"
+              ],
+              [
+                777,
+                "OrderInitialized"
+              ],
+              [
+                778,
+                "OrderSubmitted"
+              ],
+              [
+                779,
+                "OrderAccepted"
+              ],
+              [
+                781,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-134",
+            "order_id": "C-50a3fe1cef6d76bab61fb209d91062ea434f2b269ba7c60ddbd00ebd289e8394",
+            "halt_seq": 784,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.3519,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                783,
+                "queued"
+              ],
+              [
+                785,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-135",
+            "order_id": "C-5e00a699ba1e2fe076362ab93ae698d35f6bd55ac58d2e85adffa2da0e29c0a6",
+            "halt_seq": 792,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.6591,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                787,
+                "queued"
+              ],
+              [
+                788,
+                "dispatched"
+              ],
+              [
+                789,
+                "OrderInitialized"
+              ],
+              [
+                790,
+                "OrderSubmitted"
+              ],
+              [
+                791,
+                "OrderAccepted"
+              ],
+              [
+                793,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-136",
+            "order_id": "C-3814fafd7af1a4b8d02e129fcba58522886ea5e47ef4403bc8cd4d7bb2e2c63a",
+            "halt_seq": 800,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.9885,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                795,
+                "queued"
+              ],
+              [
+                796,
+                "dispatched"
+              ],
+              [
+                797,
+                "OrderInitialized"
+              ],
+              [
+                798,
+                "OrderSubmitted"
+              ],
+              [
+                799,
+                "OrderAccepted"
+              ],
+              [
+                801,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-137",
+            "order_id": "C-a6b14a3a7a1cb366a91513815c3276df0fad45c5afce3ac07537a87c54d89123",
+            "halt_seq": 808,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 1.3049,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                803,
+                "queued"
+              ],
+              [
+                804,
+                "dispatched"
+              ],
+              [
+                805,
+                "OrderInitialized"
+              ],
+              [
+                806,
+                "OrderSubmitted"
+              ],
+              [
+                807,
+                "OrderAccepted"
+              ],
+              [
+                809,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-138",
+            "order_id": "C-b1f0e8dba2ecea52a42102efd60e3c32ec385f2af8644e7bb1a64fcdd65a9a00",
+            "halt_seq": 812,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.0113,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                811,
+                "queued"
+              ],
+              [
+                813,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-139",
+            "order_id": "C-2c8550c512c05f197773547ce705c2663e34ad0fae71b49704ca39d5e37cc596",
+            "halt_seq": 820,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.2947,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                815,
+                "queued"
+              ],
+              [
+                816,
+                "dispatched"
+              ],
+              [
+                817,
+                "OrderInitialized"
+              ],
+              [
+                818,
+                "OrderSubmitted"
+              ],
+              [
+                819,
+                "OrderAccepted"
+              ],
+              [
+                821,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-140",
+            "order_id": "C-d01dbe6d3904e9dbf1b807eb4a4e7e01a1bf63f1da24da07b8aa17ba84da25dc",
+            "halt_seq": 824,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 0.2798,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                823,
+                "queued"
+              ],
+              [
+                825,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-141",
+            "order_id": "C-642b9dfe29b7d26d677badc94e9dd09ad3d902b6aaf4b4613271a08f510695a7",
+            "halt_seq": 828,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.589,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                827,
+                "queued"
+              ],
+              [
+                829,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-142",
+            "order_id": "C-03e2b4d5d1dc84a9bff814b7fce9d00dd8ac4f99915662db9b708b1e0900f148",
+            "halt_seq": 836,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.9387,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                831,
+                "queued"
+              ],
+              [
+                832,
+                "dispatched"
+              ],
+              [
+                833,
+                "OrderInitialized"
+              ],
+              [
+                834,
+                "OrderSubmitted"
+              ],
+              [
+                835,
+                "OrderAccepted"
+              ],
+              [
+                837,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-143",
+            "order_id": "C-eb997b98285846def75c816460179437a94757fd8136b8e93c43afea8d78e207",
+            "halt_seq": 840,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.0097,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                839,
+                "queued"
+              ],
+              [
+                841,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-144",
+            "order_id": "C-1a23ab643b3fa46de8f4c497e73356200b32bbdf48a0f35f27232b9d6aa16bd8",
+            "halt_seq": 848,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 1.4584,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                843,
+                "queued"
+              ],
+              [
+                844,
+                "dispatched"
+              ],
+              [
+                845,
+                "OrderInitialized"
+              ],
+              [
+                846,
+                "OrderSubmitted"
+              ],
+              [
+                847,
+                "OrderAccepted"
+              ],
+              [
+                849,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-145",
+            "order_id": "C-835884f506519f087ff0815b0ef67c9d74dcfc52b5518272a0df5e41d9dce1a3",
+            "halt_seq": 852,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.9519,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                851,
+                "queued"
+              ],
+              [
+                853,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-146",
+            "order_id": "C-1b8f6c4c8bd4e91597230d76ea562c98c18a2bf4bfa3288d33f95afb2eee6589",
+            "halt_seq": 860,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 0.8021,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                855,
+                "queued"
+              ],
+              [
+                856,
+                "dispatched"
+              ],
+              [
+                857,
+                "OrderInitialized"
+              ],
+              [
+                858,
+                "OrderSubmitted"
+              ],
+              [
+                859,
+                "OrderAccepted"
+              ],
+              [
+                861,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-147",
+            "order_id": "C-9f8f2f0c13786f5fc50ce31f98d66aaa033f40cf259982091f33ad50121541d0",
+            "halt_seq": 868,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 1.7695,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                863,
+                "queued"
+              ],
+              [
+                864,
+                "dispatched"
+              ],
+              [
+                865,
+                "OrderInitialized"
+              ],
+              [
+                866,
+                "OrderSubmitted"
+              ],
+              [
+                867,
+                "OrderAccepted"
+              ],
+              [
+                869,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-148",
+            "order_id": "C-8308ccb4540d6838a01ad8d5b374210a3bb4fac6d2feaacefb30f36e06dcce6c",
+            "halt_seq": 876,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.8121,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                871,
+                "queued"
+              ],
+              [
+                872,
+                "dispatched"
+              ],
+              [
+                873,
+                "OrderInitialized"
+              ],
+              [
+                874,
+                "OrderSubmitted"
+              ],
+              [
+                875,
+                "OrderAccepted"
+              ],
+              [
+                877,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-149",
+            "order_id": "C-7dd960412bb435a7cd12170682dc6a21016928b4c067d4a5a62a571b54a9d143",
+            "halt_seq": 884,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.1772,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                879,
+                "queued"
+              ],
+              [
+                880,
+                "dispatched"
+              ],
+              [
+                881,
+                "OrderInitialized"
+              ],
+              [
+                882,
+                "OrderSubmitted"
+              ],
+              [
+                883,
+                "OrderAccepted"
+              ],
+              [
+                885,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-150",
+            "order_id": "C-8ed081e22f1e507c497d061005be6a1f0bb1705152c01dd0b8d7b7b78094286f",
+            "halt_seq": 888,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.7743,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                887,
+                "queued"
+              ],
+              [
+                889,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-151",
+            "order_id": "C-b6830094dfc3e9aa3acf34aa3334ec4736c1b49103b12384a700f82aa17e6a00",
+            "halt_seq": 892,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.6318,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                891,
+                "queued"
+              ],
+              [
+                893,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-152",
+            "order_id": "C-141c9ab8ae475eaaebb24b228d13b3c48dacdd8e74a600b55ab45bb8a3f9de41",
+            "halt_seq": 900,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.0776,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                895,
+                "queued"
+              ],
+              [
+                896,
+                "dispatched"
+              ],
+              [
+                897,
+                "OrderInitialized"
+              ],
+              [
+                898,
+                "OrderSubmitted"
+              ],
+              [
+                899,
+                "OrderAccepted"
+              ],
+              [
+                901,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-153",
+            "order_id": "C-ee6adcce6fc1009c4dcd94425e8bbe5173d6d03226819f1ec5bf3ff84beed47a",
+            "halt_seq": 904,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.1887,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                903,
+                "queued"
+              ],
+              [
+                905,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-154",
+            "order_id": "C-8609fa2079646360e6c384134179d6b132246fe714356941058099fbd9a85ac8",
+            "halt_seq": 912,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.9996,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                907,
+                "queued"
+              ],
+              [
+                908,
+                "dispatched"
+              ],
+              [
+                909,
+                "OrderInitialized"
+              ],
+              [
+                910,
+                "OrderSubmitted"
+              ],
+              [
+                911,
+                "OrderAccepted"
+              ],
+              [
+                913,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-155",
+            "order_id": "C-1f2e369b29e7f1483ceb6e87ca6f01de1a5f3420d7f4083eb0648f082ac9bbaa",
+            "halt_seq": 916,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.5506,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                915,
+                "queued"
+              ],
+              [
+                917,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-156",
+            "order_id": "C-165385b4e52a728909318e6d2e6d1d7de82ffaa41494073479c97977cb5a3de5",
+            "halt_seq": 924,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.6963,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                919,
+                "queued"
+              ],
+              [
+                920,
+                "dispatched"
+              ],
+              [
+                921,
+                "OrderInitialized"
+              ],
+              [
+                922,
+                "OrderSubmitted"
+              ],
+              [
+                923,
+                "OrderAccepted"
+              ],
+              [
+                925,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-157",
+            "order_id": "C-4a2bf26d9a2cb8dd2c8bf0b511d29370aafd08391d6341c7d7a50e7e50c682a7",
+            "halt_seq": 932,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 1.5078,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                927,
+                "queued"
+              ],
+              [
+                928,
+                "dispatched"
+              ],
+              [
+                929,
+                "OrderInitialized"
+              ],
+              [
+                930,
+                "OrderSubmitted"
+              ],
+              [
+                931,
+                "OrderAccepted"
+              ],
+              [
+                933,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-158",
+            "order_id": "C-80c552709efd1abf182964c09f68003d9d4e3b558157a7b2926ddea3bc9d3d45",
+            "halt_seq": 936,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.3368,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                935,
+                "queued"
+              ],
+              [
+                937,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-159",
+            "order_id": "C-e9d8cc9f0445fdc797e8569086adc9ce74b8cb065d6255d3cb244ea8d1f6a9a1",
+            "halt_seq": 944,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.5586,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                939,
+                "queued"
+              ],
+              [
+                940,
+                "dispatched"
+              ],
+              [
+                941,
+                "OrderInitialized"
+              ],
+              [
+                942,
+                "OrderSubmitted"
+              ],
+              [
+                943,
+                "OrderAccepted"
+              ],
+              [
+                945,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-160",
+            "order_id": "C-ed1f41a01f241180196d164092832dea66ccba36abca7ab8a8bf7b43f6b148f5",
+            "halt_seq": 948,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 0.3609,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                947,
+                "queued"
+              ],
+              [
+                949,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-161",
+            "order_id": "C-c07bfc8ba46157f7d92caade9f8b9d73410e0b83210cfeed5b82ce7adeed244b",
+            "halt_seq": 952,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.3586,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                951,
+                "queued"
+              ],
+              [
+                953,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-162",
+            "order_id": "C-5d9934597e31c6df9089d99ca0ebd2f7ae8715c901ef692c15e63cce1b779dc3",
+            "halt_seq": 960,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.6105,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                955,
+                "queued"
+              ],
+              [
+                956,
+                "dispatched"
+              ],
+              [
+                957,
+                "OrderInitialized"
+              ],
+              [
+                958,
+                "OrderSubmitted"
+              ],
+              [
+                959,
+                "OrderAccepted"
+              ],
+              [
+                961,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-163",
+            "order_id": "C-44995825fa511c88f158c14d29c67b32b204184a0113e52b9d2a9d71098c8e7b",
+            "halt_seq": 968,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.0052,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                963,
+                "queued"
+              ],
+              [
+                964,
+                "dispatched"
+              ],
+              [
+                965,
+                "OrderInitialized"
+              ],
+              [
+                966,
+                "OrderSubmitted"
+              ],
+              [
+                967,
+                "OrderAccepted"
+              ],
+              [
+                969,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-164",
+            "order_id": "C-206526ca519502f3e334f4c81b92be17ef4c77104bdd26b03423ee0d31701fb6",
+            "halt_seq": 976,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.3116,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                971,
+                "queued"
+              ],
+              [
+                972,
+                "dispatched"
+              ],
+              [
+                973,
+                "OrderInitialized"
+              ],
+              [
+                974,
+                "OrderSubmitted"
+              ],
+              [
+                975,
+                "OrderAccepted"
+              ],
+              [
+                977,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-165",
+            "order_id": "C-3b561a50af380205635ed8e2f47a548cce3e96efaae9d06d2cb7628ed979190a",
+            "halt_seq": 980,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.3568,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                979,
+                "queued"
+              ],
+              [
+                981,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-166",
+            "order_id": "C-f4ecfaac88b1d13554a747ef4b718bd6216e20529b2421740251f11c802f77d0",
+            "halt_seq": 984,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.35,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                983,
+                "queued"
+              ],
+              [
+                985,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-167",
+            "order_id": "C-41fc4d08b8ed35ace0b17d245bf08f4f60bf8d52195e41d6cba01c0a19c027be",
+            "halt_seq": 992,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.8302,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                987,
+                "queued"
+              ],
+              [
+                988,
+                "dispatched"
+              ],
+              [
+                989,
+                "OrderInitialized"
+              ],
+              [
+                990,
+                "OrderSubmitted"
+              ],
+              [
+                991,
+                "OrderAccepted"
+              ],
+              [
+                993,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-168",
+            "order_id": "C-7f5a97acae96103a19aa49ea58096b584473fd7cb96d7315658fa5d1ecfaec3d",
+            "halt_seq": 1000,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.9035,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                995,
+                "queued"
+              ],
+              [
+                996,
+                "dispatched"
+              ],
+              [
+                997,
+                "OrderInitialized"
+              ],
+              [
+                998,
+                "OrderSubmitted"
+              ],
+              [
+                999,
+                "OrderAccepted"
+              ],
+              [
+                1001,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-169",
+            "order_id": "C-1bab090418ed43fb31b78a0597a40d7b341e309a478da8f240c14d1ebd67ff1a",
+            "halt_seq": 1004,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.3372,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1003,
+                "queued"
+              ],
+              [
+                1005,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-170",
+            "order_id": "C-40bd966c80099e3fafcc2261a2b9fd004a07c991660366ae381823d110a066ba",
+            "halt_seq": 1008,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.8062,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1007,
+                "queued"
+              ],
+              [
+                1009,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-171",
+            "order_id": "C-f425318ef32f24b8926f6c8d0a4040a4c5325b1e79e7920846cf8767148c99a3",
+            "halt_seq": 1012,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.2289,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1011,
+                "queued"
+              ],
+              [
+                1013,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-172",
+            "order_id": "C-f6a7972112ff3fabd61ef840f427387a6d8be777059b5bc7ff607419ff2a1583",
+            "halt_seq": 1020,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.9755,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1015,
+                "queued"
+              ],
+              [
+                1016,
+                "dispatched"
+              ],
+              [
+                1017,
+                "OrderInitialized"
+              ],
+              [
+                1018,
+                "OrderSubmitted"
+              ],
+              [
+                1019,
+                "OrderAccepted"
+              ],
+              [
+                1021,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-173",
+            "order_id": "C-12db820114ea42883c5e13d1b79d4a931d6f8ec7021dd06d869ab571d980ab95",
+            "halt_seq": 1028,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.5239,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1023,
+                "queued"
+              ],
+              [
+                1024,
+                "dispatched"
+              ],
+              [
+                1025,
+                "OrderInitialized"
+              ],
+              [
+                1026,
+                "OrderSubmitted"
+              ],
+              [
+                1027,
+                "OrderAccepted"
+              ],
+              [
+                1029,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-174",
+            "order_id": "C-d844807a8f52732538f7bb921bbfb46a846b6fa45248ce415ac445409f93c834",
+            "halt_seq": 1032,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.6896,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1031,
+                "queued"
+              ],
+              [
+                1033,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-175",
+            "order_id": "C-b4a21fba317ed26151bea51b37d23cbeb78e009e9d2cbfc697f47dbae776dada",
+            "halt_seq": 1040,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.788,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1035,
+                "queued"
+              ],
+              [
+                1036,
+                "dispatched"
+              ],
+              [
+                1037,
+                "OrderInitialized"
+              ],
+              [
+                1038,
+                "OrderSubmitted"
+              ],
+              [
+                1039,
+                "OrderAccepted"
+              ],
+              [
+                1041,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-176",
+            "order_id": "C-f2bc82a191c79c53b82c0d2b978e97504ff322d074050477dd15cd666aff82bb",
+            "halt_seq": 1044,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.5901,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1043,
+                "queued"
+              ],
+              [
+                1045,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-177",
+            "order_id": "C-d810bb73ce61a837f8f86dc854640ab1ecc223443c5e708c26da8906fd723738",
+            "halt_seq": 1048,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.0252,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1047,
+                "queued"
+              ],
+              [
+                1049,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-178",
+            "order_id": "C-0c2605d40a649bbc1c3eddfe01b4d336c95a968a309205e1ddb5bccf7b3511f1",
+            "halt_seq": 1052,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.194,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1051,
+                "queued"
+              ],
+              [
+                1053,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-179",
+            "order_id": "C-eeefa468cd61eac29eb881064d82d50964b5f301bf7ee5b5dd5f00985c3368b3",
+            "halt_seq": 1060,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.1746,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1055,
+                "queued"
+              ],
+              [
+                1056,
+                "dispatched"
+              ],
+              [
+                1057,
+                "OrderInitialized"
+              ],
+              [
+                1058,
+                "OrderSubmitted"
+              ],
+              [
+                1059,
+                "OrderAccepted"
+              ],
+              [
+                1061,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-180",
+            "order_id": "C-aa5e46cb4bcb5bc6df9a4dd0049064e1e828eb97af555270493cb7cc2e26e390",
+            "halt_seq": 1064,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.1785,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1063,
+                "queued"
+              ],
+              [
+                1065,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-181",
+            "order_id": "C-e432e393d6812c5f67f49fe3fbfb1d03850a4fb338c0b869be317ee4f362ff8e",
+            "halt_seq": 1072,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.2104,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1067,
+                "queued"
+              ],
+              [
+                1068,
+                "dispatched"
+              ],
+              [
+                1069,
+                "OrderInitialized"
+              ],
+              [
+                1070,
+                "OrderSubmitted"
+              ],
+              [
+                1071,
+                "OrderAccepted"
+              ],
+              [
+                1073,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-182",
+            "order_id": "C-f9667e6e13389351deb340fa1462fc5eb52b29a4e81a293794bc292e5f33e340",
+            "halt_seq": 1080,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.9534,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1075,
+                "queued"
+              ],
+              [
+                1076,
+                "dispatched"
+              ],
+              [
+                1077,
+                "OrderInitialized"
+              ],
+              [
+                1078,
+                "OrderSubmitted"
+              ],
+              [
+                1079,
+                "OrderAccepted"
+              ],
+              [
+                1081,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-183",
+            "order_id": "C-6cd0a5d2de7f8299d3bcfce0e4d71d1ecada66312719672868a11a0d13c05f71",
+            "halt_seq": 1084,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 1.0809,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1083,
+                "queued"
+              ],
+              [
+                1085,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-184",
+            "order_id": "C-5229771e0c8dde3a33d9c06d39dd9e066be84a1fa97ae99f8e4c7adac3d58a1c",
+            "halt_seq": 1088,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.3586,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1087,
+                "queued"
+              ],
+              [
+                1089,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-185",
+            "order_id": "C-adb88ac11f043a7887aea531249d81f92e395ef1338580dd08a2d4245bb6e9fd",
+            "halt_seq": 1092,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.249,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1091,
+                "queued"
+              ],
+              [
+                1093,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-186",
+            "order_id": "C-5182f6a6a4ee93c54444e0dfb190df0345d9f26ff23e0ab6d8e3c6c8c946fff5",
+            "halt_seq": 1096,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.8286,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1095,
+                "queued"
+              ],
+              [
+                1097,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-187",
+            "order_id": "C-f223981469c95989c54d6c489f72a519090ad81f8e3680432a723472c5d4c11c",
+            "halt_seq": 1104,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.1486,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1099,
+                "queued"
+              ],
+              [
+                1100,
+                "dispatched"
+              ],
+              [
+                1101,
+                "OrderInitialized"
+              ],
+              [
+                1102,
+                "OrderSubmitted"
+              ],
+              [
+                1103,
+                "OrderAccepted"
+              ],
+              [
+                1105,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-188",
+            "order_id": "C-405eec92e4f87a12dc3872dc663386dd6dbf965c7fada240846c47eac3494159",
+            "halt_seq": 1112,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.3699,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1107,
+                "queued"
+              ],
+              [
+                1108,
+                "dispatched"
+              ],
+              [
+                1109,
+                "OrderInitialized"
+              ],
+              [
+                1110,
+                "OrderSubmitted"
+              ],
+              [
+                1111,
+                "OrderAccepted"
+              ],
+              [
+                1113,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-189",
+            "order_id": "C-eb65387f818aa2a1d6f92f87129c229c90d85fa9414bd149507ae417060098da",
+            "halt_seq": 1116,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.5446,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1115,
+                "queued"
+              ],
+              [
+                1117,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-190",
+            "order_id": "C-d64b1224326ef03ea30079614421fbb14792dd446440c77dd96250f34709dbfd",
+            "halt_seq": 1120,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.7969,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1119,
+                "queued"
+              ],
+              [
+                1121,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-191",
+            "order_id": "C-8f8fa36c08fc80934ae1278dd5a5474c3794c32970e7c958c4a2d5c3b75d2c69",
+            "halt_seq": 1124,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 0.0806,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1123,
+                "queued"
+              ],
+              [
+                1125,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-192",
+            "order_id": "C-5b6789478cbac8a7dc32684209bf7c1f33caea4012ca3f645b927f25fbcdc005",
+            "halt_seq": 1128,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 0.1696,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1127,
+                "queued"
+              ],
+              [
+                1129,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-193",
+            "order_id": "C-261cd7b4e4858c1c15f8754d0699ad0631530c0b63764c0da1e2f7afda2c9203",
+            "halt_seq": 1132,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.475,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1131,
+                "queued"
+              ],
+              [
+                1133,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-194",
+            "order_id": "C-aa3333fb433398f933a9b3d46f19ec04f8588638485473690698936e78d34fac",
+            "halt_seq": 1140,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 1.1419,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1135,
+                "queued"
+              ],
+              [
+                1136,
+                "dispatched"
+              ],
+              [
+                1137,
+                "OrderInitialized"
+              ],
+              [
+                1138,
+                "OrderSubmitted"
+              ],
+              [
+                1139,
+                "OrderAccepted"
+              ],
+              [
+                1141,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-195",
+            "order_id": "C-ddf40a6ae04170a41bb7592728c711cbfcd0a569ba57d5d4f24fd7657a536605",
+            "halt_seq": 1144,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.3518,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1143,
+                "queued"
+              ],
+              [
+                1145,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-196",
+            "order_id": "C-465812bce95baf4191b4dd251f44e9e348f0577d48692291bbdb6c794f2ba0cd",
+            "halt_seq": 1148,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -5.6747,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1147,
+                "queued"
+              ],
+              [
+                1149,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-197",
+            "order_id": "C-c6506816d8087c4593369c19eceaf01cfdfcf64acb9e14e50c184e2e8eee2994",
+            "halt_seq": 1156,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.1391,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1151,
+                "queued"
+              ],
+              [
+                1152,
+                "dispatched"
+              ],
+              [
+                1153,
+                "OrderInitialized"
+              ],
+              [
+                1154,
+                "OrderSubmitted"
+              ],
+              [
+                1155,
+                "OrderAccepted"
+              ],
+              [
+                1157,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-198",
+            "order_id": "C-01317e0889d2e3aec242ad577cd74f3c030961f9f2aa0d0f437d520c7ffc9946",
+            "halt_seq": 1164,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 1.8162,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1159,
+                "queued"
+              ],
+              [
+                1160,
+                "dispatched"
+              ],
+              [
+                1161,
+                "OrderInitialized"
+              ],
+              [
+                1162,
+                "OrderSubmitted"
+              ],
+              [
+                1163,
+                "OrderAccepted"
+              ],
+              [
+                1165,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-199",
+            "order_id": "C-c3467b1f3aadbf11a7f498515cc4aad4d2db99a06d9c48f91a5709d9cf551218",
+            "halt_seq": 1168,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.7599,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1167,
+                "queued"
+              ],
+              [
+                1169,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-200",
+            "order_id": "C-30faaa8ad76362ac284603943a9cbfafa57458af5f2621e07e7cdca539a21dde",
+            "halt_seq": 1176,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.9304,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1171,
+                "queued"
+              ],
+              [
+                1172,
+                "dispatched"
+              ],
+              [
+                1173,
+                "OrderInitialized"
+              ],
+              [
+                1174,
+                "OrderSubmitted"
+              ],
+              [
+                1175,
+                "OrderAccepted"
+              ],
+              [
+                1177,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-201",
+            "order_id": "C-b5337ba0c9673c0cfa208112b9f189dcdd4f0b1203b9379f96b4c1f1d818238e",
+            "halt_seq": 1184,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 0.6194,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1179,
+                "queued"
+              ],
+              [
+                1180,
+                "dispatched"
+              ],
+              [
+                1181,
+                "OrderInitialized"
+              ],
+              [
+                1182,
+                "OrderSubmitted"
+              ],
+              [
+                1183,
+                "OrderAccepted"
+              ],
+              [
+                1185,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-202",
+            "order_id": "C-8b40718c4dca4cdc8144bab07c5767fbe8ffb41abe73539cafbf75f85bd0d23a",
+            "halt_seq": 1192,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.9922,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1187,
+                "queued"
+              ],
+              [
+                1188,
+                "dispatched"
+              ],
+              [
+                1189,
+                "OrderInitialized"
+              ],
+              [
+                1190,
+                "OrderSubmitted"
+              ],
+              [
+                1191,
+                "OrderAccepted"
+              ],
+              [
+                1193,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-203",
+            "order_id": "C-6a5733f081c643c4bd802b4ae848eaa28934b1fbc5db0df444e27da30c23f121",
+            "halt_seq": 1200,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.3611,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1195,
+                "queued"
+              ],
+              [
+                1196,
+                "dispatched"
+              ],
+              [
+                1197,
+                "OrderInitialized"
+              ],
+              [
+                1198,
+                "OrderSubmitted"
+              ],
+              [
+                1199,
+                "OrderAccepted"
+              ],
+              [
+                1201,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-204",
+            "order_id": "C-2af615d6c9718b72cc1c8655b70904cb73a9d4695d83c22c1dbaa3e921c519fa",
+            "halt_seq": 1208,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.5045,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1203,
+                "queued"
+              ],
+              [
+                1204,
+                "dispatched"
+              ],
+              [
+                1205,
+                "OrderInitialized"
+              ],
+              [
+                1206,
+                "OrderSubmitted"
+              ],
+              [
+                1207,
+                "OrderAccepted"
+              ],
+              [
+                1209,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-205",
+            "order_id": "C-2bd04e621439e2c2947f49153698b5f3466529f5ae7850e718bd18afbec050f0",
+            "halt_seq": 1216,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.5694,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1211,
+                "queued"
+              ],
+              [
+                1212,
+                "dispatched"
+              ],
+              [
+                1213,
+                "OrderInitialized"
+              ],
+              [
+                1214,
+                "OrderSubmitted"
+              ],
+              [
+                1215,
+                "OrderAccepted"
+              ],
+              [
+                1217,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-206",
+            "order_id": "C-ff35395225fc5d0e351e3d47d451832de61e370277d92d31faa2ad207c172aa3",
+            "halt_seq": 1220,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.6281,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1219,
+                "queued"
+              ],
+              [
+                1221,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-207",
+            "order_id": "C-ff43d2ee09a6f3dd3c36c226f5617a2229e731fe3a35336b6c5cfeed3d77d3ce",
+            "halt_seq": 1224,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.0243,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1223,
+                "queued"
+              ],
+              [
+                1225,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-208",
+            "order_id": "C-15ddb5a44c02aa3060b8ec2fccb14e340fa7cd5b71679c986e33f9b592517da2",
+            "halt_seq": 1228,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.0715,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1227,
+                "queued"
+              ],
+              [
+                1229,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-209",
+            "order_id": "C-84ac0f6e83e94e977a98f3457ff3ea2a45a8df1981d107a45a8d3c1bcaaf7365",
+            "halt_seq": 1232,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.072,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1231,
+                "queued"
+              ],
+              [
+                1233,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-210",
+            "order_id": "C-ffac2059b424d824c7cdb1a1da238cf0abb459d678c0976ca295e5addda34c7f",
+            "halt_seq": 1236,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.5195,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1235,
+                "queued"
+              ],
+              [
+                1237,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-211",
+            "order_id": "C-a45537be558123b81d7e0e9e1fee588b1478a1d615c02aae542932c63605d01b",
+            "halt_seq": 1240,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -0.789,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1239,
+                "queued"
+              ],
+              [
+                1241,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-212",
+            "order_id": "C-7b4933c0ecd81d55d64f6d4345665a0a65cd514dbdabab30366c8103fb2ee9a1",
+            "halt_seq": 1248,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.5118,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1243,
+                "queued"
+              ],
+              [
+                1244,
+                "dispatched"
+              ],
+              [
+                1245,
+                "OrderInitialized"
+              ],
+              [
+                1246,
+                "OrderSubmitted"
+              ],
+              [
+                1247,
+                "OrderAccepted"
+              ],
+              [
+                1249,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-213",
+            "order_id": "C-d7d47e4c6b0f0c2187c733d43afc1cbf32ec3058e132262e5dc2de036b6c4da9",
+            "halt_seq": 1252,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 0.245,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1251,
+                "queued"
+              ],
+              [
+                1253,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-214",
+            "order_id": "C-126ca540bc65441128a2931f2c706364f3cb48af532b1f3552e9a70bfe0c68a7",
+            "halt_seq": 1256,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.5377,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1255,
+                "queued"
+              ],
+              [
+                1257,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-215",
+            "order_id": "C-bb9051ceac8fadf71f58e6c73e81da11bd73ae7294fa57487b91bea74302b92a",
+            "halt_seq": 1264,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.0866,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1259,
+                "queued"
+              ],
+              [
+                1260,
+                "dispatched"
+              ],
+              [
+                1261,
+                "OrderInitialized"
+              ],
+              [
+                1262,
+                "OrderSubmitted"
+              ],
+              [
+                1263,
+                "OrderAccepted"
+              ],
+              [
+                1265,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-216",
+            "order_id": "C-d3708cebe6936182d35cdaf2e8f001f79ed0498e2077c95df70396bbfe1b1e06",
+            "halt_seq": 1268,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.8506,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1267,
+                "queued"
+              ],
+              [
+                1269,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-217",
+            "order_id": "C-5622e045daf7eb97ff4f7387c5a597f4a5b5da56d94978f136a920948bc08074",
+            "halt_seq": 1276,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 1.43,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1271,
+                "queued"
+              ],
+              [
+                1272,
+                "dispatched"
+              ],
+              [
+                1273,
+                "OrderInitialized"
+              ],
+              [
+                1274,
+                "OrderSubmitted"
+              ],
+              [
+                1275,
+                "OrderAccepted"
+              ],
+              [
+                1277,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-218",
+            "order_id": "C-0de4ff9bc724af6cd90b5f86268b3788ab75f89107036ddd9fc963d97a0deadc",
+            "halt_seq": 1280,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.1088,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1279,
+                "queued"
+              ],
+              [
+                1281,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-219",
+            "order_id": "C-9b42d56444da290e600df56faa225f8e81792e61bf63a8f3d0a2ffb4a90beafe",
+            "halt_seq": 1284,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.2636,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1283,
+                "queued"
+              ],
+              [
+                1285,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-220",
+            "order_id": "C-5295a1dd5e1e61c0b9eea67513365ceb4cdb65aed40e2709100b9b8529401d43",
+            "halt_seq": 1292,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 3.726,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1287,
+                "queued"
+              ],
+              [
+                1288,
+                "dispatched"
+              ],
+              [
+                1289,
+                "OrderInitialized"
+              ],
+              [
+                1290,
+                "OrderSubmitted"
+              ],
+              [
+                1291,
+                "OrderAccepted"
+              ],
+              [
+                1293,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-221",
+            "order_id": "C-e97234ce40a483a3cf5e291d65d4a04c7af4102947f68542b4e92e48efaaa213",
+            "halt_seq": 1296,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.9952,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1295,
+                "queued"
+              ],
+              [
+                1297,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-222",
+            "order_id": "C-153c2cbe4b97ea146ab10f3ab6d8d1c8cc7b88bcaa8d6a4eb036191087f3315e",
+            "halt_seq": 1304,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.177,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1299,
+                "queued"
+              ],
+              [
+                1300,
+                "dispatched"
+              ],
+              [
+                1301,
+                "OrderInitialized"
+              ],
+              [
+                1302,
+                "OrderSubmitted"
+              ],
+              [
+                1303,
+                "OrderAccepted"
+              ],
+              [
+                1305,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-223",
+            "order_id": "C-030325da293645091791b8469fec5d716735864ba446b54220734de4b9408b39",
+            "halt_seq": 1308,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.9937,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1307,
+                "queued"
+              ],
+              [
+                1309,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-224",
+            "order_id": "C-a5c5083572e44ef50cce4a41741fc76d1569b29016665de141e5e5072c26bb6a",
+            "halt_seq": 1312,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.5092,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1311,
+                "queued"
+              ],
+              [
+                1313,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-225",
+            "order_id": "C-5c93913d9ab26f45822d1ad996c7d4f55daf15ff09a29d1797afbfbad326afd3",
+            "halt_seq": 1316,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.8268,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1315,
+                "queued"
+              ],
+              [
+                1317,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-226",
+            "order_id": "C-ca0d2e6e506e69243be0c02a2562ade72dd0ee4aca3f0ed4c0293d4900bc5664",
+            "halt_seq": 1324,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.246,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1319,
+                "queued"
+              ],
+              [
+                1320,
+                "dispatched"
+              ],
+              [
+                1321,
+                "OrderInitialized"
+              ],
+              [
+                1322,
+                "OrderSubmitted"
+              ],
+              [
+                1323,
+                "OrderAccepted"
+              ],
+              [
+                1325,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-227",
+            "order_id": "C-2eab4bdad73ad0dc2436aea33620df763ccfdc75190c1f4edf2c582011f421fd",
+            "halt_seq": 1328,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.0746,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1327,
+                "queued"
+              ],
+              [
+                1329,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-228",
+            "order_id": "C-90eaff2593a45ef1db66aab69d868482a30540c8dd70bfd9aba957b549996ffa",
+            "halt_seq": 1332,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.0646,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1331,
+                "queued"
+              ],
+              [
+                1333,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-229",
+            "order_id": "C-133f713f159a4f219c4b8559421e7b783cb03115654f835cfbffe7f724627566",
+            "halt_seq": 1340,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 5.0759,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1335,
+                "queued"
+              ],
+              [
+                1336,
+                "dispatched"
+              ],
+              [
+                1337,
+                "OrderInitialized"
+              ],
+              [
+                1338,
+                "OrderSubmitted"
+              ],
+              [
+                1339,
+                "OrderAccepted"
+              ],
+              [
+                1341,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-230",
+            "order_id": "C-1ce3cbb8894832446c633d5ed7b8b65418c2daf7de68f7548819b921c6f12d3c",
+            "halt_seq": 1344,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.5664,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1343,
+                "queued"
+              ],
+              [
+                1345,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-231",
+            "order_id": "C-a02c813a3fe49acff8c6a7a307cf5856fa35ccee75ef5433eefc76f5fb135e45",
+            "halt_seq": 1348,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.0529,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1347,
+                "queued"
+              ],
+              [
+                1349,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-232",
+            "order_id": "C-f2ec64d74e236b6a7a2dac82b0ddd6b421f27fdd7c8d7fb74d0a0236a27383c5",
+            "halt_seq": 1352,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -3.7365,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1351,
+                "queued"
+              ],
+              [
+                1353,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-233",
+            "order_id": "C-4f91ddc20d0fbfe3639dce7a014936dcd4b9938cb2cabbfa61d9e1b79424377f",
+            "halt_seq": 1360,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 2.5454,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1355,
+                "queued"
+              ],
+              [
+                1356,
+                "dispatched"
+              ],
+              [
+                1357,
+                "OrderInitialized"
+              ],
+              [
+                1358,
+                "OrderSubmitted"
+              ],
+              [
+                1359,
+                "OrderAccepted"
+              ],
+              [
+                1361,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-234",
+            "order_id": "C-c39e3e09d15065708754e14cfb6ccdcf44458425cb462c6aa177b6193b9ae45e",
+            "halt_seq": 1364,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -1.8212,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1363,
+                "queued"
+              ],
+              [
+                1365,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-235",
+            "order_id": "C-0a6e1ac42153cd62ef10b0190a15331a67e7fc0887e2b649521a752cb515b007",
+            "halt_seq": 1368,
+            "cache_at_halt": null,
+            "halt_jitter_ms": 0.5995,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1367,
+                "queued"
+              ],
+              [
+                1369,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-236",
+            "order_id": "C-6728f9d2a7ea086d07f2e21698a01d6b6c019f45f6bbc100da04e3d78c8f7bef",
+            "halt_seq": 1372,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -2.3946,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1371,
+                "queued"
+              ],
+              [
+                1373,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-237",
+            "order_id": "C-e0bf257e290861f53983adcb0f7443b8fa26f039eccaf5503656ecefe7389ee0",
+            "halt_seq": 1376,
+            "cache_at_halt": null,
+            "halt_jitter_ms": -4.7816,
+            "outcome": "withdrawn_by_halt",
+            "events": [
+              [
+                1375,
+                "queued"
+              ],
+              [
+                1377,
+                "withdrawn_by_halt"
+              ]
+            ],
+            "cache_status": null
+          },
+          {
+            "command_id": "race-238",
+            "order_id": "C-a0a434ba52110afaa1c0c1d763ffae82fae4cae4ab364552d29715f140c5b6cc",
+            "halt_seq": 1384,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.161,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1379,
+                "queued"
+              ],
+              [
+                1380,
+                "dispatched"
+              ],
+              [
+                1381,
+                "OrderInitialized"
+              ],
+              [
+                1382,
+                "OrderSubmitted"
+              ],
+              [
+                1383,
+                "OrderAccepted"
+              ],
+              [
+                1385,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          },
+          {
+            "command_id": "race-239",
+            "order_id": "C-8dd62f19009ccbd15eb58f927fe8864d953c6051c0dfaec0ca24528a262f66d1",
+            "halt_seq": 1392,
+            "cache_at_halt": "ACCEPTED",
+            "halt_jitter_ms": 4.8199,
+            "outcome": "dispatched_then_filled",
+            "events": [
+              [
+                1387,
+                "queued"
+              ],
+              [
+                1388,
+                "dispatched"
+              ],
+              [
+                1389,
+                "OrderInitialized"
+              ],
+              [
+                1390,
+                "OrderSubmitted"
+              ],
+              [
+                1391,
+                "OrderAccepted"
+              ],
+              [
+                1393,
+                "OrderFilled"
+              ]
+            ],
+            "cache_status": "FILLED"
+          }
+        ]
+      },
+      "d_strategy_gate_and_controller": {
+        "status": "PASS",
+        "strategy_modify_before_halt": {
+          "seq": 1403,
+          "kind": "OrderUpdated",
+          "monotonic": 19.327420457,
+          "command_id": "strategy-modify-1",
+          "order_id": "controller-target",
+          "origin": "strategy",
+          "action": "modify",
+          "event": {
+            "type": "OrderUpdated",
+            "trader_id": "CLIPPER-001",
+            "strategy_id": "_PaperStrategy-000",
+            "instrument_id": "HALT.SIM",
+            "client_order_id": "controller-target",
+            "quantity": "1",
+            "event_id": "391023b3-e3f9-43e9-ad27-d5be6c90e5d0",
+            "ts_event": 1796485798343590789,
+            "ts_init": 1796485798343590789,
+            "reconciliation": false,
+            "venue_order_id": "SIM-0-107",
+            "account_id": "SIM-001",
+            "price": "89.00",
+            "trigger_price": null,
+            "protection_price": null,
+            "is_quote_quantity": false,
+            "causation_id": "9c9fe5f6-82b7-4077-8135-f9a5cfd946d6"
+          }
+        },
+        "refusals": [
+          {
+            "seq": 1405,
+            "kind": "refused",
+            "monotonic": 19.327470257,
+            "command_id": "blocked-submit",
+            "order_id": "blocked-submit",
+            "origin": "strategy",
+            "action": "submit",
+            "reason": "halted",
+            "halt_reason": "MCP gate"
+          },
+          {
+            "seq": 1406,
+            "kind": "refused",
+            "monotonic": 19.327474785,
+            "command_id": "strategy-modify-2",
+            "order_id": "controller-target",
+            "origin": "strategy",
+            "action": "modify",
+            "reason": "halted",
+            "halt_reason": "MCP gate"
+          },
+          {
+            "seq": 1407,
+            "kind": "refused",
+            "monotonic": 19.327478459,
+            "command_id": "strategy-cancel-3",
+            "order_id": "controller-target",
+            "origin": "strategy",
+            "action": "cancel",
+            "reason": "halted",
+            "halt_reason": "MCP gate"
+          }
+        ],
+        "controller_cancel": {
+          "seq": 1410,
+          "kind": "OrderCanceled",
+          "monotonic": 19.327833898,
+          "command_id": "controller-cancel",
+          "order_id": "controller-target",
+          "origin": "controller",
+          "action": "cancel",
+          "event": {
+            "type": "OrderCanceled",
+            "trader_id": "CLIPPER-001",
+            "strategy_id": "_PaperStrategy-000",
+            "instrument_id": "HALT.SIM",
+            "client_order_id": "controller-target",
+            "event_id": "024784ec-1852-4004-89ef-db9af1b3b5c0",
+            "ts_event": 1796485798344017068,
+            "ts_init": 1796485798344017068,
+            "reconciliation": false,
+            "venue_order_id": "SIM-0-107",
+            "account_id": "SIM-001",
+            "reason": null,
+            "causation_id": null
+          }
+        },
+        "submit_after_reenable": "FILLED"
+      },
+      "e_upstream_halted": {
+        "status": "RECORDED",
+        "d36": "upstream HALTED not settable from Python on the pin; the Clipper gate is the halt",
+        "requested_state": "HALTED",
+        "blocker": "rc9 Python LiveNode exposes no risk-engine trading-state setter",
+        "live_node_risk_members": [],
+        "while_clipper_latched_with_upstream_unchanged": {
+          "submit": {
+            "seq": 1421,
+            "kind": "OrderAccepted",
+            "monotonic": 19.32843949,
+            "command_id": null,
+            "order_id": "C-b91e7acd054b9edb1fc2a91aba210744fce2a5aaadd3c35ae7c51d457d72708d",
+            "origin": null,
+            "action": "submit",
+            "event": {
+              "type": "OrderAccepted",
+              "trader_id": "CLIPPER-001",
+              "strategy_id": "_PaperStrategy-000",
+              "instrument_id": "HALT.SIM",
+              "client_order_id": "C-b91e7acd054b9edb1fc2a91aba210744fce2a5aaadd3c35ae7c51d457d72708d",
+              "venue_order_id": "SIM-0-109",
+              "account_id": "SIM-001",
+              "event_id": "3dfff268-7d0d-4ce6-b0eb-5b6843a52f9c",
+              "ts_event": 1796485798344606529,
+              "ts_init": 1796485798344606529,
+              "reconciliation": false,
+              "causation_id": null
+            }
+          },
+          "modify": {
+            "seq": 1423,
+            "kind": "OrderUpdated",
+            "monotonic": 19.328696173,
+            "command_id": null,
+            "order_id": "C-b91e7acd054b9edb1fc2a91aba210744fce2a5aaadd3c35ae7c51d457d72708d",
+            "origin": null,
+            "action": "modify",
+            "event": {
+              "type": "OrderUpdated",
+              "trader_id": "CLIPPER-001",
+              "strategy_id": "_PaperStrategy-000",
+              "instrument_id": "HALT.SIM",
+              "client_order_id": "C-b91e7acd054b9edb1fc2a91aba210744fce2a5aaadd3c35ae7c51d457d72708d",
+              "quantity": "1",
+              "event_id": "3e57af87-6e29-4262-99e7-d267f19edb8a",
+              "ts_event": 1796485798344869647,
+              "ts_init": 1796485798344869647,
+              "reconciliation": false,
+              "venue_order_id": "SIM-0-109",
+              "account_id": "SIM-001",
+              "price": "81.00",
+              "trigger_price": null,
+              "protection_price": null,
+              "is_quote_quantity": false,
+              "causation_id": "419079b9-c95b-4c88-aefe-b1bd0796e49c"
+            }
+          },
+          "cancel": {
+            "seq": 1425,
+            "kind": "OrderCanceled",
+            "monotonic": 19.328927626,
+            "command_id": null,
+            "order_id": "C-b91e7acd054b9edb1fc2a91aba210744fce2a5aaadd3c35ae7c51d457d72708d",
+            "origin": null,
+            "action": "cancel",
+            "event": {
+              "type": "OrderCanceled",
+              "trader_id": "CLIPPER-001",
+              "strategy_id": "_PaperStrategy-000",
+              "instrument_id": "HALT.SIM",
+              "client_order_id": "C-b91e7acd054b9edb1fc2a91aba210744fce2a5aaadd3c35ae7c51d457d72708d",
+              "event_id": "5f7d3fc1-5bae-4382-86ec-51dd44391225",
+              "ts_event": 1796485798345116570,
+              "ts_init": 1796485798345116570,
+              "reconciliation": false,
+              "venue_order_id": "SIM-0-109",
+              "account_id": "SIM-001",
+              "reason": null,
+              "causation_id": null
+            }
+          }
+        },
+        "pinned_rust_source_when_halted": {
+          "submit": "OrderDenied (TRADING_HALTED)",
+          "modify": "OrderModifyDenied (TRADING_HALTED)",
+          "cancel": "regular Strategy.cancel_order routes directly to execution, outside risk"
+        }
+      },
+      "lifecycle_stop_positive_control": {
+        "status": "PASS",
+        "on_stop": {
+          "seq": 1432,
+          "kind": "on_stop",
+          "monotonic": 19.402513434,
+          "calls": 1,
+          "cancel_attempts": [
+            "stop-control"
+          ]
+        },
+        "before_shutdown": "ACCEPTED",
+        "after_shutdown": "CANCELED",
+        "events": [
+          {
+            "seq": 1427,
+            "kind": "queued",
+            "monotonic": 19.329001585,
+            "command_id": "stop-control",
+            "order_id": "stop-control",
+            "origin": "strategy",
+            "action": "submit",
+            "delay_s": 0,
+            "due": 19.32899723,
+            "watermark": 1796485798344095208
+          },
+          {
+            "seq": 1428,
+            "kind": "dispatched",
+            "monotonic": 19.329116126,
+            "command_id": "stop-control",
+            "order_id": "stop-control",
+            "origin": "strategy",
+            "action": "submit",
+            "quote_ts_ns": 1796485798345220472,
+            "watermark": 1796485798344095208
+          },
+          {
+            "seq": 1429,
+            "kind": "OrderInitialized",
+            "monotonic": 19.329141952,
+            "command_id": "stop-control",
+            "order_id": "stop-control",
+            "origin": "strategy",
+            "action": "submit",
+            "event": {
+              "type": "OrderInitialized",
+              "trader_id": "CLIPPER-001",
+              "strategy_id": "_PaperStrategy-000",
+              "instrument_id": "HALT.SIM",
+              "client_order_id": "stop-control",
+              "order_side": "BUY",
+              "order_type": "LIMIT",
+              "quantity": "1",
+              "time_in_force": "GTC",
+              "post_only": false,
+              "reduce_only": false,
+              "quote_quantity": false,
+              "reconciliation": false,
+              "event_id": "7d3c6362-6233-4b44-88a6-9110186c7370",
+              "ts_event": 1796485798345330333,
+              "ts_init": 1796485798345330333,
+              "price": "90.00",
+              "activation_price": null,
+              "trigger_price": null,
+              "trigger_type": null,
+              "limit_offset": null,
+              "trailing_offset": null,
+              "trailing_offset_type": null,
+              "expire_time": null,
+              "display_qty": null,
+              "emulation_trigger": null,
+              "trigger_instrument_id": null,
+              "contingency_type": null,
+              "order_list_id": null,
+              "linked_order_ids": null,
+              "parent_order_id": null,
+              "exec_algorithm_id": null,
+              "exec_algorithm_params": null,
+              "exec_spawn_id": null,
+              "tags": null,
+              "causation_id": null
+            }
+          },
+          {
+            "seq": 1430,
+            "kind": "OrderSubmitted",
+            "monotonic": 19.329186022,
+            "command_id": "stop-control",
+            "order_id": "stop-control",
+            "origin": "strategy",
+            "action": "submit",
+            "event": {
+              "type": "OrderSubmitted",
+              "trader_id": "CLIPPER-001",
+              "strategy_id": "_PaperStrategy-000",
+              "instrument_id": "HALT.SIM",
+              "client_order_id": "stop-control",
+              "account_id": "SIM-001",
+              "event_id": "94c8ecaa-2e02-40f9-89ce-8d3ef288d3a9",
+              "ts_event": 1796485798345374099,
+              "ts_init": 1796485798345374099,
+              "causation_id": null
+            }
+          },
+          {
+            "seq": 1431,
+            "kind": "OrderAccepted",
+            "monotonic": 19.32920342,
+            "command_id": "stop-control",
+            "order_id": "stop-control",
+            "origin": "strategy",
+            "action": "submit",
+            "event": {
+              "type": "OrderAccepted",
+              "trader_id": "CLIPPER-001",
+              "strategy_id": "_PaperStrategy-000",
+              "instrument_id": "HALT.SIM",
+              "client_order_id": "stop-control",
+              "venue_order_id": "SIM-0-110",
+              "account_id": "SIM-001",
+              "event_id": "87119035-9eab-4f9c-a6e6-4e84258ebb28",
+              "ts_event": 1796485798345381769,
+              "ts_init": 1796485798345381769,
+              "reconciliation": false,
+              "causation_id": null
+            }
+          },
+          {
+            "seq": 1433,
+            "kind": "OrderPendingCancel",
+            "monotonic": 19.40533415,
+            "command_id": null,
+            "order_id": "stop-control",
+            "origin": "strategy",
+            "action": "cancel",
+            "event": {
+              "type": "OrderPendingCancel",
+              "trader_id": "CLIPPER-001",
+              "strategy_id": "_PaperStrategy-000",
+              "instrument_id": "HALT.SIM",
+              "client_order_id": "stop-control",
+              "account_id": "SIM-001",
+              "event_id": "97a85bd8-919a-4b20-82a1-967910908d3b",
+              "ts_event": 1796485798418734954,
+              "ts_init": 1796485798418734954,
+              "reconciliation": false,
+              "venue_order_id": "SIM-0-110",
+              "causation_id": "1416a910-2948-427f-b3b1-056ac3ff7a24"
+            }
+          },
+          {
+            "seq": 1434,
+            "kind": "OrderCanceled",
+            "monotonic": 19.405339491,
+            "command_id": null,
+            "order_id": "stop-control",
+            "origin": "strategy",
+            "action": "cancel",
+            "event": {
+              "type": "OrderCanceled",
+              "trader_id": "CLIPPER-001",
+              "strategy_id": "_PaperStrategy-000",
+              "instrument_id": "HALT.SIM",
+              "client_order_id": "stop-control",
+              "event_id": "d3860218-6d46-4b63-b728-c0775cad8be3",
+              "ts_event": 1796485798418807114,
+              "ts_init": 1796485798418807114,
+              "reconciliation": false,
+              "venue_order_id": "SIM-0-110",
+              "account_id": "SIM-001",
+              "reason": null,
+              "causation_id": null
+            }
+          }
+        ]
+      }
+    },
+    "fixture_provenance": {
+      "generator": "clipper-00b-halt-seeded-quotes-v1",
+      "seed": 9900,
+      "instrument": "HALT.SIM",
+      "rows": 492,
+      "quotes_sha256": "5eeaffc9663fe768339e2b5fce4f91567dea0ed7fe827a2c6c19236816328ca9",
+      "source": "synthetic only",
+      "corporate_actions": "none",
+      "timestamps": "sandbox clock"
+    },
+    "native_latency_ns": 0,
+    "liquidity_consumption": true,
+    "queue_position": true,
+    "asyncio_socketpair_wake": true,
+    "fallback_wake_interval_ms": null,
+    "engine": "2.0.0rc9",
+    "python": "3.13.14"
+  },
+  "native_queue": {
+    "status": "PASS",
+    "native_queue_withdrawable": false,
+    "native_latency_ns": 250000000,
+    "cache_at_halt": "SUBMITTED",
+    "venue_id_at_halt": false,
+    "release_quote_ts_ns": 1796485795619414726,
+    "crossing_quote_ts_ns": 1796485795873254415,
+    "halt_event": {
+      "seq": 4,
+      "kind": "halted",
+      "monotonic": 16.603785917,
+      "reason": "MCP while already in sandbox inbound queue",
+      "upstream_state": "unavailable",
+      "blocker": "rc9 Python LiveNode exposes no risk-engine trading-state setter"
+    },
+    "order_events": [
+      {
+        "seq": 0,
+        "kind": "queued",
+        "monotonic": 16.603169958,
+        "command_id": "native-delay",
+        "order_id": "C-bd7e2cf28914bf17141403ea70cab9b2620a290abaf66a37a04c552eb0ced1d8",
+        "origin": "controller",
+        "action": "submit",
+        "delay_s": 0,
+        "due": 16.603148107,
+        "watermark": 1796485795616276702
+      },
+      {
+        "seq": 1,
+        "kind": "dispatched",
+        "monotonic": 16.603437334,
+        "command_id": "native-delay",
+        "order_id": "C-bd7e2cf28914bf17141403ea70cab9b2620a290abaf66a37a04c552eb0ced1d8",
+        "origin": "controller",
+        "action": "submit",
+        "quote_ts_ns": 1796485795619414726,
+        "watermark": 1796485795616276702
+      },
+      {
+        "seq": 2,
+        "kind": "OrderInitialized",
+        "monotonic": 16.603532245,
+        "command_id": "native-delay",
+        "order_id": "C-bd7e2cf28914bf17141403ea70cab9b2620a290abaf66a37a04c552eb0ced1d8",
+        "origin": "controller",
+        "action": "submit",
+        "event": {
+          "type": "OrderInitialized",
+          "trader_id": "CLIPPER-001",
+          "strategy_id": "_PaperStrategy-000",
+          "instrument_id": "HALT.SIM",
+          "client_order_id": "C-bd7e2cf28914bf17141403ea70cab9b2620a290abaf66a37a04c552eb0ced1d8",
+          "order_side": "BUY",
+          "order_type": "LIMIT",
+          "quantity": "1",
+          "time_in_force": "GTC",
+          "post_only": false,
+          "reduce_only": false,
+          "quote_quantity": false,
+          "reconciliation": false,
+          "event_id": "cfca4cb2-0db5-477b-a58d-8a5130a395ad",
+          "ts_event": 1796485795619661996,
+          "ts_init": 1796485795619661996,
+          "price": "100.00",
+          "activation_price": null,
+          "trigger_price": null,
+          "trigger_type": null,
+          "limit_offset": null,
+          "trailing_offset": null,
+          "trailing_offset_type": null,
+          "expire_time": null,
+          "display_qty": null,
+          "emulation_trigger": null,
+          "trigger_instrument_id": null,
+          "contingency_type": null,
+          "order_list_id": null,
+          "linked_order_ids": null,
+          "parent_order_id": null,
+          "exec_algorithm_id": null,
+          "exec_algorithm_params": null,
+          "exec_spawn_id": null,
+          "tags": null,
+          "causation_id": null
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "OrderSubmitted",
+        "monotonic": 16.603669318,
+        "command_id": "native-delay",
+        "order_id": "C-bd7e2cf28914bf17141403ea70cab9b2620a290abaf66a37a04c552eb0ced1d8",
+        "origin": "controller",
+        "action": "submit",
+        "event": {
+          "type": "OrderSubmitted",
+          "trader_id": "CLIPPER-001",
+          "strategy_id": "_PaperStrategy-000",
+          "instrument_id": "HALT.SIM",
+          "client_order_id": "C-bd7e2cf28914bf17141403ea70cab9b2620a290abaf66a37a04c552eb0ced1d8",
+          "account_id": "SIM-001",
+          "event_id": "e0c60036-f935-41d5-815d-93c07187f021",
+          "ts_event": 1796485795619814962,
+          "ts_init": 1796485795619814962,
+          "causation_id": null
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "OrderAccepted",
+        "monotonic": 16.856988588,
+        "command_id": "native-delay",
+        "order_id": "C-bd7e2cf28914bf17141403ea70cab9b2620a290abaf66a37a04c552eb0ced1d8",
+        "origin": "controller",
+        "action": "submit",
+        "event": {
+          "type": "OrderAccepted",
+          "trader_id": "CLIPPER-001",
+          "strategy_id": "_PaperStrategy-000",
+          "instrument_id": "HALT.SIM",
+          "client_order_id": "C-bd7e2cf28914bf17141403ea70cab9b2620a290abaf66a37a04c552eb0ced1d8",
+          "venue_order_id": "SIM-0-1",
+          "account_id": "SIM-001",
+          "event_id": "579e3877-31db-43d9-b937-a34bfbfbcf2a",
+          "ts_event": 1796485795873111394,
+          "ts_init": 1796485795873111394,
+          "reconciliation": false,
+          "causation_id": null
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "OrderFilled",
+        "monotonic": 16.857259236,
+        "command_id": "native-delay",
+        "order_id": "C-bd7e2cf28914bf17141403ea70cab9b2620a290abaf66a37a04c552eb0ced1d8",
+        "origin": "controller",
+        "action": "submit",
+        "event": {
+          "type": "OrderFilled",
+          "trader_id": "CLIPPER-001",
+          "strategy_id": "_PaperStrategy-000",
+          "instrument_id": "HALT.SIM",
+          "client_order_id": "C-bd7e2cf28914bf17141403ea70cab9b2620a290abaf66a37a04c552eb0ced1d8",
+          "venue_order_id": "SIM-0-1",
+          "account_id": "SIM-001",
+          "trade_id": "T-35e7070410fdc0d4-001",
+          "order_side": "BUY",
+          "order_type": "LIMIT",
+          "last_qty": "1",
+          "last_px": "100.00",
+          "currency": "USD",
+          "liquidity_side": "MAKER",
+          "event_id": "34514a97-d02d-4886-bbf9-31ff5bc778cc",
+          "ts_event": 1796485795873372433,
+          "ts_init": 1796485795873372433,
+          "reconciliation": false,
+          "info": null,
+          "position_id": "HALT.SIM-_PaperStrategy-000",
+          "commission": "0.00 USD",
+          "causation_id": null
+        }
+      }
+    ],
+    "fixture_provenance": {
+      "generator": "clipper-00b-halt-seeded-quotes-v1",
+      "seed": 9901,
+      "instrument": "HALT.SIM",
+      "rows": 3,
+      "quotes_sha256": "75e1a78108aa28425d158fbaa9d3dcf06fb124ec0af36afdcab1f2e5081b6ee5",
+      "source": "synthetic only",
+      "corporate_actions": "none",
+      "timestamps": "sandbox clock"
+    },
+    "asyncio_socketpair_wake": true,
+    "fallback_wake_interval_ms": null,
+    "engine": "2.0.0rc9",
+    "python": "3.13.14"
+  }
+}

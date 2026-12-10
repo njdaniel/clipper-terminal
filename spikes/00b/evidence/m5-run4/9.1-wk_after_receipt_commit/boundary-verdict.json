@@ -1,0 +1,94 @@
+{
+  "boundary": "wk_after_receipt_commit",
+  "marker": {
+    "name": "wk_after_receipt_commit",
+    "pid": 9405,
+    "time": 1796484598.1858826
+  },
+  "session": "dcb8b4f5c8aa",
+  "command_id": "cbb3164873b5",
+  "approval_id": "d952e8f3ed5c",
+  "journal_prefix_preserved": {
+    "meta": 1,
+    "generations": 1,
+    "events": 10,
+    "positions": 1,
+    "cash": 1,
+    "attribution": 1,
+    "terminal": 1,
+    "seal": 1,
+    "commands": 2,
+    "orders": 1
+  },
+  "prefix_at_crash": {
+    "receipt": {
+      "command_id": "cbb3164873b5",
+      "kind": "submit",
+      "digest": "7fee14f3a85efaed16d62acfec2aed1e05f1104e2eb6a8239623fdb9eda78c2a",
+      "approval_id": "d952e8f3ed5c",
+      "actor": "human:1000",
+      "login": "458",
+      "reason": "approved",
+      "order_id": null,
+      "payload": {
+        "order": {
+          "side": "buy",
+          "qty": 1.0,
+          "price": 1.0,
+          "fill_after": 0.2
+        },
+        "order_id": null
+      },
+      "status": "received",
+      "received_event": 10,
+      "resolving_event": null,
+      "t": 1796484598.183198
+    },
+    "events": [
+      {
+        "id": 10,
+        "generation": 1,
+        "kind": "command_received",
+        "payload": {
+          "command_id": "cbb3164873b5",
+          "kind": "submit",
+          "digest": "7fee14f3a85efaed16d62acfec2aed1e05f1104e2eb6a8239623fdb9eda78c2a",
+          "approval_id": "d952e8f3ed5c",
+          "actor": "human:1000",
+          "login": "458",
+          "reason": "approved",
+          "policy_revision": "synthetic-v1",
+          "order": {
+            "side": "buy",
+            "qty": 1.0,
+            "price": 1.0,
+            "fill_after": 0.2
+          },
+          "order_id": null,
+          "why": null,
+          "delay": 0.0,
+          "dispatch_expiry": 1796484606.1554472
+        },
+        "t": 1796484598.1831765
+      }
+    ],
+    "orders": []
+  },
+  "recovered_outbox": {
+    "state": "receipted",
+    "attempts": 1,
+    "receipt": {
+      "lookup": true,
+      "receipt": {
+        "command_id": "cbb3164873b5",
+        "kind": "submit",
+        "digest": "7fee14f3a85efaed16d62acfec2aed1e05f1104e2eb6a8239623fdb9eda78c2a",
+        "status": "received",
+        "event_id": 10,
+        "order_id": null,
+        "resolving_event": null
+      }
+    }
+  },
+  "verdict": "PASS"
+}

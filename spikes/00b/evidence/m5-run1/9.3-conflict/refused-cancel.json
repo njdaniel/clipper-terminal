@@ -1,0 +1,20 @@
+{
+ "http_status": 200,
+ "body": {
+  "command_id": "8b01bf5cfe67",
+  "worker": {
+   "peer_pid": 14956,
+   "error": "order_not_working",
+   "receipt": {
+    "command_id": "8b01bf5cfe67",
+    "kind": "cancel",
+    "digest": "e57f7406ab5382090f4d7ff9bd974c228e30e61d6762eba2fb12999e4eba99a2",
+    "status": "refused",
+    "event_id": 11,
+    "order_id": "fa0c7002a3a6-missing",
+    "resolving_event": 11,
+    "refusal_reason": "order_not_working"
+   }
+  }
+ }
+}

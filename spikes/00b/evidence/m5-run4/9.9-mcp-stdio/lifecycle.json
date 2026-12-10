@@ -1,0 +1,1554 @@
+{
+  "lifecycle.log": [
+    {
+      "t": 1796485801.2950547,
+      "event": "session_created",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "lease_dev": 64771,
+      "lease_ino": 1759027,
+      "lease_path": "/home/clipper/.local/share/clipper/sessions/8ec658324df5.lock",
+      "journal": "/home/clipper/.local/share/clipper/sessions/8ec658324df5.journal.db"
+    },
+    {
+      "t": 1796485801.2971406,
+      "event": "controller_bound",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "principal": "human:1000",
+      "login": "34",
+      "client": "cli",
+      "via": "audit_session",
+      "boot_id": "4204dafe-483d-42d4-a8b0-4a84ff97d2a3",
+      "epoch": 1,
+      "since": 1796485801.295952
+    },
+    {
+      "t": 1796485801.3040717,
+      "event": "intent_starting",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "generation": 1,
+      "unit": "clipper-session-8ec658324df5.service",
+      "runtime": "0.0.5"
+    },
+    {
+      "t": 1796485801.3268352,
+      "event": "unit_requested",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "unit": "clipper-session-8ec658324df5.service",
+      "returncode": 0,
+      "invocation_id": "a1a8db234f7c482d83581789e86a5f95",
+      "active_state": "active"
+    },
+    {
+      "t": 1796485801.8232222,
+      "event": "intent_running",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "generation": 1,
+      "invocation_id": "a1a8db234f7c482d83581789e86a5f95"
+    },
+    {
+      "t": 1796485802.790829,
+      "event": "approval_prepared",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "approval_id": "796c7f9a9909",
+      "controller_epoch": 1,
+      "prepared_by": {
+        "principal": "human:1000",
+        "login": "34",
+        "client": "cli"
+      }
+    },
+    {
+      "t": 1796485802.7987065,
+      "event": "approval_consumed",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "approval_id": "796c7f9a9909",
+      "command_id": "909180c6280a",
+      "controller": "34"
+    },
+    {
+      "t": 1796485808.707402,
+      "event": "approval_prepared",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "approval_id": "85c4ac570597",
+      "controller_epoch": 1,
+      "prepared_by": {
+        "principal": "human:1000",
+        "login": "34",
+        "client": "cli"
+      }
+    },
+    {
+      "t": 1796485809.8392012,
+      "event": "approval_consumed",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "approval_id": "85c4ac570597",
+      "command_id": "4426c52f86d8",
+      "controller": "34"
+    },
+    {
+      "t": 1796485811.378502,
+      "event": "approval_prepared",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "approval_id": "83223ab30c2f",
+      "controller_epoch": 1,
+      "prepared_by": {
+        "principal": "human:1000",
+        "login": "34",
+        "client": "cli"
+      }
+    },
+    {
+      "t": 1796485812.4576762,
+      "event": "approval_consumed",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "approval_id": "83223ab30c2f",
+      "command_id": "27d93bf6ffb9",
+      "controller": "34"
+    },
+    {
+      "t": 1796485814.1383219,
+      "event": "approval_prepared",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "approval_id": "2a04b3427ff4",
+      "controller_epoch": 1,
+      "prepared_by": {
+        "principal": "human:1000",
+        "login": "34",
+        "client": "cli"
+      }
+    },
+    {
+      "t": 1796485815.238703,
+      "event": "approval_consumed",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "approval_id": "2a04b3427ff4",
+      "command_id": "b0c62dda6a21",
+      "controller": "34"
+    },
+    {
+      "t": 1796485816.3830938,
+      "event": "approval_prepared",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "approval_id": "737027363668",
+      "controller_epoch": 1,
+      "prepared_by": {
+        "principal": "human:1000",
+        "login": "34",
+        "client": "cli"
+      }
+    },
+    {
+      "t": 1796485817.4667995,
+      "event": "approval_consumed",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "approval_id": "737027363668",
+      "command_id": "8579ffa213e7",
+      "controller": "34"
+    },
+    {
+      "t": 1796485823.6012201,
+      "event": "approval_prepared",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "approval_id": "f41665545fb7",
+      "controller_epoch": 1,
+      "prepared_by": {
+        "principal": "human:1000",
+        "login": "34",
+        "client": "cli"
+      }
+    },
+    {
+      "t": 1796485827.438048,
+      "event": "control_refused",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "action": "reenable",
+      "why": "not_controller",
+      "caller": {
+        "kind": "human",
+        "principal": "human:1000",
+        "login": "124",
+        "via": "audit_session",
+        "login_state": "active",
+        "client": "cli",
+        "pid": 3518
+      },
+      "controller_login": "34"
+    },
+    {
+      "t": 1796485861.614451,
+      "event": "approval_consumed",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "approval_id": "f41665545fb7",
+      "command_id": "2c36e85eee55",
+      "controller": "34"
+    },
+    {
+      "t": 1796485864.283185,
+      "event": "takeover_repair_only",
+      "service_pid": 1520,
+      "session": "8ec658324df5",
+      "reason_if_unsealed": "worker_exited",
+      "terminal": {
+        "status": "stopped",
+        "reason": "user_stop",
+        "written_by": "worker",
+        "generation": 1,
+        "t": 1796485863.1465795,
+        "last_event_id": 566,
+        "unresolved_receipts": []
+      },
+      "unit_active_state": "inactive",
+      "unit_invocation_id": null,
+      "intent_invocation_id": "a1a8db234f7c482d83581789e86a5f95",
+      "unit_error": null
+    }
+  ],
+  "worker.log": [
+    {
+      "t": 1796485801.4927602,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-22474237022",
+      "kind": "submit",
+      "event_id": 3,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485801.7088592,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-22682924681",
+      "kind": "submit",
+      "event_id": 6,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485801.9238026,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-22903945811",
+      "kind": "submit",
+      "event_id": 10,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485802.138806,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-23110821257",
+      "kind": "submit",
+      "event_id": 14,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485802.3542602,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-23325921425",
+      "kind": "submit",
+      "event_id": 18,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485802.560513,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-23543123493",
+      "kind": "submit",
+      "event_id": 23,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485802.7704155,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-23751933380",
+      "kind": "submit",
+      "event_id": 27,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485802.822246,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "909180c6280a",
+      "kind": "submit",
+      "event_id": 28,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485802.9777403,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-23959032756",
+      "kind": "submit",
+      "event_id": 34,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485803.1921146,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-24165934983",
+      "kind": "submit",
+      "event_id": 39,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485803.3991263,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-24381129320",
+      "kind": "submit",
+      "event_id": 43,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485803.6143434,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-24589039182",
+      "kind": "submit",
+      "event_id": 48,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485803.8274221,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-24809528025",
+      "kind": "submit",
+      "event_id": 52,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485804.0325437,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-25014691999",
+      "kind": "submit",
+      "event_id": 56,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485804.2425082,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-25223765456",
+      "kind": "submit",
+      "event_id": 60,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485804.4563718,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-25429615268",
+      "kind": "submit",
+      "event_id": 64,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485804.6715102,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-25653379084",
+      "kind": "submit",
+      "event_id": 69,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485804.8769267,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-25858686699",
+      "kind": "submit",
+      "event_id": 73,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485805.0905766,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-26063761494",
+      "kind": "submit",
+      "event_id": 77,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485805.2958736,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-26277799837",
+      "kind": "submit",
+      "event_id": 81,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485805.5021944,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-26484686724",
+      "kind": "submit",
+      "event_id": 86,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485805.7068496,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-26688951043",
+      "kind": "submit",
+      "event_id": 90,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485805.9121525,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-26894468177",
+      "kind": "submit",
+      "event_id": 94,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485806.117969,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-27099528202",
+      "kind": "submit",
+      "event_id": 98,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485806.3227582,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-27304870586",
+      "kind": "submit",
+      "event_id": 102,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485806.5294127,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-27512010641",
+      "kind": "submit",
+      "event_id": 107,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485806.739582,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-27721299287",
+      "kind": "submit",
+      "event_id": 111,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485806.9521353,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-27926507023",
+      "kind": "submit",
+      "event_id": 115,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485807.1657045,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-28139261971",
+      "kind": "submit",
+      "event_id": 119,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485807.3802392,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-28361047697",
+      "kind": "submit",
+      "event_id": 123,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485807.5867941,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-28569009758",
+      "kind": "submit",
+      "event_id": 128,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485807.8079734,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-28781617938",
+      "kind": "submit",
+      "event_id": 132,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485808.0144858,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-28996703097",
+      "kind": "submit",
+      "event_id": 136,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485808.220763,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-29202791346",
+      "kind": "submit",
+      "event_id": 140,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485808.4266677,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-29408202051",
+      "kind": "submit",
+      "event_id": 144,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485808.642862,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-29623652347",
+      "kind": "submit",
+      "event_id": 149,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485808.8481615,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-29829836057",
+      "kind": "submit",
+      "event_id": 153,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485809.0534804,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-30035623320",
+      "kind": "submit",
+      "event_id": 157,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485809.2694368,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-30250640038",
+      "kind": "submit",
+      "event_id": 161,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485809.4745362,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-30456401729",
+      "kind": "submit",
+      "event_id": 165,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485809.6810884,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-30663329476",
+      "kind": "submit",
+      "event_id": 170,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485809.8614738,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "4426c52f86d8",
+      "kind": "submit",
+      "event_id": 174,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485809.8874302,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-30869831905",
+      "kind": "submit",
+      "event_id": 177,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485810.0928695,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-31074739410",
+      "kind": "submit",
+      "event_id": 181,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485810.2992244,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-31280581853",
+      "kind": "submit",
+      "event_id": 185,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485810.505739,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-31487977406",
+      "kind": "submit",
+      "event_id": 190,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485810.711257,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-31692973973",
+      "kind": "submit",
+      "event_id": 194,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485810.9166486,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-31898400096",
+      "kind": "submit",
+      "event_id": 198,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485811.124738,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-32103967790",
+      "kind": "submit",
+      "event_id": 202,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485811.3385236,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-32320798540",
+      "kind": "submit",
+      "event_id": 206,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485811.5532763,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-32535255540",
+      "kind": "submit",
+      "event_id": 211,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485811.7665923,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-32740172696",
+      "kind": "submit",
+      "event_id": 215,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485811.9722996,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-32954045290",
+      "kind": "submit",
+      "event_id": 219,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485812.1774209,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-33158877896",
+      "kind": "submit",
+      "event_id": 223,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485812.399438,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-33378815161",
+      "kind": "submit",
+      "event_id": 227,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485812.4767895,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "27d93bf6ffb9",
+      "kind": "submit",
+      "event_id": 228,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485812.6074393,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-33589279202",
+      "kind": "submit",
+      "event_id": 235,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485812.8214793,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-33794456686",
+      "kind": "submit",
+      "event_id": 239,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485813.0336916,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-34015287127",
+      "kind": "submit",
+      "event_id": 243,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485813.2487993,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-34229465959",
+      "kind": "submit",
+      "event_id": 247,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485813.4580243,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-34437930268",
+      "kind": "submit",
+      "event_id": 251,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485813.6716123,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-34646456898",
+      "kind": "submit",
+      "event_id": 256,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485813.8761716,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-34858581259",
+      "kind": "submit",
+      "event_id": 260,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485814.0805004,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-35062750699",
+      "kind": "submit",
+      "event_id": 264,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485814.292848,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-35267213098",
+      "kind": "submit",
+      "event_id": 268,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485814.506411,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-35488846734",
+      "kind": "submit",
+      "event_id": 273,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485814.7192838,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-35692927394",
+      "kind": "submit",
+      "event_id": 277,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485814.9321375,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-35914289862",
+      "kind": "submit",
+      "event_id": 281,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485815.1390986,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-36118621751",
+      "kind": "submit",
+      "event_id": 285,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485815.3433018,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-36325455598",
+      "kind": "submit",
+      "event_id": 289,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485815.5489898,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-36531610038",
+      "kind": "submit",
+      "event_id": 294,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485815.7586699,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-36740782304",
+      "kind": "submit",
+      "event_id": 298,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485815.9731364,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-36955376264",
+      "kind": "submit",
+      "event_id": 302,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485816.1773298,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-37159223496",
+      "kind": "submit",
+      "event_id": 306,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485816.3814173,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-37363825214",
+      "kind": "submit",
+      "event_id": 310,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485816.5866344,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-37569238397",
+      "kind": "submit",
+      "event_id": 315,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485816.7904096,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-37772791370",
+      "kind": "submit",
+      "event_id": 319,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485817.009273,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-37991548630",
+      "kind": "submit",
+      "event_id": 323,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485817.2259161,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-38208281881",
+      "kind": "submit",
+      "event_id": 327,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485817.4299045,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-38412242762",
+      "kind": "submit",
+      "event_id": 331,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485817.6381109,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-38618020282",
+      "kind": "submit",
+      "event_id": 336,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485817.8509383,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-38832907252",
+      "kind": "submit",
+      "event_id": 340,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485818.0639324,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-39045803461",
+      "kind": "submit",
+      "event_id": 344,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485818.2770061,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-39250938595",
+      "kind": "submit",
+      "event_id": 348,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485818.481848,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-39463931103",
+      "kind": "submit",
+      "event_id": 352,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485818.687738,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-39669841755",
+      "kind": "submit",
+      "event_id": 357,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485818.7405818,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "b0c62dda6a21",
+      "kind": "submit",
+      "event_id": 358,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485818.8924894,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-39874735021",
+      "kind": "submit",
+      "event_id": 362,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485819.0972953,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-40079547138",
+      "kind": "submit",
+      "event_id": 366,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485819.301582,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-40283772418",
+      "kind": "submit",
+      "event_id": 370,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485819.506981,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-40489295841",
+      "kind": "submit",
+      "event_id": 375,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485819.7210903,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-40703225025",
+      "kind": "submit",
+      "event_id": 379,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485819.935817,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-40909889631",
+      "kind": "submit",
+      "event_id": 383,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485820.1410375,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-41123200758",
+      "kind": "submit",
+      "event_id": 387,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485820.3454273,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-41327635886",
+      "kind": "submit",
+      "event_id": 391,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485820.5597346,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-41542424086",
+      "kind": "submit",
+      "event_id": 396,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485820.76445,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-41746504997",
+      "kind": "submit",
+      "event_id": 400,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485820.978975,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-41960948297",
+      "kind": "submit",
+      "event_id": 404,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485821.192512,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-42166140873",
+      "kind": "submit",
+      "event_id": 408,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485821.4056458,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-42379565898",
+      "kind": "submit",
+      "event_id": 412,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485821.6108556,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-42592892393",
+      "kind": "submit",
+      "event_id": 417,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485821.8237393,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-42805964521",
+      "kind": "submit",
+      "event_id": 421,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485822.028103,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-43010230120",
+      "kind": "submit",
+      "event_id": 425,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485822.2368166,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-43219089188",
+      "kind": "submit",
+      "event_id": 429,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485825.8476238,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "8136f59765b5",
+      "kind": "cancel",
+      "event_id": 438,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485859.014108,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-79996043175",
+      "kind": "submit",
+      "event_id": 476,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485859.2177067,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-80199606728",
+      "kind": "submit",
+      "event_id": 479,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485859.4227633,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-80404364824",
+      "kind": "submit",
+      "event_id": 483,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485859.6398442,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-80619754791",
+      "kind": "submit",
+      "event_id": 488,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485859.8451521,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-80827413154",
+      "kind": "submit",
+      "event_id": 492,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485860.0664384,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-81040084723",
+      "kind": "submit",
+      "event_id": 496,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485860.2744951,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-81255344591",
+      "kind": "submit",
+      "event_id": 500,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485860.494598,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-81476345560",
+      "kind": "submit",
+      "event_id": 505,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485860.7072325,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-81689486088",
+      "kind": "submit",
+      "event_id": 509,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485860.9196358,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-81893772556",
+      "kind": "submit",
+      "event_id": 513,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485861.135378,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-82108614576",
+      "kind": "submit",
+      "event_id": 517,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485861.339199,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-82321605553",
+      "kind": "submit",
+      "event_id": 521,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485861.5524213,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-82534954339",
+      "kind": "submit",
+      "event_id": 526,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485861.6417978,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "2c36e85eee55",
+      "kind": "submit",
+      "event_id": 527,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485861.7590742,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-82741211879",
+      "kind": "submit",
+      "event_id": 533,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485861.9809477,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-82955360012",
+      "kind": "submit",
+      "event_id": 538,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485862.1858122,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-83167739992",
+      "kind": "submit",
+      "event_id": 542,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485862.3981664,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-83372456810",
+      "kind": "submit",
+      "event_id": 546,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485862.614731,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-83594701563",
+      "kind": "submit",
+      "event_id": 551,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485862.8216798,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-83803950689",
+      "kind": "submit",
+      "event_id": 555,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485863.0346053,
+      "event": "command_received",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "command_id": "strategy-1-84008260528",
+      "kind": "submit",
+      "event_id": 559,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796485863.1172903,
+      "event": "end_requested",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "status": "stopped",
+      "reason": "user_stop",
+      "source": "controller"
+    },
+    {
+      "t": 1796485863.137985,
+      "event": "end_started",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "status": "stopped",
+      "reason": "user_stop",
+      "source": "controller"
+    },
+    {
+      "t": 1796485863.1449342,
+      "event": "end_cancels_sent",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "unresolved": [
+        {
+          "command_id": "end-stopped-strategy-1-83803950689-o",
+          "kind": "cancel",
+          "status": "dispatched",
+          "order_id": "strategy-1-83803950689-o",
+          "approval_id": null,
+          "actor": "end_procedure",
+          "received_event": 563
+        },
+        {
+          "order_id": "strategy-1-83803950689-o",
+          "status": "pending_cancel",
+          "command_id": "strategy-1-83803950689"
+        }
+      ]
+    },
+    {
+      "t": 1796485863.149913,
+      "event": "worker_terminal",
+      "pid": 2061,
+      "session": "8ec658324df5",
+      "status": "stopped",
+      "reason": "user_stop",
+      "source": "controller",
+      "seconds": 0.015,
+      "result": {
+        "already_sealed": false,
+        "generation": 1,
+        "last_event_id": 566,
+        "sealed": true,
+        "terminal": {
+          "status": "stopped",
+          "reason": "user_stop",
+          "written_by": "worker",
+          "generation": 1,
+          "t": 1796485863.1465795,
+          "last_event_id": 566,
+          "unresolved_receipts": []
+        }
+      }
+    }
+  ],
+  "worker.log:unparsed": [
+    "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000{\"t\": 1796485801.4884424, \"event\": \"worker_started\", \"pid\": 2061, \"session\": \"8ec658324df5\", \"generation\": 1, \"invocation_id\": \"a1a8db234f7c482d83581789e86a5f95\", \"controller\": {\"principal\": \"human:1000\", \"login\": \"34\", \"client\": \"cli\"}, \"lease_fds\": [{\"fd\": 4, \"target\": \"/home/clipper/.local/share/clipper/sessions/8ec658324df5.lock\", \"cloexec\": true}, {\"fd\": 5, \"target\": \"/home/clipper/.local/share/clipper/sessions/8ec658324df5.journal.db\", \"cloexec\": true}, {\"fd\": 6, \"target\": \"/home/clipper/.local/share/clipper/sessions/8ec658324df5.journal.db-wal\", \"cloexec\": true}, {\"fd\": 7, \"target\": \"/home/clipper/.local/share/clipper/sessions/8ec658324df5.journal.db-shm\", \"cloexec\": true}]}"
+  ]
+}

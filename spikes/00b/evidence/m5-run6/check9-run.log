@@ -1,0 +1,1628 @@
+[2026-12-10T06:40:00Z] Restoring the check 8 baseline m1-notoolchain
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:40:01Z] Saving disks.xml
+Disk cache modes: {'vda': 'none', 'vdb': 'none'}
+Domain 'clipper-0b' started
+
+[2026-12-10T06:40:01Z] Waiting up to 180s for initial guest SSH
+Connection timed out during banner exchange
+Connection to 127.0.0.1 port 2230 timed out
+Connection timed out during banner exchange
+Connection to 127.0.0.1 port 2230 timed out
+[2026-12-10T06:40:12Z] Staging check 9 tools and installing both 0.0.5 packages
+[2026-12-10T06:40:13Z] Saving package-sha256.txt
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following packages were automatically installed and are no longer required:
+  apt-config-icons-hidpi apt-config-icons-large apt-config-icons-large-hidpi
+  binutils-common binutils-x86-64-linux-gnu bpfcc-tools eog fakeroot
+  gcc-13-base gettext gir1.2-peas-1.0 gnome-system-monitor ieee-data
+  libalgorithm-diff-perl libalgorithm-diff-xs-perl libalgorithm-merge-perl
+  libasan8 libbinutils libbpfcc libcairomm-1.16-1 libcc1-0 libclang-cpp18
+  libctf-nobfd0 libctf0 libdpkg-perl libexempi8 libfakeroot
+  libfile-fcntllock-perl libframe6 libfwupdplugin5 libgcab-1.0-0 libgcc-13-dev
+  libgcc-14-dev libgeis1 libglibmm-2.68-1t64 libgprofng0 libgrail6
+  libgtkmm-4.0-0 libgtop-2.0-11 libgtop2-common libhwasan0 libisl23 libitm1
+  libllvm18 libllvm19 liblsan0 libmpc3 libpangomm-2.48-1t64 libpeas-1.0-0
+  libpeas-common libqt5x11extras5 libqt5xml5t64 libquadmath0 libsframe1
+  libsigc++-3.0-0 libsmbios-c2 libstdc++-13-dev libtsan2 libubsan1 libwoff1
+  lto-disabled-list popsicle-gtk python3-bpfcc python3-netaddr touchegg
+  webp-pixbuf-loader
+Use 'sudo apt autoremove' to remove them.
+The following NEW packages will be installed:
+  clipper clipper-runtime-0.0.5
+0 upgraded, 2 newly installed, 0 to remove and 130 not upgraded.
+Need to get 0 B/65.8 MB of archives.
+After this operation, 301 MB of additional disk space will be used.
+Get:1 /home/clipper/check9/clipper-runtime-0.0.5_0.0.5_amd64.deb clipper-runtime-0.0.5 amd64 0.0.5 [62.8 MB]
+Get:2 /home/clipper/check9/clipper_0.0.5_amd64.deb clipper amd64 0.0.5 [2,979 kB]
+debconf: unable to initialize frontend: Dialog
+debconf: (Dialog frontend will not work on a dumb terminal, an emacs shell buffer, or without a controlling terminal.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Teletype
+dpkg-preconfigure: unable to re-open stdin: 
+Selecting previously unselected package clipper-runtime-0.0.5.
+(Reading database… (Reading database… 5%(Reading database… 10%(Reading database… 15%(Reading database… 20%(Reading database… 25%(Reading database… 30%(Reading database… 35%(Reading database… 40%(Reading database… 45%(Reading database… 50%(Reading database… 55%(Reading database… 60%(Reading database… 65%(Reading database… 70%(Reading database… 75%(Reading database… 80%(Reading database… 85%(Reading database… 90%(Reading database… 95%(Reading database… 100%(Reading database… 263082 files and directories currently installed.)
+Preparing to unpack …/clipper-runtime-0.0.5_0.0.5_amd64.deb…
+Unpacking clipper-runtime-0.0.5 (0.0.5)…
+Selecting previously unselected package clipper.
+Preparing to unpack …/check9/clipper_0.0.5_amd64.deb…
+Unpacking clipper (0.0.5)…
+Setting up clipper-runtime-0.0.5 (0.0.5)…
+Setting up clipper (0.0.5)…
+Processing triggers for gnome-menus (3.36.0-1.1ubuntu3)…
+Processing triggers for desktop-file-utils (0.27-2build1)…
+[2026-12-10T06:40:23Z] Provisioning the test-only observer and enabling clipper lingering
+[2026-12-10T06:40:24Z] Saving guest-versions.txt
+[2026-12-10T06:40:24Z] Saving the baseline spike config and setting Restart=no for deterministic gateway crashes
+[2026-12-10T06:40:25Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:40:26Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:40:27Z] Saving writer-settings.json
+[2026-12-10T06:40:27Z] Beginning 9.8-iteration-001
+[2026-12-10T06:40:28Z] Saving 9.8-iteration-001/boot-before.txt
+[2026-12-10T06:40:28Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:40:29Z] Started controller SSH pid 13045
+[2026-12-10T06:40:29Z] Saving 9.8-iteration-001/controller.json
+[2026-12-10T06:40:29Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:40:30Z] Saving 9.8-iteration-001/session-start.json
+[2026-12-10T06:40:30Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:40:31Z] Session 6bb3740056a4, controller login 30, worker clipper-session-6bb3740056a4.service
+[2026-12-10T06:40:31Z] Waiting up to 35s for 6bb3740056a4 to become running
+[2026-12-10T06:40:31Z] Starting the acknowledgement stream and budgeting 9.176s until virsh destroy
+[2026-12-10T06:40:31Z] Waiting up to 55s for controller command start_load 6bb3740056a4 --interval 0 --mark-sends
+[2026-12-10T06:40:40Z] Saving 9.8-iteration-001/commit-sample.json
+[2026-12-10T06:40:40Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:40:41Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:40:41Z] Power cut SSH exit status 255
+[2026-12-10T06:40:41Z] Saving 9.8-iteration-001/commit-activity.json
+[2026-12-10T06:40:41Z] Recent activity window: True
+[2026-12-10T06:40:41Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:40:41Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:40:52Z] Saving 9.8-iteration-001/boot-after.txt
+[2026-12-10T06:40:52Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:40:53Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:40:54Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:40:54Z] Saving 9.8-iteration-001/recovered.json
+[2026-12-10T06:40:55Z] Saving 9.8-iteration-001/integrity.json
+[2026-12-10T06:40:55Z] Saving 9.8-iteration-001/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:40:55Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:40:55Z] Saving available failure evidence for 6bb3740056a4 before cleanup
+[2026-12-10T06:40:55Z] Saving 9.8-iteration-001/failure-dump.json
+[2026-12-10T06:40:57Z] Case 9.8-iteration-001 exit status 1
+[2026-12-10T06:40:57Z] Beginning 9.8-iteration-002
+[2026-12-10T06:40:57Z] Saving 9.8-iteration-002/boot-before.txt
+[2026-12-10T06:40:57Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:40:58Z] Started controller SSH pid 14886
+[2026-12-10T06:40:58Z] Saving 9.8-iteration-002/controller.json
+[2026-12-10T06:40:58Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:40:59Z] Saving 9.8-iteration-002/session-start.json
+[2026-12-10T06:40:59Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:41:00Z] Session 2eb47124ad42, controller login 26, worker clipper-session-2eb47124ad42.service
+[2026-12-10T06:41:00Z] Waiting up to 35s for 2eb47124ad42 to become running
+[2026-12-10T06:41:00Z] Starting the acknowledgement stream and budgeting 9.149s until virsh destroy
+[2026-12-10T06:41:00Z] Waiting up to 55s for controller command start_load 2eb47124ad42 --interval 0 --mark-sends
+[2026-12-10T06:41:09Z] Saving 9.8-iteration-002/commit-sample.json
+[2026-12-10T06:41:09Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:41:10Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:41:10Z] Power cut SSH exit status 255
+[2026-12-10T06:41:10Z] Saving 9.8-iteration-002/commit-activity.json
+[2026-12-10T06:41:10Z] Recent activity window: True
+[2026-12-10T06:41:10Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:41:10Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:41:21Z] Saving 9.8-iteration-002/boot-after.txt
+[2026-12-10T06:41:21Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:41:22Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:41:22Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:41:23Z] Saving 9.8-iteration-002/recovered.json
+[2026-12-10T06:41:23Z] Saving 9.8-iteration-002/integrity.json
+[2026-12-10T06:41:23Z] Saving 9.8-iteration-002/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:41:23Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:41:24Z] Saving available failure evidence for 2eb47124ad42 before cleanup
+[2026-12-10T06:41:24Z] Saving 9.8-iteration-002/failure-dump.json
+[2026-12-10T06:41:25Z] Case 9.8-iteration-002 exit status 1
+[2026-12-10T06:41:25Z] Beginning 9.8-iteration-003
+[2026-12-10T06:41:25Z] Saving 9.8-iteration-003/boot-before.txt
+[2026-12-10T06:41:25Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:41:26Z] Started controller SSH pid 16458
+[2026-12-10T06:41:26Z] Saving 9.8-iteration-003/controller.json
+[2026-12-10T06:41:26Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:41:27Z] Saving 9.8-iteration-003/session-start.json
+[2026-12-10T06:41:27Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:41:28Z] Session b06e52475e07, controller login 25, worker clipper-session-b06e52475e07.service
+[2026-12-10T06:41:28Z] Waiting up to 35s for b06e52475e07 to become running
+[2026-12-10T06:41:28Z] Starting the acknowledgement stream and budgeting 12.979s until virsh destroy
+[2026-12-10T06:41:28Z] Waiting up to 55s for controller command start_load b06e52475e07 --interval 0 --mark-sends
+[2026-12-10T06:41:41Z] Saving 9.8-iteration-003/commit-sample.json
+[2026-12-10T06:41:41Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:41:42Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:41:42Z] Power cut SSH exit status 255
+[2026-12-10T06:41:42Z] Saving 9.8-iteration-003/commit-activity.json
+[2026-12-10T06:41:42Z] Recent activity window: True
+[2026-12-10T06:41:42Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:41:42Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:41:53Z] Saving 9.8-iteration-003/boot-after.txt
+[2026-12-10T06:41:53Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:41:54Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:41:55Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:41:55Z] Saving 9.8-iteration-003/recovered.json
+[2026-12-10T06:41:55Z] Saving 9.8-iteration-003/integrity.json
+[2026-12-10T06:41:56Z] Saving 9.8-iteration-003/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:41:56Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:41:56Z] Saving available failure evidence for b06e52475e07 before cleanup
+[2026-12-10T06:41:56Z] Saving 9.8-iteration-003/failure-dump.json
+[2026-12-10T06:41:57Z] Case 9.8-iteration-003 exit status 1
+[2026-12-10T06:41:57Z] Beginning 9.8-iteration-004
+[2026-12-10T06:41:58Z] Saving 9.8-iteration-004/boot-before.txt
+[2026-12-10T06:41:58Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:41:58Z] Started controller SSH pid 17566
+[2026-12-10T06:41:58Z] Saving 9.8-iteration-004/controller.json
+[2026-12-10T06:41:58Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:41:59Z] Saving 9.8-iteration-004/session-start.json
+[2026-12-10T06:41:59Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:42:00Z] Session 3a933b28e19d, controller login 26, worker clipper-session-3a933b28e19d.service
+[2026-12-10T06:42:00Z] Waiting up to 35s for 3a933b28e19d to become running
+[2026-12-10T06:42:01Z] Starting the acknowledgement stream and budgeting 6.484s until virsh destroy
+[2026-12-10T06:42:01Z] Waiting up to 55s for controller command start_load 3a933b28e19d --interval 0 --mark-sends
+[2026-12-10T06:42:07Z] Saving 9.8-iteration-004/commit-sample.json
+[2026-12-10T06:42:07Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:42:08Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:42:08Z] Power cut SSH exit status 255
+[2026-12-10T06:42:08Z] Saving 9.8-iteration-004/commit-activity.json
+[2026-12-10T06:42:08Z] Recent activity window: True
+[2026-12-10T06:42:08Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:42:08Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:42:19Z] Saving 9.8-iteration-004/boot-after.txt
+[2026-12-10T06:42:19Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:42:20Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:42:21Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:42:21Z] Saving 9.8-iteration-004/recovered.json
+[2026-12-10T06:42:22Z] Saving 9.8-iteration-004/integrity.json
+[2026-12-10T06:42:22Z] Saving 9.8-iteration-004/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:42:22Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:42:22Z] Saving available failure evidence for 3a933b28e19d before cleanup
+[2026-12-10T06:42:22Z] Saving 9.8-iteration-004/failure-dump.json
+[2026-12-10T06:42:24Z] Case 9.8-iteration-004 exit status 1
+[2026-12-10T06:42:24Z] Beginning 9.8-iteration-005
+[2026-12-10T06:42:24Z] Saving 9.8-iteration-005/boot-before.txt
+[2026-12-10T06:42:24Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:42:25Z] Started controller SSH pid 20307
+[2026-12-10T06:42:25Z] Saving 9.8-iteration-005/controller.json
+[2026-12-10T06:42:25Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:42:26Z] Saving 9.8-iteration-005/session-start.json
+[2026-12-10T06:42:26Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:42:27Z] Session 225ac331dd5e, controller login 26, worker clipper-session-225ac331dd5e.service
+[2026-12-10T06:42:27Z] Waiting up to 35s for 225ac331dd5e to become running
+[2026-12-10T06:42:27Z] Starting the acknowledgement stream and budgeting 8.498s until virsh destroy
+[2026-12-10T06:42:27Z] Waiting up to 55s for controller command start_load 225ac331dd5e --interval 0 --mark-sends
+[2026-12-10T06:42:35Z] Saving 9.8-iteration-005/commit-sample.json
+[2026-12-10T06:42:36Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:42:36Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:42:36Z] Power cut SSH exit status 255
+[2026-12-10T06:42:36Z] Saving 9.8-iteration-005/commit-activity.json
+[2026-12-10T06:42:36Z] Recent activity window: True
+[2026-12-10T06:42:36Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:42:36Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:42:48Z] Saving 9.8-iteration-005/boot-after.txt
+[2026-12-10T06:42:48Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:42:48Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:42:50Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:42:50Z] Saving 9.8-iteration-005/recovered.json
+[2026-12-10T06:42:51Z] Saving 9.8-iteration-005/integrity.json
+[2026-12-10T06:42:51Z] Saving 9.8-iteration-005/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:42:51Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:42:52Z] Saving available failure evidence for 225ac331dd5e before cleanup
+[2026-12-10T06:42:52Z] Saving 9.8-iteration-005/failure-dump.json
+[2026-12-10T06:42:53Z] Case 9.8-iteration-005 exit status 1
+[2026-12-10T06:42:53Z] Beginning 9.8-iteration-006
+[2026-12-10T06:42:53Z] Saving 9.8-iteration-006/boot-before.txt
+[2026-12-10T06:42:54Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:42:54Z] Started controller SSH pid 23543
+[2026-12-10T06:42:54Z] Saving 9.8-iteration-006/controller.json
+[2026-12-10T06:42:54Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:42:55Z] Saving 9.8-iteration-006/session-start.json
+[2026-12-10T06:42:55Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:42:56Z] Session 3db618dc763f, controller login 26, worker clipper-session-3db618dc763f.service
+[2026-12-10T06:42:56Z] Waiting up to 35s for 3db618dc763f to become running
+[2026-12-10T06:42:57Z] Starting the acknowledgement stream and budgeting 4.154s until virsh destroy
+[2026-12-10T06:42:57Z] Waiting up to 55s for controller command start_load 3db618dc763f --interval 0 --mark-sends
+[2026-12-10T06:43:00Z] Saving 9.8-iteration-006/commit-sample.json
+[2026-12-10T06:43:01Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:43:01Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:43:01Z] Power cut SSH exit status 255
+[2026-12-10T06:43:01Z] Saving 9.8-iteration-006/commit-activity.json
+[2026-12-10T06:43:01Z] Recent activity window: True
+[2026-12-10T06:43:01Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:43:02Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:43:13Z] Saving 9.8-iteration-006/boot-after.txt
+[2026-12-10T06:43:13Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:43:13Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:43:15Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:43:15Z] Saving 9.8-iteration-006/recovered.json
+[2026-12-10T06:43:16Z] Saving 9.8-iteration-006/integrity.json
+[2026-12-10T06:43:16Z] Saving 9.8-iteration-006/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:43:16Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:43:16Z] Saving available failure evidence for 3db618dc763f before cleanup
+[2026-12-10T06:43:16Z] Saving 9.8-iteration-006/failure-dump.json
+[2026-12-10T06:43:18Z] Case 9.8-iteration-006 exit status 1
+[2026-12-10T06:43:18Z] Beginning 9.8-iteration-007
+[2026-12-10T06:43:18Z] Saving 9.8-iteration-007/boot-before.txt
+[2026-12-10T06:43:19Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:43:19Z] Started controller SSH pid 25221
+[2026-12-10T06:43:19Z] Saving 9.8-iteration-007/controller.json
+[2026-12-10T06:43:19Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:43:21Z] Saving 9.8-iteration-007/session-start.json
+[2026-12-10T06:43:21Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:43:22Z] Session 2bec62d7093c, controller login 27, worker clipper-session-2bec62d7093c.service
+[2026-12-10T06:43:22Z] Waiting up to 35s for 2bec62d7093c to become running
+[2026-12-10T06:43:23Z] Starting the acknowledgement stream and budgeting 12.907s until virsh destroy
+[2026-12-10T06:43:23Z] Waiting up to 55s for controller command start_load 2bec62d7093c --interval 0 --mark-sends
+[2026-12-10T06:43:35Z] Saving 9.8-iteration-007/commit-sample.json
+[2026-12-10T06:43:36Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:43:36Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:43:36Z] Power cut SSH exit status 255
+[2026-12-10T06:43:36Z] Saving 9.8-iteration-007/commit-activity.json
+[2026-12-10T06:43:36Z] Recent activity window: True
+[2026-12-10T06:43:36Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:43:36Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:43:47Z] Saving 9.8-iteration-007/boot-after.txt
+[2026-12-10T06:43:48Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:43:48Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:43:49Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:43:50Z] Saving 9.8-iteration-007/recovered.json
+[2026-12-10T06:43:50Z] Saving 9.8-iteration-007/integrity.json
+[2026-12-10T06:43:51Z] Saving 9.8-iteration-007/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:43:51Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:43:51Z] Saving available failure evidence for 2bec62d7093c before cleanup
+[2026-12-10T06:43:51Z] Saving 9.8-iteration-007/failure-dump.json
+[2026-12-10T06:43:52Z] Case 9.8-iteration-007 exit status 1
+[2026-12-10T06:43:52Z] Beginning 9.8-iteration-008
+[2026-12-10T06:43:52Z] Saving 9.8-iteration-008/boot-before.txt
+[2026-12-10T06:43:53Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:43:53Z] Started controller SSH pid 27976
+[2026-12-10T06:43:53Z] Saving 9.8-iteration-008/controller.json
+[2026-12-10T06:43:53Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:43:54Z] Saving 9.8-iteration-008/session-start.json
+[2026-12-10T06:43:54Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:43:55Z] Session ae018d3b41ce, controller login 26, worker clipper-session-ae018d3b41ce.service
+[2026-12-10T06:43:55Z] Waiting up to 35s for ae018d3b41ce to become running
+[2026-12-10T06:43:56Z] Starting the acknowledgement stream and budgeting 8.355s until virsh destroy
+[2026-12-10T06:43:56Z] Waiting up to 55s for controller command start_load ae018d3b41ce --interval 0 --mark-sends
+[2026-12-10T06:44:04Z] Saving 9.8-iteration-008/commit-sample.json
+[2026-12-10T06:44:04Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:44:04Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:44:04Z] Power cut SSH exit status 255
+[2026-12-10T06:44:04Z] Saving 9.8-iteration-008/commit-activity.json
+[2026-12-10T06:44:04Z] Recent activity window: True
+[2026-12-10T06:44:04Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:44:05Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:44:16Z] Saving 9.8-iteration-008/boot-after.txt
+[2026-12-10T06:44:16Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:44:17Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:44:18Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:44:19Z] Saving 9.8-iteration-008/recovered.json
+[2026-12-10T06:44:19Z] Saving 9.8-iteration-008/integrity.json
+[2026-12-10T06:44:20Z] Saving 9.8-iteration-008/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:44:20Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:44:20Z] Saving available failure evidence for ae018d3b41ce before cleanup
+[2026-12-10T06:44:20Z] Saving 9.8-iteration-008/failure-dump.json
+[2026-12-10T06:44:21Z] Case 9.8-iteration-008 exit status 1
+[2026-12-10T06:44:21Z] Beginning 9.8-iteration-009
+[2026-12-10T06:44:21Z] Saving 9.8-iteration-009/boot-before.txt
+[2026-12-10T06:44:22Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:44:22Z] Started controller SSH pid 30161
+[2026-12-10T06:44:22Z] Saving 9.8-iteration-009/controller.json
+[2026-12-10T06:44:22Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:44:23Z] Saving 9.8-iteration-009/session-start.json
+[2026-12-10T06:44:23Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:44:25Z] Session 821d3edd989c, controller login 27, worker clipper-session-821d3edd989c.service
+[2026-12-10T06:44:25Z] Waiting up to 35s for 821d3edd989c to become running
+[2026-12-10T06:44:25Z] Starting the acknowledgement stream and budgeting 3.237s until virsh destroy
+[2026-12-10T06:44:25Z] Waiting up to 55s for controller command start_load 821d3edd989c --interval 0 --mark-sends
+[2026-12-10T06:44:28Z] Saving 9.8-iteration-009/commit-sample.json
+[2026-12-10T06:44:28Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:44:29Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:44:29Z] Power cut SSH exit status 255
+[2026-12-10T06:44:29Z] Saving 9.8-iteration-009/commit-activity.json
+[2026-12-10T06:44:29Z] Recent activity window: True
+[2026-12-10T06:44:29Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:44:29Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:44:40Z] Saving 9.8-iteration-009/boot-after.txt
+[2026-12-10T06:44:40Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:44:41Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:44:42Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:44:43Z] Saving 9.8-iteration-009/recovered.json
+[2026-12-10T06:44:43Z] Saving 9.8-iteration-009/integrity.json
+[2026-12-10T06:44:43Z] Saving 9.8-iteration-009/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:44:43Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:44:44Z] Saving available failure evidence for 821d3edd989c before cleanup
+[2026-12-10T06:44:44Z] Saving 9.8-iteration-009/failure-dump.json
+[2026-12-10T06:44:45Z] Case 9.8-iteration-009 exit status 1
+[2026-12-10T06:44:45Z] Beginning 9.8-iteration-010
+[2026-12-10T06:44:45Z] Saving 9.8-iteration-010/boot-before.txt
+[2026-12-10T06:44:46Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:44:46Z] Started controller SSH pid 31502
+[2026-12-10T06:44:46Z] Saving 9.8-iteration-010/controller.json
+[2026-12-10T06:44:46Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:44:47Z] Saving 9.8-iteration-010/session-start.json
+[2026-12-10T06:44:47Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:44:48Z] Session 78d24314966c, controller login 26, worker clipper-session-78d24314966c.service
+[2026-12-10T06:44:48Z] Waiting up to 35s for 78d24314966c to become running
+[2026-12-10T06:44:48Z] Starting the acknowledgement stream and budgeting 6.074s until virsh destroy
+[2026-12-10T06:44:48Z] Waiting up to 55s for controller command start_load 78d24314966c --interval 0 --mark-sends
+[2026-12-10T06:44:54Z] Saving 9.8-iteration-010/commit-sample.json
+[2026-12-10T06:44:55Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:44:55Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:44:55Z] Power cut SSH exit status 255
+[2026-12-10T06:44:55Z] Saving 9.8-iteration-010/commit-activity.json
+[2026-12-10T06:44:55Z] Recent activity window: False
+[2026-12-10T06:44:55Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:44:55Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:45:06Z] Saving 9.8-iteration-010/boot-after.txt
+[2026-12-10T06:45:06Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:45:07Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:45:08Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:45:09Z] Saving 9.8-iteration-010/recovered.json
+[2026-12-10T06:45:09Z] Saving 9.8-iteration-010/integrity.json
+[2026-12-10T06:45:09Z] Saving 9.8-iteration-010/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:45:09Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:45:10Z] Saving available failure evidence for 78d24314966c before cleanup
+[2026-12-10T06:45:10Z] Saving 9.8-iteration-010/failure-dump.json
+[2026-12-10T06:45:11Z] Case 9.8-iteration-010 exit status 1
+[2026-12-10T06:45:11Z] Beginning 9.8-iteration-011
+[2026-12-10T06:45:11Z] Saving 9.8-iteration-011/boot-before.txt
+[2026-12-10T06:45:12Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:45:12Z] Started controller SSH pid 33554
+[2026-12-10T06:45:12Z] Saving 9.8-iteration-011/controller.json
+[2026-12-10T06:45:12Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:45:13Z] Saving 9.8-iteration-011/session-start.json
+[2026-12-10T06:45:13Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:45:15Z] Session d6bdabcbb082, controller login 26, worker clipper-session-d6bdabcbb082.service
+[2026-12-10T06:45:15Z] Waiting up to 35s for d6bdabcbb082 to become running
+[2026-12-10T06:45:16Z] Starting the acknowledgement stream and budgeting 9.309s until virsh destroy
+[2026-12-10T06:45:16Z] Waiting up to 55s for controller command start_load d6bdabcbb082 --interval 0 --mark-sends
+[2026-12-10T06:45:25Z] Saving 9.8-iteration-011/commit-sample.json
+[2026-12-10T06:45:25Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:45:26Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:45:26Z] Power cut SSH exit status 255
+[2026-12-10T06:45:26Z] Saving 9.8-iteration-011/commit-activity.json
+[2026-12-10T06:45:26Z] Recent activity window: True
+[2026-12-10T06:45:26Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:45:26Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:45:37Z] Saving 9.8-iteration-011/boot-after.txt
+[2026-12-10T06:45:37Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:45:38Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:45:39Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:45:39Z] Saving 9.8-iteration-011/recovered.json
+[2026-12-10T06:45:40Z] Saving 9.8-iteration-011/integrity.json
+[2026-12-10T06:45:40Z] Saving 9.8-iteration-011/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:45:40Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:45:41Z] Saving available failure evidence for d6bdabcbb082 before cleanup
+[2026-12-10T06:45:41Z] Saving 9.8-iteration-011/failure-dump.json
+[2026-12-10T06:45:42Z] Case 9.8-iteration-011 exit status 1
+[2026-12-10T06:45:42Z] Beginning 9.8-iteration-012
+[2026-12-10T06:45:42Z] Saving 9.8-iteration-012/boot-before.txt
+[2026-12-10T06:45:43Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:45:43Z] Started controller SSH pid 35526
+[2026-12-10T06:45:43Z] Saving 9.8-iteration-012/controller.json
+[2026-12-10T06:45:43Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:45:44Z] Saving 9.8-iteration-012/session-start.json
+[2026-12-10T06:45:44Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:45:45Z] Session 40be7a973023, controller login 26, worker clipper-session-40be7a973023.service
+[2026-12-10T06:45:45Z] Waiting up to 35s for 40be7a973023 to become running
+[2026-12-10T06:45:46Z] Starting the acknowledgement stream and budgeting 13.559s until virsh destroy
+[2026-12-10T06:45:46Z] Waiting up to 55s for controller command start_load 40be7a973023 --interval 0 --mark-sends
+[2026-12-10T06:45:59Z] Saving 9.8-iteration-012/commit-sample.json
+[2026-12-10T06:45:59Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:46:00Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:46:00Z] Power cut SSH exit status 255
+[2026-12-10T06:46:00Z] Saving 9.8-iteration-012/commit-activity.json
+[2026-12-10T06:46:00Z] Recent activity window: True
+[2026-12-10T06:46:00Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:46:00Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:46:11Z] Saving 9.8-iteration-012/boot-after.txt
+[2026-12-10T06:46:11Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:46:12Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:46:13Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:46:13Z] Saving 9.8-iteration-012/recovered.json
+[2026-12-10T06:46:14Z] Saving 9.8-iteration-012/integrity.json
+[2026-12-10T06:46:14Z] Saving 9.8-iteration-012/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:46:14Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:46:15Z] Saving available failure evidence for 40be7a973023 before cleanup
+[2026-12-10T06:46:15Z] Saving 9.8-iteration-012/failure-dump.json
+[2026-12-10T06:46:16Z] Case 9.8-iteration-012 exit status 1
+[2026-12-10T06:46:16Z] Beginning 9.8-iteration-013
+[2026-12-10T06:46:16Z] Saving 9.8-iteration-013/boot-before.txt
+[2026-12-10T06:46:16Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:46:17Z] Started controller SSH pid 41307
+[2026-12-10T06:46:17Z] Saving 9.8-iteration-013/controller.json
+[2026-12-10T06:46:17Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:46:18Z] Saving 9.8-iteration-013/session-start.json
+[2026-12-10T06:46:18Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:46:20Z] Session f6402e92e828, controller login 26, worker clipper-session-f6402e92e828.service
+[2026-12-10T06:46:20Z] Waiting up to 35s for f6402e92e828 to become running
+[2026-12-10T06:46:21Z] Starting the acknowledgement stream and budgeting 12.479s until virsh destroy
+[2026-12-10T06:46:21Z] Waiting up to 55s for controller command start_load f6402e92e828 --interval 0 --mark-sends
+[2026-12-10T06:46:33Z] Saving 9.8-iteration-013/commit-sample.json
+[2026-12-10T06:46:33Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:46:34Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:46:34Z] Power cut SSH exit status 255
+[2026-12-10T06:46:34Z] Saving 9.8-iteration-013/commit-activity.json
+[2026-12-10T06:46:34Z] Recent activity window: True
+[2026-12-10T06:46:34Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:46:34Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:46:45Z] Saving 9.8-iteration-013/boot-after.txt
+[2026-12-10T06:46:45Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:46:46Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:46:47Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:46:47Z] Saving 9.8-iteration-013/recovered.json
+[2026-12-10T06:46:48Z] Saving 9.8-iteration-013/integrity.json
+[2026-12-10T06:46:48Z] Saving 9.8-iteration-013/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:46:48Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:46:48Z] Saving available failure evidence for f6402e92e828 before cleanup
+[2026-12-10T06:46:48Z] Saving 9.8-iteration-013/failure-dump.json
+[2026-12-10T06:46:50Z] Case 9.8-iteration-013 exit status 1
+[2026-12-10T06:46:50Z] Beginning 9.8-iteration-014
+[2026-12-10T06:46:50Z] Saving 9.8-iteration-014/boot-before.txt
+[2026-12-10T06:46:50Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:46:51Z] Started controller SSH pid 44058
+[2026-12-10T06:46:51Z] Saving 9.8-iteration-014/controller.json
+[2026-12-10T06:46:51Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:46:52Z] Saving 9.8-iteration-014/session-start.json
+[2026-12-10T06:46:52Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:46:53Z] Session a3dd4220e762, controller login 26, worker clipper-session-a3dd4220e762.service
+[2026-12-10T06:46:53Z] Waiting up to 35s for a3dd4220e762 to become running
+[2026-12-10T06:46:53Z] Starting the acknowledgement stream and budgeting 10.482s until virsh destroy
+[2026-12-10T06:46:53Z] Waiting up to 55s for controller command start_load a3dd4220e762 --interval 0 --mark-sends
+[2026-12-10T06:47:03Z] Saving 9.8-iteration-014/commit-sample.json
+[2026-12-10T06:47:04Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:47:04Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:47:04Z] Power cut SSH exit status 255
+[2026-12-10T06:47:04Z] Saving 9.8-iteration-014/commit-activity.json
+[2026-12-10T06:47:04Z] Recent activity window: True
+[2026-12-10T06:47:04Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:47:04Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:47:16Z] Saving 9.8-iteration-014/boot-after.txt
+[2026-12-10T06:47:16Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:47:16Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:47:18Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:47:18Z] Saving 9.8-iteration-014/recovered.json
+[2026-12-10T06:47:18Z] Saving 9.8-iteration-014/integrity.json
+[2026-12-10T06:47:19Z] Saving 9.8-iteration-014/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:47:19Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:47:19Z] Saving available failure evidence for a3dd4220e762 before cleanup
+[2026-12-10T06:47:19Z] Saving 9.8-iteration-014/failure-dump.json
+[2026-12-10T06:47:21Z] Case 9.8-iteration-014 exit status 1
+[2026-12-10T06:47:21Z] Beginning 9.8-iteration-015
+[2026-12-10T06:47:21Z] Saving 9.8-iteration-015/boot-before.txt
+[2026-12-10T06:47:22Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:47:22Z] Started controller SSH pid 47209
+[2026-12-10T06:47:22Z] Saving 9.8-iteration-015/controller.json
+[2026-12-10T06:47:22Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:47:24Z] Saving 9.8-iteration-015/session-start.json
+[2026-12-10T06:47:24Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:47:26Z] Session 7ce571bd9825, controller login 26, worker clipper-session-7ce571bd9825.service
+[2026-12-10T06:47:26Z] Waiting up to 35s for 7ce571bd9825 to become running
+[2026-12-10T06:47:27Z] Starting the acknowledgement stream and budgeting 8.434s until virsh destroy
+[2026-12-10T06:47:27Z] Waiting up to 55s for controller command start_load 7ce571bd9825 --interval 0 --mark-sends
+[2026-12-10T06:47:35Z] Saving 9.8-iteration-015/commit-sample.json
+[2026-12-10T06:47:35Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:47:35Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:47:35Z] Power cut SSH exit status 255
+[2026-12-10T06:47:35Z] Saving 9.8-iteration-015/commit-activity.json
+[2026-12-10T06:47:35Z] Recent activity window: True
+[2026-12-10T06:47:35Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:47:36Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:47:47Z] Saving 9.8-iteration-015/boot-after.txt
+[2026-12-10T06:47:47Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:47:48Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:47:49Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:47:49Z] Saving 9.8-iteration-015/recovered.json
+[2026-12-10T06:47:50Z] Saving 9.8-iteration-015/integrity.json
+[2026-12-10T06:47:50Z] Saving 9.8-iteration-015/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:47:50Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:47:50Z] Saving available failure evidence for 7ce571bd9825 before cleanup
+[2026-12-10T06:47:50Z] Saving 9.8-iteration-015/failure-dump.json
+[2026-12-10T06:47:52Z] Case 9.8-iteration-015 exit status 1
+[2026-12-10T06:47:52Z] Beginning 9.8-iteration-016
+[2026-12-10T06:47:52Z] Saving 9.8-iteration-016/boot-before.txt
+[2026-12-10T06:47:52Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:47:53Z] Started controller SSH pid 51021
+[2026-12-10T06:47:53Z] Saving 9.8-iteration-016/controller.json
+[2026-12-10T06:47:53Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:47:54Z] Saving 9.8-iteration-016/session-start.json
+[2026-12-10T06:47:54Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:47:55Z] Session f09361ec816d, controller login 26, worker clipper-session-f09361ec816d.service
+[2026-12-10T06:47:55Z] Waiting up to 35s for f09361ec816d to become running
+[2026-12-10T06:47:56Z] Starting the acknowledgement stream and budgeting 7.251s until virsh destroy
+[2026-12-10T06:47:56Z] Waiting up to 55s for controller command start_load f09361ec816d --interval 0 --mark-sends
+[2026-12-10T06:48:02Z] Saving 9.8-iteration-016/commit-sample.json
+[2026-12-10T06:48:03Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:48:03Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:48:03Z] Power cut SSH exit status 255
+[2026-12-10T06:48:03Z] Saving 9.8-iteration-016/commit-activity.json
+[2026-12-10T06:48:03Z] Recent activity window: True
+[2026-12-10T06:48:03Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:48:03Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:48:15Z] Saving 9.8-iteration-016/boot-after.txt
+[2026-12-10T06:48:15Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:48:15Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:48:18Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:48:19Z] Saving 9.8-iteration-016/recovered.json
+[2026-12-10T06:48:20Z] Saving 9.8-iteration-016/integrity.json
+[2026-12-10T06:48:21Z] Saving 9.8-iteration-016/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:48:21Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:48:22Z] Saving available failure evidence for f09361ec816d before cleanup
+[2026-12-10T06:48:22Z] Saving 9.8-iteration-016/failure-dump.json
+[2026-12-10T06:48:24Z] Case 9.8-iteration-016 exit status 1
+[2026-12-10T06:48:24Z] Beginning 9.8-iteration-017
+[2026-12-10T06:48:25Z] Saving 9.8-iteration-017/boot-before.txt
+[2026-12-10T06:48:25Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:48:26Z] Started controller SSH pid 64818
+[2026-12-10T06:48:26Z] Saving 9.8-iteration-017/controller.json
+[2026-12-10T06:48:26Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:48:27Z] Saving 9.8-iteration-017/session-start.json
+[2026-12-10T06:48:27Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:48:29Z] Session 737e6cbcc599, controller login 26, worker clipper-session-737e6cbcc599.service
+[2026-12-10T06:48:29Z] Waiting up to 35s for 737e6cbcc599 to become running
+[2026-12-10T06:48:30Z] Starting the acknowledgement stream and budgeting 11.461s until virsh destroy
+[2026-12-10T06:48:30Z] Waiting up to 55s for controller command start_load 737e6cbcc599 --interval 0 --mark-sends
+[2026-12-10T06:48:41Z] Saving 9.8-iteration-017/commit-sample.json
+[2026-12-10T06:48:42Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:48:42Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:48:42Z] Power cut SSH exit status 255
+[2026-12-10T06:48:42Z] Saving 9.8-iteration-017/commit-activity.json
+[2026-12-10T06:48:42Z] Recent activity window: True
+[2026-12-10T06:48:42Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:48:42Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:48:54Z] Saving 9.8-iteration-017/boot-after.txt
+[2026-12-10T06:48:55Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:48:55Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:48:58Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:48:59Z] Saving 9.8-iteration-017/recovered.json
+[2026-12-10T06:48:59Z] Saving 9.8-iteration-017/integrity.json
+[2026-12-10T06:49:00Z] Saving 9.8-iteration-017/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:49:01Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:49:01Z] Saving available failure evidence for 737e6cbcc599 before cleanup
+[2026-12-10T06:49:01Z] Saving 9.8-iteration-017/failure-dump.json
+[2026-12-10T06:49:04Z] Case 9.8-iteration-017 exit status 1
+[2026-12-10T06:49:04Z] Beginning 9.8-iteration-018
+[2026-12-10T06:49:04Z] Saving 9.8-iteration-018/boot-before.txt
+[2026-12-10T06:49:05Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:49:05Z] Started controller SSH pid 100427
+[2026-12-10T06:49:05Z] Saving 9.8-iteration-018/controller.json
+[2026-12-10T06:49:05Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:49:07Z] Saving 9.8-iteration-018/session-start.json
+[2026-12-10T06:49:07Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:49:09Z] Session d8dd87b5e3e2, controller login 26, worker clipper-session-d8dd87b5e3e2.service
+[2026-12-10T06:49:09Z] Waiting up to 35s for d8dd87b5e3e2 to become running
+[2026-12-10T06:49:10Z] Starting the acknowledgement stream and budgeting 3.006s until virsh destroy
+[2026-12-10T06:49:10Z] Waiting up to 55s for controller command start_load d8dd87b5e3e2 --interval 0 --mark-sends
+[2026-12-10T06:49:12Z] Saving 9.8-iteration-018/commit-sample.json
+[2026-12-10T06:49:13Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:49:13Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:49:13Z] Power cut SSH exit status 255
+[2026-12-10T06:49:13Z] Saving 9.8-iteration-018/commit-activity.json
+[2026-12-10T06:49:13Z] Recent activity window: True
+[2026-12-10T06:49:13Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:49:14Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:49:26Z] Saving 9.8-iteration-018/boot-after.txt
+[2026-12-10T06:49:26Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:49:27Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:49:31Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:49:32Z] Saving 9.8-iteration-018/recovered.json
+[2026-12-10T06:49:33Z] Saving 9.8-iteration-018/integrity.json
+[2026-12-10T06:49:34Z] Saving 9.8-iteration-018/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:49:34Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:49:35Z] Saving available failure evidence for d8dd87b5e3e2 before cleanup
+[2026-12-10T06:49:35Z] Saving 9.8-iteration-018/failure-dump.json
+[2026-12-10T06:49:37Z] Case 9.8-iteration-018 exit status 1
+[2026-12-10T06:49:37Z] Beginning 9.8-iteration-019
+[2026-12-10T06:49:38Z] Saving 9.8-iteration-019/boot-before.txt
+[2026-12-10T06:49:38Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:49:39Z] Started controller SSH pid 120708
+[2026-12-10T06:49:39Z] Saving 9.8-iteration-019/controller.json
+[2026-12-10T06:49:39Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:49:40Z] Saving 9.8-iteration-019/session-start.json
+[2026-12-10T06:49:40Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:49:42Z] Session a1ae8e4622bc, controller login 27, worker clipper-session-a1ae8e4622bc.service
+[2026-12-10T06:49:42Z] Waiting up to 35s for a1ae8e4622bc to become running
+[2026-12-10T06:49:43Z] Starting the acknowledgement stream and budgeting 11.879s until virsh destroy
+[2026-12-10T06:49:43Z] Waiting up to 55s for controller command start_load a1ae8e4622bc --interval 0 --mark-sends
+[2026-12-10T06:49:54Z] Saving 9.8-iteration-019/commit-sample.json
+[2026-12-10T06:49:55Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:49:56Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:49:56Z] Power cut SSH exit status 255
+[2026-12-10T06:49:56Z] Saving 9.8-iteration-019/commit-activity.json
+[2026-12-10T06:49:56Z] Recent activity window: True
+[2026-12-10T06:49:56Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:49:57Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:50:08Z] Saving 9.8-iteration-019/boot-after.txt
+[2026-12-10T06:50:09Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:50:09Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:50:12Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:50:14Z] Saving 9.8-iteration-019/recovered.json
+[2026-12-10T06:50:15Z] Saving 9.8-iteration-019/integrity.json
+[2026-12-10T06:50:15Z] Saving 9.8-iteration-019/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:50:15Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:50:16Z] Saving available failure evidence for a1ae8e4622bc before cleanup
+[2026-12-10T06:50:16Z] Saving 9.8-iteration-019/failure-dump.json
+[2026-12-10T06:50:18Z] Case 9.8-iteration-019 exit status 1
+[2026-12-10T06:50:18Z] Beginning 9.8-iteration-020
+[2026-12-10T06:50:18Z] Saving 9.8-iteration-020/boot-before.txt
+[2026-12-10T06:50:18Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:50:19Z] Started controller SSH pid 152445
+[2026-12-10T06:50:19Z] Saving 9.8-iteration-020/controller.json
+[2026-12-10T06:50:19Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:50:20Z] Saving 9.8-iteration-020/session-start.json
+[2026-12-10T06:50:20Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:50:21Z] Session f56601492a19, controller login 26, worker clipper-session-f56601492a19.service
+[2026-12-10T06:50:21Z] Waiting up to 35s for f56601492a19 to become running
+[2026-12-10T06:50:22Z] Starting the acknowledgement stream and budgeting 13.118s until virsh destroy
+[2026-12-10T06:50:22Z] Waiting up to 55s for controller command start_load f56601492a19 --interval 0 --mark-sends
+[2026-12-10T06:50:34Z] Saving 9.8-iteration-020/commit-sample.json
+[2026-12-10T06:50:35Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:50:36Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:50:36Z] Power cut SSH exit status 255
+[2026-12-10T06:50:36Z] Saving 9.8-iteration-020/commit-activity.json
+[2026-12-10T06:50:36Z] Recent activity window: True
+[2026-12-10T06:50:36Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:50:36Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:50:48Z] Saving 9.8-iteration-020/boot-after.txt
+[2026-12-10T06:50:49Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:50:49Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:50:52Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:50:53Z] Saving 9.8-iteration-020/recovered.json
+[2026-12-10T06:50:55Z] Saving 9.8-iteration-020/integrity.json
+[2026-12-10T06:50:56Z] Saving 9.8-iteration-020/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:50:56Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:50:57Z] Saving available failure evidence for f56601492a19 before cleanup
+[2026-12-10T06:50:57Z] Saving 9.8-iteration-020/failure-dump.json
+[2026-12-10T06:51:00Z] Case 9.8-iteration-020 exit status 1
+[2026-12-10T06:51:00Z] Beginning 9.8-iteration-021
+[2026-12-10T06:51:00Z] Saving 9.8-iteration-021/boot-before.txt
+[2026-12-10T06:51:01Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:51:01Z] Started controller SSH pid 171320
+[2026-12-10T06:51:01Z] Saving 9.8-iteration-021/controller.json
+[2026-12-10T06:51:01Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:51:03Z] Saving 9.8-iteration-021/session-start.json
+[2026-12-10T06:51:03Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:51:05Z] Session f4b52454e72d, controller login 26, worker clipper-session-f4b52454e72d.service
+[2026-12-10T06:51:05Z] Waiting up to 35s for f4b52454e72d to become running
+[2026-12-10T06:51:06Z] Starting the acknowledgement stream and budgeting 10.575s until virsh destroy
+[2026-12-10T06:51:06Z] Waiting up to 55s for controller command start_load f4b52454e72d --interval 0 --mark-sends
+[2026-12-10T06:51:16Z] Saving 9.8-iteration-021/commit-sample.json
+[2026-12-10T06:51:16Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:51:17Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:51:17Z] Power cut SSH exit status 255
+[2026-12-10T06:51:17Z] Saving 9.8-iteration-021/commit-activity.json
+[2026-12-10T06:51:17Z] Recent activity window: True
+[2026-12-10T06:51:17Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:51:18Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:51:35Z] Saving 9.8-iteration-021/boot-after.txt
+[2026-12-10T06:51:36Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:51:37Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:51:41Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:51:42Z] Saving 9.8-iteration-021/recovered.json
+[2026-12-10T06:51:43Z] Saving 9.8-iteration-021/integrity.json
+[2026-12-10T06:51:44Z] Saving 9.8-iteration-021/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:51:44Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:51:44Z] Saving available failure evidence for f4b52454e72d before cleanup
+[2026-12-10T06:51:44Z] Saving 9.8-iteration-021/failure-dump.json
+[2026-12-10T06:51:47Z] Case 9.8-iteration-021 exit status 1
+[2026-12-10T06:51:47Z] Beginning 9.8-iteration-022
+[2026-12-10T06:51:47Z] Saving 9.8-iteration-022/boot-before.txt
+[2026-12-10T06:51:48Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:51:48Z] Started controller SSH pid 198607
+[2026-12-10T06:51:48Z] Saving 9.8-iteration-022/controller.json
+[2026-12-10T06:51:48Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:51:50Z] Saving 9.8-iteration-022/session-start.json
+[2026-12-10T06:51:50Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:51:52Z] Session a050e5a1e645, controller login 28, worker clipper-session-a050e5a1e645.service
+[2026-12-10T06:51:52Z] Waiting up to 35s for a050e5a1e645 to become running
+[2026-12-10T06:51:54Z] Starting the acknowledgement stream and budgeting 12.885s until virsh destroy
+[2026-12-10T06:51:54Z] Waiting up to 55s for controller command start_load a050e5a1e645 --interval 0 --mark-sends
+[2026-12-10T06:52:06Z] Saving 9.8-iteration-022/commit-sample.json
+[2026-12-10T06:52:07Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:52:07Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:52:07Z] Power cut SSH exit status 255
+[2026-12-10T06:52:07Z] Saving 9.8-iteration-022/commit-activity.json
+[2026-12-10T06:52:07Z] Recent activity window: True
+[2026-12-10T06:52:07Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:52:08Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:52:19Z] Saving 9.8-iteration-022/boot-after.txt
+[2026-12-10T06:52:20Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:52:20Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:52:21Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:52:22Z] Saving 9.8-iteration-022/recovered.json
+[2026-12-10T06:52:22Z] Saving 9.8-iteration-022/integrity.json
+[2026-12-10T06:52:23Z] Saving 9.8-iteration-022/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:52:23Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:52:23Z] Saving available failure evidence for a050e5a1e645 before cleanup
+[2026-12-10T06:52:23Z] Saving 9.8-iteration-022/failure-dump.json
+[2026-12-10T06:52:24Z] Case 9.8-iteration-022 exit status 1
+[2026-12-10T06:52:24Z] Beginning 9.8-iteration-023
+[2026-12-10T06:52:25Z] Saving 9.8-iteration-023/boot-before.txt
+[2026-12-10T06:52:25Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:52:26Z] Started controller SSH pid 262867
+[2026-12-10T06:52:26Z] Saving 9.8-iteration-023/controller.json
+[2026-12-10T06:52:26Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:52:27Z] Saving 9.8-iteration-023/session-start.json
+[2026-12-10T06:52:27Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:52:28Z] Session cfd8125ffa4a, controller login 27, worker clipper-session-cfd8125ffa4a.service
+[2026-12-10T06:52:28Z] Waiting up to 35s for cfd8125ffa4a to become running
+[2026-12-10T06:52:29Z] Starting the acknowledgement stream and budgeting 11.109s until virsh destroy
+[2026-12-10T06:52:29Z] Waiting up to 55s for controller command start_load cfd8125ffa4a --interval 0 --mark-sends
+[2026-12-10T06:52:40Z] Saving 9.8-iteration-023/commit-sample.json
+[2026-12-10T06:52:41Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:52:41Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:52:41Z] Power cut SSH exit status 255
+[2026-12-10T06:52:41Z] Saving 9.8-iteration-023/commit-activity.json
+[2026-12-10T06:52:41Z] Recent activity window: True
+[2026-12-10T06:52:41Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:52:41Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:52:53Z] Saving 9.8-iteration-023/boot-after.txt
+[2026-12-10T06:52:53Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:52:53Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:52:56Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:52:56Z] Saving 9.8-iteration-023/recovered.json
+[2026-12-10T06:52:57Z] Saving 9.8-iteration-023/integrity.json
+[2026-12-10T06:52:58Z] Saving 9.8-iteration-023/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:52:58Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:52:58Z] Saving available failure evidence for cfd8125ffa4a before cleanup
+[2026-12-10T06:52:58Z] Saving 9.8-iteration-023/failure-dump.json
+[2026-12-10T06:53:00Z] Case 9.8-iteration-023 exit status 1
+[2026-12-10T06:53:00Z] Beginning 9.8-iteration-024
+[2026-12-10T06:53:00Z] Saving 9.8-iteration-024/boot-before.txt
+[2026-12-10T06:53:01Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:53:01Z] Started controller SSH pid 282596
+[2026-12-10T06:53:01Z] Saving 9.8-iteration-024/controller.json
+[2026-12-10T06:53:01Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:53:02Z] Saving 9.8-iteration-024/session-start.json
+[2026-12-10T06:53:02Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:53:04Z] Session 0d11a7335338, controller login 26, worker clipper-session-0d11a7335338.service
+[2026-12-10T06:53:04Z] Waiting up to 35s for 0d11a7335338 to become running
+[2026-12-10T06:53:05Z] Starting the acknowledgement stream and budgeting 7.358s until virsh destroy
+[2026-12-10T06:53:05Z] Waiting up to 55s for controller command start_load 0d11a7335338 --interval 0 --mark-sends
+[2026-12-10T06:53:12Z] Saving 9.8-iteration-024/commit-sample.json
+[2026-12-10T06:53:12Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:53:13Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:53:13Z] Power cut SSH exit status 255
+[2026-12-10T06:53:13Z] Saving 9.8-iteration-024/commit-activity.json
+[2026-12-10T06:53:13Z] Recent activity window: True
+[2026-12-10T06:53:13Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:53:13Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:53:24Z] Saving 9.8-iteration-024/boot-after.txt
+[2026-12-10T06:53:25Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:53:25Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:53:26Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:53:27Z] Saving 9.8-iteration-024/recovered.json
+[2026-12-10T06:53:27Z] Saving 9.8-iteration-024/integrity.json
+[2026-12-10T06:53:28Z] Saving 9.8-iteration-024/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:53:28Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:53:28Z] Saving available failure evidence for 0d11a7335338 before cleanup
+[2026-12-10T06:53:28Z] Saving 9.8-iteration-024/failure-dump.json
+[2026-12-10T06:53:30Z] Case 9.8-iteration-024 exit status 1
+[2026-12-10T06:53:30Z] Beginning 9.8-iteration-025
+[2026-12-10T06:53:30Z] Saving 9.8-iteration-025/boot-before.txt
+[2026-12-10T06:53:30Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:53:31Z] Started controller SSH pid 309499
+[2026-12-10T06:53:31Z] Saving 9.8-iteration-025/controller.json
+[2026-12-10T06:53:31Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:53:32Z] Saving 9.8-iteration-025/session-start.json
+[2026-12-10T06:53:32Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:53:33Z] Session a72ddff7c27b, controller login 26, worker clipper-session-a72ddff7c27b.service
+[2026-12-10T06:53:33Z] Waiting up to 35s for a72ddff7c27b to become running
+[2026-12-10T06:53:33Z] Starting the acknowledgement stream and budgeting 4.484s until virsh destroy
+[2026-12-10T06:53:33Z] Waiting up to 55s for controller command start_load a72ddff7c27b --interval 0 --mark-sends
+[2026-12-10T06:53:37Z] Saving 9.8-iteration-025/commit-sample.json
+[2026-12-10T06:53:38Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:53:38Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:53:38Z] Power cut SSH exit status 255
+[2026-12-10T06:53:38Z] Saving 9.8-iteration-025/commit-activity.json
+[2026-12-10T06:53:38Z] Recent activity window: True
+[2026-12-10T06:53:38Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:53:39Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:55:12Z] Saving 9.8-iteration-025/boot-after.txt
+[2026-12-10T06:55:12Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:55:12Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:55:15Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:55:15Z] Saving 9.8-iteration-025/recovered.json
+[2026-12-10T06:55:16Z] Saving 9.8-iteration-025/integrity.json
+[2026-12-10T06:55:16Z] Saving 9.8-iteration-025/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:55:17Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:55:17Z] Saving available failure evidence for a72ddff7c27b before cleanup
+[2026-12-10T06:55:17Z] Saving 9.8-iteration-025/failure-dump.json
+[2026-12-10T06:55:18Z] Case 9.8-iteration-025 exit status 1
+[2026-12-10T06:55:18Z] Beginning 9.8-iteration-026
+[2026-12-10T06:55:19Z] Saving 9.8-iteration-026/boot-before.txt
+[2026-12-10T06:55:19Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:55:19Z] Started controller SSH pid 405530
+[2026-12-10T06:55:19Z] Saving 9.8-iteration-026/controller.json
+[2026-12-10T06:55:19Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:55:21Z] Saving 9.8-iteration-026/session-start.json
+[2026-12-10T06:55:21Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:55:22Z] Session eb359eacf9b6, controller login 27, worker clipper-session-eb359eacf9b6.service
+[2026-12-10T06:55:22Z] Waiting up to 35s for eb359eacf9b6 to become running
+[2026-12-10T06:55:22Z] Starting the acknowledgement stream and budgeting 8.357s until virsh destroy
+[2026-12-10T06:55:22Z] Waiting up to 55s for controller command start_load eb359eacf9b6 --interval 0 --mark-sends
+[2026-12-10T06:55:30Z] Saving 9.8-iteration-026/commit-sample.json
+[2026-12-10T06:55:31Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:55:31Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:55:31Z] Power cut SSH exit status 255
+[2026-12-10T06:55:31Z] Saving 9.8-iteration-026/commit-activity.json
+[2026-12-10T06:55:31Z] Recent activity window: True
+[2026-12-10T06:55:31Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:55:31Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:55:43Z] Saving 9.8-iteration-026/boot-after.txt
+[2026-12-10T06:55:43Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:55:43Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:55:45Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:55:45Z] Saving 9.8-iteration-026/recovered.json
+[2026-12-10T06:55:45Z] Saving 9.8-iteration-026/integrity.json
+[2026-12-10T06:55:46Z] Saving 9.8-iteration-026/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:55:46Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:55:46Z] Saving available failure evidence for eb359eacf9b6 before cleanup
+[2026-12-10T06:55:46Z] Saving 9.8-iteration-026/failure-dump.json
+[2026-12-10T06:55:48Z] Case 9.8-iteration-026 exit status 1
+[2026-12-10T06:55:48Z] Beginning 9.8-iteration-027
+[2026-12-10T06:55:48Z] Saving 9.8-iteration-027/boot-before.txt
+[2026-12-10T06:55:49Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:55:49Z] Started controller SSH pid 454340
+[2026-12-10T06:55:49Z] Saving 9.8-iteration-027/controller.json
+[2026-12-10T06:55:49Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:55:50Z] Saving 9.8-iteration-027/session-start.json
+[2026-12-10T06:55:50Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:55:51Z] Session f08df2548655, controller login 26, worker clipper-session-f08df2548655.service
+[2026-12-10T06:55:51Z] Waiting up to 35s for f08df2548655 to become running
+[2026-12-10T06:55:52Z] Starting the acknowledgement stream and budgeting 5.192s until virsh destroy
+[2026-12-10T06:55:52Z] Waiting up to 55s for controller command start_load f08df2548655 --interval 0 --mark-sends
+[2026-12-10T06:55:56Z] Saving 9.8-iteration-027/commit-sample.json
+[2026-12-10T06:55:57Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:55:57Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:55:57Z] Power cut SSH exit status 255
+[2026-12-10T06:55:57Z] Saving 9.8-iteration-027/commit-activity.json
+[2026-12-10T06:55:57Z] Recent activity window: True
+[2026-12-10T06:55:57Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:55:57Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:56:09Z] Saving 9.8-iteration-027/boot-after.txt
+[2026-12-10T06:56:09Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:56:10Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:56:12Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:56:12Z] Saving 9.8-iteration-027/recovered.json
+[2026-12-10T06:56:13Z] Saving 9.8-iteration-027/integrity.json
+[2026-12-10T06:56:13Z] Saving 9.8-iteration-027/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:56:13Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:56:14Z] Saving available failure evidence for f08df2548655 before cleanup
+[2026-12-10T06:56:14Z] Saving 9.8-iteration-027/failure-dump.json
+[2026-12-10T06:56:15Z] Case 9.8-iteration-027 exit status 1
+[2026-12-10T06:56:15Z] Beginning 9.8-iteration-028
+[2026-12-10T06:56:15Z] Saving 9.8-iteration-028/boot-before.txt
+[2026-12-10T06:56:16Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:56:16Z] Started controller SSH pid 485544
+[2026-12-10T06:56:16Z] Saving 9.8-iteration-028/controller.json
+[2026-12-10T06:56:16Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:56:17Z] Saving 9.8-iteration-028/session-start.json
+[2026-12-10T06:56:17Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:56:19Z] Session 27ba8f0e5c74, controller login 26, worker clipper-session-27ba8f0e5c74.service
+[2026-12-10T06:56:19Z] Waiting up to 35s for 27ba8f0e5c74 to become running
+[2026-12-10T06:56:19Z] Starting the acknowledgement stream and budgeting 4.794s until virsh destroy
+[2026-12-10T06:56:19Z] Waiting up to 55s for controller command start_load 27ba8f0e5c74 --interval 0 --mark-sends
+[2026-12-10T06:56:23Z] Saving 9.8-iteration-028/commit-sample.json
+[2026-12-10T06:56:24Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:56:24Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:56:24Z] Power cut SSH exit status 255
+[2026-12-10T06:56:24Z] Saving 9.8-iteration-028/commit-activity.json
+[2026-12-10T06:56:24Z] Recent activity window: True
+[2026-12-10T06:56:24Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:56:25Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:56:36Z] Saving 9.8-iteration-028/boot-after.txt
+[2026-12-10T06:56:36Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:56:37Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:56:38Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:56:38Z] Saving 9.8-iteration-028/recovered.json
+[2026-12-10T06:56:39Z] Saving 9.8-iteration-028/integrity.json
+[2026-12-10T06:56:39Z] Saving 9.8-iteration-028/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:56:39Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:56:40Z] Saving available failure evidence for 27ba8f0e5c74 before cleanup
+[2026-12-10T06:56:40Z] Saving 9.8-iteration-028/failure-dump.json
+[2026-12-10T06:56:41Z] Case 9.8-iteration-028 exit status 1
+[2026-12-10T06:56:41Z] Beginning 9.8-iteration-029
+[2026-12-10T06:56:41Z] Saving 9.8-iteration-029/boot-before.txt
+[2026-12-10T06:56:42Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:56:42Z] Started controller SSH pid 500178
+[2026-12-10T06:56:42Z] Saving 9.8-iteration-029/controller.json
+[2026-12-10T06:56:42Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:56:43Z] Saving 9.8-iteration-029/session-start.json
+[2026-12-10T06:56:43Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:56:44Z] Session 9e07a2706c2d, controller login 26, worker clipper-session-9e07a2706c2d.service
+[2026-12-10T06:56:44Z] Waiting up to 35s for 9e07a2706c2d to become running
+[2026-12-10T06:56:45Z] Starting the acknowledgement stream and budgeting 12.914s until virsh destroy
+[2026-12-10T06:56:45Z] Waiting up to 55s for controller command start_load 9e07a2706c2d --interval 0 --mark-sends
+[2026-12-10T06:56:57Z] Saving 9.8-iteration-029/commit-sample.json
+[2026-12-10T06:56:58Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:56:58Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:56:58Z] Power cut SSH exit status 255
+[2026-12-10T06:56:58Z] Saving 9.8-iteration-029/commit-activity.json
+[2026-12-10T06:56:58Z] Recent activity window: True
+[2026-12-10T06:56:58Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:56:58Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:57:10Z] Saving 9.8-iteration-029/boot-after.txt
+[2026-12-10T06:57:10Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:57:10Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:57:12Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:57:13Z] Saving 9.8-iteration-029/recovered.json
+[2026-12-10T06:57:13Z] Saving 9.8-iteration-029/integrity.json
+[2026-12-10T06:57:14Z] Saving 9.8-iteration-029/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:57:14Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:57:15Z] Saving available failure evidence for 9e07a2706c2d before cleanup
+[2026-12-10T06:57:15Z] Saving 9.8-iteration-029/failure-dump.json
+[2026-12-10T06:57:16Z] Case 9.8-iteration-029 exit status 1
+[2026-12-10T06:57:16Z] Beginning 9.8-iteration-030
+[2026-12-10T06:57:17Z] Saving 9.8-iteration-030/boot-before.txt
+[2026-12-10T06:57:17Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-10T06:57:17Z] Started controller SSH pid 519368
+[2026-12-10T06:57:17Z] Saving 9.8-iteration-030/controller.json
+[2026-12-10T06:57:17Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:57:18Z] Saving 9.8-iteration-030/session-start.json
+[2026-12-10T06:57:18Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:57:20Z] Session bd6dbd946204, controller login 26, worker clipper-session-bd6dbd946204.service
+[2026-12-10T06:57:20Z] Waiting up to 35s for bd6dbd946204 to become running
+[2026-12-10T06:57:20Z] Starting the acknowledgement stream and budgeting 6.026s until virsh destroy
+[2026-12-10T06:57:20Z] Waiting up to 55s for controller command start_load bd6dbd946204 --interval 0 --mark-sends
+[2026-12-10T06:57:26Z] Saving 9.8-iteration-030/commit-sample.json
+[2026-12-10T06:57:26Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-10T06:57:26Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-10T06:57:26Z] Power cut SSH exit status 255
+[2026-12-10T06:57:26Z] Saving 9.8-iteration-030/commit-activity.json
+[2026-12-10T06:57:27Z] Recent activity window: True
+[2026-12-10T06:57:27Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-10T06:57:27Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-10T06:57:38Z] Saving 9.8-iteration-030/boot-after.txt
+[2026-12-10T06:57:38Z] Starting clipper.service and checking its native socket
+[2026-12-10T06:57:39Z] Waiting up to 45s for the gateway native socket
+[2026-12-10T06:57:40Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:57:40Z] Saving 9.8-iteration-030/recovered.json
+[2026-12-10T06:57:41Z] Saving 9.8-iteration-030/integrity.json
+[2026-12-10T06:57:42Z] Saving 9.8-iteration-030/verdict.json
+{
+  "verdict": "FAIL",
+  "sessions": [],
+  "violations": [
+    "invalid evidence: 'sequence'"
+  ],
+  "interrupted_frames": []
+}
+[2026-12-10T06:57:42Z] Case failed at line 1266 (status 1)
+[2026-12-10T06:57:42Z] Saving available failure evidence for bd6dbd946204 before cleanup
+[2026-12-10T06:57:42Z] Saving 9.8-iteration-030/failure-dump.json
+[2026-12-10T06:57:44Z] Case 9.8-iteration-030 exit status 1
+[2026-12-10T06:57:44Z] Saving 9.8-activity-summary.json
+RESULT FAIL 9.8 29/30 active commit windows (80% required). See case evidence and check9-run.log
+[2026-12-10T06:57:44Z] Beginning 9.9-engine
+[2026-12-10T06:57:44Z] Copying and running the check 9.9 engine probe in the installed runtime
+[2026-12-10T06:57:45Z] Saving 9.9-engine/engine-halt.json
+[2026-12-10T06:57:48Z] Engine probe exit status 0
+[2026-12-10T06:57:49Z] Case 9.9-engine exit status 0
+[2026-12-10T06:57:49Z] Beginning 9.9-mcp-stdio
+[2026-12-10T06:57:49Z] Configuring strategy rate 8/s, fill delay 0.2s, dispatch TTL 120s, storage budget 30s
+[2026-12-10T06:57:50Z] Started controller SSH pid 545119
+[2026-12-10T06:57:50Z] Saving 9.9-mcp-stdio/controller.json
+[2026-12-10T06:57:50Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:57:51Z] Saving 9.9-mcp-stdio/session-start.json
+[2026-12-10T06:57:51Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:57:52Z] Session ca5b106281a0, controller login 34, worker clipper-session-ca5b106281a0.service
+[2026-12-10T06:57:52Z] Waiting up to 35s for ca5b106281a0 to become running
+[2026-12-10T06:57:52Z] Waiting up to 55s for controller command start_load ca5b106281a0 --count 1
+{"event": "load_finished", "time": 1796885873.3763022, "session": "ca5b106281a0", "attempts": 1, "acknowledgements": 1}
+[2026-12-10T06:57:53Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-10T06:57:53Z] Waiting up to 20s for a committed fill
+[2026-12-10T06:57:53Z] Creating check 9 MCP grants using the CLI guest token files
+[2026-12-10T06:57:53Z] Waiting up to 55s for controller command clipper mcp grant --client check9-halt --scopes paper:halt
+[2026-12-10T06:57:54Z] Waiting up to 55s for controller command clipper mcp grant --client check9-read --scopes workspace:read
+[2026-12-10T06:57:55Z] Saving 9.9-mcp-stdio/scope-denial.json
+[2026-12-10T06:57:55Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/probe9.py mcp-halt ca5b106281a0 check9-read check9-risk
+clipper-mcp[check9-read]: stream_opened {}
+[2026-12-10T06:57:58Z] Saving 9.9-mcp-stdio/after-scope-denial.json
+[2026-12-10T06:57:58Z] Saving 9.9-mcp-stdio/cancel-target-prepare.json
+[2026-12-10T06:57:58Z] Waiting up to 55s for controller command clipper session order ca5b106281a0
+[2026-12-10T06:57:59Z] Saving 9.9-mcp-stdio/cancel-target-approve.json
+[2026-12-10T06:57:59Z] Waiting up to 55s for controller command clipper session approve ca5b106281a0 e88a1fbd968e
+[2026-12-10T06:58:00Z] Waiting up to 20s for working order f8a37a07f529-o
+[2026-12-10T06:58:01Z] Saving 9.9-mcp-stdio/live-fill-prepare.json
+[2026-12-10T06:58:01Z] Waiting up to 55s for controller command clipper session order ca5b106281a0 --fill-after 45
+[2026-12-10T06:58:02Z] Saving 9.9-mcp-stdio/live-fill-approve.json
+[2026-12-10T06:58:02Z] Waiting up to 55s for controller command clipper session approve ca5b106281a0 2dab7923bdd8
+[2026-12-10T06:58:03Z] Waiting up to 20s for working order ebb8abe6dbfd-o
+[2026-12-10T06:58:03Z] Holding the gateway's worker socket path for ca5b106281a0 while the worker keeps its lease
+[2026-12-10T06:58:03Z] Saving 9.9-mcp-stdio/queued-prepare.json
+[2026-12-10T06:58:03Z] Waiting up to 55s for controller command clipper session order ca5b106281a0 --delay 600
+[2026-12-10T06:58:04Z] Saving 9.9-mcp-stdio/queued-approve.json
+[2026-12-10T06:58:04Z] Waiting up to 55s for controller command clipper session approve ca5b106281a0 9cf426cb36f1
+[2026-12-10T06:58:06Z] Saving 9.9-mcp-stdio/absent-prepare.json
+[2026-12-10T06:58:06Z] Waiting up to 55s for controller command clipper session order ca5b106281a0
+[2026-12-10T06:58:07Z] Saving 9.9-mcp-stdio/absent-approve.json
+[2026-12-10T06:58:07Z] Waiting up to 55s for controller command clipper session approve ca5b106281a0 855ba4ec09cb
+[2026-12-10T06:58:09Z] Delivering queued command 56859ecf392f directly on the held socket, leaving 305dc360015a undelivered
+[2026-12-10T06:58:09Z] Saving 9.9-mcp-stdio/held-receipt.json
+[2026-12-10T06:58:09Z] Saving 9.9-mcp-stdio/pre-halt.json
+[2026-12-10T06:58:10Z] Halting ca5b106281a0 through mcp-stdio as mcp:check9-halt
+[2026-12-10T06:58:10Z] Saving 9.9-mcp-stdio/halt-reply.json
+[2026-12-10T06:58:10Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/probe9.py mcp-halt ca5b106281a0 check9-halt check9-risk
+clipper-mcp[check9-halt]: stream_opened {}
+[2026-12-10T06:58:13Z] Saving 9.9-mcp-stdio/halt-latched.json
+[2026-12-10T06:58:13Z] Restoring the worker socket for ca5b106281a0
+[2026-12-10T06:58:13Z] Waiting up to 25s for the worker halt and its pending receipt lookups
+[2026-12-10T06:58:14Z] Saving 9.9-mcp-stdio/halted.json
+[2026-12-10T06:58:14Z] Saving 9.9-mcp-stdio/halted-outbox.json
+[2026-12-10T06:58:15Z] Saving 9.9-mcp-stdio/while-halted-prepare.json
+[2026-12-10T06:58:15Z] Waiting up to 55s for controller command clipper session order ca5b106281a0 --fill-after 0.2
+[2026-12-10T06:58:16Z] Saving 9.9-mcp-stdio/halted-approve.json
+[2026-12-10T06:58:16Z] Waiting up to 55s for controller command clipper session approve ca5b106281a0 0d6365cebc6d
+[2026-12-10T06:58:17Z] Saving 9.9-mcp-stdio/cancel-reply.json
+[2026-12-10T06:58:17Z] Waiting up to 55s for controller command clipper session cancel ca5b106281a0 f8a37a07f529-o
+[2026-12-10T06:58:18Z] Waiting up to 20s for the controller cancel acknowledgement while halted
+[2026-12-10T06:58:19Z] Saving 9.9-mcp-stdio/non-controller-reenable.json
+[2026-12-10T06:58:19Z] Waiting up to 55s for the working order to fill while halted
+[2026-12-10T06:58:48Z] Saving 9.9-mcp-stdio/before-reenable.json
+[2026-12-10T06:58:48Z] Saving 9.9-mcp-stdio/reenable.json
+[2026-12-10T06:58:48Z] Waiting up to 55s for controller command clipper session reenable ca5b106281a0
+[2026-12-10T06:58:49Z] Saving 9.9-mcp-stdio/withdrawn-replay.json
+[2026-12-10T06:58:50Z] Saving 9.9-mcp-stdio/withdrawn-reapprove.json
+[2026-12-10T06:58:50Z] Waiting up to 55s for controller command clipper session approve ca5b106281a0 9cf426cb36f1
+[2026-12-10T06:58:51Z] Saving 9.9-mcp-stdio/approve-after-reenable.json
+[2026-12-10T06:58:51Z] Waiting up to 55s for controller command clipper session approve ca5b106281a0 0d6365cebc6d
+[2026-12-10T06:58:52Z] Waiting up to 20s for strategy receipt after re-enable
+[2026-12-10T06:58:52Z] Requesting the controller's stop of ca5b106281a0
+[2026-12-10T06:58:52Z] Saving 9.9-mcp-stdio/stop-reply.json
+[2026-12-10T06:58:52Z] Waiting up to 55s for controller command clipper session stop ca5b106281a0
+[2026-12-10T06:58:53Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T06:58:54Z] Saving 9.9-mcp-stdio/recovered.json
+[2026-12-10T06:58:55Z] Saving 9.9-mcp-stdio/integrity.json
+[2026-12-10T06:58:55Z] Saving 9.9-mcp-stdio/verdict.json
+[2026-12-10T06:58:55Z] Recovery invariants passed
+[2026-12-10T06:58:55Z] Saving 9.9-mcp-stdio/lifecycle.json
+[2026-12-10T06:58:56Z] Saving 9.9-mcp-stdio/final-outbox.json
+[2026-12-10T06:58:56Z] Revoking the check 9 MCP grants
+[2026-12-10T06:58:57Z] Waiting up to 8s for controller logout
+[2026-12-10T06:58:58Z] Case 9.9-mcp-stdio exit status 0
+[2026-12-10T06:58:58Z] Beginning 9.9-mcp-cli
+[2026-12-10T06:58:58Z] Configuring strategy rate 8/s, fill delay 0.2s, dispatch TTL 120s, storage budget 30s
+[2026-12-10T06:58:58Z] Started controller SSH pid 582330
+[2026-12-10T06:58:58Z] Saving 9.9-mcp-cli/controller.json
+[2026-12-10T06:58:58Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T06:58:59Z] Saving 9.9-mcp-cli/session-start.json
+[2026-12-10T06:58:59Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T06:59:00Z] Session 70d4e2ca0e81, controller login 196, worker clipper-session-70d4e2ca0e81.service
+[2026-12-10T06:59:00Z] Waiting up to 35s for 70d4e2ca0e81 to become running
+[2026-12-10T06:59:01Z] Waiting up to 55s for controller command start_load 70d4e2ca0e81 --count 1
+{"event": "load_finished", "time": 1796885941.7157104, "session": "70d4e2ca0e81", "attempts": 1, "acknowledgements": 1}
+[2026-12-10T06:59:01Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-10T06:59:01Z] Waiting up to 20s for a committed fill
+[2026-12-10T06:59:02Z] Creating check 9 MCP grants using the CLI guest token files
+[2026-12-10T06:59:02Z] Waiting up to 55s for controller command clipper mcp grant --client check9-halt --scopes paper:halt
+[2026-12-10T06:59:03Z] Waiting up to 55s for controller command clipper mcp grant --client check9-read --scopes workspace:read
+[2026-12-10T06:59:04Z] Saving 9.9-mcp-cli/scope-denial.json
+[2026-12-10T06:59:04Z] Waiting up to 55s for controller command clipper --as-mcp check9-read session halt 70d4e2ca0e81 --reason check9-risk
+[2026-12-10T06:59:05Z] Saving 9.9-mcp-cli/after-scope-denial.json
+[2026-12-10T06:59:05Z] Saving 9.9-mcp-cli/cancel-target-prepare.json
+[2026-12-10T06:59:05Z] Waiting up to 55s for controller command clipper session order 70d4e2ca0e81
+[2026-12-10T06:59:06Z] Saving 9.9-mcp-cli/cancel-target-approve.json
+[2026-12-10T06:59:06Z] Waiting up to 55s for controller command clipper session approve 70d4e2ca0e81 5ce48001e998
+[2026-12-10T06:59:07Z] Waiting up to 20s for working order 87636b5541e2-o
+[2026-12-10T06:59:08Z] Saving 9.9-mcp-cli/live-fill-prepare.json
+[2026-12-10T06:59:08Z] Waiting up to 55s for controller command clipper session order 70d4e2ca0e81 --fill-after 45
+[2026-12-10T06:59:09Z] Saving 9.9-mcp-cli/live-fill-approve.json
+[2026-12-10T06:59:09Z] Waiting up to 55s for controller command clipper session approve 70d4e2ca0e81 5a2de1afca15
+[2026-12-10T06:59:10Z] Waiting up to 20s for working order 41a76572bb9f-o
+[2026-12-10T06:59:10Z] Holding the gateway's worker socket path for 70d4e2ca0e81 while the worker keeps its lease
+[2026-12-10T06:59:10Z] Saving 9.9-mcp-cli/queued-prepare.json
+[2026-12-10T06:59:10Z] Waiting up to 55s for controller command clipper session order 70d4e2ca0e81 --delay 600
+[2026-12-10T06:59:11Z] Saving 9.9-mcp-cli/queued-approve.json
+[2026-12-10T06:59:11Z] Waiting up to 55s for controller command clipper session approve 70d4e2ca0e81 4ddb701a3802
+[2026-12-10T06:59:12Z] Saving 9.9-mcp-cli/absent-prepare.json
+[2026-12-10T06:59:12Z] Waiting up to 55s for controller command clipper session order 70d4e2ca0e81
+[2026-12-10T06:59:14Z] Saving 9.9-mcp-cli/absent-approve.json
+[2026-12-10T06:59:14Z] Waiting up to 55s for controller command clipper session approve 70d4e2ca0e81 794a1e33aa42
+[2026-12-10T06:59:15Z] Delivering queued command 301a6bcf5b22 directly on the held socket, leaving 08b793889cad undelivered
+[2026-12-10T06:59:15Z] Saving 9.9-mcp-cli/held-receipt.json
+[2026-12-10T06:59:15Z] Saving 9.9-mcp-cli/pre-halt.json
+[2026-12-10T06:59:15Z] Halting 70d4e2ca0e81 through mcp-cli as mcp:check9-halt
+[2026-12-10T06:59:15Z] Saving 9.9-mcp-cli/halt-reply.json
+[2026-12-10T06:59:15Z] Waiting up to 55s for controller command clipper --as-mcp check9-halt session halt 70d4e2ca0e81 --reason check9-risk
+[2026-12-10T06:59:16Z] Saving 9.9-mcp-cli/halt-latched.json
+[2026-12-10T06:59:17Z] Restoring the worker socket for 70d4e2ca0e81
+[2026-12-10T06:59:17Z] Waiting up to 25s for the worker halt and its pending receipt lookups
+[2026-12-10T06:59:18Z] Saving 9.9-mcp-cli/halted.json
+[2026-12-10T06:59:19Z] Saving 9.9-mcp-cli/halted-outbox.json
+[2026-12-10T06:59:19Z] Saving 9.9-mcp-cli/while-halted-prepare.json
+[2026-12-10T06:59:19Z] Waiting up to 55s for controller command clipper session order 70d4e2ca0e81 --fill-after 0.2
+[2026-12-10T06:59:20Z] Saving 9.9-mcp-cli/halted-approve.json
+[2026-12-10T06:59:20Z] Waiting up to 55s for controller command clipper session approve 70d4e2ca0e81 3ff286031716
+[2026-12-10T06:59:21Z] Saving 9.9-mcp-cli/cancel-reply.json
+[2026-12-10T06:59:21Z] Waiting up to 55s for controller command clipper session cancel 70d4e2ca0e81 87636b5541e2-o
+[2026-12-10T06:59:22Z] Waiting up to 20s for the controller cancel acknowledgement while halted
+[2026-12-10T06:59:23Z] Saving 9.9-mcp-cli/non-controller-reenable.json
+[2026-12-10T06:59:23Z] Waiting up to 55s for the working order to fill while halted
+[2026-12-10T06:59:55Z] Saving 9.9-mcp-cli/before-reenable.json
+[2026-12-10T06:59:55Z] Saving 9.9-mcp-cli/reenable.json
+[2026-12-10T06:59:55Z] Waiting up to 55s for controller command clipper session reenable 70d4e2ca0e81
+[2026-12-10T06:59:56Z] Saving 9.9-mcp-cli/withdrawn-replay.json
+[2026-12-10T06:59:56Z] Saving 9.9-mcp-cli/withdrawn-reapprove.json
+[2026-12-10T06:59:56Z] Waiting up to 55s for controller command clipper session approve 70d4e2ca0e81 4ddb701a3802
+[2026-12-10T06:59:57Z] Saving 9.9-mcp-cli/approve-after-reenable.json
+[2026-12-10T06:59:58Z] Waiting up to 55s for controller command clipper session approve 70d4e2ca0e81 3ff286031716
+[2026-12-10T06:59:59Z] Waiting up to 20s for strategy receipt after re-enable
+[2026-12-10T06:59:59Z] Requesting the controller's stop of 70d4e2ca0e81
+[2026-12-10T06:59:59Z] Saving 9.9-mcp-cli/stop-reply.json
+[2026-12-10T06:59:59Z] Waiting up to 55s for controller command clipper session stop 70d4e2ca0e81
+[2026-12-10T07:00:00Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T07:00:01Z] Saving 9.9-mcp-cli/recovered.json
+[2026-12-10T07:00:02Z] Saving 9.9-mcp-cli/integrity.json
+[2026-12-10T07:00:02Z] Saving 9.9-mcp-cli/verdict.json
+[2026-12-10T07:00:02Z] Recovery invariants passed
+[2026-12-10T07:00:02Z] Saving 9.9-mcp-cli/lifecycle.json
+[2026-12-10T07:00:02Z] Saving 9.9-mcp-cli/final-outbox.json
+[2026-12-10T07:00:03Z] Revoking the check 9 MCP grants
+[2026-12-10T07:00:04Z] Waiting up to 8s for controller logout
+[2026-12-10T07:00:05Z] Case 9.9-mcp-cli exit status 0
+[2026-12-10T07:00:05Z] Beginning 9.9-human-cli
+[2026-12-10T07:00:05Z] Configuring strategy rate 8/s, fill delay 0.2s, dispatch TTL 120s, storage budget 30s
+[2026-12-10T07:00:05Z] Started controller SSH pid 612040
+[2026-12-10T07:00:05Z] Saving 9.9-human-cli/controller.json
+[2026-12-10T07:00:05Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-10T07:00:06Z] Saving 9.9-human-cli/session-start.json
+[2026-12-10T07:00:06Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-10T07:00:07Z] Session 036e62fc9165, controller login 360, worker clipper-session-036e62fc9165.service
+[2026-12-10T07:00:07Z] Waiting up to 35s for 036e62fc9165 to become running
+[2026-12-10T07:00:08Z] Waiting up to 55s for controller command start_load 036e62fc9165 --count 1
+{"event": "load_finished", "time": 1796886008.4965346, "session": "036e62fc9165", "attempts": 1, "acknowledgements": 1}
+[2026-12-10T07:00:08Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-10T07:00:08Z] Waiting up to 20s for a committed fill
+[2026-12-10T07:00:08Z] Saving 9.9-human-cli/cancel-target-prepare.json
+[2026-12-10T07:00:08Z] Waiting up to 55s for controller command clipper session order 036e62fc9165
+[2026-12-10T07:00:10Z] Saving 9.9-human-cli/cancel-target-approve.json
+[2026-12-10T07:00:10Z] Waiting up to 55s for controller command clipper session approve 036e62fc9165 17a807b7c33b
+[2026-12-10T07:00:11Z] Waiting up to 20s for working order 276960e8f62c-o
+[2026-12-10T07:00:11Z] Saving 9.9-human-cli/live-fill-prepare.json
+[2026-12-10T07:00:11Z] Waiting up to 55s for controller command clipper session order 036e62fc9165 --fill-after 45
+[2026-12-10T07:00:12Z] Saving 9.9-human-cli/live-fill-approve.json
+[2026-12-10T07:00:12Z] Waiting up to 55s for controller command clipper session approve 036e62fc9165 49f1a1f7ddf7
+[2026-12-10T07:00:13Z] Waiting up to 20s for working order 5f7214281bd6-o
+[2026-12-10T07:00:14Z] Holding the gateway's worker socket path for 036e62fc9165 while the worker keeps its lease
+[2026-12-10T07:00:14Z] Saving 9.9-human-cli/queued-prepare.json
+[2026-12-10T07:00:14Z] Waiting up to 55s for controller command clipper session order 036e62fc9165 --delay 600
+[2026-12-10T07:00:15Z] Saving 9.9-human-cli/queued-approve.json
+[2026-12-10T07:00:15Z] Waiting up to 55s for controller command clipper session approve 036e62fc9165 154a7575ab48
+[2026-12-10T07:00:16Z] Saving 9.9-human-cli/absent-prepare.json
+[2026-12-10T07:00:16Z] Waiting up to 55s for controller command clipper session order 036e62fc9165
+[2026-12-10T07:00:17Z] Saving 9.9-human-cli/absent-approve.json
+[2026-12-10T07:00:17Z] Waiting up to 55s for controller command clipper session approve 036e62fc9165 5fd29a43ef18
+[2026-12-10T07:00:18Z] Delivering queued command 8a234eb99c16 directly on the held socket, leaving 496473a2f4d1 undelivered
+[2026-12-10T07:00:18Z] Saving 9.9-human-cli/held-receipt.json
+[2026-12-10T07:00:18Z] Saving 9.9-human-cli/pre-halt.json
+[2026-12-10T07:00:19Z] Halting 036e62fc9165 through human-cli as human:1000
+[2026-12-10T07:00:19Z] Saving 9.9-human-cli/halt-reply.json
+[2026-12-10T07:00:19Z] Waiting up to 55s for controller command clipper session halt 036e62fc9165 --reason check9-risk
+[2026-12-10T07:00:20Z] Saving 9.9-human-cli/halt-latched.json
+[2026-12-10T07:00:20Z] Restoring the worker socket for 036e62fc9165
+[2026-12-10T07:00:20Z] Waiting up to 25s for the worker halt and its pending receipt lookups
+[2026-12-10T07:00:21Z] Saving 9.9-human-cli/halted.json
+[2026-12-10T07:00:21Z] Saving 9.9-human-cli/halted-outbox.json
+[2026-12-10T07:00:22Z] Saving 9.9-human-cli/while-halted-prepare.json
+[2026-12-10T07:00:22Z] Waiting up to 55s for controller command clipper session order 036e62fc9165 --fill-after 0.2
+[2026-12-10T07:00:23Z] Saving 9.9-human-cli/halted-approve.json
+[2026-12-10T07:00:23Z] Waiting up to 55s for controller command clipper session approve 036e62fc9165 dce41d42f210
+[2026-12-10T07:00:24Z] Saving 9.9-human-cli/cancel-reply.json
+[2026-12-10T07:00:24Z] Waiting up to 55s for controller command clipper session cancel 036e62fc9165 276960e8f62c-o
+[2026-12-10T07:00:25Z] Waiting up to 20s for the controller cancel acknowledgement while halted
+[2026-12-10T07:00:25Z] Saving 9.9-human-cli/non-controller-reenable.json
+[2026-12-10T07:00:26Z] Waiting up to 55s for the working order to fill while halted
+[2026-12-10T07:00:57Z] Saving 9.9-human-cli/before-reenable.json
+[2026-12-10T07:00:58Z] Saving 9.9-human-cli/reenable.json
+[2026-12-10T07:00:58Z] Waiting up to 55s for controller command clipper session reenable 036e62fc9165
+[2026-12-10T07:00:59Z] Saving 9.9-human-cli/withdrawn-replay.json
+[2026-12-10T07:00:59Z] Saving 9.9-human-cli/withdrawn-reapprove.json
+[2026-12-10T07:00:59Z] Waiting up to 55s for controller command clipper session approve 036e62fc9165 154a7575ab48
+[2026-12-10T07:01:00Z] Saving 9.9-human-cli/approve-after-reenable.json
+[2026-12-10T07:01:00Z] Waiting up to 55s for controller command clipper session approve 036e62fc9165 dce41d42f210
+[2026-12-10T07:01:02Z] Waiting up to 20s for strategy receipt after re-enable
+[2026-12-10T07:01:02Z] Requesting the controller's stop of 036e62fc9165
+[2026-12-10T07:01:02Z] Saving 9.9-human-cli/stop-reply.json
+[2026-12-10T07:01:02Z] Waiting up to 55s for controller command clipper session stop 036e62fc9165
+[2026-12-10T07:01:03Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-10T07:01:03Z] Saving 9.9-human-cli/recovered.json
+[2026-12-10T07:01:04Z] Saving 9.9-human-cli/integrity.json
+[2026-12-10T07:01:04Z] Saving 9.9-human-cli/verdict.json
+[2026-12-10T07:01:04Z] Recovery invariants passed
+[2026-12-10T07:01:04Z] Saving 9.9-human-cli/lifecycle.json
+[2026-12-10T07:01:04Z] Saving 9.9-human-cli/final-outbox.json
+[2026-12-10T07:01:05Z] Waiting up to 8s for controller logout
+[2026-12-10T07:01:06Z] Case 9.9-human-cli exit status 0
+RESULT PASS 9.9 all selected cases passed
+[2026-12-10T07:01:06Z] Removing the restart override, test configuration and killpoint files

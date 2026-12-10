@@ -1,0 +1,25 @@
+{
+  "command_id": "fa0c7002a3a6",
+  "original_digest": "7e74964adb25160eca8c4b9d5917a2a6d8cef3a6e4160073b0e8861607f5ccca",
+  "changed_digest": "37ebc0328f6875cdc43db055c81ba9e64d2b4e04edaff253d30ae33770efc0f6",
+  "generation_mismatch": {
+    "peer_pid": 14956,
+    "error": "generation_mismatch"
+  },
+  "wrong_controller": {
+    "peer_pid": 14956,
+    "error": "not_controller_login",
+    "controller_login": "754",
+    "controller": {
+      "principal": "human:1000",
+      "login": "754",
+      "client": "cli"
+    }
+  },
+  "reply": {
+    "peer_pid": 14956,
+    "error": "conflict",
+    "command_id": "fa0c7002a3a6",
+    "journaled": true
+  }
+}

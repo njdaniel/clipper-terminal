@@ -1,0 +1,1023 @@
+{
+ "http_status": 200,
+ "body": {
+  "head": 317,
+  "events": [
+   {
+    "publish_seq": 1623,
+    "session": "57bd23daeb44",
+    "event_id": 129,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-302562510792-o",
+     "command_id": "strategy-1-302562510792",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1624,
+    "session": "57bd23daeb44",
+    "event_id": 130,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-302917489087",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412019.951412
+    }
+   },
+   {
+    "publish_seq": 1625,
+    "session": "57bd23daeb44",
+    "event_id": 131,
+    "kind": "command_dispatched",
+    "payload": {
+     "command_id": "strategy-1-302917489087"
+    }
+   },
+   {
+    "publish_seq": 1626,
+    "session": "57bd23daeb44",
+    "event_id": 132,
+    "kind": "order_accepted",
+    "payload": {
+     "order_id": "strategy-1-302917489087-o",
+     "command_id": "strategy-1-302917489087",
+     "side": "buy",
+     "qty": 1,
+     "price": 1.0,
+     "fill_after": 0.2
+    }
+   },
+   {
+    "publish_seq": 1627,
+    "session": "57bd23daeb44",
+    "event_id": 133,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-302651545313-o",
+     "command_id": "strategy-1-302651545313",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1628,
+    "session": "57bd23daeb44",
+    "event_id": 134,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-303006064258",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412020.039987
+    }
+   },
+   {
+    "publish_seq": 1629,
+    "session": "57bd23daeb44",
+    "event_id": 135,
+    "kind": "command_dispatched",
+    "payload": {
+     "command_id": "strategy-1-303006064258"
+    }
+   },
+   {
+    "publish_seq": 1630,
+    "session": "57bd23daeb44",
+    "event_id": 136,
+    "kind": "order_accepted",
+    "payload": {
+     "order_id": "strategy-1-303006064258-o",
+     "command_id": "strategy-1-303006064258",
+     "side": "buy",
+     "qty": 1,
+     "price": 1.0,
+     "fill_after": 0.2
+    }
+   },
+   {
+    "publish_seq": 1631,
+    "session": "57bd23daeb44",
+    "event_id": 137,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-302740377855-o",
+     "command_id": "strategy-1-302740377855",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1632,
+    "session": "57bd23daeb44",
+    "event_id": 138,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-303100102750",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412020.1340263
+    }
+   },
+   {
+    "publish_seq": 1633,
+    "session": "57bd23daeb44",
+    "event_id": 139,
+    "kind": "command_dispatched",
+    "payload": {
+     "command_id": "strategy-1-303100102750"
+    }
+   },
+   {
+    "publish_seq": 1634,
+    "session": "57bd23daeb44",
+    "event_id": 140,
+    "kind": "order_accepted",
+    "payload": {
+     "order_id": "strategy-1-303100102750-o",
+     "command_id": "strategy-1-303100102750",
+     "side": "buy",
+     "qty": 1,
+     "price": 1.0,
+     "fill_after": 0.2
+    }
+   },
+   {
+    "publish_seq": 1635,
+    "session": "57bd23daeb44",
+    "event_id": 141,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-302828535346-o",
+     "command_id": "strategy-1-302828535346",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1636,
+    "session": "57bd23daeb44",
+    "event_id": 142,
+    "kind": "tick",
+    "payload": null
+   },
+   {
+    "publish_seq": 1637,
+    "session": "57bd23daeb44",
+    "event_id": 143,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-303189443702",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412020.2233746
+    }
+   },
+   {
+    "publish_seq": 1638,
+    "session": "57bd23daeb44",
+    "event_id": 144,
+    "kind": "command_dispatched",
+    "payload": {
+     "command_id": "strategy-1-303189443702"
+    }
+   },
+   {
+    "publish_seq": 1639,
+    "session": "57bd23daeb44",
+    "event_id": 145,
+    "kind": "order_accepted",
+    "payload": {
+     "order_id": "strategy-1-303189443702-o",
+     "command_id": "strategy-1-303189443702",
+     "side": "buy",
+     "qty": 1,
+     "price": 1.0,
+     "fill_after": 0.2
+    }
+   },
+   {
+    "publish_seq": 1640,
+    "session": "57bd23daeb44",
+    "event_id": 146,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-302917489087-o",
+     "command_id": "strategy-1-302917489087",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1641,
+    "session": "57bd23daeb44",
+    "event_id": 147,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-303277463203",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412020.311386
+    }
+   },
+   {
+    "publish_seq": 1642,
+    "session": "57bd23daeb44",
+    "event_id": 148,
+    "kind": "command_dispatched",
+    "payload": {
+     "command_id": "strategy-1-303277463203"
+    }
+   },
+   {
+    "publish_seq": 1643,
+    "session": "57bd23daeb44",
+    "event_id": 149,
+    "kind": "order_accepted",
+    "payload": {
+     "order_id": "strategy-1-303277463203-o",
+     "command_id": "strategy-1-303277463203",
+     "side": "buy",
+     "qty": 1,
+     "price": 1.0,
+     "fill_after": 0.2
+    }
+   },
+   {
+    "publish_seq": 1644,
+    "session": "57bd23daeb44",
+    "event_id": 150,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-303006064258-o",
+     "command_id": "strategy-1-303006064258",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1645,
+    "session": "57bd23daeb44",
+    "event_id": 151,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-303365616534",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412020.3995395
+    }
+   },
+   {
+    "publish_seq": 1646,
+    "session": "57bd23daeb44",
+    "event_id": 152,
+    "kind": "command_dispatched",
+    "payload": {
+     "command_id": "strategy-1-303365616534"
+    }
+   },
+   {
+    "publish_seq": 1647,
+    "session": "57bd23daeb44",
+    "event_id": 153,
+    "kind": "order_accepted",
+    "payload": {
+     "order_id": "strategy-1-303365616534-o",
+     "command_id": "strategy-1-303365616534",
+     "side": "buy",
+     "qty": 1,
+     "price": 1.0,
+     "fill_after": 0.2
+    }
+   },
+   {
+    "publish_seq": 1648,
+    "session": "57bd23daeb44",
+    "event_id": 154,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-303100102750-o",
+     "command_id": "strategy-1-303100102750",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1649,
+    "session": "57bd23daeb44",
+    "event_id": 155,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-303455049075",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412020.4889717
+    }
+   },
+   {
+    "publish_seq": 1650,
+    "session": "57bd23daeb44",
+    "event_id": 156,
+    "kind": "command_dispatched",
+    "payload": {
+     "command_id": "strategy-1-303455049075"
+    }
+   },
+   {
+    "publish_seq": 1651,
+    "session": "57bd23daeb44",
+    "event_id": 157,
+    "kind": "order_accepted",
+    "payload": {
+     "order_id": "strategy-1-303455049075-o",
+     "command_id": "strategy-1-303455049075",
+     "side": "buy",
+     "qty": 1,
+     "price": 1.0,
+     "fill_after": 0.2
+    }
+   },
+   {
+    "publish_seq": 1652,
+    "session": "57bd23daeb44",
+    "event_id": 158,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-303189443702-o",
+     "command_id": "strategy-1-303189443702",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1653,
+    "session": "57bd23daeb44",
+    "event_id": 159,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-303543417476",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412020.57734
+    }
+   },
+   {
+    "publish_seq": 1654,
+    "session": "57bd23daeb44",
+    "event_id": 160,
+    "kind": "command_dispatched",
+    "payload": {
+     "command_id": "strategy-1-303543417476"
+    }
+   },
+   {
+    "publish_seq": 1655,
+    "session": "57bd23daeb44",
+    "event_id": 161,
+    "kind": "order_accepted",
+    "payload": {
+     "order_id": "strategy-1-303543417476-o",
+     "command_id": "strategy-1-303543417476",
+     "side": "buy",
+     "qty": 1,
+     "price": 1.0,
+     "fill_after": 0.2
+    }
+   },
+   {
+    "publish_seq": 1656,
+    "session": "57bd23daeb44",
+    "event_id": 162,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-303277463203-o",
+     "command_id": "strategy-1-303277463203",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1657,
+    "session": "57bd23daeb44",
+    "event_id": 163,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-303632853706",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412020.6667767
+    }
+   },
+   {
+    "publish_seq": 1658,
+    "session": "57bd23daeb44",
+    "event_id": 164,
+    "kind": "command_dispatched",
+    "payload": {
+     "command_id": "strategy-1-303632853706"
+    }
+   },
+   {
+    "publish_seq": 1659,
+    "session": "57bd23daeb44",
+    "event_id": 165,
+    "kind": "order_accepted",
+    "payload": {
+     "order_id": "strategy-1-303632853706-o",
+     "command_id": "strategy-1-303632853706",
+     "side": "buy",
+     "qty": 1,
+     "price": 1.0,
+     "fill_after": 0.2
+    }
+   },
+   {
+    "publish_seq": 1660,
+    "session": "57bd23daeb44",
+    "event_id": 166,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-303365616534-o",
+     "command_id": "strategy-1-303365616534",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1661,
+    "session": "57bd23daeb44",
+    "event_id": 167,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-303724283488",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412020.758207
+    }
+   },
+   {
+    "publish_seq": 1662,
+    "session": "57bd23daeb44",
+    "event_id": 168,
+    "kind": "command_dispatched",
+    "payload": {
+     "command_id": "strategy-1-303724283488"
+    }
+   },
+   {
+    "publish_seq": 1663,
+    "session": "57bd23daeb44",
+    "event_id": 169,
+    "kind": "order_accepted",
+    "payload": {
+     "order_id": "strategy-1-303724283488-o",
+     "command_id": "strategy-1-303724283488",
+     "side": "buy",
+     "qty": 1,
+     "price": 1.0,
+     "fill_after": 0.2
+    }
+   },
+   {
+    "publish_seq": 1664,
+    "session": "57bd23daeb44",
+    "event_id": 170,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-303455049075-o",
+     "command_id": "strategy-1-303455049075",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1665,
+    "session": "57bd23daeb44",
+    "event_id": 171,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-303813812221",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412020.8477347
+    }
+   },
+   {
+    "publish_seq": 1666,
+    "session": "57bd23daeb44",
+    "event_id": 172,
+    "kind": "command_dispatched",
+    "payload": {
+     "command_id": "strategy-1-303813812221"
+    }
+   },
+   {
+    "publish_seq": 1667,
+    "session": "57bd23daeb44",
+    "event_id": 173,
+    "kind": "order_accepted",
+    "payload": {
+     "order_id": "strategy-1-303813812221-o",
+     "command_id": "strategy-1-303813812221",
+     "side": "buy",
+     "qty": 1,
+     "price": 1.0,
+     "fill_after": 0.2
+    }
+   },
+   {
+    "publish_seq": 1668,
+    "session": "57bd23daeb44",
+    "event_id": 174,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-303543417476-o",
+     "command_id": "strategy-1-303543417476",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1669,
+    "session": "57bd23daeb44",
+    "event_id": 175,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-303902846482",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412020.9367692
+    }
+   },
+   {
+    "publish_seq": 1670,
+    "session": "57bd23daeb44",
+    "event_id": 176,
+    "kind": "command_dispatched",
+    "payload": {
+     "command_id": "strategy-1-303902846482"
+    }
+   },
+   {
+    "publish_seq": 1671,
+    "session": "57bd23daeb44",
+    "event_id": 177,
+    "kind": "order_accepted",
+    "payload": {
+     "order_id": "strategy-1-303902846482-o",
+     "command_id": "strategy-1-303902846482",
+     "side": "buy",
+     "qty": 1,
+     "price": 1.0,
+     "fill_after": 0.2
+    }
+   },
+   {
+    "publish_seq": 1672,
+    "session": "57bd23daeb44",
+    "event_id": 178,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-303632853706-o",
+     "command_id": "strategy-1-303632853706",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1673,
+    "session": "57bd23daeb44",
+    "event_id": 179,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-303991515832",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412021.0254388
+    }
+   },
+   {
+    "publish_seq": 1674,
+    "session": "57bd23daeb44",
+    "event_id": 180,
+    "kind": "command_dispatched",
+    "payload": {
+     "command_id": "strategy-1-303991515832"
+    }
+   },
+   {
+    "publish_seq": 1675,
+    "session": "57bd23daeb44",
+    "event_id": 181,
+    "kind": "order_accepted",
+    "payload": {
+     "order_id": "strategy-1-303991515832-o",
+     "command_id": "strategy-1-303991515832",
+     "side": "buy",
+     "qty": 1,
+     "price": 1.0,
+     "fill_after": 0.2
+    }
+   },
+   {
+    "publish_seq": 1676,
+    "session": "57bd23daeb44",
+    "event_id": 182,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-303724283488-o",
+     "command_id": "strategy-1-303724283488",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1677,
+    "session": "57bd23daeb44",
+    "event_id": 183,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-304083383435",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412021.117307
+    }
+   },
+   {
+    "publish_seq": 1678,
+    "session": "57bd23daeb44",
+    "event_id": 184,
+    "kind": "command_dispatched",
+    "payload": {
+     "command_id": "strategy-1-304083383435"
+    }
+   },
+   {
+    "publish_seq": 1679,
+    "session": "57bd23daeb44",
+    "event_id": 185,
+    "kind": "order_accepted",
+    "payload": {
+     "order_id": "strategy-1-304083383435-o",
+     "command_id": "strategy-1-304083383435",
+     "side": "buy",
+     "qty": 1,
+     "price": 1.0,
+     "fill_after": 0.2
+    }
+   },
+   {
+    "publish_seq": 1680,
+    "session": "57bd23daeb44",
+    "event_id": 186,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-303813812221-o",
+     "command_id": "strategy-1-303813812221",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1681,
+    "session": "57bd23daeb44",
+    "event_id": 187,
+    "kind": "tick",
+    "payload": null
+   },
+   {
+    "publish_seq": 1682,
+    "session": "57bd23daeb44",
+    "event_id": 188,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-304173229706",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412021.2071524
+    }
+   },
+   {
+    "publish_seq": 1683,
+    "session": "57bd23daeb44",
+    "event_id": 189,
+    "kind": "command_dispatched",
+    "payload": {
+     "command_id": "strategy-1-304173229706"
+    }
+   },
+   {
+    "publish_seq": 1684,
+    "session": "57bd23daeb44",
+    "event_id": 190,
+    "kind": "order_accepted",
+    "payload": {
+     "order_id": "strategy-1-304173229706-o",
+     "command_id": "strategy-1-304173229706",
+     "side": "buy",
+     "qty": 1,
+     "price": 1.0,
+     "fill_after": 0.2
+    }
+   },
+   {
+    "publish_seq": 1685,
+    "session": "57bd23daeb44",
+    "event_id": 191,
+    "kind": "order_filled",
+    "payload": {
+     "order_id": "strategy-1-303902846482-o",
+     "command_id": "strategy-1-303902846482",
+     "approval_id": null,
+     "actor": "strategy",
+     "side": "buy",
+     "qty": 1.0,
+     "price": 1.0
+    }
+   },
+   {
+    "publish_seq": 1686,
+    "session": "57bd23daeb44",
+    "event_id": 192,
+    "kind": "command_received",
+    "payload": {
+     "command_id": "strategy-1-304261258576",
+     "kind": "submit",
+     "digest": "e2554357f2268bec428e650f93cf421bd667045c1e476fd6b02cb4952305e851",
+     "approval_id": null,
+     "actor": "strategy",
+     "login": null,
+     "reason": "synthetic_strategy",
+     "policy_revision": "synthetic-v1",
+     "order": {
+      "side": "buy",
+      "qty": 1,
+      "price": 1.0,
+      "fill_after": 0.2
+     },
+     "order_id": null,
+     "why": null,
+     "delay": 0,
+     "dispatch_expiry": 1796412021.2951818
+    }
+   }
+  ]
+ }
+}

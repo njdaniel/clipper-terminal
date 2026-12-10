@@ -51,7 +51,7 @@ rows. A reply with `applied: false` indicates a durable gate transition still aw
 | 9.5 | Run both `wk_after_terminal_commit` and `gw_after_takeover_terminal`. Save both databases before and after two gateway restarts. Check one journal terminal and seal, a matching copied head, and stable app.db status and timestamps on the second repair. |
 | 9.6 | On a sealed test journal with a filled order, attempt INSERT, UPDATE and DELETE on all ten `LEDGER_TABLES`, including `seal`. Record each `journal sealed` error. |
 | 9.7 | Use a small dedicated data filesystem. Verify the 8 MiB `<session>.reserve` has allocated blocks, fill the filesystem while the worker is committing, and inspect the seal and reserve. Test recovery after freeing space if finalization is pending. Repeat with the state directory on the same disk to exercise app.db write failure. |
-| 9.8 | Keep a client acknowledgement ledger outside the guest. During repeated hard power cuts with approvals and fills active, compare every returned approval and receipt to the rebooted databases, verify takeover and replay, and run `integrity_check` on both databases. Record the writer connections' WAL/FULL settings. |
+| 9.8 | Keep a client acknowledgement ledger outside the guest. During repeated hard power cuts with approvals and fills active, compare every returned approval and receipt to the rebooted databases, verify takeover and replay, and run `integrity_check` on both databases. Record the writer connections' WAL/FULL settings. The load runs with `--mark-sends`: a cut counts as during commits only if the ledger's last complete frame is a request still outstanding, and at least 80% of cuts must be. |
 | 9.9 | Use the MCP halt tool and a controller halt on the synthetic path. Save the halt principal, one withdrawal, an expired outbox ID, a live order's later fill, and a controller cancel. Record that a withdrawn ID stays withdrawn after re-enable. Run the engine probe separately. |
 
 ## Review carry-forward
@@ -61,3 +61,15 @@ rows. A reply with `applied: false` indicates a durable gate transition still aw
 - **8.5** A storage stall can overrun the logout seal's one-second commit margin. M4 accepted this limitation.
 - **9.9** `expired_by_halt` for an ID the worker never saw exists only in app.db. A same-UID caller on the private
   worker socket could replay the ID after re-enable and before its original TTL. The gateway never retries it.
+- **9.7** Whether a terminal state is ever reported before its commit is checked from outside, by sampling the native
+  session list against journal reads. A claim made between `COMMIT` starting and the follow-up journal read cannot be
+  told apart (`terminal.t` is assigned before `COMMIT`). The ordering is a code property of `write_terminal` and the
+  service's read of the sealed journal. Run 3's timelines saw the seal before the first `ended` in both layouts.
+- **9.7** Under shared-disk pressure, `GET /v1/sessions` returned `500 service_io_error` three times in run 3
+  (a gap in the timeline). The write path's handled `503 storage_failure` is what 9.7 asserts.
+- **9.7** `finalization_pending` was not reached: both layouts used the reserve to seal.
+- **9.9** The halt-versus-dispatch race is exercised in the engine probe (`check9/halt`), not through the service's
+  halt entry point. The service cases stage the receipt before halting, so they fix the order.
+- **Logs** In run 2, `worker.log` held a run of NUL bytes before a record. That fits an unsynced append lost in one
+  of 9.8's power cuts (9.9 runs after 9.8 on the same guest). The lifecycle probe keeps it under
+  `worker.log:unparsed`. The logs are diagnostic, are not fsynced, and no check relies on them.

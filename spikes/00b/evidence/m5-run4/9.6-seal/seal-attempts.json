@@ -1,0 +1,199 @@
+{
+  "target": "real sealed journal",
+  "path": "/home/clipper/.local/share/clipper/sessions/d7147acc1d4e.journal.db",
+  "tables": [
+    "meta",
+    "generations",
+    "events",
+    "commands",
+    "orders",
+    "positions",
+    "cash",
+    "attribution",
+    "terminal",
+    "seal"
+  ],
+  "attempts": [
+    {
+      "table": "meta",
+      "operation": "INSERT",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "meta",
+      "operation": "UPDATE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "meta",
+      "operation": "DELETE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "generations",
+      "operation": "INSERT",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "generations",
+      "operation": "UPDATE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "generations",
+      "operation": "DELETE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "events",
+      "operation": "INSERT",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "events",
+      "operation": "UPDATE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "events",
+      "operation": "DELETE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "commands",
+      "operation": "INSERT",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "commands",
+      "operation": "UPDATE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "commands",
+      "operation": "DELETE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "orders",
+      "operation": "INSERT",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "orders",
+      "operation": "UPDATE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "orders",
+      "operation": "DELETE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "positions",
+      "operation": "INSERT",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "positions",
+      "operation": "UPDATE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "positions",
+      "operation": "DELETE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "cash",
+      "operation": "INSERT",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "cash",
+      "operation": "UPDATE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "cash",
+      "operation": "DELETE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "attribution",
+      "operation": "INSERT",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "attribution",
+      "operation": "UPDATE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "attribution",
+      "operation": "DELETE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "terminal",
+      "operation": "INSERT",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "terminal",
+      "operation": "UPDATE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "terminal",
+      "operation": "DELETE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "seal",
+      "operation": "INSERT",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "seal",
+      "operation": "UPDATE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    },
+    {
+      "table": "seal",
+      "operation": "DELETE",
+      "error": "journal sealed",
+      "code": "SQLITE_CONSTRAINT_TRIGGER"
+    }
+  ],
+  "unchanged": true
+}

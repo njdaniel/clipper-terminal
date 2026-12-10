@@ -1,0 +1,36 @@
+{
+  "active_commit_window": true,
+  "outstanding_request_at_cut": {
+    "event": "sending",
+    "session": "dc044db85273",
+    "stage": "prepare",
+    "time": 1796886424.694414,
+    "approval_id": null
+  },
+  "recent_receipt_acks": 4,
+  "receipt_sequences": [
+    38,
+    40,
+    42,
+    44
+  ],
+  "cut_guest_time_estimate": 1796886424.868772,
+  "clock_estimate_uncertainty_seconds": 0.18575060367584229,
+  "sample_age_seconds": 0.3310856819152832,
+  "last_order_event_age_seconds": 0.3505241870880127,
+  "sample": {
+    "guest_time": 1796886424.5376866,
+    "last_event": {
+      "id": 284,
+      "kind": "order_filled",
+      "t": 1796886424.5182478
+    },
+    "last_order_event": {
+      "id": 284,
+      "kind": "order_filled",
+      "t": 1796886424.5182478
+    },
+    "journal_wal_bytes": 4124152,
+    "app_wal_bytes": 0
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "stop": {
+    "peer_pid": 14169,
+    "ended": true,
+    "already_sealed": false,
+    "generation": 1,
+    "last_event_id": 14,
+    "sealed": true,
+    "terminal": {
+      "status": "stopped",
+      "reason": "user_stop",
+      "written_by": "worker",
+      "generation": 1,
+      "t": 1796484715.6048386,
+      "last_event_id": 14,
+      "unresolved_receipts": []
+    }
+  },
+  "reply": {
+    "peer_pid": 14169,
+    "error": "conflict",
+    "command_id": "c20637d7c936",
+    "journaled": false,
+    "detail": "journal_sealed"
+  }
+}

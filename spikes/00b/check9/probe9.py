@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 from contextlib import closing
 import json
 from pathlib import Path
@@ -84,6 +85,86 @@ def all_integrity():
         except (OSError, sqlite3.Error) as exc:
             with_result[file.name] = [str(exc)]
     return with_result
+
+
+def publication_backlog():
+    with closing(readonly(paths.state_dir() / "app.db")) as db:
+        writer_heads = list(db.execute(
+            "SELECT s.session, COALESCE(p.event_id, 0) FROM sessions s "
+            "LEFT JOIN publication_heads p USING (session)"))
+    pending = {}
+    for session, head in writer_heads:
+        with closing(readonly(lease.journal_path(session))) as db:
+            ids = [row[0] for row in db.execute("SELECT id FROM events WHERE id>? ORDER BY id", (head,))]
+        if ids:
+            pending[session] = ids
+    return pending
+
+
+def commit_sample(session):
+    def wal_size(path):
+        wal = path.with_name(f"{path.name}-wal")
+        try:
+            return wal.stat().st_size
+        except FileNotFoundError:
+            return 0
+
+    file = lease.journal_path(session)
+    with closing(readonly(file)) as db:
+        event = db.execute("SELECT id, kind, t FROM events ORDER BY id DESC LIMIT 1").fetchone()
+        admission = db.execute("SELECT id, kind, t FROM events WHERE kind IN "
+                               "('command_received','order_accepted','order_filled') ORDER BY id DESC LIMIT 1").fetchone()
+    return {"guest_time": time.time(), "last_event": dict(event) if event else None,
+            "last_order_event": dict(admission) if admission else None, "journal_wal_bytes": wal_size(file),
+            "app_wal_bytes": wal_size(paths.state_dir() / "app.db")}
+
+
+def watch_terminal(session, stop):
+    from clipper_spike.peer import NativeError, native_request
+
+    # The API's guest timestamp precedes the independent journal read. A later journal
+    # terminal cannot validate an earlier API claim even if it arrives before our probe.
+    while not stop.exists():
+        sample = {}
+        try:
+            status, body = native_request("GET", "/v1/sessions", timeout=2)
+            sample.update(http_status=status, observed_at=time.time())
+            if status == 200:
+                row, = [row for row in body if row["session"] == session]
+                sample.update(status=row["status"], terminal=row["terminal"], api_journal=row["journal"])
+                try:
+                    with closing(readonly(lease.journal_path(session))) as db:
+                        sample["journal"] = lease.journal_head(db)
+                except sqlite3.Error as exc:
+                    sample["journal_read_error"] = str(exc)
+            else:
+                sample["error"] = body.get("error") if isinstance(body, dict) else None
+        except (NativeError, OSError) as exc:
+            sample.update(observed_at=time.time(), transport_error=type(exc).__name__)
+        print(json.dumps(sample), flush=True)
+        time.sleep(0.15)
+
+
+async def mcp_halt(session, client, reason):
+    from mcp.client.session import ClientSession
+    from mcp.client.stdio import StdioServerParameters, stdio_client
+
+    grant = paths.config_dir() / "grants" / f"{client}.token"
+    command = StdioServerParameters(command="/usr/bin/clipper-mcp", args=["--grant-file", str(grant)])
+
+    async def call(connection, name, args):
+        response = await connection.call_tool(name, args)
+        structured = getattr(response, "structured_content", None) or getattr(response, "structuredContent", None)
+        return structured if structured is not None else json.loads(response.content[0].text)
+
+    async with asyncio.timeout(25), stdio_client(command) as (read, write), ClientSession(read, write) as connection:
+        await connection.initialize()
+        tools = sorted(tool.name for tool in (await connection.list_tools()).tools)
+        principal = await call(connection, "whoami", {})
+        result = await call(connection, "halt_session", {"session_id": session, "reason": reason})
+        return {"transport": "stdio", "tools": tools, "principal": principal["principal"],
+                "http_status": result.get("http_status", 200),
+                "body": {key: result[key] for key in ("error", "scope", "halted", "applied") if key in result}}
 
 
 def progress(session):
@@ -191,8 +272,20 @@ def lifecycle(session):
     for name in ("lifecycle.log", "worker.log"):
         file = paths.state_dir() / name
         with file.open() as stream:
-            candidates = (line for line in stream if session in line)
-            evidence[name] = [row for row in map(json.loads, candidates) if row.get("session") == session]
+            rows, unparsed = [], []
+            for line in stream:
+                if session not in line:
+                    continue
+                try:
+                    row = json.loads(line)
+                except json.JSONDecodeError:
+                    unparsed.append(line.rstrip("\n"))  # e.g. a traceback line naming the session
+                    continue
+                if isinstance(row, dict) and row.get("session") == session:
+                    rows.append(row)
+            evidence[name] = rows
+            if unparsed:
+                evidence[f"{name}:unparsed"] = unparsed
     return evidence
 
 
@@ -208,13 +301,19 @@ def pin_app(ready):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("appdb", "journal", "dump", "progress", "seal-attempts", "worker-call", "lifecycle"):
+    for name in ("appdb", "journal", "dump", "progress", "seal-attempts", "worker-call", "lifecycle",
+                 "commit-sample", "watch-terminal", "mcp-halt"):
         command = sub.add_parser(name)
         command.add_argument("session")
         if name == "worker-call":
             command.add_argument("action", choices=("conflict", "sealed-conflict", "replay", "replay-held", "stop"))
             command.add_argument("value")
-    for name in ("integrity", "writer-settings"):
+        elif name == "watch-terminal":
+            command.add_argument("stop", type=Path)
+        elif name == "mcp-halt":
+            command.add_argument("client", choices=("check9-halt", "check9-read"))
+            command.add_argument("reason")
+    for name in ("integrity", "writer-settings", "publication-backlog"):
         sub.add_parser(name)
     sub.add_parser("pin-app").add_argument("ready")
     args = parser.parse_args()
@@ -223,17 +322,24 @@ def main():
     if args.command == "pin-app":
         pin_app(args.ready)
         return
+    if args.command == "watch-terminal":
+        watch_terminal(args.session, args.stop)
+        return
     if args.command == "worker-call":
         result = worker_request(args.session, args.action, args.value)
+    elif args.command == "mcp-halt":
+        result = asyncio.run(mcp_halt(args.session, args.client, args.reason))
     elif args.command == "dump":
         result = {"session": args.session, "app": appdb(args.session), "journal": journal(args.session)}
     elif args.command == "integrity":
         result = all_integrity()
     elif args.command == "writer-settings":
         result = writer_settings()
+    elif args.command == "publication-backlog":
+        result = publication_backlog()
     else:
         query = {"appdb": appdb, "journal": journal, "progress": progress, "seal-attempts": seal_attempts,
-                 "lifecycle": lifecycle}
+                 "lifecycle": lifecycle, "commit-sample": commit_sample}
         result = query[args.command](args.session)
     print(json.dumps(result, indent=2, allow_nan=False))
 

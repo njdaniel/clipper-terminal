@@ -1,0 +1,95 @@
+{
+  "boundary": "gw_after_receipt_reply",
+  "marker": {
+    "name": "gw_after_receipt_reply",
+    "pid": 4750,
+    "time": 1796484516.7671745
+  },
+  "session": "8d90bd06aa8d",
+  "command_id": "4a78a2fb616c",
+  "approval_id": "0e2264c22746",
+  "journal_prefix_preserved": {
+    "meta": 1,
+    "generations": 1,
+    "events": 13,
+    "positions": 1,
+    "cash": 1,
+    "attribution": 1,
+    "terminal": 0,
+    "seal": 0,
+    "commands": 2,
+    "orders": 1
+  },
+  "prefix_at_crash": {
+    "receipt": {
+      "command_id": "4a78a2fb616c",
+      "kind": "submit",
+      "digest": "31a5b1ce98ab0702dc892c67b30b4d8cb819d22ed7728ec248f24ccf55ae69d3",
+      "approval_id": "0e2264c22746",
+      "actor": "human:1000",
+      "login": "190",
+      "reason": "approved",
+      "order_id": null,
+      "payload": {
+        "order": {
+          "side": "buy",
+          "qty": 1.0,
+          "price": 1.0,
+          "fill_after": 0.2
+        },
+        "order_id": null
+      },
+      "status": "received",
+      "received_event": 11,
+      "resolving_event": null,
+      "t": 1796484516.7412324
+    },
+    "events": [
+      {
+        "id": 11,
+        "generation": 1,
+        "kind": "command_received",
+        "payload": {
+          "command_id": "4a78a2fb616c",
+          "kind": "submit",
+          "digest": "31a5b1ce98ab0702dc892c67b30b4d8cb819d22ed7728ec248f24ccf55ae69d3",
+          "approval_id": "0e2264c22746",
+          "actor": "human:1000",
+          "login": "190",
+          "reason": "approved",
+          "policy_revision": "synthetic-v1",
+          "order": {
+            "side": "buy",
+            "qty": 1.0,
+            "price": 1.0,
+            "fill_after": 0.2
+          },
+          "order_id": null,
+          "why": null,
+          "delay": 600.0,
+          "dispatch_expiry": 1796484546.6311545
+        },
+        "t": 1796484516.7412066
+      }
+    ],
+    "orders": []
+  },
+  "recovered_outbox": {
+    "state": "receipted",
+    "attempts": 2,
+    "receipt": {
+      "peer_pid": 5046,
+      "receipt": {
+        "command_id": "4a78a2fb616c",
+        "kind": "submit",
+        "digest": "31a5b1ce98ab0702dc892c67b30b4d8cb819d22ed7728ec248f24ccf55ae69d3",
+        "status": "received",
+        "event_id": 11,
+        "order_id": null,
+        "resolving_event": null
+      },
+      "duplicate": true
+    }
+  },
+  "verdict": "PASS"
+}

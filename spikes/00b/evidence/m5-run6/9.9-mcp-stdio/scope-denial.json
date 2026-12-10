@@ -1,0 +1,14 @@
+{
+  "transport": "stdio",
+  "tools": [
+    "halt_session",
+    "stream_state",
+    "whoami"
+  ],
+  "principal": "mcp:check9-read",
+  "http_status": 403,
+  "body": {
+    "error": "missing_scope",
+    "scope": "paper:halt"
+  }
+}

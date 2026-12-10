@@ -1,0 +1,168 @@
+[2026-12-04T23:35:19Z] Restoring the check 8 baseline m1-notoolchain
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:35:19Z] Saving disks.xml
+Disk cache modes: {'vda': 'none', 'vdb': 'none'}
+Domain 'clipper-0b' started
+
+[2026-12-04T23:35:20Z] Waiting up to 180s for initial guest SSH
+Connection timed out during banner exchange
+Connection to 127.0.0.1 port 2230 timed out
+Connection timed out during banner exchange
+Connection to 127.0.0.1 port 2230 timed out
+[2026-12-04T23:35:31Z] Staging check 9 tools and installing both 0.0.5 packages
+[2026-12-04T23:35:32Z] Saving package-sha256.txt
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following packages were automatically installed and are no longer required:
+  apt-config-icons-hidpi apt-config-icons-large apt-config-icons-large-hidpi
+  binutils-common binutils-x86-64-linux-gnu bpfcc-tools eog fakeroot
+  gcc-13-base gettext gir1.2-peas-1.0 gnome-system-monitor ieee-data
+  libalgorithm-diff-perl libalgorithm-diff-xs-perl libalgorithm-merge-perl
+  libasan8 libbinutils libbpfcc libcairomm-1.16-1 libcc1-0 libclang-cpp18
+  libctf-nobfd0 libctf0 libdpkg-perl libexempi8 libfakeroot
+  libfile-fcntllock-perl libframe6 libfwupdplugin5 libgcab-1.0-0 libgcc-13-dev
+  libgcc-14-dev libgeis1 libglibmm-2.68-1t64 libgprofng0 libgrail6
+  libgtkmm-4.0-0 libgtop-2.0-11 libgtop2-common libhwasan0 libisl23 libitm1
+  libllvm18 libllvm19 liblsan0 libmpc3 libpangomm-2.48-1t64 libpeas-1.0-0
+  libpeas-common libqt5x11extras5 libqt5xml5t64 libquadmath0 libsframe1
+  libsigc++-3.0-0 libsmbios-c2 libstdc++-13-dev libtsan2 libubsan1 libwoff1
+  lto-disabled-list popsicle-gtk python3-bpfcc python3-netaddr touchegg
+  webp-pixbuf-loader
+Use 'sudo apt autoremove' to remove them.
+The following NEW packages will be installed:
+  clipper clipper-runtime-0.0.5
+0 upgraded, 2 newly installed, 0 to remove and 60 not upgraded.
+Need to get 0 B/65.8 MB of archives.
+After this operation, 301 MB of additional disk space will be used.
+Get:1 /home/clipper/check9/clipper-runtime-0.0.5_0.0.5_amd64.deb clipper-runtime-0.0.5 amd64 0.0.5 [62.8 MB]
+Get:2 /home/clipper/check9/clipper_0.0.5_amd64.deb clipper amd64 0.0.5 [2,979 kB]
+debconf: unable to initialize frontend: Dialog
+debconf: (Dialog frontend will not work on a dumb terminal, an emacs shell buffer, or without a controlling terminal.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Teletype
+dpkg-preconfigure: unable to re-open stdin: 
+Selecting previously unselected package clipper-runtime-0.0.5.
+(Reading database… (Reading database… 5%(Reading database… 10%(Reading database… 15%(Reading database… 20%(Reading database… 25%(Reading database… 30%(Reading database… 35%(Reading database… 40%(Reading database… 45%(Reading database… 50%(Reading database… 55%(Reading database… 60%(Reading database… 65%(Reading database… 70%(Reading database… 75%(Reading database… 80%(Reading database… 85%(Reading database… 90%(Reading database… 95%(Reading database… 100%(Reading database… 263082 files and directories currently installed.)
+Preparing to unpack …/clipper-runtime-0.0.5_0.0.5_amd64.deb…
+Unpacking clipper-runtime-0.0.5 (0.0.5)…
+Selecting previously unselected package clipper.
+Preparing to unpack …/check9/clipper_0.0.5_amd64.deb…
+Unpacking clipper (0.0.5)…
+Setting up clipper-runtime-0.0.5 (0.0.5)…
+Setting up clipper (0.0.5)…
+Processing triggers for gnome-menus (3.36.0-1.1ubuntu3)…
+Processing triggers for desktop-file-utils (0.27-2build1)…
+[2026-12-04T23:35:36Z] Provisioning the test-only observer and enabling clipper lingering
+[2026-12-04T23:35:37Z] Saving guest-versions.txt
+[2026-12-04T23:35:37Z] Saving the baseline spike config and setting Restart=no for deterministic gateway crashes
+[2026-12-04T23:35:38Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:35:38Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:35:39Z] Saving writer-settings.json
+[2026-12-04T23:35:40Z] Beginning 9.7-data
+[2026-12-04T23:35:40Z] Stopping only clipper.service with systemctl, leaving worker units and the controller running
+[2026-12-04T23:35:42Z] Mounting /dev/vdb for the data layout
+[2026-12-04T23:35:43Z] Saving 9.7-data/mounts.txt
+[2026-12-04T23:35:43Z] Saving 9.7-data/space-initial.txt
+[2026-12-04T23:35:44Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:35:44Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:35:45Z] Configuring strategy rate 40/s, fill delay 0.2s, dispatch TTL 8s, storage budget 10s
+[2026-12-04T23:35:46Z] Started controller SSH pid 677743
+[2026-12-04T23:35:46Z] Saving 9.7-data/controller.json
+[2026-12-04T23:35:46Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:35:47Z] Saving 9.7-data/session-start.json
+[2026-12-04T23:35:47Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:35:48Z] Session bd8620c50393, controller login 54, worker clipper-session-bd8620c50393.service
+[2026-12-04T23:35:48Z] Waiting up to 35s for bd8620c50393 to become running
+[2026-12-04T23:35:48Z] Waiting up to 55s for controller command start_load bd8620c50393 --count 1
+{"event": "load_finished", "time": 1796427348.911186, "session": "bd8620c50393", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:35:49Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:35:49Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:35:49Z] Waiting up to 15s for at least five strategy fills before allocating the filler
+[2026-12-04T23:35:49Z] Saving 9.7-data/before-pressure.json
+[2026-12-04T23:35:50Z] Streaming native session and journal observations before filling the filesystem
+[2026-12-04T23:35:50Z] Waiting up to 10s for the first terminal timeline sample
+[2026-12-04T23:35:50Z] Allocating ext4 blocks to ENOSPC while the worker is committing strategy fills
+[2026-12-04T23:35:50Z] Saving 9.7-data/fill-disk.json
+[2026-12-04T23:35:52Z] Waiting up to 35s for a committed seal or API finalization_pending under pressure
+[2026-12-04T23:35:52Z] Saving 9.7-data/under-pressure.json
+[2026-12-04T23:35:52Z] Saving 9.7-data/space-under-pressure.txt
+[2026-12-04T23:35:52Z] Freeing ext4 blocks and waiting for repair and publication
+[2026-12-04T23:35:53Z] Saving 9.7-data/space-after-free.txt
+[2026-12-04T23:35:53Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:35:53Z] Saving 9.7-data/after-free.json
+[2026-12-04T23:35:53Z] Waiting up to 10s for a terminal observation after recovery
+[2026-12-04T23:35:54Z] Waiting up to 12s for the terminal timeline to finish
+[2026-12-04T23:35:54Z] Saving 9.7-data/pressure-timeline-verdict.json
+[2026-12-04T23:35:54Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:35:54Z] Saving 9.7-data/recovered.json
+[2026-12-04T23:35:55Z] Saving 9.7-data/integrity.json
+[2026-12-04T23:35:55Z] Saving 9.7-data/verdict.json
+[2026-12-04T23:35:55Z] Recovery invariants passed
+[2026-12-04T23:35:55Z] Waiting up to 8s for controller logout
+[2026-12-04T23:35:55Z] Removing filler and restoring data/state mounts
+[2026-12-04T23:35:55Z] Stopping only clipper.service with systemctl, leaving worker units and the controller running
+[2026-12-04T23:35:58Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:35:58Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:35:59Z] Case 9.7-data exit status 0
+[2026-12-04T23:35:59Z] Beginning 9.7-shared
+[2026-12-04T23:35:59Z] Stopping only clipper.service with systemctl, leaving worker units and the controller running
+[2026-12-04T23:36:00Z] Mounting /dev/vdb for the shared layout
+[2026-12-04T23:36:02Z] Saving 9.7-shared/mounts.txt
+[2026-12-04T23:36:02Z] Saving 9.7-shared/space-initial.txt
+[2026-12-04T23:36:03Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:36:03Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:36:04Z] Configuring strategy rate 40/s, fill delay 0.2s, dispatch TTL 8s, storage budget 10s
+[2026-12-04T23:36:04Z] Started controller SSH pid 684840
+[2026-12-04T23:36:04Z] Saving 9.7-shared/controller.json
+[2026-12-04T23:36:04Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:36:05Z] Saving 9.7-shared/session-start.json
+[2026-12-04T23:36:05Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:36:06Z] Session b1719d8b3e44, controller login 132, worker clipper-session-b1719d8b3e44.service
+[2026-12-04T23:36:06Z] Waiting up to 35s for b1719d8b3e44 to become running
+[2026-12-04T23:36:07Z] Waiting up to 55s for controller command start_load b1719d8b3e44 --count 1
+{"event": "load_finished", "time": 1796427367.6090589, "session": "b1719d8b3e44", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:36:07Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:36:07Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:36:08Z] Waiting up to 15s for at least five strategy fills before allocating the filler
+[2026-12-04T23:36:08Z] Saving 9.7-shared/before-pressure.json
+[2026-12-04T23:36:08Z] Streaming native session and journal observations before filling the filesystem
+[2026-12-04T23:36:08Z] Waiting up to 10s for the first terminal timeline sample
+[2026-12-04T23:36:09Z] Allocating ext4 blocks to ENOSPC while the worker is committing strategy fills
+[2026-12-04T23:36:09Z] Saving 9.7-shared/fill-disk.json
+[2026-12-04T23:36:10Z] Waiting up to 35s for a committed seal or API finalization_pending under pressure
+[2026-12-04T23:36:11Z] Saving 9.7-shared/under-pressure.json
+[2026-12-04T23:36:11Z] Saving 9.7-shared/space-under-pressure.txt
+[2026-12-04T23:36:11Z] Freeing ext4 blocks and waiting for repair and publication
+[2026-12-04T23:36:11Z] Saving 9.7-shared/space-after-free.txt
+[2026-12-04T23:36:12Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:36:12Z] Saving 9.7-shared/after-free.json
+[2026-12-04T23:36:12Z] Waiting up to 10s for a terminal observation after recovery
+[2026-12-04T23:36:12Z] Waiting up to 12s for the terminal timeline to finish
+[2026-12-04T23:36:13Z] Saving 9.7-shared/pressure-timeline-verdict.json
+[2026-12-04T23:36:13Z] Pinning an app.db read snapshot to prevent WAL frame reuse during the app.db write test
+[2026-12-04T23:36:13Z] Waiting up to 55s for controller command start_pin /home/clipper/check9/9.7-shared/app-pin-ready
+[2026-12-04T23:36:13Z] Waiting up to 10s for an established app.db read snapshot
+[2026-12-04T23:36:13Z] Saving 9.7-shared/app-fill-disk.json
+[2026-12-04T23:36:14Z] Saving 9.7-shared/prepare-under-pressure.json
+[2026-12-04T23:36:14Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/load9.py b1719d8b3e44 --prepare-only --count 256 --interval 0
+[2026-12-04T23:36:15Z] Freeing disk space and dropping the app.db WAL reader
+[2026-12-04T23:36:15Z] Waiting up to 55s for controller command stop_pin
+[2026-12-04T23:36:15Z] Saving 9.7-shared/prepare-after-pressure.json
+[2026-12-04T23:36:15Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/load9.py b1719d8b3e44 --prepare-only --count 1 --interval 0
+[2026-12-04T23:36:16Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:36:17Z] Saving 9.7-shared/recovered.json
+[2026-12-04T23:36:17Z] Saving 9.7-shared/integrity.json
+[2026-12-04T23:36:17Z] Saving 9.7-shared/verdict.json
+[2026-12-04T23:36:17Z] Recovery invariants passed
+[2026-12-04T23:36:18Z] Waiting up to 8s for controller logout
+[2026-12-04T23:36:18Z] Removing filler and restoring data/state mounts
+[2026-12-04T23:36:18Z] Stopping only clipper.service with systemctl, leaving worker units and the controller running
+[2026-12-04T23:36:20Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:36:20Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:36:21Z] Case 9.7-shared exit status 0
+RESULT PASS 9.7 all selected cases passed
+[2026-12-04T23:36:22Z] Removing the restart override, test configuration and killpoint files

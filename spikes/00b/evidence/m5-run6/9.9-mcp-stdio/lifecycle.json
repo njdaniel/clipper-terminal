@@ -1,0 +1,1596 @@
+{
+  "lifecycle.log": [
+    {
+      "t": 1796885871.6072843,
+      "event": "session_created",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "lease_dev": 64771,
+      "lease_ino": 1758763,
+      "lease_path": "/home/clipper/.local/share/clipper/sessions/ca5b106281a0.lock",
+      "journal": "/home/clipper/.local/share/clipper/sessions/ca5b106281a0.journal.db"
+    },
+    {
+      "t": 1796885871.6242876,
+      "event": "controller_bound",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "principal": "human:1000",
+      "login": "34",
+      "client": "cli",
+      "via": "audit_session",
+      "boot_id": "cfceae95-d37a-47a9-a6b8-7512ea326ea3",
+      "epoch": 1,
+      "since": 1796885871.6112454
+    },
+    {
+      "t": 1796885871.6577227,
+      "event": "intent_starting",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "generation": 1,
+      "unit": "clipper-session-ca5b106281a0.service",
+      "runtime": "0.0.5"
+    },
+    {
+      "t": 1796885871.700521,
+      "event": "unit_requested",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "unit": "clipper-session-ca5b106281a0.service",
+      "returncode": 0,
+      "invocation_id": "472198b6e3554bcfb76a762caf701e9a",
+      "active_state": "active"
+    },
+    {
+      "t": 1796885872.787037,
+      "event": "intent_running",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "generation": 1,
+      "invocation_id": "472198b6e3554bcfb76a762caf701e9a"
+    },
+    {
+      "t": 1796885873.196351,
+      "event": "approval_prepared",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "approval_id": "72365a322def",
+      "controller_epoch": 1,
+      "prepared_by": {
+        "principal": "human:1000",
+        "login": "34",
+        "client": "cli"
+      }
+    },
+    {
+      "t": 1796885873.2195103,
+      "event": "approval_consumed",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "approval_id": "72365a322def",
+      "command_id": "c8c6ff4b9a98",
+      "controller": "34"
+    },
+    {
+      "t": 1796885878.7988393,
+      "event": "approval_prepared",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "approval_id": "e88a1fbd968e",
+      "controller_epoch": 1,
+      "prepared_by": {
+        "principal": "human:1000",
+        "login": "34",
+        "client": "cli"
+      }
+    },
+    {
+      "t": 1796885879.8660069,
+      "event": "approval_consumed",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "approval_id": "e88a1fbd968e",
+      "command_id": "f8a37a07f529",
+      "controller": "34"
+    },
+    {
+      "t": 1796885881.4129853,
+      "event": "approval_prepared",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "approval_id": "2dab7923bdd8",
+      "controller_epoch": 1,
+      "prepared_by": {
+        "principal": "human:1000",
+        "login": "34",
+        "client": "cli"
+      }
+    },
+    {
+      "t": 1796885882.5185297,
+      "event": "approval_consumed",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "approval_id": "2dab7923bdd8",
+      "command_id": "ebb8abe6dbfd",
+      "controller": "34"
+    },
+    {
+      "t": 1796885884.1049697,
+      "event": "approval_prepared",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "approval_id": "9cf426cb36f1",
+      "controller_epoch": 1,
+      "prepared_by": {
+        "principal": "human:1000",
+        "login": "34",
+        "client": "cli"
+      }
+    },
+    {
+      "t": 1796885885.289411,
+      "event": "approval_consumed",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "approval_id": "9cf426cb36f1",
+      "command_id": "56859ecf392f",
+      "controller": "34"
+    },
+    {
+      "t": 1796885886.4920797,
+      "event": "approval_prepared",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "approval_id": "855ba4ec09cb",
+      "controller_epoch": 1,
+      "prepared_by": {
+        "principal": "human:1000",
+        "login": "34",
+        "client": "cli"
+      }
+    },
+    {
+      "t": 1796885887.864892,
+      "event": "approval_consumed",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "approval_id": "855ba4ec09cb",
+      "command_id": "305dc360015a",
+      "controller": "34"
+    },
+    {
+      "t": 1796885895.9057095,
+      "event": "approval_prepared",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "approval_id": "0d6365cebc6d",
+      "controller_epoch": 1,
+      "prepared_by": {
+        "principal": "human:1000",
+        "login": "34",
+        "client": "cli"
+      }
+    },
+    {
+      "t": 1796885899.716649,
+      "event": "control_refused",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "action": "reenable",
+      "why": "not_controller",
+      "caller": {
+        "kind": "human",
+        "principal": "human:1000",
+        "login": "125",
+        "via": "audit_session",
+        "login_state": "active",
+        "client": "cli",
+        "pid": 3541
+      },
+      "controller_login": "34"
+    },
+    {
+      "t": 1796885931.5048406,
+      "event": "approval_consumed",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "approval_id": "0d6365cebc6d",
+      "command_id": "993137a364cc",
+      "controller": "34"
+    },
+    {
+      "t": 1796885934.4586246,
+      "event": "takeover_repair_only",
+      "service_pid": 1523,
+      "session": "ca5b106281a0",
+      "reason_if_unsealed": "worker_exited",
+      "terminal": {
+        "status": "stopped",
+        "reason": "user_stop",
+        "written_by": "worker",
+        "generation": 1,
+        "t": 1796885933.1580184,
+        "last_event_id": 572,
+        "unresolved_receipts": []
+      },
+      "unit_active_state": "inactive",
+      "unit_invocation_id": null,
+      "intent_invocation_id": "472198b6e3554bcfb76a762caf701e9a",
+      "unit_error": null
+    }
+  ],
+  "worker.log": [
+    {
+      "t": 1796885871.8403127,
+      "event": "worker_started",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "generation": 1,
+      "invocation_id": "472198b6e3554bcfb76a762caf701e9a",
+      "controller": {
+        "principal": "human:1000",
+        "login": "34",
+        "client": "cli"
+      },
+      "lease_fds": [
+        {
+          "fd": 4,
+          "target": "/home/clipper/.local/share/clipper/sessions/ca5b106281a0.lock",
+          "cloexec": true
+        },
+        {
+          "fd": 5,
+          "target": "/home/clipper/.local/share/clipper/sessions/ca5b106281a0.journal.db",
+          "cloexec": true
+        },
+        {
+          "fd": 6,
+          "target": "/home/clipper/.local/share/clipper/sessions/ca5b106281a0.journal.db-wal",
+          "cloexec": true
+        },
+        {
+          "fd": 7,
+          "target": "/home/clipper/.local/share/clipper/sessions/ca5b106281a0.journal.db-shm",
+          "cloexec": true
+        }
+      ]
+    },
+    {
+      "t": 1796885871.8487127,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-22802885319",
+      "kind": "submit",
+      "event_id": 3,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885872.0616398,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-23015397409",
+      "kind": "submit",
+      "event_id": 6,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885872.2747624,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-23228733333",
+      "kind": "submit",
+      "event_id": 10,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885872.5001986,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-23448941765",
+      "kind": "submit",
+      "event_id": 14,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885872.891047,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-23845162297",
+      "kind": "submit",
+      "event_id": 19,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885873.1113675,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-24060691981",
+      "kind": "submit",
+      "event_id": 23,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885873.261663,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "c8c6ff4b9a98",
+      "kind": "submit",
+      "event_id": 27,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885873.331948,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-24286160828",
+      "kind": "submit",
+      "event_id": 30,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885873.5527399,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-24506806956",
+      "kind": "submit",
+      "event_id": 35,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885873.7664592,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-24720328847",
+      "kind": "submit",
+      "event_id": 39,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885873.9862497,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-24939726788",
+      "kind": "submit",
+      "event_id": 44,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885874.207815,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-25161649615",
+      "kind": "submit",
+      "event_id": 48,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885874.4271967,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-25374931869",
+      "kind": "submit",
+      "event_id": 52,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885874.643254,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-25596713977",
+      "kind": "submit",
+      "event_id": 56,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885874.861214,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-25815283054",
+      "kind": "submit",
+      "event_id": 61,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885875.0768602,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-26028937775",
+      "kind": "submit",
+      "event_id": 65,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885875.2907681,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-26244567247",
+      "kind": "submit",
+      "event_id": 69,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885875.5119634,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-26458139158",
+      "kind": "submit",
+      "event_id": 73,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885875.7256968,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-26679266932",
+      "kind": "submit",
+      "event_id": 77,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885875.9491541,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-26903288151",
+      "kind": "submit",
+      "event_id": 82,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885876.1668093,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-27120426782",
+      "kind": "submit",
+      "event_id": 86,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885876.3809135,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-27334617476",
+      "kind": "submit",
+      "event_id": 90,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885876.5958903,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-27549058530",
+      "kind": "submit",
+      "event_id": 94,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885876.8093133,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-27763172896",
+      "kind": "submit",
+      "event_id": 98,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885877.028602,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-27981209387",
+      "kind": "submit",
+      "event_id": 103,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885877.242195,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-28196163156",
+      "kind": "submit",
+      "event_id": 107,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885877.4571497,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-28410017644",
+      "kind": "submit",
+      "event_id": 111,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885877.674225,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-28627650200",
+      "kind": "submit",
+      "event_id": 115,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885877.8920827,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-28846151857",
+      "kind": "submit",
+      "event_id": 120,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885878.1150546,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-29065831374",
+      "kind": "submit",
+      "event_id": 124,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885878.3353956,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-29285180285",
+      "kind": "submit",
+      "event_id": 128,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885878.5537708,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-29502807439",
+      "kind": "submit",
+      "event_id": 132,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885878.7683167,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-29721859463",
+      "kind": "submit",
+      "event_id": 136,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885878.9868116,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-29939861905",
+      "kind": "submit",
+      "event_id": 141,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885879.201035,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-30154331988",
+      "kind": "submit",
+      "event_id": 145,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885879.414688,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-30368392914",
+      "kind": "submit",
+      "event_id": 149,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885879.6288228,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-30582126343",
+      "kind": "submit",
+      "event_id": 153,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885879.8444617,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-30798071804",
+      "kind": "submit",
+      "event_id": 157,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885879.9021392,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "f8a37a07f529",
+      "kind": "submit",
+      "event_id": 158,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885880.0653803,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-31019542896",
+      "kind": "submit",
+      "event_id": 165,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885880.279334,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-31233064746",
+      "kind": "submit",
+      "event_id": 169,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885880.4971912,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-31450057377",
+      "kind": "submit",
+      "event_id": 173,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885880.7124448,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-31664812518",
+      "kind": "submit",
+      "event_id": 177,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885880.9371738,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-31888201513",
+      "kind": "submit",
+      "event_id": 182,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885881.1629007,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-32114044156",
+      "kind": "submit",
+      "event_id": 186,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885881.3954813,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-32341622264",
+      "kind": "submit",
+      "event_id": 190,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885881.611913,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-32565337035",
+      "kind": "submit",
+      "event_id": 194,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885881.828147,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-32781641562",
+      "kind": "submit",
+      "event_id": 198,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885882.0499763,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-33003301042",
+      "kind": "submit",
+      "event_id": 203,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885882.2739203,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-33225363919",
+      "kind": "submit",
+      "event_id": 207,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885882.4918506,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-33445379704",
+      "kind": "submit",
+      "event_id": 211,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885882.5649843,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "ebb8abe6dbfd",
+      "kind": "submit",
+      "event_id": 212,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885882.7125914,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-33666433628",
+      "kind": "submit",
+      "event_id": 218,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885882.9318254,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-33885776479",
+      "kind": "submit",
+      "event_id": 223,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885883.147177,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-34100954296",
+      "kind": "submit",
+      "event_id": 227,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885883.364181,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-34314112660",
+      "kind": "submit",
+      "event_id": 231,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885883.628112,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-34541298722",
+      "kind": "submit",
+      "event_id": 235,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885883.7537377,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-34702822238",
+      "kind": "submit",
+      "event_id": 239,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885883.8705554,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-34822807368",
+      "kind": "submit",
+      "event_id": 243,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885884.0895588,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-35043447947",
+      "kind": "submit",
+      "event_id": 248,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885884.3123658,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-35261823615",
+      "kind": "submit",
+      "event_id": 252,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885884.5291367,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-35479551630",
+      "kind": "submit",
+      "event_id": 256,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885884.7335331,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-35690250156",
+      "kind": "submit",
+      "event_id": 260,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885884.9404466,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-35897464102",
+      "kind": "submit",
+      "event_id": 265,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885885.1534429,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-36105780168",
+      "kind": "submit",
+      "event_id": 269,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885885.3707073,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-36325926973",
+      "kind": "submit",
+      "event_id": 273,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885885.5749352,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-36531825930",
+      "kind": "submit",
+      "event_id": 277,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885885.7799416,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-36736472199",
+      "kind": "submit",
+      "event_id": 281,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885885.9900234,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-36942366737",
+      "kind": "submit",
+      "event_id": 286,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885886.1998134,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-37156308284",
+      "kind": "submit",
+      "event_id": 290,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885886.4169717,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-37370545230",
+      "kind": "submit",
+      "event_id": 294,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885886.6219137,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-37578966176",
+      "kind": "submit",
+      "event_id": 298,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885886.8276386,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-37783941881",
+      "kind": "submit",
+      "event_id": 302,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885887.063053,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-38007099358",
+      "kind": "submit",
+      "event_id": 307,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885887.2723649,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-38227706067",
+      "kind": "submit",
+      "event_id": 311,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885887.489493,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-38436247342",
+      "kind": "submit",
+      "event_id": 315,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885887.697449,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-38654259934",
+      "kind": "submit",
+      "event_id": 319,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885887.9198604,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-38867145491",
+      "kind": "submit",
+      "event_id": 324,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885888.1353085,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-39091513097",
+      "kind": "submit",
+      "event_id": 328,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885888.3736541,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-39318826498",
+      "kind": "submit",
+      "event_id": 332,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885888.5881853,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-39536723650",
+      "kind": "submit",
+      "event_id": 336,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885888.892762,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-39844018581",
+      "kind": "submit",
+      "event_id": 341,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885889.1139836,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-40066080667",
+      "kind": "submit",
+      "event_id": 345,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885889.3242614,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-40278992914",
+      "kind": "submit",
+      "event_id": 349,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885889.5319219,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-40487068473",
+      "kind": "submit",
+      "event_id": 353,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885889.6128306,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "56859ecf392f",
+      "kind": "submit",
+      "event_id": 354,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885889.7378721,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-40694055381",
+      "kind": "submit",
+      "event_id": 358,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885889.9544523,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-40907257246",
+      "kind": "submit",
+      "event_id": 363,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885890.1782053,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-41130814828",
+      "kind": "submit",
+      "event_id": 367,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885890.3975248,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-41349050668",
+      "kind": "submit",
+      "event_id": 371,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885890.6588368,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-41562068864",
+      "kind": "submit",
+      "event_id": 375,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885890.7802022,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-41733385245",
+      "kind": "submit",
+      "event_id": 379,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885891.00234,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-41953427640",
+      "kind": "submit",
+      "event_id": 384,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885891.2082198,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-42164029055",
+      "kind": "submit",
+      "event_id": 388,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885891.4500127,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-42406330445",
+      "kind": "submit",
+      "event_id": 392,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885891.6641555,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-42619747867",
+      "kind": "submit",
+      "event_id": 396,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885891.8879025,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-42843910646",
+      "kind": "submit",
+      "event_id": 401,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885892.1006825,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-43055697411",
+      "kind": "submit",
+      "event_id": 405,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885892.3072808,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-43262575671",
+      "kind": "submit",
+      "event_id": 409,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885892.5127764,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-43468523718",
+      "kind": "submit",
+      "event_id": 413,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885892.7199588,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-43675414698",
+      "kind": "submit",
+      "event_id": 417,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885892.9308772,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-43887408622",
+      "kind": "submit",
+      "event_id": 422,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885893.1478348,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-44103918997",
+      "kind": "submit",
+      "event_id": 426,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885893.3545935,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-44309503648",
+      "kind": "submit",
+      "event_id": 430,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885893.5655358,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-44521804800",
+      "kind": "submit",
+      "event_id": 434,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885893.7701488,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-44726991713",
+      "kind": "submit",
+      "event_id": 438,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885893.9769611,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-44932662264",
+      "kind": "submit",
+      "event_id": 443,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885898.1687865,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "5fe9d268a1c0",
+      "kind": "cancel",
+      "event_id": 452,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885929.0611498,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-80014896674",
+      "kind": "submit",
+      "event_id": 488,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885929.2704394,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-80224396971",
+      "kind": "submit",
+      "event_id": 491,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885929.4896536,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-80437484066",
+      "kind": "submit",
+      "event_id": 495,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885929.7034907,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-80656695178",
+      "kind": "submit",
+      "event_id": 499,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885929.922508,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-80876631671",
+      "kind": "submit",
+      "event_id": 504,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885930.14061,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-81093881340",
+      "kind": "submit",
+      "event_id": 508,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885930.3552914,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-81308658490",
+      "kind": "submit",
+      "event_id": 512,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885930.5708008,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-81524287594",
+      "kind": "submit",
+      "event_id": 516,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885930.792403,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-81746157131",
+      "kind": "submit",
+      "event_id": 520,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885931.0147307,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-81968325457",
+      "kind": "submit",
+      "event_id": 525,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885931.2340522,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-82188036080",
+      "kind": "submit",
+      "event_id": 529,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885931.455037,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-82405941436",
+      "kind": "submit",
+      "event_id": 533,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885931.5412116,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "993137a364cc",
+      "kind": "submit",
+      "event_id": 534,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885931.6781452,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-82629717892",
+      "kind": "submit",
+      "event_id": 540,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885931.9001298,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-82854031913",
+      "kind": "submit",
+      "event_id": 546,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885932.1145923,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-83067964071",
+      "kind": "submit",
+      "event_id": 550,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885932.334179,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-83287754317",
+      "kind": "submit",
+      "event_id": 554,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885932.5539858,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-83501849713",
+      "kind": "submit",
+      "event_id": 558,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885932.7791011,
+      "event": "command_received",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "command_id": "strategy-1-83728518043",
+      "kind": "submit",
+      "event_id": 562,
+      "refusal_reason": null
+    },
+    {
+      "t": 1796885932.933598,
+      "event": "end_requested",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "status": "stopped",
+      "reason": "user_stop",
+      "source": "controller"
+    },
+    {
+      "t": 1796885933.0122175,
+      "event": "end_started",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "status": "stopped",
+      "reason": "user_stop",
+      "source": "controller"
+    },
+    {
+      "t": 1796885933.0269303,
+      "event": "end_cancels_sent",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "unresolved": [
+        {
+          "command_id": "end-stopped-strategy-1-83728518043-o",
+          "kind": "cancel",
+          "status": "dispatched",
+          "order_id": "strategy-1-83728518043-o",
+          "approval_id": null,
+          "actor": "end_procedure",
+          "received_event": 569
+        },
+        {
+          "order_id": "strategy-1-83728518043-o",
+          "status": "pending_cancel",
+          "command_id": "strategy-1-83728518043"
+        }
+      ]
+    },
+    {
+      "t": 1796885933.1867108,
+      "event": "worker_terminal",
+      "pid": 2063,
+      "session": "ca5b106281a0",
+      "status": "stopped",
+      "reason": "user_stop",
+      "source": "controller",
+      "seconds": 0.181,
+      "result": {
+        "already_sealed": false,
+        "generation": 1,
+        "last_event_id": 572,
+        "sealed": true,
+        "terminal": {
+          "status": "stopped",
+          "reason": "user_stop",
+          "written_by": "worker",
+          "generation": 1,
+          "t": 1796885933.1580184,
+          "last_event_id": 572,
+          "unresolved_receipts": []
+        }
+      }
+    }
+  ]
+}

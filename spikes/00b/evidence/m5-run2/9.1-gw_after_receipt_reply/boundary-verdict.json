@@ -1,0 +1,83 @@
+{
+  "boundary": "gw_after_receipt_reply",
+  "marker": {
+    "name": "gw_after_receipt_reply",
+    "pid": 4474,
+    "time": 1796425932.5487201
+  },
+  "session": "46d5576b98c7",
+  "command_id": "d1c214295ec0",
+  "approval_id": "4adcfbb389b7",
+  "prefix_at_crash": {
+    "receipt": {
+      "command_id": "d1c214295ec0",
+      "kind": "submit",
+      "digest": "e1ff13af554ed6cd035f3dfe2d9537e9f68c525410168c76f8c44e4dc863dfd8",
+      "approval_id": "4adcfbb389b7",
+      "actor": "human:1000",
+      "login": "188",
+      "reason": "approved",
+      "order_id": null,
+      "payload": {
+        "order": {
+          "side": "buy",
+          "qty": 1.0,
+          "price": 1.0,
+          "fill_after": 0.2
+        },
+        "order_id": null
+      },
+      "status": "received",
+      "received_event": 10,
+      "resolving_event": null,
+      "t": 1796425932.546449
+    },
+    "events": [
+      {
+        "id": 10,
+        "generation": 1,
+        "kind": "command_received",
+        "payload": {
+          "command_id": "d1c214295ec0",
+          "kind": "submit",
+          "digest": "e1ff13af554ed6cd035f3dfe2d9537e9f68c525410168c76f8c44e4dc863dfd8",
+          "approval_id": "4adcfbb389b7",
+          "actor": "human:1000",
+          "login": "188",
+          "reason": "approved",
+          "policy_revision": "synthetic-v1",
+          "order": {
+            "side": "buy",
+            "qty": 1.0,
+            "price": 1.0,
+            "fill_after": 0.2
+          },
+          "order_id": null,
+          "why": null,
+          "delay": 600.0,
+          "dispatch_expiry": 1796425962.5180204
+        },
+        "t": 1796425932.5464346
+      }
+    ],
+    "orders": []
+  },
+  "recovered_outbox": {
+    "state": "receipted",
+    "attempts": 2,
+    "receipt": {
+      "peer_pid": 5018,
+      "receipt": {
+        "command_id": "d1c214295ec0",
+        "kind": "submit",
+        "digest": "e1ff13af554ed6cd035f3dfe2d9537e9f68c525410168c76f8c44e4dc863dfd8",
+        "status": "received",
+        "event_id": 10,
+        "order_id": null,
+        "resolving_event": null
+      },
+      "duplicate": true
+    }
+  },
+  "verdict": "PASS"
+}

@@ -1,0 +1,45 @@
+{
+  "boundary": "gw_after_outbox_commit",
+  "marker": {
+    "name": "gw_after_outbox_commit",
+    "pid": 2784,
+    "time": 1796484484.7822328
+  },
+  "session": "0d3222433b8d",
+  "command_id": "b365bafaff0f",
+  "approval_id": "388e4c5730cc",
+  "journal_prefix_preserved": {
+    "meta": 1,
+    "generations": 1,
+    "events": 11,
+    "positions": 1,
+    "cash": 1,
+    "attribution": 1,
+    "terminal": 0,
+    "seal": 0,
+    "commands": 1,
+    "orders": 1
+  },
+  "prefix_at_crash": {
+    "receipt": null,
+    "events": [],
+    "orders": []
+  },
+  "recovered_outbox": {
+    "state": "receipted",
+    "attempts": 1,
+    "receipt": {
+      "peer_pid": 3190,
+      "receipt": {
+        "command_id": "b365bafaff0f",
+        "kind": "submit",
+        "digest": "b5671a546eeec56462351d1c618b4792a29140a3ef90241fdfb2d63168f84dc9",
+        "status": "received",
+        "event_id": 14,
+        "order_id": null,
+        "resolving_event": null
+      }
+    }
+  },
+  "verdict": "PASS"
+}

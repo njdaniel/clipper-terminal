@@ -1,0 +1,37 @@
+{
+  "boundary": "wk_before_receipt_commit",
+  "marker": {
+    "name": "wk_before_receipt_commit",
+    "pid": 10899,
+    "time": 1796484628.938182
+  },
+  "session": "9c7dae6f7fc3",
+  "command_id": "5092c0b82a34",
+  "approval_id": "36197409f1b8",
+  "journal_prefix_preserved": {
+    "meta": 1,
+    "generations": 1,
+    "events": 9,
+    "positions": 1,
+    "cash": 1,
+    "attribution": 1,
+    "terminal": 1,
+    "seal": 1,
+    "commands": 1,
+    "orders": 1
+  },
+  "prefix_at_crash": {
+    "receipt": null,
+    "events": [],
+    "orders": []
+  },
+  "recovered_outbox": {
+    "state": "expired_undelivered",
+    "attempts": 1,
+    "receipt": {
+      "lookup": true,
+      "receipt": null
+    }
+  },
+  "verdict": "PASS"
+}

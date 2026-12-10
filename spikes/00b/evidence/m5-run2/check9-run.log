@@ -1,0 +1,2123 @@
+[2026-12-04T23:11:01Z] Restoring the check 8 baseline m1-notoolchain
+[2026-12-04T23:11:02Z] Saving disks.xml
+Disk cache modes: {'vda': 'none', 'vdb': 'none'}
+Domain 'clipper-0b' started
+
+[2026-12-04T23:11:02Z] Waiting up to 180s for initial guest SSH
+Connection timed out during banner exchange
+Connection to 127.0.0.1 port 2230 timed out
+Connection timed out during banner exchange
+Connection to 127.0.0.1 port 2230 timed out
+[2026-12-04T23:11:13Z] Staging check 9 tools and installing both 0.0.5 packages
+[2026-12-04T23:11:14Z] Saving package-sha256.txt
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following packages were automatically installed and are no longer required:
+  apt-config-icons-hidpi apt-config-icons-large apt-config-icons-large-hidpi
+  binutils-common binutils-x86-64-linux-gnu bpfcc-tools eog fakeroot
+  gcc-13-base gettext gir1.2-peas-1.0 gnome-system-monitor ieee-data
+  libalgorithm-diff-perl libalgorithm-diff-xs-perl libalgorithm-merge-perl
+  libasan8 libbinutils libbpfcc libcairomm-1.16-1 libcc1-0 libclang-cpp18
+  libctf-nobfd0 libctf0 libdpkg-perl libexempi8 libfakeroot
+  libfile-fcntllock-perl libframe6 libfwupdplugin5 libgcab-1.0-0 libgcc-13-dev
+  libgcc-14-dev libgeis1 libglibmm-2.68-1t64 libgprofng0 libgrail6
+  libgtkmm-4.0-0 libgtop-2.0-11 libgtop2-common libhwasan0 libisl23 libitm1
+  libllvm18 libllvm19 liblsan0 libmpc3 libpangomm-2.48-1t64 libpeas-1.0-0
+  libpeas-common libqt5x11extras5 libqt5xml5t64 libquadmath0 libsframe1
+  libsigc++-3.0-0 libsmbios-c2 libstdc++-13-dev libtsan2 libubsan1 libwoff1
+  lto-disabled-list popsicle-gtk python3-bpfcc python3-netaddr touchegg
+  webp-pixbuf-loader
+Use 'sudo apt autoremove' to remove them.
+The following NEW packages will be installed:
+  clipper clipper-runtime-0.0.5
+0 upgraded, 2 newly installed, 0 to remove and 60 not upgraded.
+Need to get 0 B/65.8 MB of archives.
+After this operation, 301 MB of additional disk space will be used.
+Get:1 /home/clipper/check9/clipper-runtime-0.0.5_0.0.5_amd64.deb clipper-runtime-0.0.5 amd64 0.0.5 [62.8 MB]
+Get:2 /home/clipper/check9/clipper_0.0.5_amd64.deb clipper amd64 0.0.5 [2,979 kB]
+debconf: unable to initialize frontend: Dialog
+debconf: (Dialog frontend will not work on a dumb terminal, an emacs shell buffer, or without a controlling terminal.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Teletype
+dpkg-preconfigure: unable to re-open stdin: 
+Selecting previously unselected package clipper-runtime-0.0.5.
+(Reading database… (Reading database… 5%(Reading database… 10%(Reading database… 15%(Reading database… 20%(Reading database… 25%(Reading database… 30%(Reading database… 35%(Reading database… 40%(Reading database… 45%(Reading database… 50%(Reading database… 55%(Reading database… 60%(Reading database… 65%(Reading database… 70%(Reading database… 75%(Reading database… 80%(Reading database… 85%(Reading database… 90%(Reading database… 95%(Reading database… 100%(Reading database… 263082 files and directories currently installed.)
+Preparing to unpack …/clipper-runtime-0.0.5_0.0.5_amd64.deb…
+Unpacking clipper-runtime-0.0.5 (0.0.5)…
+Selecting previously unselected package clipper.
+Preparing to unpack …/check9/clipper_0.0.5_amd64.deb…
+Unpacking clipper (0.0.5)…
+Setting up clipper-runtime-0.0.5 (0.0.5)…
+Setting up clipper (0.0.5)…
+Processing triggers for gnome-menus (3.36.0-1.1ubuntu3)…
+Processing triggers for desktop-file-utils (0.27-2build1)…
+[2026-12-04T23:11:18Z] Provisioning the test-only observer and enabling clipper lingering
+[2026-12-04T23:11:18Z] Saving guest-versions.txt
+[2026-12-04T23:11:18Z] Saving the baseline spike config and setting Restart=no for deterministic gateway crashes
+[2026-12-04T23:11:19Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:11:20Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:11:21Z] Saving writer-settings.json
+[2026-12-04T23:11:21Z] Beginning 9.1-gw_after_expiry_lookup
+[2026-12-04T23:11:21Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:11:22Z] Started controller SSH pid 108874
+[2026-12-04T23:11:22Z] Saving 9.1-gw_after_expiry_lookup/controller.json
+[2026-12-04T23:11:22Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:11:23Z] Saving 9.1-gw_after_expiry_lookup/session-start.json
+[2026-12-04T23:11:23Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:11:24Z] Session 3a3ca90287d3, controller login 28, worker clipper-session-3a3ca90287d3.service
+[2026-12-04T23:11:24Z] Waiting up to 35s for 3a3ca90287d3 to become running
+[2026-12-04T23:11:24Z] Waiting up to 55s for controller command start_load 3a3ca90287d3 --count 1
+{"event": "load_finished", "time": 1796425884.8771448, "session": "3a3ca90287d3", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:11:25Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:11:25Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:11:25Z] Waiting up to 55s for controller command stop_load
+[2026-12-04T23:11:25Z] Arming gw_after_receipt_reply (skip=0)
+[2026-12-04T23:11:26Z] Saving 9.1-gw_after_expiry_lookup/target-load.jsonl
+[2026-12-04T23:11:26Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/load9.py 3a3ca90287d3 --count 1
+{"event": "transport_error", "time": 1796425886.4805765, "stage": "approve", "session": "3a3ca90287d3", "attempt": 1, "approval_id": "de35203aedde", "error": "service_disconnected"}
+{"event": "load_finished", "time": 1796425886.5806887, "session": "3a3ca90287d3", "attempts": 1, "acknowledgements": 0}
+[2026-12-04T23:11:27Z] Waiting up to 30s for gw_after_receipt_reply to fire
+[2026-12-04T23:11:27Z] Saving 9.1-gw_after_expiry_lookup/staged-fired.json
+[2026-12-04T23:11:27Z] Waiting up to 25s for clipper.service to exit
+[2026-12-04T23:11:27Z] Saving 9.1-gw_after_expiry_lookup/staged-fired-unit.txt
+[2026-12-04T23:11:27Z] Saving 9.1-gw_after_expiry_lookup/staged.json
+[2026-12-04T23:11:28Z] Holding gateway down through guest dispatch expiry 1796425894.4541872 for dc05dd7aa11a (alive worker, receipt=1)
+[2026-12-04T23:11:34Z] Saving 9.1-gw_after_expiry_lookup/expired-before-restart.json
+[2026-12-04T23:11:35Z] Arming gw_after_expiry_lookup (skip=0)
+[2026-12-04T23:11:35Z] Starting gateway to reach the armed expiry-lookup boundary
+[2026-12-04T23:11:35Z] Waiting up to 30s for gw_after_expiry_lookup to fire
+[2026-12-04T23:11:36Z] Saving 9.1-gw_after_expiry_lookup/fired.json
+[2026-12-04T23:11:36Z] Waiting up to 25s for clipper.service to exit
+[2026-12-04T23:11:36Z] Saving 9.1-gw_after_expiry_lookup/fired-unit.txt
+[2026-12-04T23:11:37Z] Saving 9.1-gw_after_expiry_lookup/after-kill.json
+[2026-12-04T23:11:37Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:11:37Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:11:38Z] Waiting up to 30s for expiry settlement with the original worker
+[2026-12-04T23:11:38Z] Requesting the controller's stop of 3a3ca90287d3
+[2026-12-04T23:11:38Z] Saving 9.1-gw_after_expiry_lookup/stop-reply.json
+[2026-12-04T23:11:38Z] Waiting up to 55s for controller command clipper session stop 3a3ca90287d3
+[2026-12-04T23:11:39Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:11:40Z] Saving 9.1-gw_after_expiry_lookup/recovered.json
+[2026-12-04T23:11:40Z] Saving 9.1-gw_after_expiry_lookup/integrity.json
+[2026-12-04T23:11:41Z] Saving 9.1-gw_after_expiry_lookup/verdict.json
+[2026-12-04T23:11:41Z] Recovery invariants passed
+[2026-12-04T23:11:41Z] Saving 9.1-gw_after_expiry_lookup/boundary-verdict.json
+[2026-12-04T23:11:41Z] Waiting up to 8s for controller logout
+[2026-12-04T23:11:42Z] Case 9.1-gw_after_expiry_lookup exit status 0
+[2026-12-04T23:11:42Z] Beginning 9.1-gw_after_outbox_commit
+[2026-12-04T23:11:42Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 30s, storage budget 30s
+[2026-12-04T23:11:42Z] Started controller SSH pid 109575
+[2026-12-04T23:11:42Z] Saving 9.1-gw_after_outbox_commit/controller.json
+[2026-12-04T23:11:42Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:11:43Z] Saving 9.1-gw_after_outbox_commit/session-start.json
+[2026-12-04T23:11:43Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:11:44Z] Session 8ee5dff552e7, controller login 89, worker clipper-session-8ee5dff552e7.service
+[2026-12-04T23:11:44Z] Waiting up to 35s for 8ee5dff552e7 to become running
+[2026-12-04T23:11:44Z] Waiting up to 55s for controller command start_load 8ee5dff552e7 --count 1
+{"event": "load_finished", "time": 1796425905.277112, "session": "8ee5dff552e7", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:11:45Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:11:45Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:11:45Z] Waiting up to 20s for the seed outbox to settle
+[2026-12-04T23:11:46Z] Saving 9.1-gw_after_outbox_commit/before-arm.json
+[2026-12-04T23:11:46Z] Arming gw_after_outbox_commit (skip=0)
+[2026-12-04T23:11:46Z] Saving 9.1-gw_after_outbox_commit/target-load.jsonl
+[2026-12-04T23:11:46Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/load9.py 8ee5dff552e7 --count 1 --delay 0
+{"event": "transport_error", "time": 1796425907.0479183, "stage": "approve", "session": "8ee5dff552e7", "attempt": 1, "approval_id": "3b0cf13508ee", "error": "service_disconnected"}
+{"event": "load_finished", "time": 1796425907.1480405, "session": "8ee5dff552e7", "attempts": 1, "acknowledgements": 0}
+[2026-12-04T23:11:47Z] Waiting up to 30s for gw_after_outbox_commit to fire
+[2026-12-04T23:11:48Z] Saving 9.1-gw_after_outbox_commit/fired.json
+[2026-12-04T23:11:48Z] Waiting up to 25s for clipper.service to exit
+[2026-12-04T23:11:48Z] Saving 9.1-gw_after_outbox_commit/fired-unit.txt
+[2026-12-04T23:11:48Z] Saving 9.1-gw_after_outbox_commit/after-kill.json
+[2026-12-04T23:11:48Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:11:49Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:11:50Z] Waiting up to 30s for pending approval to settle on the surviving worker
+[2026-12-04T23:11:50Z] Waiting up to 20s for one fill from the replayed command
+[2026-12-04T23:11:51Z] Requesting the controller's stop of 8ee5dff552e7
+[2026-12-04T23:11:51Z] Saving 9.1-gw_after_outbox_commit/stop-reply.json
+[2026-12-04T23:11:51Z] Waiting up to 55s for controller command clipper session stop 8ee5dff552e7
+[2026-12-04T23:11:52Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:11:53Z] Saving 9.1-gw_after_outbox_commit/recovered.json
+[2026-12-04T23:11:53Z] Saving 9.1-gw_after_outbox_commit/integrity.json
+[2026-12-04T23:11:53Z] Saving 9.1-gw_after_outbox_commit/verdict.json
+[2026-12-04T23:11:53Z] Recovery invariants passed
+[2026-12-04T23:11:53Z] Saving 9.1-gw_after_outbox_commit/boundary-verdict.json
+[2026-12-04T23:11:54Z] Waiting up to 8s for controller logout
+[2026-12-04T23:11:55Z] Case 9.1-gw_after_outbox_commit exit status 0
+[2026-12-04T23:11:55Z] Beginning 9.1-gw_after_publish_read
+[2026-12-04T23:11:55Z] Configuring strategy rate 12/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:11:55Z] Started controller SSH pid 110101
+[2026-12-04T23:11:55Z] Saving 9.1-gw_after_publish_read/controller.json
+[2026-12-04T23:11:55Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:11:56Z] Saving 9.1-gw_after_publish_read/session-start.json
+[2026-12-04T23:11:56Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:11:57Z] Session 7f786abfc80c, controller login 139, worker clipper-session-7f786abfc80c.service
+[2026-12-04T23:11:57Z] Waiting up to 35s for 7f786abfc80c to become running
+[2026-12-04T23:11:57Z] Waiting up to 55s for controller command start_load 7f786abfc80c --count 1
+{"event": "load_finished", "time": 1796425918.237782, "session": "7f786abfc80c", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:11:58Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:11:58Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:11:58Z] Stopping only clipper.service with systemctl, leaving worker units and the controller running
+[2026-12-04T23:11:59Z] Waiting up to 20s for unpublished events while the gateway is down
+[2026-12-04T23:11:59Z] Asking worker 7f786abfc80c to stop via its private socket while the gateway is down
+[2026-12-04T23:11:59Z] Saving 9.1-gw_after_publish_read/private-stop.json
+[2026-12-04T23:11:59Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/probe9.py worker-call 7f786abfc80c stop 139
+[2026-12-04T23:12:00Z] Waiting up to 20s for the offline worker to exit
+[2026-12-04T23:12:00Z] Saving 9.1-gw_after_publish_read/before-arm.json
+[2026-12-04T23:12:01Z] Saving 9.1-gw_after_publish_read/publication-backlog.json
+[2026-12-04T23:12:01Z] Arming gw_after_publish_read (skip=0)
+[2026-12-04T23:12:02Z] Waiting up to 30s for gw_after_publish_read to fire
+[2026-12-04T23:12:02Z] Saving 9.1-gw_after_publish_read/fired.json
+[2026-12-04T23:12:02Z] Waiting up to 25s for clipper.service to exit
+[2026-12-04T23:12:03Z] Saving 9.1-gw_after_publish_read/fired-unit.txt
+[2026-12-04T23:12:03Z] Saving 9.1-gw_after_publish_read/after-kill.json
+[2026-12-04T23:12:03Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:12:04Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:12:05Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:12:05Z] Saving 9.1-gw_after_publish_read/recovered.json
+[2026-12-04T23:12:06Z] Saving 9.1-gw_after_publish_read/integrity.json
+[2026-12-04T23:12:06Z] Saving 9.1-gw_after_publish_read/verdict.json
+[2026-12-04T23:12:06Z] Recovery invariants passed
+[2026-12-04T23:12:06Z] Saving 9.1-gw_after_publish_read/boundary-verdict.json
+[2026-12-04T23:12:06Z] Waiting up to 8s for controller logout
+[2026-12-04T23:12:07Z] Case 9.1-gw_after_publish_read exit status 0
+[2026-12-04T23:12:07Z] Beginning 9.1-gw_after_receipt_reply
+[2026-12-04T23:12:07Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 30s, storage budget 30s
+[2026-12-04T23:12:08Z] Started controller SSH pid 110623
+[2026-12-04T23:12:08Z] Saving 9.1-gw_after_receipt_reply/controller.json
+[2026-12-04T23:12:08Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:12:09Z] Saving 9.1-gw_after_receipt_reply/session-start.json
+[2026-12-04T23:12:09Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:12:10Z] Session 46d5576b98c7, controller login 188, worker clipper-session-46d5576b98c7.service
+[2026-12-04T23:12:10Z] Waiting up to 35s for 46d5576b98c7 to become running
+[2026-12-04T23:12:10Z] Waiting up to 55s for controller command start_load 46d5576b98c7 --count 1
+{"event": "load_finished", "time": 1796425930.7994778, "session": "46d5576b98c7", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:12:10Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:12:10Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:12:11Z] Waiting up to 20s for the seed outbox to settle
+[2026-12-04T23:12:11Z] Saving 9.1-gw_after_receipt_reply/before-arm.json
+[2026-12-04T23:12:12Z] Arming gw_after_receipt_reply (skip=0)
+[2026-12-04T23:12:12Z] Saving 9.1-gw_after_receipt_reply/target-load.jsonl
+[2026-12-04T23:12:12Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/load9.py 46d5576b98c7 --count 1 --delay 600
+{"event": "transport_error", "time": 1796425932.5528045, "stage": "approve", "session": "46d5576b98c7", "attempt": 1, "approval_id": "4adcfbb389b7", "error": "service_disconnected"}
+{"event": "load_finished", "time": 1796425932.6529293, "session": "46d5576b98c7", "attempts": 1, "acknowledgements": 0}
+[2026-12-04T23:12:13Z] Waiting up to 30s for gw_after_receipt_reply to fire
+[2026-12-04T23:12:13Z] Saving 9.1-gw_after_receipt_reply/fired.json
+[2026-12-04T23:12:13Z] Waiting up to 25s for clipper.service to exit
+[2026-12-04T23:12:13Z] Saving 9.1-gw_after_receipt_reply/fired-unit.txt
+[2026-12-04T23:12:13Z] Saving 9.1-gw_after_receipt_reply/after-kill.json
+[2026-12-04T23:12:14Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:12:14Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:12:15Z] Waiting up to 30s for pending approval to settle on the surviving worker
+[2026-12-04T23:12:16Z] Requesting the controller's stop of 46d5576b98c7
+[2026-12-04T23:12:16Z] Saving 9.1-gw_after_receipt_reply/stop-reply.json
+[2026-12-04T23:12:16Z] Waiting up to 55s for controller command clipper session stop 46d5576b98c7
+[2026-12-04T23:12:17Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:12:17Z] Saving 9.1-gw_after_receipt_reply/recovered.json
+[2026-12-04T23:12:17Z] Saving 9.1-gw_after_receipt_reply/integrity.json
+[2026-12-04T23:12:18Z] Saving 9.1-gw_after_receipt_reply/verdict.json
+[2026-12-04T23:12:18Z] Recovery invariants passed
+[2026-12-04T23:12:18Z] Saving 9.1-gw_after_receipt_reply/boundary-verdict.json
+[2026-12-04T23:12:18Z] Waiting up to 8s for controller logout
+[2026-12-04T23:12:18Z] Case 9.1-gw_after_receipt_reply exit status 0
+[2026-12-04T23:12:18Z] Beginning 9.1-gw_after_takeover_terminal
+[2026-12-04T23:12:19Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:12:19Z] Started controller SSH pid 111053
+[2026-12-04T23:12:19Z] Saving 9.1-gw_after_takeover_terminal/controller.json
+[2026-12-04T23:12:19Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:12:20Z] Saving 9.1-gw_after_takeover_terminal/session-start.json
+[2026-12-04T23:12:20Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:12:21Z] Session c05d3252de34, controller login 236, worker clipper-session-c05d3252de34.service
+[2026-12-04T23:12:21Z] Waiting up to 35s for c05d3252de34 to become running
+[2026-12-04T23:12:21Z] Waiting up to 55s for controller command start_load c05d3252de34 --count 1
+{"event": "load_finished", "time": 1796425942.1866841, "session": "c05d3252de34", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:12:22Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:12:22Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:12:22Z] Saving 9.1-gw_after_takeover_terminal/before-terminal.json
+[2026-12-04T23:12:23Z] Arming gw_after_takeover_terminal (skip=0)
+[2026-12-04T23:12:23Z] SIGKILL to clipper-session-c05d3252de34.service
+[2026-12-04T23:12:23Z] Waiting up to 25s for clipper-session-c05d3252de34.service to exit
+[2026-12-04T23:12:23Z] Waiting up to 30s for gw_after_takeover_terminal to fire
+[2026-12-04T23:12:24Z] Saving 9.1-gw_after_takeover_terminal/fired.json
+[2026-12-04T23:12:24Z] Waiting up to 25s for clipper.service to exit
+[2026-12-04T23:12:24Z] Saving 9.1-gw_after_takeover_terminal/fired-unit.txt
+[2026-12-04T23:12:24Z] Saving 9.1-gw_after_takeover_terminal/before-repair.json
+[2026-12-04T23:12:25Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:12:25Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:12:26Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:12:27Z] Saving 9.1-gw_after_takeover_terminal/first-repair.json
+[2026-12-04T23:12:27Z] Restarting gateway a second time and comparing durable rows and timestamps
+[2026-12-04T23:12:28Z] Waiting up to 45s for the restarted native socket
+[2026-12-04T23:12:28Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:12:28Z] Saving 9.1-gw_after_takeover_terminal/recovered.json
+[2026-12-04T23:12:29Z] Saving 9.1-gw_after_takeover_terminal/integrity.json
+[2026-12-04T23:12:29Z] Saving 9.1-gw_after_takeover_terminal/verdict.json
+[2026-12-04T23:12:29Z] Recovery invariants passed
+[2026-12-04T23:12:29Z] Saving 9.1-gw_after_takeover_terminal/boundary-verdict.json
+[2026-12-04T23:12:29Z] Waiting up to 8s for controller logout
+[2026-12-04T23:12:30Z] Case 9.1-gw_after_takeover_terminal exit status 0
+[2026-12-04T23:12:30Z] Beginning 9.1-gw_in_publish_txn
+[2026-12-04T23:12:30Z] Configuring strategy rate 12/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:12:30Z] Started controller SSH pid 111422
+[2026-12-04T23:12:30Z] Saving 9.1-gw_in_publish_txn/controller.json
+[2026-12-04T23:12:30Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:12:31Z] Saving 9.1-gw_in_publish_txn/session-start.json
+[2026-12-04T23:12:31Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:12:32Z] Session d9194d661836, controller login 281, worker clipper-session-d9194d661836.service
+[2026-12-04T23:12:32Z] Waiting up to 35s for d9194d661836 to become running
+[2026-12-04T23:12:33Z] Waiting up to 55s for controller command start_load d9194d661836 --count 1
+{"event": "load_finished", "time": 1796425953.4407756, "session": "d9194d661836", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:12:33Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:12:33Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:12:33Z] Stopping only clipper.service with systemctl, leaving worker units and the controller running
+[2026-12-04T23:12:34Z] Waiting up to 20s for unpublished events while the gateway is down
+[2026-12-04T23:12:35Z] Asking worker d9194d661836 to stop via its private socket while the gateway is down
+[2026-12-04T23:12:35Z] Saving 9.1-gw_in_publish_txn/private-stop.json
+[2026-12-04T23:12:35Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/probe9.py worker-call d9194d661836 stop 281
+[2026-12-04T23:12:36Z] Waiting up to 20s for the offline worker to exit
+[2026-12-04T23:12:36Z] Saving 9.1-gw_in_publish_txn/before-arm.json
+[2026-12-04T23:12:36Z] Saving 9.1-gw_in_publish_txn/publication-backlog.json
+[2026-12-04T23:12:36Z] Arming gw_in_publish_txn (skip=0)
+[2026-12-04T23:12:37Z] Waiting up to 30s for gw_in_publish_txn to fire
+[2026-12-04T23:12:38Z] Saving 9.1-gw_in_publish_txn/fired.json
+[2026-12-04T23:12:38Z] Waiting up to 25s for clipper.service to exit
+[2026-12-04T23:12:38Z] Saving 9.1-gw_in_publish_txn/fired-unit.txt
+[2026-12-04T23:12:38Z] Saving 9.1-gw_in_publish_txn/after-kill.json
+[2026-12-04T23:12:39Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:12:39Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:12:40Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:12:41Z] Saving 9.1-gw_in_publish_txn/recovered.json
+[2026-12-04T23:12:41Z] Saving 9.1-gw_in_publish_txn/integrity.json
+[2026-12-04T23:12:41Z] Saving 9.1-gw_in_publish_txn/verdict.json
+[2026-12-04T23:12:41Z] Recovery invariants passed
+[2026-12-04T23:12:41Z] Saving 9.1-gw_in_publish_txn/boundary-verdict.json
+[2026-12-04T23:12:41Z] Waiting up to 8s for controller logout
+[2026-12-04T23:12:42Z] Case 9.1-gw_in_publish_txn exit status 0
+[2026-12-04T23:12:42Z] Beginning 9.1-wk_after_cancel_ack_commit
+[2026-12-04T23:12:42Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:12:42Z] Started controller SSH pid 111930
+[2026-12-04T23:12:42Z] Saving 9.1-wk_after_cancel_ack_commit/controller.json
+[2026-12-04T23:12:42Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:12:43Z] Saving 9.1-wk_after_cancel_ack_commit/session-start.json
+[2026-12-04T23:12:43Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:12:45Z] Session 474ec08d9f48, controller login 330, worker clipper-session-474ec08d9f48.service
+[2026-12-04T23:12:45Z] Waiting up to 35s for 474ec08d9f48 to become running
+[2026-12-04T23:12:45Z] Waiting up to 55s for controller command start_load 474ec08d9f48 --count 1
+{"event": "load_finished", "time": 1796425965.6795602, "session": "474ec08d9f48", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:12:45Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:12:45Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:12:46Z] Waiting up to 20s for the seed outbox to settle
+[2026-12-04T23:12:46Z] Saving 9.1-wk_after_cancel_ack_commit/cancel-target-prepare.json
+[2026-12-04T23:12:46Z] Waiting up to 55s for controller command clipper session order 474ec08d9f48
+[2026-12-04T23:12:47Z] Saving 9.1-wk_after_cancel_ack_commit/cancel-target-approve.json
+[2026-12-04T23:12:47Z] Waiting up to 55s for controller command clipper session approve 474ec08d9f48 c079d1761ed9
+[2026-12-04T23:12:48Z] Waiting up to 20s for working order 2ad62a327c94-o
+[2026-12-04T23:12:48Z] Saving 9.1-wk_after_cancel_ack_commit/before-arm.json
+[2026-12-04T23:12:49Z] Arming wk_after_cancel_ack_commit (skip=0)
+[2026-12-04T23:12:49Z] Saving 9.1-wk_after_cancel_ack_commit/cancel-reply.json
+[2026-12-04T23:12:49Z] Waiting up to 55s for controller command clipper session cancel 474ec08d9f48 2ad62a327c94-o
+[2026-12-04T23:12:50Z] Waiting up to 30s for wk_after_cancel_ack_commit to fire
+[2026-12-04T23:12:50Z] Saving 9.1-wk_after_cancel_ack_commit/fired.json
+[2026-12-04T23:12:50Z] Waiting up to 25s for clipper-session-474ec08d9f48.service to exit
+[2026-12-04T23:12:51Z] Saving 9.1-wk_after_cancel_ack_commit/after-kill.json
+[2026-12-04T23:12:51Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:12:51Z] Saving 9.1-wk_after_cancel_ack_commit/recovered.json
+[2026-12-04T23:12:52Z] Saving 9.1-wk_after_cancel_ack_commit/integrity.json
+[2026-12-04T23:12:52Z] Saving 9.1-wk_after_cancel_ack_commit/verdict.json
+[2026-12-04T23:12:52Z] Recovery invariants passed
+[2026-12-04T23:12:52Z] Saving 9.1-wk_after_cancel_ack_commit/boundary-verdict.json
+[2026-12-04T23:12:52Z] Waiting up to 8s for controller logout
+[2026-12-04T23:12:53Z] Case 9.1-wk_after_cancel_ack_commit exit status 0
+[2026-12-04T23:12:53Z] Beginning 9.1-wk_after_dispatch_commit
+[2026-12-04T23:12:53Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:12:53Z] Started controller SSH pid 112329
+[2026-12-04T23:12:53Z] Saving 9.1-wk_after_dispatch_commit/controller.json
+[2026-12-04T23:12:53Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:12:54Z] Saving 9.1-wk_after_dispatch_commit/session-start.json
+[2026-12-04T23:12:54Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:12:55Z] Session bea33dbac29d, controller login 376, worker clipper-session-bea33dbac29d.service
+[2026-12-04T23:12:55Z] Waiting up to 35s for bea33dbac29d to become running
+[2026-12-04T23:12:56Z] Waiting up to 55s for controller command start_load bea33dbac29d --count 1
+{"event": "load_finished", "time": 1796425976.37914, "session": "bea33dbac29d", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:12:56Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:12:56Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:12:56Z] Waiting up to 20s for the seed outbox to settle
+[2026-12-04T23:12:57Z] Saving 9.1-wk_after_dispatch_commit/before-arm.json
+[2026-12-04T23:12:57Z] Arming wk_after_dispatch_commit (skip=0)
+[2026-12-04T23:12:57Z] Saving 9.1-wk_after_dispatch_commit/target-load.jsonl
+[2026-12-04T23:12:57Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/load9.py bea33dbac29d --count 1 --delay 2
+{"event": "load_finished", "time": 1796425978.2496223, "session": "bea33dbac29d", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:12:58Z] Waiting up to 30s for wk_after_dispatch_commit to fire
+[2026-12-04T23:13:00Z] Saving 9.1-wk_after_dispatch_commit/fired.json
+[2026-12-04T23:13:00Z] Waiting up to 25s for clipper-session-bea33dbac29d.service to exit
+[2026-12-04T23:13:00Z] Saving 9.1-wk_after_dispatch_commit/after-kill.json
+[2026-12-04T23:13:00Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:13:01Z] Saving 9.1-wk_after_dispatch_commit/recovered.json
+[2026-12-04T23:13:01Z] Saving 9.1-wk_after_dispatch_commit/integrity.json
+[2026-12-04T23:13:01Z] Saving 9.1-wk_after_dispatch_commit/verdict.json
+[2026-12-04T23:13:01Z] Recovery invariants passed
+[2026-12-04T23:13:01Z] Saving 9.1-wk_after_dispatch_commit/boundary-verdict.json
+[2026-12-04T23:13:02Z] Waiting up to 8s for controller logout
+[2026-12-04T23:13:02Z] Case 9.1-wk_after_dispatch_commit exit status 0
+[2026-12-04T23:13:02Z] Beginning 9.1-wk_after_fill_commit
+[2026-12-04T23:13:02Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:13:03Z] Started controller SSH pid 112795
+[2026-12-04T23:13:03Z] Saving 9.1-wk_after_fill_commit/controller.json
+[2026-12-04T23:13:03Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:13:04Z] Saving 9.1-wk_after_fill_commit/session-start.json
+[2026-12-04T23:13:04Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:13:05Z] Session 30845ea3940e, controller login 415, worker clipper-session-30845ea3940e.service
+[2026-12-04T23:13:05Z] Waiting up to 35s for 30845ea3940e to become running
+[2026-12-04T23:13:05Z] Waiting up to 55s for controller command start_load 30845ea3940e --count 1
+{"event": "load_finished", "time": 1796425985.9340959, "session": "30845ea3940e", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:13:06Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:13:06Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:13:06Z] Waiting up to 20s for the seed outbox to settle
+[2026-12-04T23:13:06Z] Saving 9.1-wk_after_fill_commit/before-arm.json
+[2026-12-04T23:13:07Z] Arming wk_after_fill_commit (skip=0)
+[2026-12-04T23:13:07Z] Saving 9.1-wk_after_fill_commit/target-load.jsonl
+[2026-12-04T23:13:07Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/load9.py 30845ea3940e --count 1 --delay 2
+{"event": "load_finished", "time": 1796425987.813624, "session": "30845ea3940e", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:13:08Z] Waiting up to 30s for wk_after_fill_commit to fire
+[2026-12-04T23:13:10Z] Saving 9.1-wk_after_fill_commit/fired.json
+[2026-12-04T23:13:10Z] Waiting up to 25s for clipper-session-30845ea3940e.service to exit
+[2026-12-04T23:13:10Z] Saving 9.1-wk_after_fill_commit/after-kill.json
+[2026-12-04T23:13:11Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:13:11Z] Saving 9.1-wk_after_fill_commit/recovered.json
+[2026-12-04T23:13:11Z] Saving 9.1-wk_after_fill_commit/integrity.json
+[2026-12-04T23:13:12Z] Saving 9.1-wk_after_fill_commit/verdict.json
+[2026-12-04T23:13:12Z] Recovery invariants passed
+[2026-12-04T23:13:12Z] Saving 9.1-wk_after_fill_commit/boundary-verdict.json
+[2026-12-04T23:13:12Z] Waiting up to 8s for controller logout
+[2026-12-04T23:13:13Z] Case 9.1-wk_after_fill_commit exit status 0
+[2026-12-04T23:13:13Z] Beginning 9.1-wk_after_receipt_commit
+[2026-12-04T23:13:13Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:13:13Z] Started controller SSH pid 113200
+[2026-12-04T23:13:13Z] Saving 9.1-wk_after_receipt_commit/controller.json
+[2026-12-04T23:13:13Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:13:14Z] Saving 9.1-wk_after_receipt_commit/session-start.json
+[2026-12-04T23:13:14Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:13:15Z] Session 61974efcb34f, controller login 455, worker clipper-session-61974efcb34f.service
+[2026-12-04T23:13:15Z] Waiting up to 35s for 61974efcb34f to become running
+[2026-12-04T23:13:16Z] Waiting up to 55s for controller command start_load 61974efcb34f --count 1
+{"event": "load_finished", "time": 1796425996.5008936, "session": "61974efcb34f", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:13:16Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:13:16Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:13:16Z] Waiting up to 20s for the seed outbox to settle
+[2026-12-04T23:13:17Z] Saving 9.1-wk_after_receipt_commit/before-arm.json
+[2026-12-04T23:13:17Z] Arming wk_after_receipt_commit (skip=0)
+[2026-12-04T23:13:18Z] Saving 9.1-wk_after_receipt_commit/target-load.jsonl
+[2026-12-04T23:13:18Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/load9.py 61974efcb34f --count 1 --delay 0
+{"event": "load_finished", "time": 1796425998.388332, "session": "61974efcb34f", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:13:19Z] Waiting up to 30s for wk_after_receipt_commit to fire
+[2026-12-04T23:13:19Z] Saving 9.1-wk_after_receipt_commit/fired.json
+[2026-12-04T23:13:19Z] Waiting up to 25s for clipper-session-61974efcb34f.service to exit
+[2026-12-04T23:13:19Z] Saving 9.1-wk_after_receipt_commit/after-kill.json
+[2026-12-04T23:13:19Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:13:26Z] Saving 9.1-wk_after_receipt_commit/recovered.json
+[2026-12-04T23:13:26Z] Saving 9.1-wk_after_receipt_commit/integrity.json
+[2026-12-04T23:13:27Z] Saving 9.1-wk_after_receipt_commit/verdict.json
+[2026-12-04T23:13:27Z] Recovery invariants passed
+[2026-12-04T23:13:27Z] Saving 9.1-wk_after_receipt_commit/boundary-verdict.json
+[2026-12-04T23:13:27Z] Waiting up to 8s for controller logout
+[2026-12-04T23:13:28Z] Case 9.1-wk_after_receipt_commit exit status 0
+[2026-12-04T23:13:28Z] Beginning 9.1-wk_after_terminal_commit
+[2026-12-04T23:13:28Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:13:28Z] Started controller SSH pid 113648
+[2026-12-04T23:13:28Z] Saving 9.1-wk_after_terminal_commit/controller.json
+[2026-12-04T23:13:28Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:13:29Z] Saving 9.1-wk_after_terminal_commit/session-start.json
+[2026-12-04T23:13:29Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:13:30Z] Session c43c0e47a9f8, controller login 501, worker clipper-session-c43c0e47a9f8.service
+[2026-12-04T23:13:30Z] Waiting up to 35s for c43c0e47a9f8 to become running
+[2026-12-04T23:13:31Z] Waiting up to 55s for controller command start_load c43c0e47a9f8 --count 1
+{"event": "load_finished", "time": 1796426011.3634858, "session": "c43c0e47a9f8", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:13:31Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:13:31Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:13:31Z] Saving 9.1-wk_after_terminal_commit/before-terminal.json
+[2026-12-04T23:13:32Z] Stopping only clipper.service with systemctl, leaving worker units and the controller running
+[2026-12-04T23:13:32Z] Arming wk_after_terminal_commit (skip=0)
+[2026-12-04T23:13:33Z] Asking worker c43c0e47a9f8 to stop via its private socket while the gateway is down
+[2026-12-04T23:13:33Z] Saving 9.1-wk_after_terminal_commit/private-stop.json
+[2026-12-04T23:13:33Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/probe9.py worker-call c43c0e47a9f8 stop 501
+[2026-12-04T23:13:34Z] Waiting up to 30s for wk_after_terminal_commit to fire
+[2026-12-04T23:13:34Z] Saving 9.1-wk_after_terminal_commit/fired.json
+[2026-12-04T23:13:34Z] Waiting up to 25s for clipper-session-c43c0e47a9f8.service to exit
+[2026-12-04T23:13:34Z] Saving 9.1-wk_after_terminal_commit/before-repair.json
+[2026-12-04T23:13:34Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:13:35Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:13:35Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:13:35Z] Saving 9.1-wk_after_terminal_commit/first-repair.json
+[2026-12-04T23:13:36Z] Restarting gateway a second time and comparing durable rows and timestamps
+[2026-12-04T23:13:36Z] Waiting up to 45s for the restarted native socket
+[2026-12-04T23:13:37Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:13:37Z] Saving 9.1-wk_after_terminal_commit/recovered.json
+[2026-12-04T23:13:37Z] Saving 9.1-wk_after_terminal_commit/integrity.json
+[2026-12-04T23:13:38Z] Saving 9.1-wk_after_terminal_commit/verdict.json
+[2026-12-04T23:13:38Z] Recovery invariants passed
+[2026-12-04T23:13:38Z] Saving 9.1-wk_after_terminal_commit/boundary-verdict.json
+[2026-12-04T23:13:38Z] Waiting up to 8s for controller logout
+[2026-12-04T23:13:39Z] Case 9.1-wk_after_terminal_commit exit status 0
+[2026-12-04T23:13:39Z] Beginning 9.1-wk_before_receipt_commit
+[2026-12-04T23:13:39Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:13:39Z] Started controller SSH pid 114092
+[2026-12-04T23:13:39Z] Saving 9.1-wk_before_receipt_commit/controller.json
+[2026-12-04T23:13:39Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:13:40Z] Saving 9.1-wk_before_receipt_commit/session-start.json
+[2026-12-04T23:13:40Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:13:41Z] Session 705d2f829382, controller login 545, worker clipper-session-705d2f829382.service
+[2026-12-04T23:13:41Z] Waiting up to 35s for 705d2f829382 to become running
+[2026-12-04T23:13:41Z] Waiting up to 55s for controller command start_load 705d2f829382 --count 1
+{"event": "load_finished", "time": 1796426022.1854708, "session": "705d2f829382", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:13:42Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:13:42Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:13:42Z] Waiting up to 20s for the seed outbox to settle
+[2026-12-04T23:13:42Z] Saving 9.1-wk_before_receipt_commit/before-arm.json
+[2026-12-04T23:13:43Z] Arming wk_before_receipt_commit (skip=0)
+[2026-12-04T23:13:43Z] Saving 9.1-wk_before_receipt_commit/target-load.jsonl
+[2026-12-04T23:13:43Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/load9.py 705d2f829382 --count 1 --delay 0
+{"event": "load_finished", "time": 1796426024.035842, "session": "705d2f829382", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:13:44Z] Waiting up to 30s for wk_before_receipt_commit to fire
+[2026-12-04T23:13:44Z] Saving 9.1-wk_before_receipt_commit/fired.json
+[2026-12-04T23:13:45Z] Waiting up to 25s for clipper-session-705d2f829382.service to exit
+[2026-12-04T23:13:45Z] Saving 9.1-wk_before_receipt_commit/after-kill.json
+[2026-12-04T23:13:45Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:13:52Z] Saving 9.1-wk_before_receipt_commit/recovered.json
+[2026-12-04T23:13:52Z] Saving 9.1-wk_before_receipt_commit/integrity.json
+[2026-12-04T23:13:52Z] Saving 9.1-wk_before_receipt_commit/verdict.json
+[2026-12-04T23:13:52Z] Recovery invariants passed
+[2026-12-04T23:13:52Z] Saving 9.1-wk_before_receipt_commit/boundary-verdict.json
+[2026-12-04T23:13:53Z] Waiting up to 8s for controller logout
+[2026-12-04T23:13:53Z] Case 9.1-wk_before_receipt_commit exit status 0
+RESULT PASS 9.1 all selected cases passed
+[2026-12-04T23:13:53Z] Beginning 9.2-live
+[2026-12-04T23:13:53Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 12s, storage budget 30s
+[2026-12-04T23:13:54Z] Started controller SSH pid 114566
+[2026-12-04T23:13:54Z] Saving 9.2-live/controller.json
+[2026-12-04T23:13:54Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:13:55Z] Saving 9.2-live/session-start.json
+[2026-12-04T23:13:55Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:13:56Z] Session 4b3445d8d366, controller login 591, worker clipper-session-4b3445d8d366.service
+[2026-12-04T23:13:56Z] Waiting up to 35s for 4b3445d8d366 to become running
+[2026-12-04T23:13:56Z] Waiting up to 55s for controller command start_load 4b3445d8d366 --count 1
+{"event": "load_finished", "time": 1796426037.1489723, "session": "4b3445d8d366", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:13:57Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:13:57Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:13:57Z] Waiting up to 55s for controller command stop_load
+[2026-12-04T23:13:58Z] Arming gw_after_receipt_reply (skip=0)
+[2026-12-04T23:13:58Z] Saving 9.2-live/target-load.jsonl
+[2026-12-04T23:13:58Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/load9.py 4b3445d8d366 --count 1
+{"event": "transport_error", "time": 1796426038.755034, "stage": "approve", "session": "4b3445d8d366", "attempt": 1, "approval_id": "d7934530237c", "error": "service_disconnected"}
+{"event": "load_finished", "time": 1796426038.8551488, "session": "4b3445d8d366", "attempts": 1, "acknowledgements": 0}
+[2026-12-04T23:13:59Z] Waiting up to 30s for gw_after_receipt_reply to fire
+[2026-12-04T23:13:59Z] Saving 9.2-live/staged-fired.json
+[2026-12-04T23:13:59Z] Waiting up to 25s for clipper.service to exit
+[2026-12-04T23:14:00Z] Saving 9.2-live/staged-fired-unit.txt
+[2026-12-04T23:14:00Z] Saving 9.2-live/staged.json
+[2026-12-04T23:14:00Z] Holding gateway down through guest dispatch expiry 1796426050.7285912 for f744d2944257 (alive worker, receipt=1)
+[2026-12-04T23:14:11Z] Saving 9.2-live/expired-before-restart.json
+[2026-12-04T23:14:11Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:14:11Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:14:13Z] Waiting up to 30s for lookup on the still-running worker
+[2026-12-04T23:14:13Z] Saving 9.2-live/lookup-before-stop.json
+[2026-12-04T23:14:13Z] Requesting the controller's stop of 4b3445d8d366
+[2026-12-04T23:14:13Z] Saving 9.2-live/stop-reply.json
+[2026-12-04T23:14:13Z] Waiting up to 55s for controller command clipper session stop 4b3445d8d366
+[2026-12-04T23:14:14Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:14:15Z] Saving 9.2-live/recovered.json
+[2026-12-04T23:14:16Z] Saving 9.2-live/integrity.json
+[2026-12-04T23:14:16Z] Saving 9.2-live/verdict.json
+[2026-12-04T23:14:16Z] Recovery invariants passed
+[2026-12-04T23:14:16Z] Waiting up to 8s for controller logout
+[2026-12-04T23:14:17Z] Case 9.2-live exit status 0
+[2026-12-04T23:14:17Z] Beginning 9.2-takeover
+[2026-12-04T23:14:17Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 12s, storage budget 30s
+[2026-12-04T23:14:17Z] Started controller SSH pid 115348
+[2026-12-04T23:14:17Z] Saving 9.2-takeover/controller.json
+[2026-12-04T23:14:17Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:14:18Z] Saving 9.2-takeover/session-start.json
+[2026-12-04T23:14:18Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:14:19Z] Session b1bda6b34a98, controller login 646, worker clipper-session-b1bda6b34a98.service
+[2026-12-04T23:14:19Z] Waiting up to 35s for b1bda6b34a98 to become running
+[2026-12-04T23:14:20Z] Waiting up to 55s for controller command start_load b1bda6b34a98 --count 1
+{"event": "load_finished", "time": 1796426060.6737006, "session": "b1bda6b34a98", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:14:20Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:14:20Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:14:21Z] Waiting up to 55s for controller command stop_load
+[2026-12-04T23:14:21Z] Arming gw_after_receipt_reply (skip=0)
+[2026-12-04T23:14:22Z] Saving 9.2-takeover/target-load.jsonl
+[2026-12-04T23:14:22Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/load9.py b1bda6b34a98 --count 1
+{"event": "transport_error", "time": 1796426062.2876246, "stage": "approve", "session": "b1bda6b34a98", "attempt": 1, "approval_id": "ba16b395175b", "error": "service_disconnected"}
+{"event": "load_finished", "time": 1796426062.3877373, "session": "b1bda6b34a98", "attempts": 1, "acknowledgements": 0}
+[2026-12-04T23:14:23Z] Waiting up to 30s for gw_after_receipt_reply to fire
+[2026-12-04T23:14:23Z] Saving 9.2-takeover/staged-fired.json
+[2026-12-04T23:14:23Z] Waiting up to 25s for clipper.service to exit
+[2026-12-04T23:14:23Z] Saving 9.2-takeover/staged-fired-unit.txt
+[2026-12-04T23:14:23Z] Saving 9.2-takeover/staged.json
+[2026-12-04T23:14:24Z] SIGKILL to clipper-session-b1bda6b34a98.service
+[2026-12-04T23:14:24Z] Waiting up to 25s for clipper-session-b1bda6b34a98.service to exit
+[2026-12-04T23:14:24Z] Holding gateway down through guest dispatch expiry 1796426074.2591436 for 73305a506e2c (gone worker, receipt=1)
+[2026-12-04T23:14:34Z] Saving 9.2-takeover/expired-before-restart.json
+[2026-12-04T23:14:34Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:14:35Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:14:36Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:14:36Z] Saving 9.2-takeover/recovered.json
+[2026-12-04T23:14:37Z] Saving 9.2-takeover/integrity.json
+[2026-12-04T23:14:37Z] Saving 9.2-takeover/verdict.json
+[2026-12-04T23:14:37Z] Recovery invariants passed
+[2026-12-04T23:14:37Z] Waiting up to 8s for controller logout
+[2026-12-04T23:14:38Z] Case 9.2-takeover exit status 0
+[2026-12-04T23:14:38Z] Beginning 9.2-no-receipt
+[2026-12-04T23:14:38Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 12s, storage budget 30s
+[2026-12-04T23:14:38Z] Started controller SSH pid 115871
+[2026-12-04T23:14:38Z] Saving 9.2-no-receipt/controller.json
+[2026-12-04T23:14:38Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:14:39Z] Saving 9.2-no-receipt/session-start.json
+[2026-12-04T23:14:39Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:14:40Z] Session 5580a2dc3996, controller login 695, worker clipper-session-5580a2dc3996.service
+[2026-12-04T23:14:40Z] Waiting up to 35s for 5580a2dc3996 to become running
+[2026-12-04T23:14:41Z] Waiting up to 55s for controller command start_load 5580a2dc3996 --count 1
+{"event": "load_finished", "time": 1796426081.7045994, "session": "5580a2dc3996", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:14:41Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:14:41Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:14:42Z] Waiting up to 55s for controller command stop_load
+[2026-12-04T23:14:42Z] Arming gw_after_outbox_commit (skip=0)
+[2026-12-04T23:14:43Z] Saving 9.2-no-receipt/target-load.jsonl
+[2026-12-04T23:14:43Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/load9.py 5580a2dc3996 --count 1
+{"event": "transport_error", "time": 1796426083.2805126, "stage": "approve", "session": "5580a2dc3996", "attempt": 1, "approval_id": "617c713bab0e", "error": "service_disconnected"}
+{"event": "load_finished", "time": 1796426083.3805952, "session": "5580a2dc3996", "attempts": 1, "acknowledgements": 0}
+[2026-12-04T23:14:44Z] Waiting up to 30s for gw_after_outbox_commit to fire
+[2026-12-04T23:14:44Z] Saving 9.2-no-receipt/staged-fired.json
+[2026-12-04T23:14:44Z] Waiting up to 25s for clipper.service to exit
+[2026-12-04T23:14:44Z] Saving 9.2-no-receipt/staged-fired-unit.txt
+[2026-12-04T23:14:44Z] Saving 9.2-no-receipt/staged.json
+[2026-12-04T23:14:45Z] Holding gateway down through guest dispatch expiry 1796426095.2715225 for d86663467dd8 (alive worker, receipt=0)
+[2026-12-04T23:14:55Z] Saving 9.2-no-receipt/expired-before-restart.json
+[2026-12-04T23:14:55Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:14:56Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:14:57Z] Waiting up to 30s for lookup on the still-running worker
+[2026-12-04T23:14:58Z] Saving 9.2-no-receipt/lookup-before-stop.json
+[2026-12-04T23:14:58Z] Requesting the controller's stop of 5580a2dc3996
+[2026-12-04T23:14:58Z] Saving 9.2-no-receipt/stop-reply.json
+[2026-12-04T23:14:58Z] Waiting up to 55s for controller command clipper session stop 5580a2dc3996
+[2026-12-04T23:14:59Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:15:00Z] Saving 9.2-no-receipt/recovered.json
+[2026-12-04T23:15:00Z] Saving 9.2-no-receipt/integrity.json
+[2026-12-04T23:15:01Z] Saving 9.2-no-receipt/verdict.json
+[2026-12-04T23:15:01Z] Recovery invariants passed
+[2026-12-04T23:15:01Z] Waiting up to 8s for controller logout
+[2026-12-04T23:15:02Z] Case 9.2-no-receipt exit status 0
+RESULT PASS 9.2 all selected cases passed
+[2026-12-04T23:15:02Z] Beginning 9.3-conflict
+[2026-12-04T23:15:02Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:15:02Z] Started controller SSH pid 116640
+[2026-12-04T23:15:02Z] Saving 9.3-conflict/controller.json
+[2026-12-04T23:15:02Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:15:03Z] Saving 9.3-conflict/session-start.json
+[2026-12-04T23:15:03Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:15:04Z] Session 13e7536f7489, controller login 750, worker clipper-session-13e7536f7489.service
+[2026-12-04T23:15:04Z] Waiting up to 35s for 13e7536f7489 to become running
+[2026-12-04T23:15:05Z] Waiting up to 55s for controller command start_load 13e7536f7489 --count 1
+{"event": "load_finished", "time": 1796426105.4621437, "session": "13e7536f7489", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:15:05Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:15:05Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:15:05Z] Saving 9.3-conflict/before-conflict.json
+[2026-12-04T23:15:06Z] Saving 9.3-conflict/conflict-reply.json
+[2026-12-04T23:15:06Z] Saving 9.3-conflict/after-conflict.json
+[2026-12-04T23:15:06Z] Saving 9.3-conflict/refused-cancel.json
+[2026-12-04T23:15:06Z] Waiting up to 55s for controller command clipper session cancel 13e7536f7489 905d92d815a9-missing
+[2026-12-04T23:15:07Z] Saving 9.3-conflict/refused-replay.json
+[2026-12-04T23:15:08Z] Saving 9.3-conflict/sealed-conflict.json
+[2026-12-04T23:15:08Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/probe9.py worker-call 13e7536f7489 sealed-conflict 905d92d815a9
+[2026-12-04T23:15:09Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:15:10Z] Saving 9.3-conflict/recovered.json
+[2026-12-04T23:15:10Z] Saving 9.3-conflict/integrity.json
+[2026-12-04T23:15:10Z] Saving 9.3-conflict/verdict.json
+[2026-12-04T23:15:10Z] Recovery invariants passed
+[2026-12-04T23:15:11Z] Waiting up to 8s for controller logout
+[2026-12-04T23:15:11Z] Case 9.3-conflict exit status 0
+RESULT PASS 9.3 all selected cases passed
+[2026-12-04T23:15:11Z] Beginning 9.4-outage
+[2026-12-04T23:15:11Z] Configuring strategy rate 12/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:15:12Z] Started controller SSH pid 117021
+[2026-12-04T23:15:12Z] Saving 9.4-outage/controller.json
+[2026-12-04T23:15:12Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:15:13Z] Saving 9.4-outage/session-start.json
+[2026-12-04T23:15:13Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:15:14Z] Session f53018f514ae, controller login 787, worker clipper-session-f53018f514ae.service
+[2026-12-04T23:15:14Z] Waiting up to 35s for f53018f514ae to become running
+[2026-12-04T23:15:14Z] Waiting up to 55s for controller command start_load f53018f514ae --count 1
+{"event": "load_finished", "time": 1796426114.952257, "session": "f53018f514ae", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:15:15Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:15:15Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:15:15Z] Waiting up to 20s for a visible journal prefix on the native feed
+[2026-12-04T23:15:15Z] Saving 9.4-outage/feed-before-after-0.json
+[2026-12-04T23:15:16Z] Saving 9.4-outage/feed-before-after-614.json
+[2026-12-04T23:15:16Z] Saving 9.4-outage/feed-before-after-678.json
+[2026-12-04T23:15:16Z] Stopping only clipper.service with systemctl, leaving worker units and the controller running
+[2026-12-04T23:15:17Z] Saving 9.4-outage/gateway-down.json
+[2026-12-04T23:15:17Z] Waiting up to 25s for five more strategy fills with the gateway down
+[2026-12-04T23:15:19Z] Asking worker f53018f514ae to stop via its private socket while the gateway is down
+[2026-12-04T23:15:19Z] Saving 9.4-outage/private-stop.json
+[2026-12-04T23:15:19Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/probe9.py worker-call f53018f514ae stop 787
+[2026-12-04T23:15:20Z] Saving 9.4-outage/ended-offline.json
+[2026-12-04T23:15:20Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:15:20Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:15:21Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:15:22Z] Saving 9.4-outage/recovered.json
+[2026-12-04T23:15:22Z] Saving 9.4-outage/integrity.json
+[2026-12-04T23:15:22Z] Saving 9.4-outage/verdict.json
+[2026-12-04T23:15:22Z] Recovery invariants passed
+[2026-12-04T23:15:22Z] Saving 9.4-outage/feed-recovered-after-0.json
+[2026-12-04T23:15:23Z] Saving 9.4-outage/feed-recovered-after-614.json
+[2026-12-04T23:15:23Z] Saving 9.4-outage/feed-recovered-after-678.json
+[2026-12-04T23:15:23Z] Saving 9.4-outage/feed-recovered-after-742.json
+[2026-12-04T23:15:24Z] Saving 9.4-outage/feed-recovered-after-806.json
+[2026-12-04T23:15:25Z] Waiting up to 8s for controller logout
+[2026-12-04T23:15:25Z] Case 9.4-outage exit status 0
+RESULT PASS 9.4 all selected cases passed
+[2026-12-04T23:15:25Z] Beginning 9.5-wk_after_terminal_commit
+[2026-12-04T23:15:25Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:15:25Z] Started controller SSH pid 117492
+[2026-12-04T23:15:25Z] Saving 9.5-wk_after_terminal_commit/controller.json
+[2026-12-04T23:15:25Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:15:27Z] Saving 9.5-wk_after_terminal_commit/session-start.json
+[2026-12-04T23:15:27Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:15:28Z] Session 4686706f49fd, controller login 835, worker clipper-session-4686706f49fd.service
+[2026-12-04T23:15:28Z] Waiting up to 35s for 4686706f49fd to become running
+[2026-12-04T23:15:28Z] Waiting up to 55s for controller command start_load 4686706f49fd --count 1
+{"event": "load_finished", "time": 1796426128.6981142, "session": "4686706f49fd", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:15:28Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:15:28Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:15:29Z] Saving 9.5-wk_after_terminal_commit/before-terminal.json
+[2026-12-04T23:15:29Z] Stopping only clipper.service with systemctl, leaving worker units and the controller running
+[2026-12-04T23:15:30Z] Arming wk_after_terminal_commit (skip=0)
+[2026-12-04T23:15:30Z] Asking worker 4686706f49fd to stop via its private socket while the gateway is down
+[2026-12-04T23:15:30Z] Saving 9.5-wk_after_terminal_commit/private-stop.json
+[2026-12-04T23:15:30Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/probe9.py worker-call 4686706f49fd stop 835
+[2026-12-04T23:15:31Z] Waiting up to 30s for wk_after_terminal_commit to fire
+[2026-12-04T23:15:31Z] Saving 9.5-wk_after_terminal_commit/fired.json
+[2026-12-04T23:15:31Z] Waiting up to 25s for clipper-session-4686706f49fd.service to exit
+[2026-12-04T23:15:31Z] Saving 9.5-wk_after_terminal_commit/before-repair.json
+[2026-12-04T23:15:32Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:15:32Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:15:33Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:15:34Z] Saving 9.5-wk_after_terminal_commit/first-repair.json
+[2026-12-04T23:15:34Z] Restarting gateway a second time and comparing durable rows and timestamps
+[2026-12-04T23:15:34Z] Waiting up to 45s for the restarted native socket
+[2026-12-04T23:15:35Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:15:35Z] Saving 9.5-wk_after_terminal_commit/recovered.json
+[2026-12-04T23:15:35Z] Saving 9.5-wk_after_terminal_commit/integrity.json
+[2026-12-04T23:15:36Z] Saving 9.5-wk_after_terminal_commit/verdict.json
+[2026-12-04T23:15:36Z] Recovery invariants passed
+[2026-12-04T23:15:36Z] Waiting up to 8s for controller logout
+[2026-12-04T23:15:37Z] Case 9.5-wk_after_terminal_commit exit status 0
+[2026-12-04T23:15:37Z] Beginning 9.5-gw_after_takeover_terminal
+[2026-12-04T23:15:37Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:15:37Z] Started controller SSH pid 117969
+[2026-12-04T23:15:37Z] Saving 9.5-gw_after_takeover_terminal/controller.json
+[2026-12-04T23:15:37Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:15:38Z] Saving 9.5-gw_after_takeover_terminal/session-start.json
+[2026-12-04T23:15:38Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:15:39Z] Session 0814cc47b857, controller login 880, worker clipper-session-0814cc47b857.service
+[2026-12-04T23:15:39Z] Waiting up to 35s for 0814cc47b857 to become running
+[2026-12-04T23:15:40Z] Waiting up to 55s for controller command start_load 0814cc47b857 --count 1
+{"event": "load_finished", "time": 1796426140.6553273, "session": "0814cc47b857", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:15:40Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:15:40Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:15:41Z] Saving 9.5-gw_after_takeover_terminal/before-terminal.json
+[2026-12-04T23:15:41Z] Arming gw_after_takeover_terminal (skip=0)
+[2026-12-04T23:15:41Z] SIGKILL to clipper-session-0814cc47b857.service
+[2026-12-04T23:15:42Z] Waiting up to 25s for clipper-session-0814cc47b857.service to exit
+[2026-12-04T23:15:42Z] Waiting up to 30s for gw_after_takeover_terminal to fire
+[2026-12-04T23:15:42Z] Saving 9.5-gw_after_takeover_terminal/fired.json
+[2026-12-04T23:15:42Z] Waiting up to 25s for clipper.service to exit
+[2026-12-04T23:15:42Z] Saving 9.5-gw_after_takeover_terminal/fired-unit.txt
+[2026-12-04T23:15:42Z] Saving 9.5-gw_after_takeover_terminal/before-repair.json
+[2026-12-04T23:15:43Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:15:43Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:15:44Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:15:45Z] Saving 9.5-gw_after_takeover_terminal/first-repair.json
+[2026-12-04T23:15:45Z] Restarting gateway a second time and comparing durable rows and timestamps
+[2026-12-04T23:15:45Z] Waiting up to 45s for the restarted native socket
+[2026-12-04T23:15:47Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:15:47Z] Saving 9.5-gw_after_takeover_terminal/recovered.json
+[2026-12-04T23:15:47Z] Saving 9.5-gw_after_takeover_terminal/integrity.json
+[2026-12-04T23:15:48Z] Saving 9.5-gw_after_takeover_terminal/verdict.json
+[2026-12-04T23:15:48Z] Recovery invariants passed
+[2026-12-04T23:15:48Z] Waiting up to 8s for controller logout
+[2026-12-04T23:15:49Z] Case 9.5-gw_after_takeover_terminal exit status 0
+RESULT PASS 9.5 all selected cases passed
+[2026-12-04T23:15:49Z] Beginning 9.6-seal
+[2026-12-04T23:15:49Z] Configuring strategy rate 0/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:15:49Z] Started controller SSH pid 118447
+[2026-12-04T23:15:49Z] Saving 9.6-seal/controller.json
+[2026-12-04T23:15:49Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:15:50Z] Saving 9.6-seal/session-start.json
+[2026-12-04T23:15:50Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:15:51Z] Session a5eaa268d17b, controller login 925, worker clipper-session-a5eaa268d17b.service
+[2026-12-04T23:15:51Z] Waiting up to 35s for a5eaa268d17b to become running
+[2026-12-04T23:15:52Z] Waiting up to 55s for controller command start_load a5eaa268d17b --count 1
+{"event": "load_finished", "time": 1796426152.4798017, "session": "a5eaa268d17b", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:15:52Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:15:52Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:15:52Z] Requesting the controller's stop of a5eaa268d17b
+[2026-12-04T23:15:52Z] Saving 9.6-seal/stop-reply.json
+[2026-12-04T23:15:52Z] Waiting up to 55s for controller command clipper session stop a5eaa268d17b
+[2026-12-04T23:15:53Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:15:54Z] Saving 9.6-seal/recovered.json
+[2026-12-04T23:15:55Z] Saving 9.6-seal/integrity.json
+[2026-12-04T23:15:55Z] Saving 9.6-seal/verdict.json
+[2026-12-04T23:15:55Z] Recovery invariants passed
+[2026-12-04T23:15:55Z] Saving 9.6-seal/seal-attempts.json
+[2026-12-04T23:15:56Z] Waiting up to 8s for controller logout
+[2026-12-04T23:15:56Z] Case 9.6-seal exit status 0
+RESULT PASS 9.6 all selected cases passed
+[2026-12-04T23:15:56Z] Beginning 9.7-data
+[2026-12-04T23:15:56Z] Stopping only clipper.service with systemctl, leaving worker units and the controller running
+[2026-12-04T23:15:58Z] Mounting /dev/vdb for the data layout
+[2026-12-04T23:15:59Z] Saving 9.7-data/mounts.txt
+[2026-12-04T23:16:00Z] Saving 9.7-data/space-initial.txt
+[2026-12-04T23:16:00Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:16:00Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:16:01Z] Configuring strategy rate 40/s, fill delay 0.2s, dispatch TTL 8s, storage budget 10s
+[2026-12-04T23:16:02Z] Started controller SSH pid 118969
+[2026-12-04T23:16:02Z] Saving 9.7-data/controller.json
+[2026-12-04T23:16:02Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:16:03Z] Saving 9.7-data/session-start.json
+[2026-12-04T23:16:03Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:16:04Z] Session 136963a2a25c, controller login 980, worker clipper-session-136963a2a25c.service
+[2026-12-04T23:16:04Z] Waiting up to 35s for 136963a2a25c to become running
+[2026-12-04T23:16:04Z] Waiting up to 55s for controller command start_load 136963a2a25c --count 1
+{"event": "load_finished", "time": 1796426165.016963, "session": "136963a2a25c", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:16:05Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:16:05Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:16:05Z] Waiting up to 15s for at least five strategy fills before allocating the filler
+[2026-12-04T23:16:05Z] Saving 9.7-data/before-pressure.json
+[2026-12-04T23:16:06Z] Streaming native session and journal observations before filling the filesystem
+[2026-12-04T23:16:06Z] Waiting up to 10s for the first terminal timeline sample
+[2026-12-04T23:16:06Z] Allocating ext4 blocks to ENOSPC while the worker is committing strategy fills
+[2026-12-04T23:16:06Z] Saving 9.7-data/fill-disk.json
+Traceback (most recent call last):
+  File "<stdin>", line 29, in <module>
+PermissionError: [Errno 13] Permission denied: '/mnt/check9-data/check9-fill'
+[2026-12-04T23:16:06Z] Case failed at line 80 (status 1)
+[2026-12-04T23:16:07Z] Saving available failure evidence for 136963a2a25c before cleanup
+[2026-12-04T23:16:07Z] Saving 9.7-data/failure-dump.json
+[2026-12-04T23:16:07Z] Waiting up to 12s for the terminal timeline to finish
+[2026-12-04T23:16:08Z] Waiting up to 8s for controller logout
+[2026-12-04T23:16:08Z] Stopping leftover worker unit clipper-session-136963a2a25c.service
+[2026-12-04T23:16:09Z] Waiting up to 30s for worker unit clipper-session-136963a2a25c.service to stop
+[2026-12-04T23:16:09Z] Removing filler and restoring data/state mounts
+[2026-12-04T23:16:09Z] Stopping only clipper.service with systemctl, leaving worker units and the controller running
+[2026-12-04T23:16:11Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:16:11Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:16:13Z] Case 9.7-data exit status 1
+[2026-12-04T23:16:13Z] Beginning 9.7-shared
+[2026-12-04T23:16:13Z] Stopping only clipper.service with systemctl, leaving worker units and the controller running
+[2026-12-04T23:16:14Z] Mounting /dev/vdb for the shared layout
+[2026-12-04T23:16:16Z] Saving 9.7-shared/mounts.txt
+[2026-12-04T23:16:16Z] Saving 9.7-shared/space-initial.txt
+[2026-12-04T23:16:16Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:16:17Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:16:17Z] Configuring strategy rate 40/s, fill delay 0.2s, dispatch TTL 8s, storage budget 10s
+[2026-12-04T23:16:17Z] Started controller SSH pid 119590
+[2026-12-04T23:16:17Z] Saving 9.7-shared/controller.json
+[2026-12-04T23:16:17Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:16:18Z] Saving 9.7-shared/session-start.json
+[2026-12-04T23:16:18Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:16:19Z] Session e727927b1c35, controller login 1051, worker clipper-session-e727927b1c35.service
+[2026-12-04T23:16:19Z] Waiting up to 35s for e727927b1c35 to become running
+[2026-12-04T23:16:20Z] Waiting up to 55s for controller command start_load e727927b1c35 --count 1
+{"event": "load_finished", "time": 1796426180.5801423, "session": "e727927b1c35", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:16:20Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:16:20Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:16:21Z] Waiting up to 15s for at least five strategy fills before allocating the filler
+[2026-12-04T23:16:21Z] Saving 9.7-shared/before-pressure.json
+[2026-12-04T23:16:21Z] Streaming native session and journal observations before filling the filesystem
+[2026-12-04T23:16:21Z] Waiting up to 10s for the first terminal timeline sample
+[2026-12-04T23:16:22Z] Allocating ext4 blocks to ENOSPC while the worker is committing strategy fills
+[2026-12-04T23:16:22Z] Saving 9.7-shared/fill-disk.json
+Traceback (most recent call last):
+  File "<stdin>", line 29, in <module>
+PermissionError: [Errno 13] Permission denied: '/mnt/check9-data/check9-fill'
+[2026-12-04T23:16:22Z] Case failed at line 80 (status 1)
+[2026-12-04T23:16:22Z] Saving available failure evidence for e727927b1c35 before cleanup
+[2026-12-04T23:16:22Z] Saving 9.7-shared/failure-dump.json
+[2026-12-04T23:16:23Z] Waiting up to 12s for the terminal timeline to finish
+[2026-12-04T23:16:23Z] Waiting up to 8s for controller logout
+[2026-12-04T23:16:24Z] Stopping leftover worker unit clipper-session-e727927b1c35.service
+[2026-12-04T23:16:24Z] Waiting up to 30s for worker unit clipper-session-e727927b1c35.service to stop
+[2026-12-04T23:16:24Z] Removing filler and restoring data/state mounts
+[2026-12-04T23:16:24Z] Stopping only clipper.service with systemctl, leaving worker units and the controller running
+[2026-12-04T23:16:27Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:16:27Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:16:28Z] Case 9.7-shared exit status 1
+RESULT FAIL 9.7 See case evidence and check9-run.log
+[2026-12-04T23:16:28Z] Beginning 9.8-iteration-001
+[2026-12-04T23:16:28Z] Saving 9.8-iteration-001/boot-before.txt
+[2026-12-04T23:16:28Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:16:29Z] Started controller SSH pid 120349
+[2026-12-04T23:16:29Z] Saving 9.8-iteration-001/controller.json
+[2026-12-04T23:16:29Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:16:30Z] Saving 9.8-iteration-001/session-start.json
+[2026-12-04T23:16:30Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:16:31Z] Session 46bd5c4713f3, controller login 1098, worker clipper-session-46bd5c4713f3.service
+[2026-12-04T23:16:31Z] Waiting up to 35s for 46bd5c4713f3 to become running
+[2026-12-04T23:16:31Z] Starting the acknowledgement stream and budgeting 11.706s until virsh destroy
+[2026-12-04T23:16:31Z] Waiting up to 55s for controller command start_load 46bd5c4713f3 --interval 0.045
+[2026-12-04T23:16:42Z] Saving 9.8-iteration-001/commit-sample.json
+[2026-12-04T23:16:43Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:16:43Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:16:43Z] Power cut SSH exit status 255
+[2026-12-04T23:16:43Z] Saving 9.8-iteration-001/commit-activity.json
+[2026-12-04T23:16:43Z] Recent activity window: True
+[2026-12-04T23:16:43Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:16:43Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:16:54Z] Saving 9.8-iteration-001/boot-after.txt
+[2026-12-04T23:16:55Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:16:55Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:16:56Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:16:56Z] Saving 9.8-iteration-001/recovered.json
+[2026-12-04T23:16:57Z] Saving 9.8-iteration-001/integrity.json
+[2026-12-04T23:16:57Z] Saving 9.8-iteration-001/verdict.json
+[2026-12-04T23:16:57Z] Recovery invariants passed
+[2026-12-04T23:16:58Z] Case 9.8-iteration-001 exit status 0
+[2026-12-04T23:16:58Z] Beginning 9.8-iteration-002
+[2026-12-04T23:16:58Z] Saving 9.8-iteration-002/boot-before.txt
+[2026-12-04T23:16:58Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:16:59Z] Started controller SSH pid 121656
+[2026-12-04T23:16:59Z] Saving 9.8-iteration-002/controller.json
+[2026-12-04T23:16:59Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:17:00Z] Saving 9.8-iteration-002/session-start.json
+[2026-12-04T23:17:00Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:17:01Z] Session b2b4f0825b5b, controller login 22, worker clipper-session-b2b4f0825b5b.service
+[2026-12-04T23:17:01Z] Waiting up to 35s for b2b4f0825b5b to become running
+[2026-12-04T23:17:01Z] Starting the acknowledgement stream and budgeting 13.697s until virsh destroy
+[2026-12-04T23:17:01Z] Waiting up to 55s for controller command start_load b2b4f0825b5b --interval 0.045
+[2026-12-04T23:17:14Z] Saving 9.8-iteration-002/commit-sample.json
+[2026-12-04T23:17:15Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:17:15Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:17:15Z] Power cut SSH exit status 255
+[2026-12-04T23:17:15Z] Saving 9.8-iteration-002/commit-activity.json
+[2026-12-04T23:17:15Z] Recent activity window: True
+[2026-12-04T23:17:15Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:17:15Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:17:26Z] Saving 9.8-iteration-002/boot-after.txt
+[2026-12-04T23:17:27Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:17:27Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:17:28Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:17:29Z] Saving 9.8-iteration-002/recovered.json
+[2026-12-04T23:17:29Z] Saving 9.8-iteration-002/integrity.json
+[2026-12-04T23:17:30Z] Saving 9.8-iteration-002/verdict.json
+[2026-12-04T23:17:30Z] Recovery invariants passed
+[2026-12-04T23:17:31Z] Case 9.8-iteration-002 exit status 0
+[2026-12-04T23:17:31Z] Beginning 9.8-iteration-003
+[2026-12-04T23:17:31Z] Saving 9.8-iteration-003/boot-before.txt
+[2026-12-04T23:17:32Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:17:32Z] Started controller SSH pid 154988
+[2026-12-04T23:17:32Z] Saving 9.8-iteration-003/controller.json
+[2026-12-04T23:17:32Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:17:33Z] Saving 9.8-iteration-003/session-start.json
+[2026-12-04T23:17:33Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:17:35Z] Session f7491dbb84df, controller login 22, worker clipper-session-f7491dbb84df.service
+[2026-12-04T23:17:35Z] Waiting up to 35s for f7491dbb84df to become running
+[2026-12-04T23:17:35Z] Starting the acknowledgement stream and budgeting 10.979s until virsh destroy
+[2026-12-04T23:17:35Z] Waiting up to 55s for controller command start_load f7491dbb84df --interval 0.045
+[2026-12-04T23:17:46Z] Saving 9.8-iteration-003/commit-sample.json
+[2026-12-04T23:17:46Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:17:47Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:17:47Z] Power cut SSH exit status 255
+[2026-12-04T23:17:47Z] Saving 9.8-iteration-003/commit-activity.json
+[2026-12-04T23:17:47Z] Recent activity window: True
+[2026-12-04T23:17:47Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:17:47Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:17:59Z] Saving 9.8-iteration-003/boot-after.txt
+[2026-12-04T23:17:59Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:17:59Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:18:01Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:18:01Z] Saving 9.8-iteration-003/recovered.json
+[2026-12-04T23:18:02Z] Saving 9.8-iteration-003/integrity.json
+[2026-12-04T23:18:02Z] Saving 9.8-iteration-003/verdict.json
+[2026-12-04T23:18:02Z] Recovery invariants passed
+[2026-12-04T23:18:03Z] Case 9.8-iteration-003 exit status 0
+[2026-12-04T23:18:03Z] Beginning 9.8-iteration-004
+[2026-12-04T23:18:03Z] Saving 9.8-iteration-004/boot-before.txt
+[2026-12-04T23:18:03Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:18:04Z] Started controller SSH pid 167859
+[2026-12-04T23:18:04Z] Saving 9.8-iteration-004/controller.json
+[2026-12-04T23:18:04Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:18:05Z] Saving 9.8-iteration-004/session-start.json
+[2026-12-04T23:18:05Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:18:06Z] Session ed58eb84770c, controller login 22, worker clipper-session-ed58eb84770c.service
+[2026-12-04T23:18:06Z] Waiting up to 35s for ed58eb84770c to become running
+[2026-12-04T23:18:06Z] Starting the acknowledgement stream and budgeting 4.819s until virsh destroy
+[2026-12-04T23:18:06Z] Waiting up to 55s for controller command start_load ed58eb84770c --interval 0.045
+[2026-12-04T23:18:11Z] Saving 9.8-iteration-004/commit-sample.json
+[2026-12-04T23:18:11Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:18:11Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:18:11Z] Power cut SSH exit status 255
+[2026-12-04T23:18:11Z] Saving 9.8-iteration-004/commit-activity.json
+[2026-12-04T23:18:12Z] Recent activity window: True
+[2026-12-04T23:18:12Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:18:12Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:18:24Z] Saving 9.8-iteration-004/boot-after.txt
+[2026-12-04T23:18:24Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:18:24Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:18:26Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:18:27Z] Saving 9.8-iteration-004/recovered.json
+[2026-12-04T23:18:28Z] Saving 9.8-iteration-004/integrity.json
+[2026-12-04T23:18:28Z] Saving 9.8-iteration-004/verdict.json
+[2026-12-04T23:18:28Z] Recovery invariants passed
+[2026-12-04T23:18:30Z] Case 9.8-iteration-004 exit status 0
+[2026-12-04T23:18:30Z] Beginning 9.8-iteration-005
+[2026-12-04T23:18:30Z] Saving 9.8-iteration-005/boot-before.txt
+[2026-12-04T23:18:30Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:18:30Z] Started controller SSH pid 178496
+[2026-12-04T23:18:30Z] Saving 9.8-iteration-005/controller.json
+[2026-12-04T23:18:30Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:18:32Z] Saving 9.8-iteration-005/session-start.json
+[2026-12-04T23:18:32Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:18:33Z] Session 5500b3be2220, controller login 22, worker clipper-session-5500b3be2220.service
+[2026-12-04T23:18:33Z] Waiting up to 35s for 5500b3be2220 to become running
+[2026-12-04T23:18:34Z] Starting the acknowledgement stream and budgeting 3.368s until virsh destroy
+[2026-12-04T23:18:34Z] Waiting up to 55s for controller command start_load 5500b3be2220 --interval 0.045
+[2026-12-04T23:18:37Z] Saving 9.8-iteration-005/commit-sample.json
+[2026-12-04T23:18:37Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:18:38Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:18:38Z] Power cut SSH exit status 255
+[2026-12-04T23:18:38Z] Saving 9.8-iteration-005/commit-activity.json
+[2026-12-04T23:18:38Z] Recent activity window: True
+[2026-12-04T23:18:38Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:18:38Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:18:50Z] Saving 9.8-iteration-005/boot-after.txt
+[2026-12-04T23:18:50Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:18:50Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:18:52Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:18:53Z] Saving 9.8-iteration-005/recovered.json
+[2026-12-04T23:18:53Z] Saving 9.8-iteration-005/integrity.json
+[2026-12-04T23:18:54Z] Saving 9.8-iteration-005/verdict.json
+[2026-12-04T23:18:54Z] Recovery invariants passed
+[2026-12-04T23:18:55Z] Case 9.8-iteration-005 exit status 0
+[2026-12-04T23:18:55Z] Beginning 9.8-iteration-006
+[2026-12-04T23:18:55Z] Saving 9.8-iteration-006/boot-before.txt
+[2026-12-04T23:18:56Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:18:56Z] Started controller SSH pid 195885
+[2026-12-04T23:18:56Z] Saving 9.8-iteration-006/controller.json
+[2026-12-04T23:18:56Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:18:57Z] Saving 9.8-iteration-006/session-start.json
+[2026-12-04T23:18:57Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:18:59Z] Session 5a617c518603, controller login 22, worker clipper-session-5a617c518603.service
+[2026-12-04T23:18:59Z] Waiting up to 35s for 5a617c518603 to become running
+[2026-12-04T23:18:59Z] Starting the acknowledgement stream and budgeting 7.601s until virsh destroy
+[2026-12-04T23:18:59Z] Waiting up to 55s for controller command start_load 5a617c518603 --interval 0.045
+[2026-12-04T23:19:06Z] Saving 9.8-iteration-006/commit-sample.json
+[2026-12-04T23:19:07Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:19:07Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:19:07Z] Power cut SSH exit status 255
+[2026-12-04T23:19:07Z] Saving 9.8-iteration-006/commit-activity.json
+[2026-12-04T23:19:07Z] Recent activity window: True
+[2026-12-04T23:19:07Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:19:08Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:19:24Z] Saving 9.8-iteration-006/boot-after.txt
+[2026-12-04T23:19:25Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:19:25Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:19:26Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:19:27Z] Saving 9.8-iteration-006/recovered.json
+[2026-12-04T23:19:27Z] Saving 9.8-iteration-006/integrity.json
+[2026-12-04T23:19:28Z] Saving 9.8-iteration-006/verdict.json
+[2026-12-04T23:19:28Z] Recovery invariants passed
+[2026-12-04T23:19:29Z] Case 9.8-iteration-006 exit status 0
+[2026-12-04T23:19:29Z] Beginning 9.8-iteration-007
+[2026-12-04T23:19:29Z] Saving 9.8-iteration-007/boot-before.txt
+[2026-12-04T23:19:29Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:19:30Z] Started controller SSH pid 205658
+[2026-12-04T23:19:30Z] Saving 9.8-iteration-007/controller.json
+[2026-12-04T23:19:30Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:19:31Z] Saving 9.8-iteration-007/session-start.json
+[2026-12-04T23:19:31Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:19:32Z] Session 9914749b9cf9, controller login 22, worker clipper-session-9914749b9cf9.service
+[2026-12-04T23:19:32Z] Waiting up to 35s for 9914749b9cf9 to become running
+[2026-12-04T23:19:32Z] Starting the acknowledgement stream and budgeting 5.955s until virsh destroy
+[2026-12-04T23:19:32Z] Waiting up to 55s for controller command start_load 9914749b9cf9 --interval 0.045
+[2026-12-04T23:19:38Z] Saving 9.8-iteration-007/commit-sample.json
+[2026-12-04T23:19:38Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:19:39Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:19:39Z] Power cut SSH exit status 255
+[2026-12-04T23:19:39Z] Saving 9.8-iteration-007/commit-activity.json
+[2026-12-04T23:19:39Z] Recent activity window: True
+[2026-12-04T23:19:39Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:19:39Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:19:51Z] Saving 9.8-iteration-007/boot-after.txt
+[2026-12-04T23:19:51Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:19:52Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:19:54Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:19:54Z] Saving 9.8-iteration-007/recovered.json
+[2026-12-04T23:19:55Z] Saving 9.8-iteration-007/integrity.json
+[2026-12-04T23:19:56Z] Saving 9.8-iteration-007/verdict.json
+[2026-12-04T23:19:56Z] Recovery invariants passed
+[2026-12-04T23:19:58Z] Case 9.8-iteration-007 exit status 0
+[2026-12-04T23:19:58Z] Beginning 9.8-iteration-008
+[2026-12-04T23:19:58Z] Saving 9.8-iteration-008/boot-before.txt
+[2026-12-04T23:19:58Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:19:59Z] Started controller SSH pid 241384
+[2026-12-04T23:19:59Z] Saving 9.8-iteration-008/controller.json
+[2026-12-04T23:19:59Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:20:00Z] Saving 9.8-iteration-008/session-start.json
+[2026-12-04T23:20:00Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:20:02Z] Session a914d58f622e, controller login 22, worker clipper-session-a914d58f622e.service
+[2026-12-04T23:20:02Z] Waiting up to 35s for a914d58f622e to become running
+[2026-12-04T23:20:02Z] Starting the acknowledgement stream and budgeting 13.862s until virsh destroy
+[2026-12-04T23:20:02Z] Waiting up to 55s for controller command start_load a914d58f622e --interval 0.045
+[2026-12-04T23:20:16Z] Saving 9.8-iteration-008/commit-sample.json
+[2026-12-04T23:20:16Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:20:16Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:20:16Z] Power cut SSH exit status 255
+[2026-12-04T23:20:16Z] Saving 9.8-iteration-008/commit-activity.json
+[2026-12-04T23:20:16Z] Recent activity window: True
+[2026-12-04T23:20:16Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:20:17Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:20:28Z] Saving 9.8-iteration-008/boot-after.txt
+[2026-12-04T23:20:28Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:20:29Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:20:30Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:20:30Z] Saving 9.8-iteration-008/recovered.json
+[2026-12-04T23:20:31Z] Saving 9.8-iteration-008/integrity.json
+[2026-12-04T23:20:31Z] Saving 9.8-iteration-008/verdict.json
+[2026-12-04T23:20:31Z] Recovery invariants passed
+[2026-12-04T23:20:32Z] Case 9.8-iteration-008 exit status 0
+[2026-12-04T23:20:32Z] Beginning 9.8-iteration-009
+[2026-12-04T23:20:32Z] Saving 9.8-iteration-009/boot-before.txt
+[2026-12-04T23:20:32Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:20:33Z] Started controller SSH pid 268026
+[2026-12-04T23:20:33Z] Saving 9.8-iteration-009/controller.json
+[2026-12-04T23:20:33Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:20:34Z] Saving 9.8-iteration-009/session-start.json
+[2026-12-04T23:20:34Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:20:35Z] Session dbd29f43714d, controller login 22, worker clipper-session-dbd29f43714d.service
+[2026-12-04T23:20:35Z] Waiting up to 35s for dbd29f43714d to become running
+[2026-12-04T23:20:35Z] Starting the acknowledgement stream and budgeting 14.924s until virsh destroy
+[2026-12-04T23:20:35Z] Waiting up to 55s for controller command start_load dbd29f43714d --interval 0.045
+[2026-12-04T23:20:49Z] Saving 9.8-iteration-009/commit-sample.json
+[2026-12-04T23:20:50Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:20:50Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:20:50Z] Power cut SSH exit status 255
+[2026-12-04T23:20:50Z] Saving 9.8-iteration-009/commit-activity.json
+[2026-12-04T23:20:50Z] Recent activity window: True
+[2026-12-04T23:20:50Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:20:51Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:21:02Z] Saving 9.8-iteration-009/boot-after.txt
+[2026-12-04T23:21:02Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:21:02Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:21:03Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:21:04Z] Saving 9.8-iteration-009/recovered.json
+[2026-12-04T23:21:04Z] Saving 9.8-iteration-009/integrity.json
+[2026-12-04T23:21:04Z] Saving 9.8-iteration-009/verdict.json
+[2026-12-04T23:21:04Z] Recovery invariants passed
+[2026-12-04T23:21:05Z] Case 9.8-iteration-009 exit status 0
+[2026-12-04T23:21:05Z] Beginning 9.8-iteration-010
+[2026-12-04T23:21:05Z] Saving 9.8-iteration-010/boot-before.txt
+[2026-12-04T23:21:06Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:21:06Z] Started controller SSH pid 281447
+[2026-12-04T23:21:06Z] Saving 9.8-iteration-010/controller.json
+[2026-12-04T23:21:06Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:21:07Z] Saving 9.8-iteration-010/session-start.json
+[2026-12-04T23:21:07Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:21:08Z] Session 04b20d5ab940, controller login 22, worker clipper-session-04b20d5ab940.service
+[2026-12-04T23:21:08Z] Waiting up to 35s for 04b20d5ab940 to become running
+[2026-12-04T23:21:09Z] Starting the acknowledgement stream and budgeting 12.273s until virsh destroy
+[2026-12-04T23:21:09Z] Waiting up to 55s for controller command start_load 04b20d5ab940 --interval 0.045
+[2026-12-04T23:21:21Z] Saving 9.8-iteration-010/commit-sample.json
+[2026-12-04T23:21:21Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:21:22Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:21:22Z] Power cut SSH exit status 255
+[2026-12-04T23:21:22Z] Saving 9.8-iteration-010/commit-activity.json
+[2026-12-04T23:21:22Z] Recent activity window: True
+[2026-12-04T23:21:22Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:21:22Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:21:33Z] Saving 9.8-iteration-010/boot-after.txt
+[2026-12-04T23:21:34Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:21:34Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:21:35Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:21:36Z] Saving 9.8-iteration-010/recovered.json
+[2026-12-04T23:21:36Z] Saving 9.8-iteration-010/integrity.json
+[2026-12-04T23:21:37Z] Saving 9.8-iteration-010/verdict.json
+[2026-12-04T23:21:37Z] Recovery invariants passed
+[2026-12-04T23:21:38Z] Case 9.8-iteration-010 exit status 0
+[2026-12-04T23:21:38Z] Beginning 9.8-iteration-011
+[2026-12-04T23:21:38Z] Saving 9.8-iteration-011/boot-before.txt
+[2026-12-04T23:21:38Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:21:39Z] Started controller SSH pid 296231
+[2026-12-04T23:21:39Z] Saving 9.8-iteration-011/controller.json
+[2026-12-04T23:21:39Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:21:40Z] Saving 9.8-iteration-011/session-start.json
+[2026-12-04T23:21:40Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:21:41Z] Session 2fa810fef9b1, controller login 22, worker clipper-session-2fa810fef9b1.service
+[2026-12-04T23:21:41Z] Waiting up to 35s for 2fa810fef9b1 to become running
+[2026-12-04T23:21:41Z] Starting the acknowledgement stream and budgeting 14.488s until virsh destroy
+[2026-12-04T23:21:41Z] Waiting up to 55s for controller command start_load 2fa810fef9b1 --interval 0.045
+[2026-12-04T23:21:55Z] Saving 9.8-iteration-011/commit-sample.json
+[2026-12-04T23:21:56Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:21:56Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:21:56Z] Power cut SSH exit status 255
+[2026-12-04T23:21:56Z] Saving 9.8-iteration-011/commit-activity.json
+[2026-12-04T23:21:56Z] Recent activity window: True
+[2026-12-04T23:21:56Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:21:56Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:22:08Z] Saving 9.8-iteration-011/boot-after.txt
+[2026-12-04T23:22:08Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:22:09Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:22:11Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:22:11Z] Saving 9.8-iteration-011/recovered.json
+[2026-12-04T23:22:12Z] Saving 9.8-iteration-011/integrity.json
+[2026-12-04T23:22:13Z] Saving 9.8-iteration-011/verdict.json
+[2026-12-04T23:22:13Z] Recovery invariants passed
+[2026-12-04T23:22:15Z] Case 9.8-iteration-011 exit status 0
+[2026-12-04T23:22:15Z] Beginning 9.8-iteration-012
+[2026-12-04T23:22:15Z] Saving 9.8-iteration-012/boot-before.txt
+[2026-12-04T23:22:15Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:22:16Z] Started controller SSH pid 326407
+[2026-12-04T23:22:16Z] Saving 9.8-iteration-012/controller.json
+[2026-12-04T23:22:16Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:22:17Z] Saving 9.8-iteration-012/session-start.json
+[2026-12-04T23:22:17Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:22:18Z] Session b10c0b9e22bc, controller login 22, worker clipper-session-b10c0b9e22bc.service
+[2026-12-04T23:22:18Z] Waiting up to 35s for b10c0b9e22bc to become running
+[2026-12-04T23:22:19Z] Starting the acknowledgement stream and budgeting 4.066s until virsh destroy
+[2026-12-04T23:22:19Z] Waiting up to 55s for controller command start_load b10c0b9e22bc --interval 0.045
+[2026-12-04T23:22:22Z] Saving 9.8-iteration-012/commit-sample.json
+[2026-12-04T23:22:23Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:22:23Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:22:23Z] Power cut SSH exit status 255
+[2026-12-04T23:22:23Z] Saving 9.8-iteration-012/commit-activity.json
+[2026-12-04T23:22:23Z] Recent activity window: True
+[2026-12-04T23:22:23Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:22:24Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:22:35Z] Saving 9.8-iteration-012/boot-after.txt
+[2026-12-04T23:22:36Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:22:36Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:22:39Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:22:39Z] Saving 9.8-iteration-012/recovered.json
+[2026-12-04T23:22:40Z] Saving 9.8-iteration-012/integrity.json
+[2026-12-04T23:22:41Z] Saving 9.8-iteration-012/verdict.json
+[2026-12-04T23:22:41Z] Recovery invariants passed
+[2026-12-04T23:22:42Z] Case 9.8-iteration-012 exit status 0
+[2026-12-04T23:22:42Z] Beginning 9.8-iteration-013
+[2026-12-04T23:22:42Z] Saving 9.8-iteration-013/boot-before.txt
+[2026-12-04T23:22:43Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:22:43Z] Started controller SSH pid 337364
+[2026-12-04T23:22:43Z] Saving 9.8-iteration-013/controller.json
+[2026-12-04T23:22:43Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:22:45Z] Saving 9.8-iteration-013/session-start.json
+[2026-12-04T23:22:45Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:22:47Z] Session 737d5f0bec55, controller login 22, worker clipper-session-737d5f0bec55.service
+[2026-12-04T23:22:47Z] Waiting up to 35s for 737d5f0bec55 to become running
+[2026-12-04T23:22:47Z] Starting the acknowledgement stream and budgeting 3.401s until virsh destroy
+[2026-12-04T23:22:47Z] Waiting up to 55s for controller command start_load 737d5f0bec55 --interval 0.045
+[2026-12-04T23:22:50Z] Saving 9.8-iteration-013/commit-sample.json
+[2026-12-04T23:22:51Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:22:51Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:22:51Z] Power cut SSH exit status 255
+[2026-12-04T23:22:51Z] Saving 9.8-iteration-013/commit-activity.json
+[2026-12-04T23:22:51Z] Recent activity window: True
+[2026-12-04T23:22:51Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:22:52Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:23:03Z] Saving 9.8-iteration-013/boot-after.txt
+[2026-12-04T23:23:04Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:23:05Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:23:08Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:23:09Z] Saving 9.8-iteration-013/recovered.json
+[2026-12-04T23:23:10Z] Saving 9.8-iteration-013/integrity.json
+[2026-12-04T23:23:11Z] Saving 9.8-iteration-013/verdict.json
+[2026-12-04T23:23:11Z] Recovery invariants passed
+[2026-12-04T23:23:13Z] Case 9.8-iteration-013 exit status 0
+[2026-12-04T23:23:13Z] Beginning 9.8-iteration-014
+[2026-12-04T23:23:13Z] Saving 9.8-iteration-014/boot-before.txt
+[2026-12-04T23:23:13Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:23:14Z] Started controller SSH pid 350280
+[2026-12-04T23:23:14Z] Saving 9.8-iteration-014/controller.json
+[2026-12-04T23:23:14Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:23:16Z] Saving 9.8-iteration-014/session-start.json
+[2026-12-04T23:23:16Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:23:17Z] Session 85aaa916a6ff, controller login 22, worker clipper-session-85aaa916a6ff.service
+[2026-12-04T23:23:17Z] Waiting up to 35s for 85aaa916a6ff to become running
+[2026-12-04T23:23:18Z] Starting the acknowledgement stream and budgeting 4.722s until virsh destroy
+[2026-12-04T23:23:18Z] Waiting up to 55s for controller command start_load 85aaa916a6ff --interval 0.045
+[2026-12-04T23:23:22Z] Saving 9.8-iteration-014/commit-sample.json
+[2026-12-04T23:23:23Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:23:23Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:23:23Z] Power cut SSH exit status 255
+[2026-12-04T23:23:23Z] Saving 9.8-iteration-014/commit-activity.json
+[2026-12-04T23:23:23Z] Recent activity window: True
+[2026-12-04T23:23:23Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:23:24Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:23:35Z] Saving 9.8-iteration-014/boot-after.txt
+[2026-12-04T23:23:35Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:23:36Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:23:37Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:23:37Z] Saving 9.8-iteration-014/recovered.json
+[2026-12-04T23:23:38Z] Saving 9.8-iteration-014/integrity.json
+[2026-12-04T23:23:38Z] Saving 9.8-iteration-014/verdict.json
+[2026-12-04T23:23:38Z] Recovery invariants passed
+[2026-12-04T23:23:39Z] Case 9.8-iteration-014 exit status 0
+[2026-12-04T23:23:39Z] Beginning 9.8-iteration-015
+[2026-12-04T23:23:39Z] Saving 9.8-iteration-015/boot-before.txt
+[2026-12-04T23:23:39Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:23:40Z] Started controller SSH pid 361268
+[2026-12-04T23:23:40Z] Saving 9.8-iteration-015/controller.json
+[2026-12-04T23:23:40Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:23:41Z] Saving 9.8-iteration-015/session-start.json
+[2026-12-04T23:23:41Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:23:42Z] Session 593cd3d9b5b5, controller login 22, worker clipper-session-593cd3d9b5b5.service
+[2026-12-04T23:23:42Z] Waiting up to 35s for 593cd3d9b5b5 to become running
+[2026-12-04T23:23:42Z] Starting the acknowledgement stream and budgeting 12.179s until virsh destroy
+[2026-12-04T23:23:42Z] Waiting up to 55s for controller command start_load 593cd3d9b5b5 --interval 0.045
+[2026-12-04T23:23:54Z] Saving 9.8-iteration-015/commit-sample.json
+[2026-12-04T23:23:54Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:23:55Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:23:55Z] Power cut SSH exit status 255
+[2026-12-04T23:23:55Z] Saving 9.8-iteration-015/commit-activity.json
+[2026-12-04T23:23:55Z] Recent activity window: True
+[2026-12-04T23:23:55Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:23:55Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:24:06Z] Saving 9.8-iteration-015/boot-after.txt
+[2026-12-04T23:24:06Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:24:07Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:24:08Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:24:08Z] Saving 9.8-iteration-015/recovered.json
+[2026-12-04T23:24:09Z] Saving 9.8-iteration-015/integrity.json
+[2026-12-04T23:24:09Z] Saving 9.8-iteration-015/verdict.json
+[2026-12-04T23:24:09Z] Recovery invariants passed
+[2026-12-04T23:24:10Z] Case 9.8-iteration-015 exit status 0
+[2026-12-04T23:24:10Z] Beginning 9.8-iteration-016
+[2026-12-04T23:24:10Z] Saving 9.8-iteration-016/boot-before.txt
+[2026-12-04T23:24:10Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:24:11Z] Started controller SSH pid 394524
+[2026-12-04T23:24:11Z] Saving 9.8-iteration-016/controller.json
+[2026-12-04T23:24:11Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:24:12Z] Saving 9.8-iteration-016/session-start.json
+[2026-12-04T23:24:12Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:24:13Z] Session c26f179def3c, controller login 22, worker clipper-session-c26f179def3c.service
+[2026-12-04T23:24:13Z] Waiting up to 35s for c26f179def3c to become running
+[2026-12-04T23:24:14Z] Starting the acknowledgement stream and budgeting 6.129s until virsh destroy
+[2026-12-04T23:24:14Z] Waiting up to 55s for controller command start_load c26f179def3c --interval 0.045
+[2026-12-04T23:24:20Z] Saving 9.8-iteration-016/commit-sample.json
+[2026-12-04T23:24:20Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:24:20Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:24:20Z] Power cut SSH exit status 255
+[2026-12-04T23:24:20Z] Saving 9.8-iteration-016/commit-activity.json
+[2026-12-04T23:24:20Z] Recent activity window: True
+[2026-12-04T23:24:20Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:24:21Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:24:32Z] Saving 9.8-iteration-016/boot-after.txt
+[2026-12-04T23:24:32Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:24:32Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:24:33Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:24:34Z] Saving 9.8-iteration-016/recovered.json
+[2026-12-04T23:24:34Z] Saving 9.8-iteration-016/integrity.json
+[2026-12-04T23:24:35Z] Saving 9.8-iteration-016/verdict.json
+[2026-12-04T23:24:35Z] Recovery invariants passed
+[2026-12-04T23:24:35Z] Case 9.8-iteration-016 exit status 0
+[2026-12-04T23:24:35Z] Beginning 9.8-iteration-017
+[2026-12-04T23:24:36Z] Saving 9.8-iteration-017/boot-before.txt
+[2026-12-04T23:24:36Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:24:36Z] Started controller SSH pid 403945
+[2026-12-04T23:24:36Z] Saving 9.8-iteration-017/controller.json
+[2026-12-04T23:24:36Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:24:37Z] Saving 9.8-iteration-017/session-start.json
+[2026-12-04T23:24:37Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:24:38Z] Session 4fc62cc4b233, controller login 22, worker clipper-session-4fc62cc4b233.service
+[2026-12-04T23:24:38Z] Waiting up to 35s for 4fc62cc4b233 to become running
+[2026-12-04T23:24:38Z] Starting the acknowledgement stream and budgeting 9.422s until virsh destroy
+[2026-12-04T23:24:38Z] Waiting up to 55s for controller command start_load 4fc62cc4b233 --interval 0.045
+[2026-12-04T23:24:47Z] Saving 9.8-iteration-017/commit-sample.json
+[2026-12-04T23:24:48Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:24:48Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:24:48Z] Power cut SSH exit status 255
+[2026-12-04T23:24:48Z] Saving 9.8-iteration-017/commit-activity.json
+[2026-12-04T23:24:48Z] Recent activity window: True
+[2026-12-04T23:24:48Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:24:48Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:25:00Z] Saving 9.8-iteration-017/boot-after.txt
+[2026-12-04T23:25:00Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:25:00Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:25:01Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:25:02Z] Saving 9.8-iteration-017/recovered.json
+[2026-12-04T23:25:02Z] Saving 9.8-iteration-017/integrity.json
+[2026-12-04T23:25:03Z] Saving 9.8-iteration-017/verdict.json
+[2026-12-04T23:25:03Z] Recovery invariants passed
+[2026-12-04T23:25:03Z] Case 9.8-iteration-017 exit status 0
+[2026-12-04T23:25:03Z] Beginning 9.8-iteration-018
+[2026-12-04T23:25:04Z] Saving 9.8-iteration-018/boot-before.txt
+[2026-12-04T23:25:04Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:25:04Z] Started controller SSH pid 422356
+[2026-12-04T23:25:04Z] Saving 9.8-iteration-018/controller.json
+[2026-12-04T23:25:04Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:25:05Z] Saving 9.8-iteration-018/session-start.json
+[2026-12-04T23:25:05Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:25:06Z] Session 51b92b194eee, controller login 22, worker clipper-session-51b92b194eee.service
+[2026-12-04T23:25:06Z] Waiting up to 35s for 51b92b194eee to become running
+[2026-12-04T23:25:07Z] Starting the acknowledgement stream and budgeting 7.882s until virsh destroy
+[2026-12-04T23:25:07Z] Waiting up to 55s for controller command start_load 51b92b194eee --interval 0.045
+[2026-12-04T23:25:15Z] Saving 9.8-iteration-018/commit-sample.json
+[2026-12-04T23:25:15Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:25:15Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:25:15Z] Power cut SSH exit status 255
+[2026-12-04T23:25:15Z] Saving 9.8-iteration-018/commit-activity.json
+[2026-12-04T23:25:15Z] Recent activity window: True
+[2026-12-04T23:25:15Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:25:16Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:25:27Z] Saving 9.8-iteration-018/boot-after.txt
+[2026-12-04T23:25:27Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:25:27Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:25:29Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:25:29Z] Saving 9.8-iteration-018/recovered.json
+[2026-12-04T23:25:29Z] Saving 9.8-iteration-018/integrity.json
+[2026-12-04T23:25:30Z] Saving 9.8-iteration-018/verdict.json
+[2026-12-04T23:25:30Z] Recovery invariants passed
+[2026-12-04T23:25:31Z] Case 9.8-iteration-018 exit status 0
+[2026-12-04T23:25:31Z] Beginning 9.8-iteration-019
+[2026-12-04T23:25:31Z] Saving 9.8-iteration-019/boot-before.txt
+[2026-12-04T23:25:31Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:25:31Z] Started controller SSH pid 433143
+[2026-12-04T23:25:31Z] Saving 9.8-iteration-019/controller.json
+[2026-12-04T23:25:31Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:25:32Z] Saving 9.8-iteration-019/session-start.json
+[2026-12-04T23:25:32Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:25:33Z] Session cf952c17be83, controller login 22, worker clipper-session-cf952c17be83.service
+[2026-12-04T23:25:33Z] Waiting up to 35s for cf952c17be83 to become running
+[2026-12-04T23:25:34Z] Starting the acknowledgement stream and budgeting 13.017s until virsh destroy
+[2026-12-04T23:25:34Z] Waiting up to 55s for controller command start_load cf952c17be83 --interval 0.045
+[2026-12-04T23:25:47Z] Saving 9.8-iteration-019/commit-sample.json
+[2026-12-04T23:25:47Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:25:48Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:25:48Z] Power cut SSH exit status 255
+[2026-12-04T23:25:48Z] Saving 9.8-iteration-019/commit-activity.json
+[2026-12-04T23:25:48Z] Recent activity window: True
+[2026-12-04T23:25:48Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:25:48Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:25:59Z] Saving 9.8-iteration-019/boot-after.txt
+[2026-12-04T23:25:59Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:26:00Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:26:01Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:26:01Z] Saving 9.8-iteration-019/recovered.json
+[2026-12-04T23:26:02Z] Saving 9.8-iteration-019/integrity.json
+[2026-12-04T23:26:02Z] Saving 9.8-iteration-019/verdict.json
+[2026-12-04T23:26:02Z] Recovery invariants passed
+[2026-12-04T23:26:03Z] Case 9.8-iteration-019 exit status 0
+[2026-12-04T23:26:03Z] Beginning 9.8-iteration-020
+[2026-12-04T23:26:03Z] Saving 9.8-iteration-020/boot-before.txt
+[2026-12-04T23:26:03Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:26:03Z] Started controller SSH pid 441154
+[2026-12-04T23:26:03Z] Saving 9.8-iteration-020/controller.json
+[2026-12-04T23:26:03Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:26:04Z] Saving 9.8-iteration-020/session-start.json
+[2026-12-04T23:26:04Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:26:05Z] Session 3d7d5dda4ef8, controller login 22, worker clipper-session-3d7d5dda4ef8.service
+[2026-12-04T23:26:05Z] Waiting up to 35s for 3d7d5dda4ef8 to become running
+[2026-12-04T23:26:06Z] Starting the acknowledgement stream and budgeting 10.451s until virsh destroy
+[2026-12-04T23:26:06Z] Waiting up to 55s for controller command start_load 3d7d5dda4ef8 --interval 0.045
+[2026-12-04T23:26:16Z] Saving 9.8-iteration-020/commit-sample.json
+[2026-12-04T23:26:16Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:26:17Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:26:17Z] Power cut SSH exit status 255
+[2026-12-04T23:26:17Z] Saving 9.8-iteration-020/commit-activity.json
+[2026-12-04T23:26:17Z] Recent activity window: True
+[2026-12-04T23:26:17Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:26:17Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:26:28Z] Saving 9.8-iteration-020/boot-after.txt
+[2026-12-04T23:26:28Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:26:28Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:26:30Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:26:30Z] Saving 9.8-iteration-020/recovered.json
+[2026-12-04T23:26:30Z] Saving 9.8-iteration-020/integrity.json
+[2026-12-04T23:26:31Z] Saving 9.8-iteration-020/verdict.json
+[2026-12-04T23:26:31Z] Recovery invariants passed
+[2026-12-04T23:26:32Z] Case 9.8-iteration-020 exit status 0
+[2026-12-04T23:26:32Z] Beginning 9.8-iteration-021
+[2026-12-04T23:26:32Z] Saving 9.8-iteration-021/boot-before.txt
+[2026-12-04T23:26:32Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:26:32Z] Started controller SSH pid 456913
+[2026-12-04T23:26:32Z] Saving 9.8-iteration-021/controller.json
+[2026-12-04T23:26:32Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:26:33Z] Saving 9.8-iteration-021/session-start.json
+[2026-12-04T23:26:33Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:26:34Z] Session 81269f4fbbcc, controller login 22, worker clipper-session-81269f4fbbcc.service
+[2026-12-04T23:26:34Z] Waiting up to 35s for 81269f4fbbcc to become running
+[2026-12-04T23:26:35Z] Starting the acknowledgement stream and budgeting 13.129s until virsh destroy
+[2026-12-04T23:26:35Z] Waiting up to 55s for controller command start_load 81269f4fbbcc --interval 0.045
+[2026-12-04T23:26:47Z] Saving 9.8-iteration-021/commit-sample.json
+[2026-12-04T23:26:48Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:26:48Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:26:48Z] Power cut SSH exit status 255
+[2026-12-04T23:26:48Z] Saving 9.8-iteration-021/commit-activity.json
+[2026-12-04T23:26:48Z] Recent activity window: True
+[2026-12-04T23:26:48Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:26:48Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:27:00Z] Saving 9.8-iteration-021/boot-after.txt
+[2026-12-04T23:27:00Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:27:00Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:27:02Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:27:02Z] Saving 9.8-iteration-021/recovered.json
+[2026-12-04T23:27:02Z] Saving 9.8-iteration-021/integrity.json
+[2026-12-04T23:27:03Z] Saving 9.8-iteration-021/verdict.json
+[2026-12-04T23:27:03Z] Recovery invariants passed
+[2026-12-04T23:27:04Z] Case 9.8-iteration-021 exit status 0
+[2026-12-04T23:27:04Z] Beginning 9.8-iteration-022
+[2026-12-04T23:27:04Z] Saving 9.8-iteration-022/boot-before.txt
+[2026-12-04T23:27:04Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:27:05Z] Started controller SSH pid 464707
+[2026-12-04T23:27:05Z] Saving 9.8-iteration-022/controller.json
+[2026-12-04T23:27:05Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:27:06Z] Saving 9.8-iteration-022/session-start.json
+[2026-12-04T23:27:06Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:27:07Z] Session 0c850e45e691, controller login 22, worker clipper-session-0c850e45e691.service
+[2026-12-04T23:27:07Z] Waiting up to 35s for 0c850e45e691 to become running
+[2026-12-04T23:27:08Z] Starting the acknowledgement stream and budgeting 6.543s until virsh destroy
+[2026-12-04T23:27:08Z] Waiting up to 55s for controller command start_load 0c850e45e691 --interval 0.045
+[2026-12-04T23:27:14Z] Saving 9.8-iteration-022/commit-sample.json
+[2026-12-04T23:27:14Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:27:14Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:27:14Z] Power cut SSH exit status 255
+[2026-12-04T23:27:14Z] Saving 9.8-iteration-022/commit-activity.json
+[2026-12-04T23:27:15Z] Recent activity window: True
+[2026-12-04T23:27:15Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:27:15Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:27:26Z] Saving 9.8-iteration-022/boot-after.txt
+[2026-12-04T23:27:26Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:27:27Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:27:28Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:27:28Z] Saving 9.8-iteration-022/recovered.json
+[2026-12-04T23:27:29Z] Saving 9.8-iteration-022/integrity.json
+[2026-12-04T23:27:29Z] Saving 9.8-iteration-022/verdict.json
+[2026-12-04T23:27:29Z] Recovery invariants passed
+[2026-12-04T23:27:30Z] Case 9.8-iteration-022 exit status 0
+[2026-12-04T23:27:30Z] Beginning 9.8-iteration-023
+[2026-12-04T23:27:30Z] Saving 9.8-iteration-023/boot-before.txt
+[2026-12-04T23:27:30Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:27:31Z] Started controller SSH pid 475454
+[2026-12-04T23:27:31Z] Saving 9.8-iteration-023/controller.json
+[2026-12-04T23:27:31Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:27:32Z] Saving 9.8-iteration-023/session-start.json
+[2026-12-04T23:27:32Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:27:33Z] Session da3c78a58397, controller login 22, worker clipper-session-da3c78a58397.service
+[2026-12-04T23:27:33Z] Waiting up to 35s for da3c78a58397 to become running
+[2026-12-04T23:27:33Z] Starting the acknowledgement stream and budgeting 11.177s until virsh destroy
+[2026-12-04T23:27:33Z] Waiting up to 55s for controller command start_load da3c78a58397 --interval 0.045
+[2026-12-04T23:27:44Z] Saving 9.8-iteration-023/commit-sample.json
+[2026-12-04T23:27:44Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:27:45Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:27:45Z] Power cut SSH exit status 255
+[2026-12-04T23:27:45Z] Saving 9.8-iteration-023/commit-activity.json
+[2026-12-04T23:27:45Z] Recent activity window: True
+[2026-12-04T23:27:45Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:27:45Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:27:56Z] Saving 9.8-iteration-023/boot-after.txt
+[2026-12-04T23:27:56Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:27:57Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:27:58Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:27:58Z] Saving 9.8-iteration-023/recovered.json
+[2026-12-04T23:27:58Z] Saving 9.8-iteration-023/integrity.json
+[2026-12-04T23:27:59Z] Saving 9.8-iteration-023/verdict.json
+[2026-12-04T23:27:59Z] Recovery invariants passed
+[2026-12-04T23:28:00Z] Case 9.8-iteration-023 exit status 0
+[2026-12-04T23:28:00Z] Beginning 9.8-iteration-024
+[2026-12-04T23:28:00Z] Saving 9.8-iteration-024/boot-before.txt
+[2026-12-04T23:28:00Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:28:00Z] Started controller SSH pid 483978
+[2026-12-04T23:28:00Z] Saving 9.8-iteration-024/controller.json
+[2026-12-04T23:28:00Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:28:01Z] Saving 9.8-iteration-024/session-start.json
+[2026-12-04T23:28:01Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:28:02Z] Session 3687e0de113f, controller login 22, worker clipper-session-3687e0de113f.service
+[2026-12-04T23:28:02Z] Waiting up to 35s for 3687e0de113f to become running
+[2026-12-04T23:28:03Z] Starting the acknowledgement stream and budgeting 14.833s until virsh destroy
+[2026-12-04T23:28:03Z] Waiting up to 55s for controller command start_load 3687e0de113f --interval 0.045
+[2026-12-04T23:28:17Z] Saving 9.8-iteration-024/commit-sample.json
+[2026-12-04T23:28:18Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:28:18Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:28:18Z] Power cut SSH exit status 255
+[2026-12-04T23:28:18Z] Saving 9.8-iteration-024/commit-activity.json
+[2026-12-04T23:28:18Z] Recent activity window: True
+[2026-12-04T23:28:18Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:28:18Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:28:29Z] Saving 9.8-iteration-024/boot-after.txt
+[2026-12-04T23:28:29Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:28:30Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:28:31Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:28:31Z] Saving 9.8-iteration-024/recovered.json
+[2026-12-04T23:28:32Z] Saving 9.8-iteration-024/integrity.json
+[2026-12-04T23:28:32Z] Saving 9.8-iteration-024/verdict.json
+[2026-12-04T23:28:32Z] Recovery invariants passed
+[2026-12-04T23:28:33Z] Case 9.8-iteration-024 exit status 0
+[2026-12-04T23:28:33Z] Beginning 9.8-iteration-025
+[2026-12-04T23:28:33Z] Saving 9.8-iteration-025/boot-before.txt
+[2026-12-04T23:28:33Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:28:34Z] Started controller SSH pid 490067
+[2026-12-04T23:28:34Z] Saving 9.8-iteration-025/controller.json
+[2026-12-04T23:28:34Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:28:35Z] Saving 9.8-iteration-025/session-start.json
+[2026-12-04T23:28:35Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:28:36Z] Session 97b5fcaddb4e, controller login 22, worker clipper-session-97b5fcaddb4e.service
+[2026-12-04T23:28:36Z] Waiting up to 35s for 97b5fcaddb4e to become running
+[2026-12-04T23:28:36Z] Starting the acknowledgement stream and budgeting 3.518s until virsh destroy
+[2026-12-04T23:28:36Z] Waiting up to 55s for controller command start_load 97b5fcaddb4e --interval 0.045
+[2026-12-04T23:28:39Z] Saving 9.8-iteration-025/commit-sample.json
+[2026-12-04T23:28:39Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:28:40Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:28:40Z] Power cut SSH exit status 255
+[2026-12-04T23:28:40Z] Saving 9.8-iteration-025/commit-activity.json
+[2026-12-04T23:28:40Z] Recent activity window: True
+[2026-12-04T23:28:40Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:28:40Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:29:13Z] Saving 9.8-iteration-025/boot-after.txt
+[2026-12-04T23:29:13Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:29:13Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:29:14Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:29:15Z] Saving 9.8-iteration-025/recovered.json
+[2026-12-04T23:29:15Z] Saving 9.8-iteration-025/integrity.json
+[2026-12-04T23:29:16Z] Saving 9.8-iteration-025/verdict.json
+[2026-12-04T23:29:16Z] Recovery invariants passed
+[2026-12-04T23:29:16Z] Case 9.8-iteration-025 exit status 0
+[2026-12-04T23:29:16Z] Beginning 9.8-iteration-026
+[2026-12-04T23:29:17Z] Saving 9.8-iteration-026/boot-before.txt
+[2026-12-04T23:29:17Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:29:17Z] Started controller SSH pid 506641
+[2026-12-04T23:29:17Z] Saving 9.8-iteration-026/controller.json
+[2026-12-04T23:29:17Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:29:18Z] Saving 9.8-iteration-026/session-start.json
+[2026-12-04T23:29:18Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:29:19Z] Session 2371c7e694c4, controller login 22, worker clipper-session-2371c7e694c4.service
+[2026-12-04T23:29:19Z] Waiting up to 35s for 2371c7e694c4 to become running
+[2026-12-04T23:29:19Z] Starting the acknowledgement stream and budgeting 6.84s until virsh destroy
+[2026-12-04T23:29:20Z] Waiting up to 55s for controller command start_load 2371c7e694c4 --interval 0.045
+[2026-12-04T23:29:26Z] Saving 9.8-iteration-026/commit-sample.json
+[2026-12-04T23:29:26Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:29:27Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:29:27Z] Power cut SSH exit status 255
+[2026-12-04T23:29:27Z] Saving 9.8-iteration-026/commit-activity.json
+[2026-12-04T23:29:27Z] Recent activity window: True
+[2026-12-04T23:29:27Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:29:27Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:29:33Z] Saving 9.8-iteration-026/boot-after.txt
+[2026-12-04T23:29:33Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:29:33Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:29:34Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:29:35Z] Saving 9.8-iteration-026/recovered.json
+[2026-12-04T23:29:35Z] Saving 9.8-iteration-026/integrity.json
+[2026-12-04T23:29:35Z] Saving 9.8-iteration-026/verdict.json
+[2026-12-04T23:29:36Z] Recovery invariants passed
+[2026-12-04T23:29:36Z] Case 9.8-iteration-026 exit status 0
+[2026-12-04T23:29:36Z] Beginning 9.8-iteration-027
+[2026-12-04T23:29:37Z] Saving 9.8-iteration-027/boot-before.txt
+[2026-12-04T23:29:37Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:29:37Z] Started controller SSH pid 518914
+[2026-12-04T23:29:37Z] Saving 9.8-iteration-027/controller.json
+[2026-12-04T23:29:37Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:29:38Z] Saving 9.8-iteration-027/session-start.json
+[2026-12-04T23:29:38Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:29:39Z] Session 6abb4779ba26, controller login 22, worker clipper-session-6abb4779ba26.service
+[2026-12-04T23:29:39Z] Waiting up to 35s for 6abb4779ba26 to become running
+[2026-12-04T23:29:39Z] Starting the acknowledgement stream and budgeting 13.039s until virsh destroy
+[2026-12-04T23:29:39Z] Waiting up to 55s for controller command start_load 6abb4779ba26 --interval 0.045
+[2026-12-04T23:29:52Z] Saving 9.8-iteration-027/commit-sample.json
+[2026-12-04T23:29:52Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:29:53Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:29:53Z] Power cut SSH exit status 255
+[2026-12-04T23:29:53Z] Saving 9.8-iteration-027/commit-activity.json
+[2026-12-04T23:29:53Z] Recent activity window: True
+[2026-12-04T23:29:53Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:29:53Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:30:04Z] Saving 9.8-iteration-027/boot-after.txt
+[2026-12-04T23:30:04Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:30:05Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:30:06Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:30:06Z] Saving 9.8-iteration-027/recovered.json
+[2026-12-04T23:30:07Z] Saving 9.8-iteration-027/integrity.json
+[2026-12-04T23:30:07Z] Saving 9.8-iteration-027/verdict.json
+[2026-12-04T23:30:07Z] Recovery invariants passed
+[2026-12-04T23:30:08Z] Case 9.8-iteration-027 exit status 0
+[2026-12-04T23:30:08Z] Beginning 9.8-iteration-028
+[2026-12-04T23:30:08Z] Saving 9.8-iteration-028/boot-before.txt
+[2026-12-04T23:30:08Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:30:09Z] Started controller SSH pid 538563
+[2026-12-04T23:30:09Z] Saving 9.8-iteration-028/controller.json
+[2026-12-04T23:30:09Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:30:10Z] Saving 9.8-iteration-028/session-start.json
+[2026-12-04T23:30:10Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:30:11Z] Session 903568ac49b5, controller login 22, worker clipper-session-903568ac49b5.service
+[2026-12-04T23:30:11Z] Waiting up to 35s for 903568ac49b5 to become running
+[2026-12-04T23:30:11Z] Starting the acknowledgement stream and budgeting 8.631s until virsh destroy
+[2026-12-04T23:30:11Z] Waiting up to 55s for controller command start_load 903568ac49b5 --interval 0.045
+[2026-12-04T23:30:19Z] Saving 9.8-iteration-028/commit-sample.json
+[2026-12-04T23:30:20Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:30:20Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:30:20Z] Power cut SSH exit status 255
+[2026-12-04T23:30:20Z] Saving 9.8-iteration-028/commit-activity.json
+[2026-12-04T23:30:20Z] Recent activity window: True
+[2026-12-04T23:30:20Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:30:20Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:30:32Z] Saving 9.8-iteration-028/boot-after.txt
+[2026-12-04T23:30:32Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:30:32Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:30:34Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:30:34Z] Saving 9.8-iteration-028/recovered.json
+[2026-12-04T23:30:35Z] Saving 9.8-iteration-028/integrity.json
+[2026-12-04T23:30:36Z] Saving 9.8-iteration-028/verdict.json
+[2026-12-04T23:30:36Z] Recovery invariants passed
+[2026-12-04T23:30:37Z] Case 9.8-iteration-028 exit status 0
+[2026-12-04T23:30:37Z] Beginning 9.8-iteration-029
+[2026-12-04T23:30:37Z] Saving 9.8-iteration-029/boot-before.txt
+[2026-12-04T23:30:37Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:30:38Z] Started controller SSH pid 561945
+[2026-12-04T23:30:38Z] Saving 9.8-iteration-029/controller.json
+[2026-12-04T23:30:38Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:30:39Z] Saving 9.8-iteration-029/session-start.json
+[2026-12-04T23:30:39Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:30:40Z] Session 7e33ebc11da4, controller login 22, worker clipper-session-7e33ebc11da4.service
+[2026-12-04T23:30:40Z] Waiting up to 35s for 7e33ebc11da4 to become running
+[2026-12-04T23:30:41Z] Starting the acknowledgement stream and budgeting 3.533s until virsh destroy
+[2026-12-04T23:30:41Z] Waiting up to 55s for controller command start_load 7e33ebc11da4 --interval 0.045
+[2026-12-04T23:30:44Z] Saving 9.8-iteration-029/commit-sample.json
+[2026-12-04T23:30:45Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:30:45Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:30:45Z] Power cut SSH exit status 255
+[2026-12-04T23:30:45Z] Saving 9.8-iteration-029/commit-activity.json
+[2026-12-04T23:30:45Z] Recent activity window: True
+[2026-12-04T23:30:45Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:30:45Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:30:57Z] Saving 9.8-iteration-029/boot-after.txt
+[2026-12-04T23:30:57Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:30:57Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:30:59Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:31:00Z] Saving 9.8-iteration-029/recovered.json
+[2026-12-04T23:31:01Z] Saving 9.8-iteration-029/integrity.json
+[2026-12-04T23:31:02Z] Saving 9.8-iteration-029/verdict.json
+[2026-12-04T23:31:02Z] Recovery invariants passed
+[2026-12-04T23:31:03Z] Case 9.8-iteration-029 exit status 0
+[2026-12-04T23:31:03Z] Beginning 9.8-iteration-030
+[2026-12-04T23:31:03Z] Saving 9.8-iteration-030/boot-before.txt
+[2026-12-04T23:31:03Z] Configuring strategy rate 15/s, fill delay 0.2s, dispatch TTL 8s, storage budget 30s
+[2026-12-04T23:31:04Z] Started controller SSH pid 579602
+[2026-12-04T23:31:04Z] Saving 9.8-iteration-030/controller.json
+[2026-12-04T23:31:04Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:31:05Z] Saving 9.8-iteration-030/session-start.json
+[2026-12-04T23:31:05Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:31:07Z] Session 7334f5cfc635, controller login 22, worker clipper-session-7334f5cfc635.service
+[2026-12-04T23:31:07Z] Waiting up to 35s for 7334f5cfc635 to become running
+[2026-12-04T23:31:07Z] Starting the acknowledgement stream and budgeting 14.191s until virsh destroy
+[2026-12-04T23:31:07Z] Waiting up to 55s for controller command start_load 7334f5cfc635 --interval 0.045
+[2026-12-04T23:31:21Z] Saving 9.8-iteration-030/commit-sample.json
+[2026-12-04T23:31:21Z] Hard power-off with virsh destroy
+Connection to 127.0.0.1 closed by remote host.
+Domain 'clipper-0b' destroyed
+
+[2026-12-04T23:31:22Z] Waiting up to 20s for the controller SSH stream to close after power loss
+[2026-12-04T23:31:22Z] Power cut SSH exit status 255
+[2026-12-04T23:31:22Z] Saving 9.8-iteration-030/commit-activity.json
+[2026-12-04T23:31:22Z] Recent activity window: True
+[2026-12-04T23:31:22Z] Booting the guest after the hard power-off
+Domain 'clipper-0b' started
+
+[2026-12-04T23:31:22Z] Waiting up to 180s for guest SSH after hard power-off
+[2026-12-04T23:31:33Z] Saving 9.8-iteration-030/boot-after.txt
+[2026-12-04T23:31:34Z] Starting clipper.service and checking its native socket
+[2026-12-04T23:31:34Z] Waiting up to 45s for the gateway native socket
+[2026-12-04T23:31:38Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:31:39Z] Saving 9.8-iteration-030/recovered.json
+[2026-12-04T23:31:39Z] Saving 9.8-iteration-030/integrity.json
+[2026-12-04T23:31:40Z] Saving 9.8-iteration-030/verdict.json
+[2026-12-04T23:31:40Z] Recovery invariants passed
+[2026-12-04T23:31:41Z] Case 9.8-iteration-030 exit status 0
+[2026-12-04T23:31:41Z] Saving 9.8-activity-summary.json
+RESULT PASS 9.8 30/30 active commit windows (80% required)
+[2026-12-04T23:31:41Z] Beginning 9.9-engine
+[2026-12-04T23:31:41Z] Copying and running the check 9.9 engine probe in the installed runtime
+[2026-12-04T23:31:42Z] Saving 9.9-engine/engine-halt.json
+[2026-12-04T23:31:45Z] Engine probe exit status 0
+[2026-12-04T23:31:45Z] Case 9.9-engine exit status 0
+[2026-12-04T23:31:45Z] Beginning 9.9-mcp-stdio
+[2026-12-04T23:31:45Z] Configuring strategy rate 8/s, fill delay 0.2s, dispatch TTL 120s, storage budget 30s
+[2026-12-04T23:31:46Z] Started controller SSH pid 599660
+[2026-12-04T23:31:46Z] Saving 9.9-mcp-stdio/controller.json
+[2026-12-04T23:31:46Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:31:47Z] Saving 9.9-mcp-stdio/session-start.json
+[2026-12-04T23:31:47Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:31:48Z] Session ad0fbe930884, controller login 33, worker clipper-session-ad0fbe930884.service
+[2026-12-04T23:31:48Z] Waiting up to 35s for ad0fbe930884 to become running
+[2026-12-04T23:31:48Z] Waiting up to 55s for controller command start_load ad0fbe930884 --count 1
+{"event": "load_finished", "time": 1796427109.0888987, "session": "ad0fbe930884", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:31:49Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:31:49Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:31:49Z] Creating check 9 MCP grants using the CLI guest token files
+[2026-12-04T23:31:49Z] Waiting up to 55s for controller command clipper mcp grant --client check9-halt --scopes paper:halt
+[2026-12-04T23:31:50Z] Waiting up to 55s for controller command clipper mcp grant --client check9-read --scopes workspace:read
+[2026-12-04T23:31:51Z] Saving 9.9-mcp-stdio/scope-denial.json
+[2026-12-04T23:31:51Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/probe9.py mcp-halt ad0fbe930884 check9-read check9-risk
+clipper-mcp[check9-read]: stream_opened {}
+[2026-12-04T23:31:53Z] Saving 9.9-mcp-stdio/after-scope-denial.json
+[2026-12-04T23:31:53Z] Saving 9.9-mcp-stdio/cancel-target-prepare.json
+[2026-12-04T23:31:53Z] Waiting up to 55s for controller command clipper session order ad0fbe930884
+[2026-12-04T23:31:54Z] Saving 9.9-mcp-stdio/cancel-target-approve.json
+[2026-12-04T23:31:54Z] Waiting up to 55s for controller command clipper session approve ad0fbe930884 5039372fc437
+[2026-12-04T23:31:55Z] Waiting up to 20s for working order 74e406f2135f-o
+[2026-12-04T23:31:55Z] Saving 9.9-mcp-stdio/live-fill-prepare.json
+[2026-12-04T23:31:55Z] Waiting up to 55s for controller command clipper session order ad0fbe930884 --fill-after 45
+[2026-12-04T23:31:56Z] Saving 9.9-mcp-stdio/live-fill-approve.json
+[2026-12-04T23:31:56Z] Waiting up to 55s for controller command clipper session approve ad0fbe930884 12ab2ebcc9a1
+[2026-12-04T23:31:57Z] Waiting up to 20s for working order 746f52fed99a-o
+[2026-12-04T23:31:58Z] Holding the gateway's worker socket path for ad0fbe930884 while the worker keeps its lease
+[2026-12-04T23:31:58Z] Saving 9.9-mcp-stdio/queued-prepare.json
+[2026-12-04T23:31:58Z] Waiting up to 55s for controller command clipper session order ad0fbe930884 --delay 600
+[2026-12-04T23:31:59Z] Saving 9.9-mcp-stdio/queued-approve.json
+[2026-12-04T23:31:59Z] Waiting up to 55s for controller command clipper session approve ad0fbe930884 a98d454d928e
+[2026-12-04T23:32:00Z] Saving 9.9-mcp-stdio/absent-prepare.json
+[2026-12-04T23:32:00Z] Waiting up to 55s for controller command clipper session order ad0fbe930884
+[2026-12-04T23:32:01Z] Saving 9.9-mcp-stdio/absent-approve.json
+[2026-12-04T23:32:01Z] Waiting up to 55s for controller command clipper session approve ad0fbe930884 562feb14e8e8
+[2026-12-04T23:32:02Z] Delivering queued command 61c7ea1db8ac directly on the held socket, leaving b4b3a07d0c50 undelivered
+[2026-12-04T23:32:02Z] Saving 9.9-mcp-stdio/held-receipt.json
+[2026-12-04T23:32:02Z] Saving 9.9-mcp-stdio/pre-halt.json
+[2026-12-04T23:32:03Z] Halting ad0fbe930884 through mcp-stdio as mcp:check9-halt
+[2026-12-04T23:32:03Z] Saving 9.9-mcp-stdio/halt-reply.json
+[2026-12-04T23:32:03Z] Waiting up to 55s for controller command /opt/clipper/0.0.5/venv/bin/python -I /home/clipper/check9/probe9.py mcp-halt ad0fbe930884 check9-halt check9-risk
+clipper-mcp[check9-halt]: stream_opened {}
+[2026-12-04T23:32:04Z] Saving 9.9-mcp-stdio/halt-latched.json
+[2026-12-04T23:32:05Z] Restoring the worker socket for ad0fbe930884
+[2026-12-04T23:32:05Z] Waiting up to 25s for the worker halt and its pending receipt lookups
+[2026-12-04T23:32:05Z] Saving 9.9-mcp-stdio/halted.json
+[2026-12-04T23:32:06Z] Saving 9.9-mcp-stdio/halted-outbox.json
+[2026-12-04T23:32:06Z] Saving 9.9-mcp-stdio/while-halted-prepare.json
+[2026-12-04T23:32:06Z] Waiting up to 55s for controller command clipper session order ad0fbe930884 --fill-after 0.2
+[2026-12-04T23:32:07Z] Saving 9.9-mcp-stdio/halted-approve.json
+[2026-12-04T23:32:07Z] Waiting up to 55s for controller command clipper session approve ad0fbe930884 fb43eb9f4557
+[2026-12-04T23:32:08Z] Saving 9.9-mcp-stdio/cancel-reply.json
+[2026-12-04T23:32:08Z] Waiting up to 55s for controller command clipper session cancel ad0fbe930884 74e406f2135f-o
+[2026-12-04T23:32:09Z] Waiting up to 20s for the controller cancel acknowledgement while halted
+[2026-12-04T23:32:09Z] Saving 9.9-mcp-stdio/non-controller-reenable.json
+[2026-12-04T23:32:10Z] Waiting up to 55s for the working order to fill while halted
+[2026-12-04T23:32:42Z] Saving 9.9-mcp-stdio/before-reenable.json
+[2026-12-04T23:32:42Z] Saving 9.9-mcp-stdio/reenable.json
+[2026-12-04T23:32:42Z] Waiting up to 55s for controller command clipper session reenable ad0fbe930884
+[2026-12-04T23:32:43Z] Saving 9.9-mcp-stdio/withdrawn-replay.json
+[2026-12-04T23:32:44Z] Saving 9.9-mcp-stdio/withdrawn-reapprove.json
+[2026-12-04T23:32:44Z] Waiting up to 55s for controller command clipper session approve ad0fbe930884 a98d454d928e
+[2026-12-04T23:32:45Z] Saving 9.9-mcp-stdio/approve-after-reenable.json
+[2026-12-04T23:32:45Z] Waiting up to 55s for controller command clipper session approve ad0fbe930884 fb43eb9f4557
+[2026-12-04T23:32:46Z] Waiting up to 20s for strategy receipt after re-enable
+[2026-12-04T23:32:46Z] Requesting the controller's stop of ad0fbe930884
+[2026-12-04T23:32:46Z] Saving 9.9-mcp-stdio/stop-reply.json
+[2026-12-04T23:32:46Z] Waiting up to 55s for controller command clipper session stop ad0fbe930884
+[2026-12-04T23:32:47Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:32:48Z] Saving 9.9-mcp-stdio/recovered.json
+[2026-12-04T23:32:49Z] Saving 9.9-mcp-stdio/integrity.json
+[2026-12-04T23:32:49Z] Saving 9.9-mcp-stdio/verdict.json
+[2026-12-04T23:32:49Z] Recovery invariants passed
+[2026-12-04T23:32:49Z] Saving 9.9-mcp-stdio/lifecycle.json
+[2026-12-04T23:32:49Z] Saving 9.9-mcp-stdio/final-outbox.json
+[2026-12-04T23:32:50Z] Revoking the check 9 MCP grants
+[2026-12-04T23:32:51Z] Waiting up to 8s for controller logout
+[2026-12-04T23:32:51Z] Case 9.9-mcp-stdio exit status 0
+[2026-12-04T23:32:51Z] Beginning 9.9-mcp-cli
+[2026-12-04T23:32:52Z] Configuring strategy rate 8/s, fill delay 0.2s, dispatch TTL 120s, storage budget 30s
+[2026-12-04T23:32:52Z] Started controller SSH pid 616153
+[2026-12-04T23:32:52Z] Saving 9.9-mcp-cli/controller.json
+[2026-12-04T23:32:52Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:32:53Z] Saving 9.9-mcp-cli/session-start.json
+[2026-12-04T23:32:53Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:32:54Z] Session 616a3a252f46, controller login 201, worker clipper-session-616a3a252f46.service
+[2026-12-04T23:32:54Z] Waiting up to 35s for 616a3a252f46 to become running
+[2026-12-04T23:32:54Z] Waiting up to 55s for controller command start_load 616a3a252f46 --count 1
+{"event": "load_finished", "time": 1796427175.168926, "session": "616a3a252f46", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:32:55Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:32:55Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:32:55Z] Creating check 9 MCP grants using the CLI guest token files
+[2026-12-04T23:32:55Z] Waiting up to 55s for controller command clipper mcp grant --client check9-halt --scopes paper:halt
+[2026-12-04T23:32:56Z] Waiting up to 55s for controller command clipper mcp grant --client check9-read --scopes workspace:read
+[2026-12-04T23:32:57Z] Saving 9.9-mcp-cli/scope-denial.json
+[2026-12-04T23:32:57Z] Waiting up to 55s for controller command clipper --as-mcp check9-read session halt 616a3a252f46 --reason check9-risk
+[2026-12-04T23:32:58Z] Saving 9.9-mcp-cli/after-scope-denial.json
+[2026-12-04T23:32:58Z] Saving 9.9-mcp-cli/cancel-target-prepare.json
+[2026-12-04T23:32:58Z] Waiting up to 55s for controller command clipper session order 616a3a252f46
+[2026-12-04T23:33:00Z] Saving 9.9-mcp-cli/cancel-target-approve.json
+[2026-12-04T23:33:00Z] Waiting up to 55s for controller command clipper session approve 616a3a252f46 9fa5d1967b3d
+[2026-12-04T23:33:01Z] Waiting up to 20s for working order 894f911c7c94-o
+[2026-12-04T23:33:01Z] Saving 9.9-mcp-cli/live-fill-prepare.json
+[2026-12-04T23:33:01Z] Waiting up to 55s for controller command clipper session order 616a3a252f46 --fill-after 45
+[2026-12-04T23:33:02Z] Saving 9.9-mcp-cli/live-fill-approve.json
+[2026-12-04T23:33:02Z] Waiting up to 55s for controller command clipper session approve 616a3a252f46 69f651db783f
+[2026-12-04T23:33:03Z] Waiting up to 20s for working order e5781d46883f-o
+[2026-12-04T23:33:03Z] Holding the gateway's worker socket path for 616a3a252f46 while the worker keeps its lease
+[2026-12-04T23:33:03Z] Saving 9.9-mcp-cli/queued-prepare.json
+[2026-12-04T23:33:03Z] Waiting up to 55s for controller command clipper session order 616a3a252f46 --delay 600
+[2026-12-04T23:33:04Z] Saving 9.9-mcp-cli/queued-approve.json
+[2026-12-04T23:33:04Z] Waiting up to 55s for controller command clipper session approve 616a3a252f46 9c3c0e70ec42
+[2026-12-04T23:33:05Z] Saving 9.9-mcp-cli/absent-prepare.json
+[2026-12-04T23:33:06Z] Waiting up to 55s for controller command clipper session order 616a3a252f46
+[2026-12-04T23:33:07Z] Saving 9.9-mcp-cli/absent-approve.json
+[2026-12-04T23:33:07Z] Waiting up to 55s for controller command clipper session approve 616a3a252f46 af205dc978c8
+[2026-12-04T23:33:08Z] Delivering queued command 3cf49af29ea0 directly on the held socket, leaving ccd6ab4d330b undelivered
+[2026-12-04T23:33:08Z] Saving 9.9-mcp-cli/held-receipt.json
+[2026-12-04T23:33:08Z] Saving 9.9-mcp-cli/pre-halt.json
+[2026-12-04T23:33:08Z] Halting 616a3a252f46 through mcp-cli as mcp:check9-halt
+[2026-12-04T23:33:08Z] Saving 9.9-mcp-cli/halt-reply.json
+[2026-12-04T23:33:08Z] Waiting up to 55s for controller command clipper --as-mcp check9-halt session halt 616a3a252f46 --reason check9-risk
+[2026-12-04T23:33:09Z] Saving 9.9-mcp-cli/halt-latched.json
+[2026-12-04T23:33:10Z] Restoring the worker socket for 616a3a252f46
+[2026-12-04T23:33:10Z] Waiting up to 25s for the worker halt and its pending receipt lookups
+[2026-12-04T23:33:10Z] Saving 9.9-mcp-cli/halted.json
+[2026-12-04T23:33:10Z] Saving 9.9-mcp-cli/halted-outbox.json
+[2026-12-04T23:33:11Z] Saving 9.9-mcp-cli/while-halted-prepare.json
+[2026-12-04T23:33:11Z] Waiting up to 55s for controller command clipper session order 616a3a252f46 --fill-after 0.2
+[2026-12-04T23:33:12Z] Saving 9.9-mcp-cli/halted-approve.json
+[2026-12-04T23:33:12Z] Waiting up to 55s for controller command clipper session approve 616a3a252f46 5a5fc293b6c7
+[2026-12-04T23:33:13Z] Saving 9.9-mcp-cli/cancel-reply.json
+[2026-12-04T23:33:13Z] Waiting up to 55s for controller command clipper session cancel 616a3a252f46 894f911c7c94-o
+[2026-12-04T23:33:14Z] Waiting up to 20s for the controller cancel acknowledgement while halted
+[2026-12-04T23:33:14Z] Saving 9.9-mcp-cli/non-controller-reenable.json
+[2026-12-04T23:33:15Z] Waiting up to 55s for the working order to fill while halted
+[2026-12-04T23:33:48Z] Saving 9.9-mcp-cli/before-reenable.json
+[2026-12-04T23:33:48Z] Saving 9.9-mcp-cli/reenable.json
+[2026-12-04T23:33:48Z] Waiting up to 55s for controller command clipper session reenable 616a3a252f46
+[2026-12-04T23:33:49Z] Saving 9.9-mcp-cli/withdrawn-replay.json
+[2026-12-04T23:33:50Z] Saving 9.9-mcp-cli/withdrawn-reapprove.json
+[2026-12-04T23:33:50Z] Waiting up to 55s for controller command clipper session approve 616a3a252f46 9c3c0e70ec42
+[2026-12-04T23:33:51Z] Saving 9.9-mcp-cli/approve-after-reenable.json
+[2026-12-04T23:33:51Z] Waiting up to 55s for controller command clipper session approve 616a3a252f46 5a5fc293b6c7
+[2026-12-04T23:33:52Z] Waiting up to 20s for strategy receipt after re-enable
+[2026-12-04T23:33:53Z] Requesting the controller's stop of 616a3a252f46
+[2026-12-04T23:33:53Z] Saving 9.9-mcp-cli/stop-reply.json
+[2026-12-04T23:33:53Z] Waiting up to 55s for controller command clipper session stop 616a3a252f46
+[2026-12-04T23:33:54Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:33:55Z] Saving 9.9-mcp-cli/recovered.json
+[2026-12-04T23:33:55Z] Saving 9.9-mcp-cli/integrity.json
+[2026-12-04T23:33:56Z] Saving 9.9-mcp-cli/verdict.json
+[2026-12-04T23:33:56Z] Recovery invariants passed
+[2026-12-04T23:33:56Z] Saving 9.9-mcp-cli/lifecycle.json
+[2026-12-04T23:33:56Z] Saving 9.9-mcp-cli/final-outbox.json
+[2026-12-04T23:33:57Z] Revoking the check 9 MCP grants
+[2026-12-04T23:33:58Z] Waiting up to 8s for controller logout
+[2026-12-04T23:33:59Z] Case 9.9-mcp-cli exit status 0
+[2026-12-04T23:33:59Z] Beginning 9.9-human-cli
+[2026-12-04T23:33:59Z] Configuring strategy rate 8/s, fill delay 0.2s, dispatch TTL 120s, storage budget 30s
+[2026-12-04T23:34:00Z] Started controller SSH pid 633302
+[2026-12-04T23:34:00Z] Saving 9.9-human-cli/controller.json
+[2026-12-04T23:34:00Z] Waiting up to 55s for controller command clipper whoami
+[2026-12-04T23:34:01Z] Saving 9.9-human-cli/session-start.json
+[2026-12-04T23:34:01Z] Waiting up to 55s for controller command clipper session start --seconds 600
+[2026-12-04T23:34:02Z] Session fb7b56dc537f, controller login 367, worker clipper-session-fb7b56dc537f.service
+[2026-12-04T23:34:02Z] Waiting up to 35s for fb7b56dc537f to become running
+[2026-12-04T23:34:02Z] Waiting up to 55s for controller command start_load fb7b56dc537f --count 1
+{"event": "load_finished", "time": 1796427243.4368098, "session": "fb7b56dc537f", "attempts": 1, "acknowledgements": 1}
+[2026-12-04T23:34:03Z] Waiting up to 25s for at least one host acknowledgement with a receipt
+[2026-12-04T23:34:03Z] Waiting up to 20s for a committed fill
+[2026-12-04T23:34:04Z] Saving 9.9-human-cli/cancel-target-prepare.json
+[2026-12-04T23:34:04Z] Waiting up to 55s for controller command clipper session order fb7b56dc537f
+[2026-12-04T23:34:05Z] Saving 9.9-human-cli/cancel-target-approve.json
+[2026-12-04T23:34:05Z] Waiting up to 55s for controller command clipper session approve fb7b56dc537f dc32e9d70055
+[2026-12-04T23:34:06Z] Waiting up to 20s for working order d6042647b7e6-o
+[2026-12-04T23:34:06Z] Saving 9.9-human-cli/live-fill-prepare.json
+[2026-12-04T23:34:06Z] Waiting up to 55s for controller command clipper session order fb7b56dc537f --fill-after 45
+[2026-12-04T23:34:07Z] Saving 9.9-human-cli/live-fill-approve.json
+[2026-12-04T23:34:07Z] Waiting up to 55s for controller command clipper session approve fb7b56dc537f e72a53e0f646
+[2026-12-04T23:34:08Z] Waiting up to 20s for working order e0956622db49-o
+[2026-12-04T23:34:09Z] Holding the gateway's worker socket path for fb7b56dc537f while the worker keeps its lease
+[2026-12-04T23:34:09Z] Saving 9.9-human-cli/queued-prepare.json
+[2026-12-04T23:34:09Z] Waiting up to 55s for controller command clipper session order fb7b56dc537f --delay 600
+[2026-12-04T23:34:10Z] Saving 9.9-human-cli/queued-approve.json
+[2026-12-04T23:34:10Z] Waiting up to 55s for controller command clipper session approve fb7b56dc537f 6204371880b8
+[2026-12-04T23:34:11Z] Saving 9.9-human-cli/absent-prepare.json
+[2026-12-04T23:34:11Z] Waiting up to 55s for controller command clipper session order fb7b56dc537f
+[2026-12-04T23:34:12Z] Saving 9.9-human-cli/absent-approve.json
+[2026-12-04T23:34:12Z] Waiting up to 55s for controller command clipper session approve fb7b56dc537f 10ddba9b3899
+[2026-12-04T23:34:13Z] Delivering queued command af2195e24113 directly on the held socket, leaving 258d92eea5d2 undelivered
+[2026-12-04T23:34:13Z] Saving 9.9-human-cli/held-receipt.json
+[2026-12-04T23:34:14Z] Saving 9.9-human-cli/pre-halt.json
+[2026-12-04T23:34:14Z] Halting fb7b56dc537f through human-cli as human:1000
+[2026-12-04T23:34:14Z] Saving 9.9-human-cli/halt-reply.json
+[2026-12-04T23:34:14Z] Waiting up to 55s for controller command clipper session halt fb7b56dc537f --reason check9-risk
+[2026-12-04T23:34:15Z] Saving 9.9-human-cli/halt-latched.json
+[2026-12-04T23:34:15Z] Restoring the worker socket for fb7b56dc537f
+[2026-12-04T23:34:15Z] Waiting up to 25s for the worker halt and its pending receipt lookups
+[2026-12-04T23:34:16Z] Saving 9.9-human-cli/halted.json
+[2026-12-04T23:34:16Z] Saving 9.9-human-cli/halted-outbox.json
+[2026-12-04T23:34:17Z] Saving 9.9-human-cli/while-halted-prepare.json
+[2026-12-04T23:34:17Z] Waiting up to 55s for controller command clipper session order fb7b56dc537f --fill-after 0.2
+[2026-12-04T23:34:18Z] Saving 9.9-human-cli/halted-approve.json
+[2026-12-04T23:34:18Z] Waiting up to 55s for controller command clipper session approve fb7b56dc537f 5ff0f38ab5f0
+[2026-12-04T23:34:19Z] Saving 9.9-human-cli/cancel-reply.json
+[2026-12-04T23:34:19Z] Waiting up to 55s for controller command clipper session cancel fb7b56dc537f d6042647b7e6-o
+[2026-12-04T23:34:20Z] Waiting up to 20s for the controller cancel acknowledgement while halted
+[2026-12-04T23:34:20Z] Saving 9.9-human-cli/non-controller-reenable.json
+[2026-12-04T23:34:20Z] Waiting up to 55s for the working order to fill while halted
+[2026-12-04T23:34:53Z] Saving 9.9-human-cli/before-reenable.json
+[2026-12-04T23:34:53Z] Saving 9.9-human-cli/reenable.json
+[2026-12-04T23:34:53Z] Waiting up to 55s for controller command clipper session reenable fb7b56dc537f
+[2026-12-04T23:34:54Z] Saving 9.9-human-cli/withdrawn-replay.json
+[2026-12-04T23:34:54Z] Saving 9.9-human-cli/withdrawn-reapprove.json
+[2026-12-04T23:34:54Z] Waiting up to 55s for controller command clipper session approve fb7b56dc537f 6204371880b8
+[2026-12-04T23:34:56Z] Saving 9.9-human-cli/approve-after-reenable.json
+[2026-12-04T23:34:56Z] Waiting up to 55s for controller command clipper session approve fb7b56dc537f 5ff0f38ab5f0
+[2026-12-04T23:34:57Z] Waiting up to 20s for strategy receipt after re-enable
+[2026-12-04T23:34:57Z] Requesting the controller's stop of fb7b56dc537f
+[2026-12-04T23:34:57Z] Saving 9.9-human-cli/stop-reply.json
+[2026-12-04T23:34:57Z] Waiting up to 55s for controller command clipper session stop fb7b56dc537f
+[2026-12-04T23:34:58Z] Waiting up to 65s for a sealed journal, app.db repair, outbox settlement and publication catch-up
+[2026-12-04T23:34:58Z] Saving 9.9-human-cli/recovered.json
+[2026-12-04T23:34:59Z] Saving 9.9-human-cli/integrity.json
+[2026-12-04T23:34:59Z] Saving 9.9-human-cli/verdict.json
+[2026-12-04T23:34:59Z] Recovery invariants passed
+[2026-12-04T23:34:59Z] Saving 9.9-human-cli/lifecycle.json
+[2026-12-04T23:34:59Z] Saving 9.9-human-cli/final-outbox.json
+[2026-12-04T23:35:00Z] Waiting up to 8s for controller logout
+[2026-12-04T23:35:01Z] Case 9.9-human-cli exit status 0
+RESULT PASS 9.9 all selected cases passed
+[2026-12-04T23:35:01Z] Removing the restart override, test configuration and killpoint files

@@ -25,6 +25,33 @@ def ledger(path, allow_partial, interrupted_frames):
                 raise ValueError(f"{path}: malformed acknowledgement line") from exc
 
 
+def receipt_status_matches(ack, command, events, command_events):
+    """Validate the status the caller saw, even if a later commit advanced it."""
+    status = ack["status"]
+    resolved = events.get(ack.get("resolving_event"), {})
+    payload = resolved.get("payload") or {}
+    by_kind = {
+        "accepted": {"order_accepted"},
+        "filled": {"order_filled"},
+        "withdrawn": {"command_withdrawn", "withdrawn_by_halt"},
+        "rejected": {"cancel_rejected"},
+    }
+    if status in by_kind:
+        return resolved.get("kind") in by_kind[status] and payload.get("command_id") == command["command_id"]
+    if status == "received":
+        return events[ack["event_id"]]["kind"] == "command_received" and ack.get("resolving_event") is None
+    if status == "dispatched":
+        return (ack.get("resolving_event") is None
+                and any(event["kind"] == "cancel_requested" for event in command_events))
+    if status == "cancelled":
+        return (resolved.get("kind") == "order_cancelled" and payload.get("order_id") == command["order_id"]
+                and command["status"] == status and resolved["id"] == command["resolving_event"])
+    if status == "refused":
+        return (command["status"] == status and resolved.get("id") == command["received_event"]
+                and ack.get("refusal_reason") == command["payload"].get("refusal_reason"))
+    return False
+
+
 def verify(data, acks, errors):
     session, app, journal = (data[name] for name in ("session", "app", "journal"))
 
@@ -40,7 +67,6 @@ def verify(data, acks, errors):
     for source, db in (("app.db", app), ("journal", journal)):
         need(db["integrity_check"] == ["ok"], f"{source} integrity_check failed")
         need(db["reader_settings"]["journal_mode"] == "wal", f"{source} is outside WAL mode")
-        need(db["reader_settings"]["journal_mode"] == "wal", f"{source} is outside WAL mode")
 
     commands = unique(journal["commands"], "command_id", "receipt")
     orders = unique(journal["orders"], "command_id", "order for a command")
@@ -49,16 +75,37 @@ def verify(data, acks, errors):
     approvals = unique(app["approvals"], "approval_id", "approval")
     fills = Counter()
     fill_ids = set()
+    command_events = {}
+    dispatches = {name: Counter() for name in ("command_dispatched", "order_accepted", "cancel_requested", "cancel_rejected")}
+    cancellations = Counter()
     for event in events.values():
-        if event["kind"] != "order_filled":
+        kind = event["kind"]
+        payload = event["payload"] or {}
+        if not isinstance(payload, dict):
             continue
-        cid = event["payload"]["command_id"]
+        cid = payload.get("command_id")
+        if cid:
+            command_events.setdefault(cid, []).append(event)
+        if kind in dispatches:
+            dispatches[kind][cid] += 1
+            need(cid in commands, f"{kind}: event has no command {cid}")
+        if kind == "order_cancelled":
+            cancellations[payload.get("order_id")] += 1
+        if kind != "order_filled":
+            continue
         fills[cid] += 1
         fill_ids.add(event["id"])
         need(cid in orders and orders[cid]["order_id"] == event["payload"]["order_id"], f"{cid}: fill has no order")
         need(cid in commands and commands[cid]["status"] == "filled"
              and commands[cid]["resolving_event"] == event["id"], f"{cid}: fill has no matching receipt outcome")
     need(all(count == 1 for count in fills.values()), "duplicate fill for a command")
+    for kind, counts in dispatches.items():
+        need(all(count == 1 for count in counts.values()), f"duplicate {kind} for a command")
+    for kind in ("command_dispatched", "order_accepted"):
+        need(dispatches[kind] == Counter({cid: 1 for cid in orders}), f"{kind} events disagree with orders")
+    need(all(count == 1 for count in cancellations.values()), "duplicate venue cancel acknowledgement for an order")
+    need(cancellations == Counter(order["order_id"] for order in orders.values() if order["status"] == "cancelled"),
+         "cancel acknowledgement events disagree with cancelled orders")
     for name in ("positions", "cash", "attribution"):
         projected = unique(journal[name], "event_id", f"{name} projection")
         need(projected.keys() == fill_ids, f"{name} projection differs from committed fills")
@@ -125,10 +172,24 @@ def verify(data, acks, errors):
         else:
             need(False, f"{cid}: outbox has no final disposition ({row['state']})")
 
-    unique(acks, "command_id", "acknowledged command")
-    unique(acks, "approval_id", "acknowledged approval")
-    for ack in acks:
+    # 'sending' frames only mark a request start (9.8's outstanding-request evidence); they acknowledge nothing.
+    acks = [ack for ack in acks if ack.get("event") != "sending"]
+    prepares = [ack for ack in acks if ack.get("event") == "prepared"]
+    approved = [ack for ack in acks if ack.get("event", "approved") == "approved"]
+    need(len(prepares) + len(approved) == len(acks), "unknown acknowledgement event")
+    unique(prepares, "approval_id", "acknowledged prepare")
+    unique(approved, "command_id", "acknowledged command")
+    unique(approved, "approval_id", "acknowledged approval consumption")
+    prepared_ids = {ack["approval_id"] for ack in prepares}
+    for ack in prepares:
+        approval = approvals.get(ack["approval_id"], {})
+        need(approval.get("session") == session and approval.get("digest") == ack["digest"]
+             and approval.get("intent") == ack["intent"],
+             f"{ack['approval_id']}: acknowledged prepare is missing or changed")
+    for ack in approved:
         cid = ack["command_id"]
+        if ack.get("event") == "approved":
+            need(ack["approval_id"] in prepared_ids, f"{cid}: approval consumption has no prepare acknowledgement")
         approval = approvals.get(ack["approval_id"], {})
         row = outbox.get(cid, {})
         need(ack["approval_state"] == "consumed" and approval.get("state") == "consumed"
@@ -137,9 +198,13 @@ def verify(data, acks, errors):
         if ack["receipt"] is not None:
             received = ack["receipt"]
             committed = commands.get(cid, {})
-            need(received["command_id"] == cid and received["digest"] == committed.get("digest")
-                 and received["event_id"] == committed.get("received_event"),
+            identity = (received["command_id"] == cid and received["digest"] == committed.get("digest")
+                        and received["event_id"] == committed.get("received_event"))
+            need(identity,
                  f"{cid}: acknowledged receipt is missing or changed")
+            if identity:
+                need(receipt_status_matches(received, committed, events, command_events.get(cid, [])),
+                     f"{cid}: acknowledged receipt status {received['status']} lacks a matching committed event")
 
     by_seq = sorted(app["published"], key=lambda row: row["publish_seq"])
     unique(by_seq, "publish_seq", "publish sequence")
@@ -174,7 +239,8 @@ def verify(data, acks, errors):
              for row in orders.values() if row["status"] in {"working", "pending_cancel"}]
         canonical = lambda rows: sorted(json.dumps(row, sort_keys=True) for row in rows)
         need(canonical(terminal["unresolved_receipts"]) == canonical(unresolved), "unresolved work missing from terminal")
-    return {"session": session, "acks": len(acks), "receipts": len(commands), "orders": len(orders),
+    return {"session": session, "acks": len(approved), "prepare_acks": len(prepares),
+            "receipts": len(commands), "orders": len(orders),
             "fills": sum(fills.values()), "journal_events": len(events), "published": len(by_seq)}
 
 
@@ -188,6 +254,7 @@ def main():
     parser.add_argument("--ledger", type=Path, action="append", default=[])
     parser.add_argument("--integrity", type=Path, help="all-database integrity report from probe9.py")
     parser.add_argument("--require-ack", action="store_true")
+    parser.add_argument("--require-prepare", action="store_true")
     parser.add_argument("--allow-partial-tail", action="store_true", help="allow an interrupted final SSH frame")
     args = parser.parse_args()
     errors, results, interrupted_frames = [], [], []
@@ -200,6 +267,11 @@ def main():
         for path in args.ledger:
             last_sequence = 0
             for ack in ledger(path, args.allow_partial_tail, interrupted_frames):
+                if ack.get("event") == "sending":
+                    # Request-start markers (9.8 --mark-sends) carry no sequence and acknowledge nothing.
+                    if ack.get("session") not in acks:
+                        errors.append(f"{path}: request marker has no recovered session")
+                    continue
                 if type(ack["sequence"]) is not int or ack["sequence"] <= last_sequence:
                     errors.append(f"{path}: invalid acknowledgement sequence")
                 last_sequence = ack["sequence"]
@@ -211,6 +283,8 @@ def main():
             results.append(verify(data, acks[data["session"]], errors))
         if args.require_ack and any(not result["acks"] for result in results):
             errors.append("missing host acknowledgement evidence")
+        if args.require_prepare and any(not result["prepare_acks"] for result in results):
+            errors.append("missing host prepare acknowledgement evidence")
         if args.integrity:
             dbs = read_json(args.integrity)
             expected = {"app.db", *(f"{session}.journal.db" for session in sessions)}

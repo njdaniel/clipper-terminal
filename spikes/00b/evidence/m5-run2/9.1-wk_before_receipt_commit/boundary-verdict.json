@@ -1,0 +1,25 @@
+{
+  "boundary": "wk_before_receipt_commit",
+  "marker": {
+    "name": "wk_before_receipt_commit",
+    "pid": 10824,
+    "time": 1796426023.9312003
+  },
+  "session": "705d2f829382",
+  "command_id": "825699b1fe98",
+  "approval_id": "17de1b5f9bb1",
+  "prefix_at_crash": {
+    "receipt": null,
+    "events": [],
+    "orders": []
+  },
+  "recovered_outbox": {
+    "state": "expired_undelivered",
+    "attempts": 1,
+    "receipt": {
+      "lookup": true,
+      "receipt": null
+    }
+  },
+  "verdict": "PASS"
+}

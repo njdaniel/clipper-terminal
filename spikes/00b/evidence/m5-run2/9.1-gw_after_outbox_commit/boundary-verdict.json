@@ -1,0 +1,33 @@
+{
+  "boundary": "gw_after_outbox_commit",
+  "marker": {
+    "name": "gw_after_outbox_commit",
+    "pid": 2782,
+    "time": 1796425907.0417006
+  },
+  "session": "8ee5dff552e7",
+  "command_id": "7bd055402c01",
+  "approval_id": "3b0cf13508ee",
+  "prefix_at_crash": {
+    "receipt": null,
+    "events": [],
+    "orders": []
+  },
+  "recovered_outbox": {
+    "state": "receipted",
+    "attempts": 1,
+    "receipt": {
+      "peer_pid": 3168,
+      "receipt": {
+        "command_id": "7bd055402c01",
+        "kind": "submit",
+        "digest": "d5d0482467cc4d826e22aee892389e40ace3b70d67461eff5e9a148be6841586",
+        "status": "received",
+        "event_id": 12,
+        "order_id": null,
+        "resolving_event": null
+      }
+    }
+  },
+  "verdict": "PASS"
+}
