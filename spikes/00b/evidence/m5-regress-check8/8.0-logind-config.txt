@@ -1,0 +1,29 @@
+UserStopDelayUSec t 10000000
+KillUserProcesses b false
+InhibitDelayMaxUSec t 5000000
+KillExcludeUsers as 0
+[Login]
+--- user@.service drop-ins
+# /usr/lib/systemd/system/user@.service
+#  SPDX-License-Identifier: LGPL-2.1-or-later
+#  This file is part of systemd.
+#  systemd is free software; you can redistribute it and/or modify it
+#  under the terms of the GNU Lesser General Public License as published by
+#  the Free Software Foundation; either version 2.1 of the License, or
+#  (at your option) any later version.
+TimeoutStopSec=120s
+# /usr/lib/systemd/system/user@.service.d/10-login-barrier.conf
+#  SPDX-License-Identifier: LGPL-2.1-or-later
+#  This file is part of systemd.
+#  systemd is free software; you can redistribute it and/or modify it
+#  under the terms of the GNU Lesser General Public License as published by
+#  the Free Software Foundation; either version 2.1 of the License, or
+#  (at your option) any later version.
+# Make sure user instances are started after logins are allowed. However this
+# is not desirable for user@0.service since root should be able to log in
+# earlier during the boot process especially if something goes wrong.
+# /usr/lib/systemd/system/user@.service.d/timeout.conf
+# Avoid long hangs during shutdown if user services fail/hang due to X.org
+# going away too early
+TimeoutStopSec=5
+Linger=yes

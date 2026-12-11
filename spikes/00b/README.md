@@ -727,7 +727,7 @@ Each pass got the spec, the code, the harness and the raw evidence, not this REA
 
 ## M5 results: durability, check 9 (2026-12-04 to 2026-12-10)
 
-### Verdict: **check 9: 9 of 9 pass on the `25fa6ce` packages (0.0.5), scored against D36 for 9.9. The last Codex pass (review 3) held full sign-off on five evidence gaps. Three are closed in the harness since then. The other two are carried forward. No Codex pass has read the final harness. Checks 7 and 8 have not been rerun on the M5 code.**
+### Verdict: **check 9: 9 of 9 pass on the `25fa6ce` packages (0.0.5), scored against D36 for 9.9. The last Codex pass (review 3) held full sign-off on five evidence gaps. Three are closed in the harness since then. The other two are carried forward. No Codex pass has read the final harness. Checks 7 (18 of 18) and 8 (13 of 13) pass again on the M5 code.**
 
 - Packages `clipper` and `clipper-runtime` 0.0.5, built from `25fa6ce` (hashes in each run's
   `package-sha256.txt`). Every run starts from snapshot `m1-notoolchain`. SQLite 3.53.1. Both writers use
@@ -798,8 +798,17 @@ Each pass got the spec, the code, the harness and the raw evidence. Prompts and 
 6. **9.8's activity measure** shows a native request outstanding at the cut, not an fsync in flight.
 7. **9.2**: the checker could also compare the looked-up receipt's event ID with the pre-restart snapshot (Codex
    review 3).
-8. **Checks 7 and 8 have not been rerun on the M5 code.** The worker's admission and authority paths changed (pass
-   1's 8.3 regression), so a rerun of both is needed before 0B closes.
+8. **Regression, checks 7 and 8 on 0.0.5** (2026-12-10). Check 8: 13 of 13 on the first run
+   ([`m5-regress-check8`](evidence/m5-regress-check8)). Check 7: 18 of 18 ([`m5-regress-check7`](evidence/m5-regress-check7))
+   after three harness fixes. All three come from M4's changes, not M5's: check 7 had last run on 0.0.3.
+   - It started sessions from one-shot SSH commands. Each is its own login, and under M4's controller model it ends
+     the session as soon as the command returns (`controller_logout`, 0.28 s later). That broke 14 of 18:
+     [`m5-regress-check7-sshcontroller`](evidence/m5-regress-check7-sshcontroller). Session start, launch and end
+     now run in the seat0 graphical login through `systemd-run` with its display variables, as in 8.0.
+   - It passed a bare duration where the worker now takes a JSON config (M4), so its hand-started workers crashed
+     before the lease checks (7.6b, 7.6d). They now pass `{}`.
+   - After 7.8's reboot no graphical login was left to control 7.8b's session. The harness logs in at the greeter
+     again. Kept run: [`m5-regress-check7-run2`](evidence/m5-regress-check7-run2), 15 of 18.
 
 ## Maintainer answers (2026-12-01)
 

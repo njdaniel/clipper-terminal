@@ -1,0 +1,75 @@
+{
+ "generations": [
+  {
+   "generation": 1,
+   "invocation_id": "00be84d901ff47c4a4ad5f774e11270f",
+   "pid": 7063,
+   "boot_id": "214d9390-5167-4bb1-b7e7-03bf4e26f83b",
+   "runtime": "0.0.5",
+   "started": 1796928085.873365
+  }
+ ],
+ "events_by_kind": {
+  "controller_bound": 1,
+  "end_started": 1,
+  "strategy_suspended": 1,
+  "tick": 21
+ },
+ "last_event": {
+  "id": 24,
+  "generation": 1,
+  "kind": "strategy_suspended",
+  "t": 1796928106.4955232
+ },
+ "special_events": [
+  {
+   "id": 1,
+   "kind": "controller_bound",
+   "payload": {
+    "controller": {
+     "principal": "human:1000",
+     "login": "13",
+     "client": "cli"
+    },
+    "generation": 1
+   }
+  },
+  {
+   "id": 23,
+   "kind": "end_started",
+   "payload": {
+    "status": "drained",
+    "reason": "service_stop",
+    "source": "service_drain",
+    "controller": {
+     "principal": "human:1000",
+     "login": "13",
+     "client": "cli"
+    }
+   }
+  },
+  {
+   "id": 24,
+   "kind": "strategy_suspended",
+   "payload": null
+  }
+ ],
+ "terminal": [
+  {
+   "status": "drained",
+   "reason": "service_stop",
+   "written_by": "worker",
+   "generation": 1,
+   "last_event_id": 24,
+   "unresolved": "[]",
+   "t": 1796928106.4967842
+  }
+ ],
+ "seal": [
+  {
+   "terminal_status": "drained",
+   "t": 1796928106.4967842
+  }
+ ],
+ "integrity_check": "ok"
+}

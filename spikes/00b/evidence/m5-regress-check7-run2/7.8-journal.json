@@ -1,0 +1,87 @@
+{
+ "generations": [
+  {
+   "generation": 1,
+   "invocation_id": "077b4c5603354eb0bd87fa7bd7b24b75",
+   "pid": 8073,
+   "boot_id": "ae7ec06d-b4d4-4ec4-8d03-591683fe0525",
+   "runtime": "0.0.5",
+   "started": 1796927742.2236586
+  }
+ ],
+ "events_by_kind": {
+  "controller_bound": 1,
+  "end_started": 1,
+  "logout_observed": 1,
+  "strategy_suspended": 1,
+  "tick": 9
+ },
+ "last_event": {
+  "id": 13,
+  "generation": 1,
+  "kind": "strategy_suspended",
+  "t": 1796927750.9004505
+ },
+ "special_events": [
+  {
+   "id": 1,
+   "kind": "controller_bound",
+   "payload": {
+    "controller": {
+     "principal": "human:1000",
+     "login": "13",
+     "client": "cli"
+    },
+    "generation": 1
+   }
+  },
+  {
+   "id": 11,
+   "kind": "logout_observed",
+   "payload": {
+    "by": "worker",
+    "login": "13",
+    "state": "closing",
+    "detected_at": 1796927750.6920033,
+    "budget": 30.0
+   }
+  },
+  {
+   "id": 12,
+   "kind": "end_started",
+   "payload": {
+    "status": "stopped",
+    "reason": "system_shutdown",
+    "source": "worker_watcher",
+    "controller": {
+     "principal": "human:1000",
+     "login": "13",
+     "client": "cli"
+    }
+   }
+  },
+  {
+   "id": 13,
+   "kind": "strategy_suspended",
+   "payload": null
+  }
+ ],
+ "terminal": [
+  {
+   "status": "stopped",
+   "reason": "system_shutdown",
+   "written_by": "worker",
+   "generation": 1,
+   "last_event_id": 13,
+   "unresolved": "[]",
+   "t": 1796927750.9243884
+  }
+ ],
+ "seal": [
+  {
+   "terminal_status": "stopped",
+   "t": 1796927750.9243884
+  }
+ ],
+ "integrity_check": "ok"
+}

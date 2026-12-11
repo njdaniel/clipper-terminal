@@ -1,0 +1,224 @@
+{
+ "session": [
+  {
+   "session": "4a6df21e2f06",
+   "lease_dev": 64771,
+   "lease_ino": 1758806,
+   "lease_nonce": "a2924318921410d8b56bd5074e14d36c",
+   "seconds": 7200.0,
+   "fault": "",
+   "status": "ended:logout",
+   "terminal": {
+    "status": "logout",
+    "reason": "controller_logout",
+    "written_by": "worker",
+    "generation": 1,
+    "t": 1796927290.0753493,
+    "last_event_id": 73,
+    "unresolved_receipts": []
+   },
+   "created": 1796927234.6507716,
+   "updated": 1796927291.1761696
+  }
+ ],
+ "intents": [
+  {
+   "session": "4a6df21e2f06",
+   "generation": 1,
+   "unit": "clipper-session-4a6df21e2f06.service",
+   "runtime": "0.0.5",
+   "exec_start": "[\"/opt/clipper/0.0.5/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"4a6df21e2f06\", \"1\", \"64771:1758806:a2924318921410d8b56bd5074e14d36c\", \"{\\\"logout_budget\\\":30.0,\\\"storage_budget\\\":30.0,\\\"seconds\\\":7200.0,\\\"fault\\\":\\\"\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"295\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5,\\\"strategy_orders_per_second\\\":0.0,\\\"strategy_fill_after\\\":0.2}\"]",
+   "state": "ended",
+   "invocation_id": "52ef774a77114b309332986a7b1665f8",
+   "boot_id": "b0a78769-6aa5-45a3-8ed1-c96753e9b5fc",
+   "outcome": "{\"repaired_from_journal\": {\"status\": \"logout\", \"reason\": \"controller_logout\", \"written_by\": \"worker\", \"generation\": 1, \"t\": 1796927290.0753493, \"last_event_id\": 73, \"unresolved_receipts\": []}}",
+   "created": 1796927234.6618645,
+   "updated": 1796927291.1761696
+  }
+ ],
+ "controller": [
+  {
+   "session": "4a6df21e2f06",
+   "principal": "human:1000",
+   "login": "295",
+   "client": "cli",
+   "via": "display:WAYLAND_DISPLAY=wayland-1",
+   "boot_id": "b0a78769-6aa5-45a3-8ed1-c96753e9b5fc",
+   "epoch": 1,
+   "since": 1796927234.6558344
+  }
+ ],
+ "approvals": [
+  {
+   "approval_id": "2cf0a0cfc932",
+   "session": "4a6df21e2f06",
+   "intent": {
+    "session": "4a6df21e2f06",
+    "order": {
+     "side": "buy",
+     "qty": 1.0,
+     "price": 10.0
+    },
+    "delay": 0.0
+   },
+   "digest": "f11fd1afbe43713dba0410873d24b6c30151d97c9974b45bd55881f4b31a63f2",
+   "prepared_by": {
+    "principal": "human:1000",
+    "login": "295",
+    "client": "cli"
+   },
+   "controller_epoch": 1,
+   "state": "consumed",
+   "reason": null,
+   "command_id": "f974723363ca",
+   "created": 1796927236.0828671,
+   "updated": 1796927236.6501813
+  },
+  {
+   "approval_id": "9e95ce440487",
+   "session": "4a6df21e2f06",
+   "intent": {
+    "session": "4a6df21e2f06",
+    "order": {
+     "side": "buy",
+     "qty": 1.0,
+     "price": 11.0
+    },
+    "delay": 0.0
+   },
+   "digest": "cc5a26ace5dc3b0d31f39372e4558155dcd524def3796b946a92fb95cfa102a2",
+   "prepared_by": {
+    "principal": "human:1000",
+    "login": "295",
+    "client": "cli"
+   },
+   "controller_epoch": 1,
+   "state": "consumed",
+   "reason": null,
+   "command_id": "db26b1a7975e",
+   "created": 1796927237.1911843,
+   "updated": 1796927237.7660208
+  },
+  {
+   "approval_id": "373d4ab67ef5",
+   "session": "4a6df21e2f06",
+   "intent": {
+    "session": "4a6df21e2f06",
+    "order": {
+     "side": "buy",
+     "qty": 1.0,
+     "price": 12.0
+    },
+    "delay": 600.0
+   },
+   "digest": "658c82a2def72ade473859dfd159b92400f6d3b6b3766964f0a4b15fdb5a1d71",
+   "prepared_by": {
+    "principal": "human:1000",
+    "login": "295",
+    "client": "cli"
+   },
+   "controller_epoch": 1,
+   "state": "consumed",
+   "reason": null,
+   "command_id": "3ea51aa2840d",
+   "created": 1796927239.324343,
+   "updated": 1796927239.894047
+  }
+ ],
+ "outbox": [
+  {
+   "command_id": "f974723363ca",
+   "session": "4a6df21e2f06",
+   "generation": 1,
+   "kind": "submit",
+   "digest": "f11fd1afbe43713dba0410873d24b6c30151d97c9974b45bd55881f4b31a63f2",
+   "approval_id": "2cf0a0cfc932",
+   "actor": "human:1000",
+   "login": "295",
+   "reason": "approved",
+   "payload": "{\"cmd\": \"submit\", \"command_id\": \"f974723363ca\", \"digest\": \"f11fd1afbe43713dba0410873d24b6c30151d97c9974b45bd55881f4b31a63f2\", \"approval_id\": \"2cf0a0cfc932\", \"actor\": \"human:1000\", \"login\": \"295\", \"reason\": \"approved\", \"order\": {\"side\": \"buy\", \"qty\": 1.0, \"price\": 10.0}, \"delay\": 0.0}",
+   "state": "receipted",
+   "receipt": "{\"peer_pid\": 12606, \"receipt\": {\"command_id\": \"f974723363ca\", \"kind\": \"submit\", \"digest\": \"f11fd1afbe43713dba0410873d24b6c30151d97c9974b45bd55881f4b31a63f2\", \"status\": \"received\", \"event_id\": 4, \"order_id\": null, \"resolving_event\": null}}",
+   "created": 1796927236.6501813,
+   "updated": 1796927236.681959,
+   "dispatch_expiry": 1796927266.6501813,
+   "attempts": 1,
+   "policy_revision": "synthetic-v1",
+   "halt_pending": 0
+  },
+  {
+   "command_id": "db26b1a7975e",
+   "session": "4a6df21e2f06",
+   "generation": 1,
+   "kind": "submit",
+   "digest": "cc5a26ace5dc3b0d31f39372e4558155dcd524def3796b946a92fb95cfa102a2",
+   "approval_id": "9e95ce440487",
+   "actor": "human:1000",
+   "login": "295",
+   "reason": "approved",
+   "payload": "{\"cmd\": \"submit\", \"command_id\": \"db26b1a7975e\", \"digest\": \"cc5a26ace5dc3b0d31f39372e4558155dcd524def3796b946a92fb95cfa102a2\", \"approval_id\": \"9e95ce440487\", \"actor\": \"human:1000\", \"login\": \"295\", \"reason\": \"approved\", \"order\": {\"side\": \"buy\", \"qty\": 1.0, \"price\": 11.0}, \"delay\": 0.0}",
+   "state": "receipted",
+   "receipt": "{\"peer_pid\": 12606, \"receipt\": {\"command_id\": \"db26b1a7975e\", \"kind\": \"submit\", \"digest\": \"cc5a26ace5dc3b0d31f39372e4558155dcd524def3796b946a92fb95cfa102a2\", \"status\": \"received\", \"event_id\": 8, \"order_id\": null, \"resolving_event\": null}}",
+   "created": 1796927237.7660208,
+   "updated": 1796927237.7943044,
+   "dispatch_expiry": 1796927267.7660208,
+   "attempts": 1,
+   "policy_revision": "synthetic-v1",
+   "halt_pending": 0
+  },
+  {
+   "command_id": "3ea51aa2840d",
+   "session": "4a6df21e2f06",
+   "generation": 1,
+   "kind": "submit",
+   "digest": "658c82a2def72ade473859dfd159b92400f6d3b6b3766964f0a4b15fdb5a1d71",
+   "approval_id": "373d4ab67ef5",
+   "actor": "human:1000",
+   "login": "295",
+   "reason": "approved",
+   "payload": "{\"cmd\": \"submit\", \"command_id\": \"3ea51aa2840d\", \"digest\": \"658c82a2def72ade473859dfd159b92400f6d3b6b3766964f0a4b15fdb5a1d71\", \"approval_id\": \"373d4ab67ef5\", \"actor\": \"human:1000\", \"login\": \"295\", \"reason\": \"approved\", \"order\": {\"side\": \"buy\", \"qty\": 1.0, \"price\": 12.0}, \"delay\": 600.0}",
+   "state": "receipted",
+   "receipt": "{\"peer_pid\": 12606, \"receipt\": {\"command_id\": \"3ea51aa2840d\", \"kind\": \"submit\", \"digest\": \"658c82a2def72ade473859dfd159b92400f6d3b6b3766964f0a4b15fdb5a1d71\", \"status\": \"received\", \"event_id\": 14, \"order_id\": null, \"resolving_event\": null}}",
+   "created": 1796927239.894047,
+   "updated": 1796927239.914309,
+   "dispatch_expiry": 1796927269.894047,
+   "attempts": 1,
+   "policy_revision": "synthetic-v1",
+   "halt_pending": 0
+  },
+  {
+   "command_id": "ecc510d5ee75",
+   "session": "4a6df21e2f06",
+   "generation": 1,
+   "kind": "cancel",
+   "digest": "af05e5a693548fc7a4564059b0fd32bed2df5c20264fe8aa95cefe1f6330f68f",
+   "approval_id": null,
+   "actor": "human:1000",
+   "login": "295",
+   "reason": "controller_cancel",
+   "payload": "{\"cmd\": \"cancel\", \"command_id\": \"ecc510d5ee75\", \"digest\": \"af05e5a693548fc7a4564059b0fd32bed2df5c20264fe8aa95cefe1f6330f68f\", \"approval_id\": null, \"actor\": \"human:1000\", \"login\": \"295\", \"reason\": \"controller_cancel\", \"order_id\": \"f974723363ca-o\", \"delay\": 600.0}",
+   "state": "receipted",
+   "receipt": "{\"peer_pid\": 12606, \"receipt\": {\"command_id\": \"ecc510d5ee75\", \"kind\": \"cancel\", \"digest\": \"af05e5a693548fc7a4564059b0fd32bed2df5c20264fe8aa95cefe1f6330f68f\", \"status\": \"received\", \"event_id\": 16, \"order_id\": \"f974723363ca-o\", \"resolving_event\": null}}",
+   "created": 1796927241.0191448,
+   "updated": 1796927241.0453134,
+   "dispatch_expiry": 1796927271.0191448,
+   "attempts": 1,
+   "policy_revision": "synthetic-v1",
+   "halt_pending": 0
+  }
+ ],
+ "transfers": [],
+ "notifications": [],
+ "ending": [
+  {
+   "session": "4a6df21e2f06",
+   "cause": "logout",
+   "login": "295",
+   "login_state": "closing",
+   "source": "service_watcher",
+   "started": 1796927289.3786979,
+   "deadline": 1796927319.3786979,
+   "supervised_stop": null
+  }
+ ]
+}

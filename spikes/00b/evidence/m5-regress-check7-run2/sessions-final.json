@@ -1,0 +1,676 @@
+{
+ "http_status": 200,
+ "body": [
+  {
+   "session": "bf20a4ee6bfd",
+   "lease_dev": 64771,
+   "lease_ino": 1758008,
+   "lease_nonce": "69a353798ac1bdf65679939df735e027",
+   "seconds": 3600.0,
+   "fault": "",
+   "status": "ended:drained",
+   "terminal": {
+    "status": "drained",
+    "reason": "service_stop",
+    "written_by": "worker",
+    "generation": 1,
+    "t": 1796927698.9669056,
+    "last_event_id": 192,
+    "unresolved_receipts": []
+   },
+   "created": 1796927509.7659204,
+   "updated": 1796927699.606758,
+   "intents": [
+    {
+     "session": "bf20a4ee6bfd",
+     "generation": 1,
+     "unit": "clipper-session-bf20a4ee6bfd.service",
+     "runtime": "0.0.5",
+     "exec_start": "[\"/opt/clipper/0.0.5/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"bf20a4ee6bfd\", \"1\", \"64771:1758008:69a353798ac1bdf65679939df735e027\", \"{\\\"logout_budget\\\":30.0,\\\"storage_budget\\\":30.0,\\\"seconds\\\":3600.0,\\\"fault\\\":\\\"\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"13\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5,\\\"strategy_orders_per_second\\\":0.0,\\\"strategy_fill_after\\\":0.2}\"]",
+     "state": "ended",
+     "invocation_id": "3fba71f2a4c64903b98f8c1cc0d09e40",
+     "boot_id": "ae7ec06d-b4d4-4ec4-8d03-591683fe0525",
+     "outcome": "{\"repaired_from_journal\": {\"status\": \"drained\", \"reason\": \"service_stop\", \"written_by\": \"worker\", \"generation\": 1, \"t\": 1796927698.9669056, \"last_event_id\": 192, \"unresolved_receipts\": []}}",
+     "created": 1796927509.8100333,
+     "updated": 1796927699.606758,
+     "unit_state": {
+      "MainPID": "0",
+      "Result": "success",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "InvocationID": ""
+     }
+    }
+   ],
+   "journal": {
+    "generation": 1,
+    "last_event_id": 192,
+    "sealed": true,
+    "terminal": {
+     "status": "drained",
+     "reason": "service_stop",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796927698.9669056,
+     "last_event_id": 192,
+     "unresolved_receipts": []
+    }
+   }
+  },
+  {
+   "session": "5d0b322fec8f",
+   "lease_dev": 64771,
+   "lease_ino": 1758043,
+   "lease_nonce": "4aa097d44648c286cebd2d18d7aa8058",
+   "seconds": 3600.0,
+   "fault": "drop_lease_after_start",
+   "status": "ended:stopped",
+   "terminal": {
+    "status": "stopped",
+    "reason": "unit_stop",
+    "written_by": "worker",
+    "generation": 1,
+    "t": 1796927631.4424872,
+    "last_event_id": 9,
+    "unresolved_receipts": []
+   },
+   "created": 1796927625.2820451,
+   "updated": 1796927632.4697309,
+   "intents": [
+    {
+     "session": "5d0b322fec8f",
+     "generation": 1,
+     "unit": "clipper-session-5d0b322fec8f.service",
+     "runtime": "0.0.5",
+     "exec_start": "[\"/opt/clipper/0.0.5/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"5d0b322fec8f\", \"1\", \"64771:1758043:4aa097d44648c286cebd2d18d7aa8058\", \"{\\\"logout_budget\\\":30.0,\\\"storage_budget\\\":30.0,\\\"seconds\\\":3600.0,\\\"fault\\\":\\\"drop_lease_after_start\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"13\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5,\\\"strategy_orders_per_second\\\":0.0,\\\"strategy_fill_after\\\":0.2}\"]",
+     "state": "ended",
+     "invocation_id": "458eb85df016482d958e4c59c6b0572f",
+     "boot_id": "ae7ec06d-b4d4-4ec4-8d03-591683fe0525",
+     "outcome": "{\"repaired_from_journal\": {\"status\": \"stopped\", \"reason\": \"unit_stop\", \"written_by\": \"worker\", \"generation\": 1, \"t\": 1796927631.4424872, \"last_event_id\": 9, \"unresolved_receipts\": []}}",
+     "created": 1796927625.3354084,
+     "updated": 1796927632.4697309,
+     "unit_state": {
+      "MainPID": "0",
+      "Result": "success",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "InvocationID": ""
+     }
+    }
+   ],
+   "journal": {
+    "generation": 1,
+    "last_event_id": 9,
+    "sealed": true,
+    "terminal": {
+     "status": "stopped",
+     "reason": "unit_stop",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796927631.4424872,
+     "last_event_id": 9,
+     "unresolved_receipts": []
+    }
+   }
+  },
+  {
+   "session": "7d0b000e0db2",
+   "lease_dev": 64771,
+   "lease_ino": 1758191,
+   "lease_nonce": "d59462be2f123a5267ed763153e8cf07",
+   "seconds": 3600.0,
+   "fault": "hang_before_lease",
+   "status": "ended:interrupted",
+   "terminal": {
+    "status": "interrupted",
+    "reason": "launch_timeout",
+    "written_by": "service-takeover",
+    "generation": null,
+    "t": 1796927650.6950593,
+    "last_event_id": null,
+    "unresolved_receipts": []
+   },
+   "created": 1796927635.4057236,
+   "updated": 1796927650.7199063,
+   "intents": [
+    {
+     "session": "7d0b000e0db2",
+     "generation": 1,
+     "unit": "clipper-session-7d0b000e0db2.service",
+     "runtime": "0.0.5",
+     "exec_start": "[\"/opt/clipper/0.0.5/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"7d0b000e0db2\", \"1\", \"64771:1758191:d59462be2f123a5267ed763153e8cf07\", \"{\\\"logout_budget\\\":30.0,\\\"storage_budget\\\":30.0,\\\"seconds\\\":3600.0,\\\"fault\\\":\\\"hang_before_lease\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"13\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5,\\\"strategy_orders_per_second\\\":0.0,\\\"strategy_fill_after\\\":0.2}\"]",
+     "state": "ended",
+     "invocation_id": "2496893b26804590bf88e4425a0d5e77",
+     "boot_id": "ae7ec06d-b4d4-4ec4-8d03-591683fe0525",
+     "outcome": "{\"takeover\": \"launch_timeout\", \"terminal\": {\"status\": \"interrupted\", \"reason\": \"launch_timeout\", \"written_by\": \"service-takeover\", \"generation\": null, \"t\": 1796927650.6950593, \"last_event_id\": null, \"unresolved_receipts\": []}}",
+     "created": 1796927635.4627838,
+     "updated": 1796927650.7199063,
+     "unit_state": {
+      "MainPID": "0",
+      "Result": "success",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "InvocationID": ""
+     }
+    }
+   ],
+   "journal": {
+    "generation": null,
+    "last_event_id": null,
+    "sealed": true,
+    "terminal": {
+     "status": "interrupted",
+     "reason": "launch_timeout",
+     "written_by": "service-takeover",
+     "generation": null,
+     "t": 1796927650.6950593,
+     "last_event_id": null,
+     "unresolved_receipts": []
+    }
+   }
+  },
+  {
+   "session": "037724f2cb6f",
+   "lease_dev": 64771,
+   "lease_ino": 1758197,
+   "lease_nonce": "790a19cfe5a92fd693e9b0d3c7b30850",
+   "seconds": 3600.0,
+   "fault": "crash_after_intent",
+   "status": "ended:interrupted",
+   "terminal": {
+    "status": "interrupted",
+    "reason": "launch_lost",
+    "written_by": "service-takeover",
+    "generation": null,
+    "t": 1796927652.6070526,
+    "last_event_id": null,
+    "unresolved_receipts": []
+   },
+   "created": 1796927651.8711863,
+   "updated": 1796927652.637468,
+   "intents": [
+    {
+     "session": "037724f2cb6f",
+     "generation": 1,
+     "unit": "clipper-session-037724f2cb6f.service",
+     "runtime": "0.0.5",
+     "exec_start": "[\"/opt/clipper/0.0.5/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"037724f2cb6f\", \"1\", \"64771:1758197:790a19cfe5a92fd693e9b0d3c7b30850\", \"{\\\"logout_budget\\\":30.0,\\\"storage_budget\\\":30.0,\\\"seconds\\\":3600.0,\\\"fault\\\":\\\"\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"13\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5,\\\"strategy_orders_per_second\\\":0.0,\\\"strategy_fill_after\\\":0.2}\"]",
+     "state": "ended",
+     "invocation_id": null,
+     "boot_id": "ae7ec06d-b4d4-4ec4-8d03-591683fe0525",
+     "outcome": "{\"takeover\": \"launch_lost\", \"terminal\": {\"status\": \"interrupted\", \"reason\": \"launch_lost\", \"written_by\": \"service-takeover\", \"generation\": null, \"t\": 1796927652.6070526, \"last_event_id\": null, \"unresolved_receipts\": []}}",
+     "created": 1796927651.9285696,
+     "updated": 1796927652.637468,
+     "unit_state": {
+      "MainPID": "0",
+      "Result": "success",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "InvocationID": ""
+     }
+    }
+   ],
+   "journal": {
+    "generation": null,
+    "last_event_id": null,
+    "sealed": true,
+    "terminal": {
+     "status": "interrupted",
+     "reason": "launch_lost",
+     "written_by": "service-takeover",
+     "generation": null,
+     "t": 1796927652.6070526,
+     "last_event_id": null,
+     "unresolved_receipts": []
+    }
+   }
+  },
+  {
+   "session": "5f8da4a73bb9",
+   "lease_dev": 64771,
+   "lease_ino": 1758206,
+   "lease_nonce": "faa4880f8d8de9c0e6913dd00f40e7df",
+   "seconds": 3600.0,
+   "fault": "crash_after_unit_request",
+   "status": "ended:drained",
+   "terminal": {
+    "status": "drained",
+    "reason": "user_end",
+    "written_by": "worker",
+    "generation": 1,
+    "t": 1796927664.9394717,
+    "last_event_id": 11,
+    "unresolved_receipts": []
+   },
+   "created": 1796927657.3560662,
+   "updated": 1796927665.7895525,
+   "intents": [
+    {
+     "session": "5f8da4a73bb9",
+     "generation": 1,
+     "unit": "clipper-session-5f8da4a73bb9.service",
+     "runtime": "0.0.5",
+     "exec_start": "[\"/opt/clipper/0.0.5/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"5f8da4a73bb9\", \"1\", \"64771:1758206:faa4880f8d8de9c0e6913dd00f40e7df\", \"{\\\"logout_budget\\\":30.0,\\\"storage_budget\\\":30.0,\\\"seconds\\\":3600.0,\\\"fault\\\":\\\"\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"13\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5,\\\"strategy_orders_per_second\\\":0.0,\\\"strategy_fill_after\\\":0.2}\"]",
+     "state": "ended",
+     "invocation_id": "4766a6f4efdf4fc28d8c5cf3c877128a",
+     "boot_id": "ae7ec06d-b4d4-4ec4-8d03-591683fe0525",
+     "outcome": "{\"repaired_from_journal\": {\"status\": \"drained\", \"reason\": \"user_end\", \"written_by\": \"worker\", \"generation\": 1, \"t\": 1796927664.9394717, \"last_event_id\": 11, \"unresolved_receipts\": []}}",
+     "created": 1796927657.3773563,
+     "updated": 1796927665.7895525,
+     "unit_state": {
+      "MainPID": "0",
+      "Result": "success",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "InvocationID": ""
+     }
+    }
+   ],
+   "journal": {
+    "generation": 1,
+    "last_event_id": 11,
+    "sealed": true,
+    "terminal": {
+     "status": "drained",
+     "reason": "user_end",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796927664.9394717,
+     "last_event_id": 11,
+     "unresolved_receipts": []
+    }
+   }
+  },
+  {
+   "session": "5fcff8a9b1ef",
+   "lease_dev": 64771,
+   "lease_ino": 1758232,
+   "lease_nonce": "55e75565b910d98f739353b15ba552b1",
+   "seconds": 3600.0,
+   "fault": "children",
+   "status": "ended:drained",
+   "terminal": {
+    "status": "drained",
+    "reason": "user_end",
+    "written_by": "worker",
+    "generation": 1,
+    "t": 1796927671.4754493,
+    "last_event_id": 10,
+    "unresolved_receipts": []
+   },
+   "created": 1796927665.3978746,
+   "updated": 1796927672.9217231,
+   "intents": [
+    {
+     "session": "5fcff8a9b1ef",
+     "generation": 1,
+     "unit": "clipper-session-5fcff8a9b1ef.service",
+     "runtime": "0.0.5",
+     "exec_start": "[\"/opt/clipper/0.0.5/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"5fcff8a9b1ef\", \"1\", \"64771:1758232:55e75565b910d98f739353b15ba552b1\", \"{\\\"logout_budget\\\":30.0,\\\"storage_budget\\\":30.0,\\\"seconds\\\":3600.0,\\\"fault\\\":\\\"children\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"13\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5,\\\"strategy_orders_per_second\\\":0.0,\\\"strategy_fill_after\\\":0.2}\"]",
+     "state": "ended",
+     "invocation_id": "7fe8e6713618487eb31a505bf78ce3bd",
+     "boot_id": "ae7ec06d-b4d4-4ec4-8d03-591683fe0525",
+     "outcome": "{\"repaired_from_journal\": {\"status\": \"drained\", \"reason\": \"user_end\", \"written_by\": \"worker\", \"generation\": 1, \"t\": 1796927671.4754493, \"last_event_id\": 10, \"unresolved_receipts\": []}}",
+     "created": 1796927665.4505334,
+     "updated": 1796927672.9217231,
+     "unit_state": {
+      "MainPID": "0",
+      "Result": "success",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "InvocationID": ""
+     }
+    }
+   ],
+   "journal": {
+    "generation": 1,
+    "last_event_id": 10,
+    "sealed": true,
+    "terminal": {
+     "status": "drained",
+     "reason": "user_end",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796927671.4754493,
+     "last_event_id": 10,
+     "unresolved_receipts": []
+    }
+   }
+  },
+  {
+   "session": "172846ded5bc",
+   "lease_dev": 64771,
+   "lease_ino": 1758239,
+   "lease_nonce": "ff5efc63867a983b1ad7bd730a218af1",
+   "seconds": 120.0,
+   "fault": "",
+   "status": "ended:drained",
+   "terminal": {
+    "status": "drained",
+    "reason": "user_end",
+    "written_by": "worker",
+    "generation": 1,
+    "t": 1796927679.1075027,
+    "last_event_id": 8,
+    "unresolved_receipts": []
+   },
+   "created": 1796927671.9400628,
+   "updated": 1796927680.0655453,
+   "intents": [
+    {
+     "session": "172846ded5bc",
+     "generation": 1,
+     "unit": "clipper-session-172846ded5bc.service",
+     "runtime": "0.0.5",
+     "exec_start": "[\"/opt/clipper/0.0.5/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"172846ded5bc\", \"1\", \"64771:1758239:ff5efc63867a983b1ad7bd730a218af1\", \"{\\\"logout_budget\\\":30.0,\\\"storage_budget\\\":30.0,\\\"seconds\\\":120.0,\\\"fault\\\":\\\"\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"13\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5,\\\"strategy_orders_per_second\\\":0.0,\\\"strategy_fill_after\\\":0.2}\"]",
+     "state": "ended",
+     "invocation_id": "542dc32289c749759025f0474538f5c9",
+     "boot_id": "ae7ec06d-b4d4-4ec4-8d03-591683fe0525",
+     "outcome": "{\"repaired_from_journal\": {\"status\": \"drained\", \"reason\": \"user_end\", \"written_by\": \"worker\", \"generation\": 1, \"t\": 1796927679.1075027, \"last_event_id\": 8, \"unresolved_receipts\": []}}",
+     "created": 1796927674.3389015,
+     "updated": 1796927680.0655453,
+     "unit_state": {
+      "MainPID": "0",
+      "Result": "success",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "InvocationID": ""
+     }
+    }
+   ],
+   "journal": {
+    "generation": 1,
+    "last_event_id": 8,
+    "sealed": true,
+    "terminal": {
+     "status": "drained",
+     "reason": "user_end",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796927679.1075027,
+     "last_event_id": 8,
+     "unresolved_receipts": []
+    }
+   }
+  },
+  {
+   "session": "cb81b8fc3960",
+   "lease_dev": 64771,
+   "lease_ino": 1758489,
+   "lease_nonce": "5e7cd0b91d4ef336dbfed343503c48e8",
+   "seconds": 3600.0,
+   "fault": "",
+   "status": "ended:drained",
+   "terminal": {
+    "status": "drained",
+    "reason": "service_stop",
+    "written_by": "worker",
+    "generation": 1,
+    "t": 1796927699.6869788,
+    "last_event_id": 23,
+    "unresolved_receipts": []
+   },
+   "created": 1796927679.5888507,
+   "updated": 1796927700.3284523,
+   "intents": [
+    {
+     "session": "cb81b8fc3960",
+     "generation": 1,
+     "unit": "clipper-session-cb81b8fc3960.service",
+     "runtime": "0.0.5",
+     "exec_start": "[\"/opt/clipper/0.0.5/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"cb81b8fc3960\", \"1\", \"64771:1758489:5e7cd0b91d4ef336dbfed343503c48e8\", \"{\\\"logout_budget\\\":30.0,\\\"storage_budget\\\":30.0,\\\"seconds\\\":3600.0,\\\"fault\\\":\\\"\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"13\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5,\\\"strategy_orders_per_second\\\":0.0,\\\"strategy_fill_after\\\":0.2}\"]",
+     "state": "ended",
+     "invocation_id": "ea58d2d6ddaa4d59b5d60439aeef6ebc",
+     "boot_id": "ae7ec06d-b4d4-4ec4-8d03-591683fe0525",
+     "outcome": "{\"repaired_from_journal\": {\"status\": \"drained\", \"reason\": \"service_stop\", \"written_by\": \"worker\", \"generation\": 1, \"t\": 1796927699.6869788, \"last_event_id\": 23, \"unresolved_receipts\": []}}",
+     "created": 1796927679.6352422,
+     "updated": 1796927700.3284523,
+     "unit_state": {
+      "MainPID": "0",
+      "Result": "success",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "InvocationID": ""
+     }
+    }
+   ],
+   "journal": {
+    "generation": 1,
+    "last_event_id": 23,
+    "sealed": true,
+    "terminal": {
+     "status": "drained",
+     "reason": "service_stop",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796927699.6869788,
+     "last_event_id": 23,
+     "unresolved_receipts": []
+    }
+   }
+  },
+  {
+   "session": "eb09cff0a10a",
+   "lease_dev": 64771,
+   "lease_ino": 1758726,
+   "lease_nonce": "90b7aa550613e81aa08d00f191e2abd0",
+   "seconds": 3600.0,
+   "fault": "",
+   "status": "takeover_blocked:lease_path_replaced",
+   "terminal": null,
+   "created": 1796927718.260436,
+   "updated": 1796927805.7930775,
+   "intents": [
+    {
+     "session": "eb09cff0a10a",
+     "generation": 1,
+     "unit": "clipper-session-eb09cff0a10a.service",
+     "runtime": "0.0.5",
+     "exec_start": "[\"/opt/clipper/0.0.5/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"eb09cff0a10a\", \"1\", \"64771:1758726:90b7aa550613e81aa08d00f191e2abd0\", \"{\\\"logout_budget\\\":30.0,\\\"storage_budget\\\":30.0,\\\"seconds\\\":3600.0,\\\"fault\\\":\\\"\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"13\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5,\\\"strategy_orders_per_second\\\":0.0,\\\"strategy_fill_after\\\":0.2}\"]",
+     "state": "fenced",
+     "invocation_id": "1004508355544b3bbf89a6457583a4b4",
+     "boot_id": "ae7ec06d-b4d4-4ec4-8d03-591683fe0525",
+     "outcome": null,
+     "created": 1796927718.3091283,
+     "updated": 1796927725.8952215,
+     "unit_state": {
+      "MainPID": "0",
+      "Result": "success",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "InvocationID": ""
+     }
+    }
+   ],
+   "journal": {
+    "generation": 1,
+    "last_event_id": 11,
+    "sealed": false,
+    "terminal": null
+   }
+  },
+  {
+   "session": "37ea46cb2d8d",
+   "lease_dev": 64771,
+   "lease_ino": 1758726,
+   "lease_nonce": "563a3279c39bd4f76b52b2874db87294",
+   "seconds": 120.0,
+   "fault": "",
+   "status": "takeover_blocked:lease_path_replaced",
+   "terminal": null,
+   "created": 1796927733.6073415,
+   "updated": 1796927805.8173385,
+   "intents": [
+    {
+     "session": "37ea46cb2d8d",
+     "generation": 1,
+     "unit": "clipper-session-37ea46cb2d8d.service",
+     "runtime": "0.0.5",
+     "exec_start": "[\"/opt/clipper/0.0.5/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"37ea46cb2d8d\", \"1\", \"64771:1758726:563a3279c39bd4f76b52b2874db87294\", \"{\\\"logout_budget\\\":30.0,\\\"storage_budget\\\":30.0,\\\"seconds\\\":120.0,\\\"fault\\\":\\\"\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"13\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5,\\\"strategy_orders_per_second\\\":0.0,\\\"strategy_fill_after\\\":0.2}\"]",
+     "state": "starting",
+     "invocation_id": "88dbdfa561f445a39a7b9abdb6d29388",
+     "boot_id": "ae7ec06d-b4d4-4ec4-8d03-591683fe0525",
+     "outcome": null,
+     "created": 1796927735.3084748,
+     "updated": 1796927735.3636954,
+     "unit_state": {
+      "MainPID": "0",
+      "Result": "success",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "InvocationID": ""
+     }
+    }
+   ],
+   "journal": {
+    "generation": null,
+    "last_event_id": null,
+    "sealed": false,
+    "terminal": null
+   }
+  },
+  {
+   "session": "ff1e06c31b22",
+   "lease_dev": 64771,
+   "lease_ino": 1758744,
+   "lease_nonce": "e4154ba91b8c840f747d9140d0e40eac",
+   "seconds": 120.0,
+   "fault": "",
+   "status": "created",
+   "terminal": null,
+   "created": 1796927734.3646584,
+   "updated": 1796927734.3646584,
+   "intents": [],
+   "journal": {
+    "generation": null,
+    "last_event_id": null,
+    "sealed": false,
+    "terminal": null
+   }
+  },
+  {
+   "session": "4f4efe4f6140",
+   "lease_dev": 64771,
+   "lease_ino": 1758726,
+   "lease_nonce": "d4a42962152c972c6e72e415aaeb90e8",
+   "seconds": 3600.0,
+   "fault": "",
+   "status": "ended:stopped",
+   "terminal": {
+    "status": "stopped",
+    "reason": "system_shutdown",
+    "written_by": "worker",
+    "generation": 1,
+    "t": 1796927750.9243884,
+    "last_event_id": 13,
+    "unresolved_receipts": []
+   },
+   "created": 1796927741.8290427,
+   "updated": 1796927773.2681422,
+   "intents": [
+    {
+     "session": "4f4efe4f6140",
+     "generation": 1,
+     "unit": "clipper-session-4f4efe4f6140.service",
+     "runtime": "0.0.5",
+     "exec_start": "[\"/opt/clipper/0.0.5/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"4f4efe4f6140\", \"1\", \"64771:1758726:d4a42962152c972c6e72e415aaeb90e8\", \"{\\\"logout_budget\\\":30.0,\\\"storage_budget\\\":30.0,\\\"seconds\\\":3600.0,\\\"fault\\\":\\\"\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"13\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5,\\\"strategy_orders_per_second\\\":0.0,\\\"strategy_fill_after\\\":0.2}\"]",
+     "state": "ended",
+     "invocation_id": "077b4c5603354eb0bd87fa7bd7b24b75",
+     "boot_id": "ae7ec06d-b4d4-4ec4-8d03-591683fe0525",
+     "outcome": "{\"repaired_from_journal\": {\"status\": \"stopped\", \"reason\": \"system_shutdown\", \"written_by\": \"worker\", \"generation\": 1, \"t\": 1796927750.9243884, \"last_event_id\": 13, \"unresolved_receipts\": []}}",
+     "created": 1796927741.9183795,
+     "updated": 1796927773.2681422,
+     "unit_state": {
+      "MainPID": "0",
+      "Result": "success",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "InvocationID": ""
+     }
+    }
+   ],
+   "journal": {
+    "generation": 1,
+    "last_event_id": 13,
+    "sealed": true,
+    "terminal": {
+     "status": "stopped",
+     "reason": "system_shutdown",
+     "written_by": "worker",
+     "generation": 1,
+     "t": 1796927750.9243884,
+     "last_event_id": 13,
+     "unresolved_receipts": []
+    }
+   }
+  },
+  {
+   "session": "1315ca2a7a07",
+   "lease_dev": 64771,
+   "lease_ino": 1758753,
+   "lease_nonce": "4fb0bb72e114d24e5b4e4ee4c422a7b3",
+   "seconds": 3600.0,
+   "fault": "stop_overrun",
+   "status": "ended:interrupted",
+   "terminal": {
+    "status": "interrupted",
+    "reason": "reboot",
+    "written_by": "service-takeover",
+    "generation": 1,
+    "t": 1796927773.310719,
+    "last_event_id": 13,
+    "unresolved_receipts": []
+   },
+   "created": 1796927742.781242,
+   "updated": 1796927773.3266363,
+   "intents": [
+    {
+     "session": "1315ca2a7a07",
+     "generation": 1,
+     "unit": "clipper-session-1315ca2a7a07.service",
+     "runtime": "0.0.5",
+     "exec_start": "[\"/opt/clipper/0.0.5/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"1315ca2a7a07\", \"1\", \"64771:1758753:4fb0bb72e114d24e5b4e4ee4c422a7b3\", \"{\\\"logout_budget\\\":30.0,\\\"storage_budget\\\":30.0,\\\"seconds\\\":3600.0,\\\"fault\\\":\\\"stop_overrun\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"13\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5,\\\"strategy_orders_per_second\\\":0.0,\\\"strategy_fill_after\\\":0.2}\"]",
+     "state": "ended",
+     "invocation_id": "7d16ca855c3e4db1ba80a99a28aed5f2",
+     "boot_id": "ae7ec06d-b4d4-4ec4-8d03-591683fe0525",
+     "outcome": "{\"takeover\": \"reboot\", \"terminal\": {\"status\": \"interrupted\", \"reason\": \"reboot\", \"written_by\": \"service-takeover\", \"generation\": 1, \"t\": 1796927773.310719, \"last_event_id\": 13, \"unresolved_receipts\": []}}",
+     "created": 1796927742.8153517,
+     "updated": 1796927773.3266363,
+     "unit_state": {
+      "MainPID": "0",
+      "Result": "success",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "InvocationID": ""
+     }
+    }
+   ],
+   "journal": {
+    "generation": 1,
+    "last_event_id": 13,
+    "sealed": true,
+    "terminal": {
+     "status": "interrupted",
+     "reason": "reboot",
+     "written_by": "service-takeover",
+     "generation": 1,
+     "t": 1796927773.310719,
+     "last_event_id": 13,
+     "unresolved_receipts": []
+    }
+   }
+  }
+ ]
+}

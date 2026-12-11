@@ -1,0 +1,29 @@
+{
+ "session": {
+  "session": "192127ff1763",
+  "lease_dev": 64771,
+  "lease_ino": 1758733,
+  "lease_nonce": "8597606d4bb07ebbb1fc8942489c6916",
+  "seconds": 3600.0,
+  "fault": "",
+  "status": "takeover_blocked:lease_path_replaced",
+  "terminal": null,
+  "created": 1796928124.5452297,
+  "updated": 1796928137.7494884
+ },
+ "intents": [
+  {
+   "session": "192127ff1763",
+   "generation": 1,
+   "unit": "clipper-session-192127ff1763.service",
+   "runtime": "0.0.5",
+   "exec_start": "[\"/opt/clipper/0.0.5/venv/bin/python\", \"-I\", \"-m\", \"clipper_spike.session_worker\", \"192127ff1763\", \"1\", \"64771:1758733:8597606d4bb07ebbb1fc8942489c6916\", \"{\\\"logout_budget\\\":30.0,\\\"storage_budget\\\":30.0,\\\"seconds\\\":3600.0,\\\"fault\\\":\\\"\\\",\\\"controller\\\":{\\\"principal\\\":\\\"human:1000\\\",\\\"login\\\":\\\"13\\\",\\\"client\\\":\\\"cli\\\"},\\\"cancel_latency\\\":0.5,\\\"strategy_orders_per_second\\\":0.0,\\\"strategy_fill_after\\\":0.2}\"]",
+   "state": "fenced",
+   "invocation_id": "b7a91364f1914099a2bd59f5393f566b",
+   "boot_id": "214d9390-5167-4bb1-b7e7-03bf4e26f83b",
+   "outcome": null,
+   "created": 1796928124.5502331,
+   "updated": 1796928131.6361585
+  }
+ ]
+}

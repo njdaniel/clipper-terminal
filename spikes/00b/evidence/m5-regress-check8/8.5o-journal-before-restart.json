@@ -1,0 +1,200 @@
+{
+ "generations": [
+  {
+   "generation": 1,
+   "invocation_id": "b21d8ca98e1b46a4b5d8ffdcb84dba69",
+   "pid": 18178,
+   "boot_id": "b0a78769-6aa5-45a3-8ed1-c96753e9b5fc",
+   "runtime": "0.0.5",
+   "started": 1796927381.7944033
+  }
+ ],
+ "events_by_kind": {
+  "cancel_requested": 1,
+  "command_dispatched": 1,
+  "command_received": 2,
+  "controller_bound": 1,
+  "end_started": 1,
+  "logout_observed": 1,
+  "order_accepted": 1,
+  "strategy_suspended": 1,
+  "tick": 9
+ },
+ "max_event_id": 18,
+ "event_count": 18,
+ "events": [
+  {
+   "id": 1,
+   "generation": 1,
+   "kind": "controller_bound",
+   "payload": {
+    "controller": {
+     "principal": "human:1000",
+     "login": "444",
+     "client": "cli"
+    },
+    "generation": 1
+   },
+   "t": 1796927381.7944443
+  },
+  {
+   "id": 4,
+   "generation": 1,
+   "kind": "command_received",
+   "payload": {
+    "command_id": "de803211e011",
+    "kind": "submit",
+    "digest": "332204ab04b1f081c17f44d4198292c83985303dae9dd0d2f3ade11845f3b406",
+    "approval_id": "86079159c04e",
+    "actor": "human:1000",
+    "login": "444",
+    "reason": "approved",
+    "policy_revision": "synthetic-v1",
+    "order": {
+     "side": "buy",
+     "qty": 1.0,
+     "price": 10.0
+    },
+    "order_id": null,
+    "why": null,
+    "delay": 0.0,
+    "dispatch_expiry": 1796927413.6886396
+   },
+   "t": 1796927383.7515469
+  },
+  {
+   "id": 5,
+   "generation": 1,
+   "kind": "command_dispatched",
+   "payload": {
+    "command_id": "de803211e011"
+   },
+   "t": 1796927383.8356524
+  },
+  {
+   "id": 6,
+   "generation": 1,
+   "kind": "order_accepted",
+   "payload": {
+    "order_id": "de803211e011-o",
+    "command_id": "de803211e011",
+    "side": "buy",
+    "qty": 1.0,
+    "price": 10.0
+   },
+   "t": 1796927383.8357296
+  },
+  {
+   "id": 14,
+   "generation": 1,
+   "kind": "logout_observed",
+   "payload": {
+    "by": "worker",
+    "login": "444",
+    "state": "closing",
+    "detected_at": 1796927390.652833,
+    "budget": 30.0
+   },
+   "t": 1796927390.6528764
+  },
+  {
+   "id": 15,
+   "generation": 1,
+   "kind": "end_started",
+   "payload": {
+    "status": "logout",
+    "reason": "controller_logout",
+    "source": "worker_watcher",
+    "controller": {
+     "principal": "human:1000",
+     "login": "444",
+     "client": "cli"
+    }
+   },
+   "t": 1796927390.777555
+  },
+  {
+   "id": 16,
+   "generation": 1,
+   "kind": "strategy_suspended",
+   "payload": null,
+   "t": 1796927390.777573
+  },
+  {
+   "id": 17,
+   "generation": 1,
+   "kind": "command_received",
+   "payload": {
+    "command_id": "end-logout-de803211e011-o",
+    "kind": "cancel",
+    "order_id": "de803211e011-o",
+    "actor": "end_procedure",
+    "reason": "logout"
+   },
+   "t": 1796927390.7859519
+  },
+  {
+   "id": 18,
+   "generation": 1,
+   "kind": "cancel_requested",
+   "payload": {
+    "command_id": "end-logout-de803211e011-o",
+    "order_id": "de803211e011-o"
+   },
+   "t": 1796927390.8010497
+  }
+ ],
+ "last_tick": {
+  "id": 13,
+  "generation": 1,
+  "kind": "tick",
+  "payload": null,
+  "t": 1796927389.8423302
+ },
+ "commands": [
+  {
+   "command_id": "de803211e011",
+   "kind": "submit",
+   "digest": "332204ab04b1f081c17f44d4198292c83985303dae9dd0d2f3ade11845f3b406",
+   "approval_id": "86079159c04e",
+   "actor": "human:1000",
+   "login": "444",
+   "reason": "approved",
+   "order_id": "de803211e011-o",
+   "payload": "{\"order\": {\"side\": \"buy\", \"qty\": 1.0, \"price\": 10.0}, \"order_id\": null}",
+   "status": "accepted",
+   "received_event": 4,
+   "resolving_event": 6,
+   "t": 1796927383.751564
+  },
+  {
+   "command_id": "end-logout-de803211e011-o",
+   "kind": "cancel",
+   "digest": "6c51204bcdc1041bf89c0addf09980d262d92b6aaf917b4797d4372dda77fd33",
+   "approval_id": null,
+   "actor": "end_procedure",
+   "login": null,
+   "reason": "logout",
+   "order_id": "de803211e011-o",
+   "payload": "{\"order_id\": \"de803211e011-o\"}",
+   "status": "dispatched",
+   "received_event": 17,
+   "resolving_event": null,
+   "t": 1796927390.7859826
+  }
+ ],
+ "orders": [
+  {
+   "order_id": "de803211e011-o",
+   "command_id": "de803211e011",
+   "side": "buy",
+   "qty": 1.0,
+   "price": 10.0,
+   "status": "pending_cancel",
+   "t": 1796927383.8356752
+  }
+ ],
+ "terminal": [],
+ "seal": [],
+ "integrity_check": "ok"
+}

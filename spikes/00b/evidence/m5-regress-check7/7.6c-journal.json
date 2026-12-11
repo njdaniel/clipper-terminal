@@ -1,0 +1,45 @@
+{
+ "generations": [
+  {
+   "generation": 1,
+   "invocation_id": "b7a91364f1914099a2bd59f5393f566b",
+   "pid": 7725,
+   "boot_id": "214d9390-5167-4bb1-b7e7-03bf4e26f83b",
+   "runtime": "0.0.5",
+   "started": 1796928124.6962533
+  }
+ ],
+ "events_by_kind": {
+  "controller_bound": 1,
+  "lease_path_replaced": 1,
+  "tick": 8
+ },
+ "last_event": {
+  "id": 10,
+  "generation": 1,
+  "kind": "tick",
+  "t": 1796928131.7290826
+ },
+ "special_events": [
+  {
+   "id": 1,
+   "kind": "controller_bound",
+   "payload": {
+    "controller": {
+     "principal": "human:1000",
+     "login": "13",
+     "client": "cli"
+    },
+    "generation": 1
+   }
+  },
+  {
+   "id": 7,
+   "kind": "lease_path_replaced",
+   "payload": null
+  }
+ ],
+ "terminal": [],
+ "seal": [],
+ "integrity_check": "ok"
+}

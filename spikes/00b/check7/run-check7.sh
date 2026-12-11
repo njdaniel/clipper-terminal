@@ -34,7 +34,7 @@ spid() { g 'systemctl --user show clipper.service -p MainPID --value'; }
 evcount() { g "grep -c '\"event\": \"$1\"' $ST/lifecycle.log || true"; }
 lastev() { g "grep '\"event\": \"$1\"' $ST/lifecycle.log | grep '\"$2\"' | tail -1"; }        # lastev event session
 waitev() { for _ in $(seq 1 "${3:-60}"); do [ -n "$(lastev "$1" "$2")" ] && return 0; sleep 1; done; return 1; }
-newsess() { g "clipper session start $*" | python3 -c "import json,sys; print(json.load(sys.stdin)['body']['session'])"; }
+newsess() { g "$GC clipper session start $*" | python3 -c "import json,sys; print(json.load(sys.stdin)['body']['session'])"; }
 lastid() { g "$P journal $1" | python3 -c "import json,sys; print(json.load(sys.stdin)['last_event']['id'] or 0)"; }
 wpid() { g "systemctl --user show clipper-session-$1.service -p MainPID --value"; }
 prop() { g "systemctl --user show $1 -p $2 --value"; }      # one property at a time: show prints in its own order
@@ -42,6 +42,15 @@ epoch() { g 'clipper hello' | python3 -c "import json,sys; print(json.load(sys.s
 # A scope runs the command with the CALLER's environment (ssh: no DISPLAY), not the user manager's as a service
 # would, so the desktop variables are imported from the manager explicitly (run 3 lost the shell to this).
 GENV='--setenv=GDK_BACKEND=x11 --setenv=XDG_SESSION_ID=$(loginctl list-sessions --no-legend | awk "/clipper +seat0/{print \$1}") $(systemctl --user show-environment | grep -E "^(DISPLAY|WAYLAND_DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS)=" | sed "s/^/--setenv=/")'
+# Since M4 (0.0.4) the creating login controls a session and its logout ends it. A one-shot SSH command is its own
+# login, so session start/launch/end run as a user-manager service in the graphical login (attributed via its display,
+# as in check 8.0), which outlives them.
+GC="systemd-run --user -P -q --collect $GENV"
+glogin() {   # log in at the greeter; the seat0 login is the controller of the sessions started through $GC
+  for _ in $(seq 1 40); do g 'loginctl list-sessions --no-legend | grep -q greeter' && break; sleep 3; done
+  sleep 3; "$VM/login.sh"
+  for _ in $(seq 1 40); do g 'loginctl list-sessions --no-legend | grep -q "clipper *seat0"' && break; sleep 3; done
+}
 SCOPE_N=0
 shell_start() { SCOPE_N=$((SCOPE_N + 1)); g "rm -f $ST/webview-report.json; true"
                 run "setsid -f systemd-run --user --scope --unit=clipper-shell-check7-$SCOPE_N $GENV /usr/bin/clipper-shell </dev/null >>\$HOME/check7/shell-stderr.log 2>&1; sleep 1; systemctl --user show clipper-shell-check7-$SCOPE_N.scope -p Id,ActiveState"; }
@@ -60,9 +69,7 @@ for d in "$DEBS/clipper-runtime-${V}_${V}_amd64.deb" "$DEBS/clipper_${V}_amd64.d
 sha256sum "$DEBS/clipper-runtime-${V}_${V}_amd64.deb" "$DEBS/clipper_${V}_amd64.deb" | sed "s#$DEBS/##" | tee -a "$LOG"
 run "sudo apt-get update -q >/dev/null 2>&1; sudo apt-get install -y -q \$HOME/check7/clipper-runtime-${V}_${V}_amd64.deb \$HOME/check7/clipper_${V}_amd64.deb strace 2>&1 | tail -2"
 run "dpkg-query -W -f='\${Package} \${Version}\n' clipper clipper-runtime-$V libwebkit2gtk-4.1-0 systemd; uname -r; grep PRETTY /etc/os-release; $PY -c 'import sqlite3; print(\"sqlite\", sqlite3.sqlite_version)'"
-for _ in $(seq 1 40); do g 'loginctl list-sessions --no-legend | grep -q greeter' && break; sleep 3; done
-sleep 3; "$VM/login.sh"
-for _ in $(seq 1 40); do g 'loginctl list-sessions --no-legend | grep -q "clipper *seat0"' && break; sleep 3; done
+glogin
 sleep 8
 # COSMIC's first-run setup window and the screen reader it enables would take keyboard focus: close both
 run 'pkill -f cosmic-initial-setup; pkill -x orca; sleep 1; loginctl list-sessions --no-legend'
@@ -201,7 +208,7 @@ EOF
 
 step "7.5b the service dies between the launch intent and the unit request: the next service takes over"
 NR_B=$(g 'systemctl --user show clipper.service -p NRestarts --value')
-g 'clipper session start --seconds 3600 --fault crash_after_intent' > "$EV/7.5b-cli.json" 2>&1; cat "$EV/7.5b-cli.json" | tee -a "$LOG"
+g "$GC clipper session start --seconds 3600 --fault crash_after_intent" > "$EV/7.5b-cli.json" 2>&1; cat "$EV/7.5b-cli.json" | tee -a "$LOG"
 svc_up; sleep 3
 S3=$(g "grep fault_crash_after_intent $ST/lifecycle.log | tail -1" | python3 -c "import json,sys; print(json.load(sys.stdin)['session'])")
 NR_A=$(g 'systemctl --user show clipper.service -p NRestarts --value')
@@ -213,7 +220,7 @@ check 7.5b "a launch lost with the service (intent 'starting', no unit) is taken
        "$(j "$EV/7.5b-journal.json" "[(t['status'], t['written_by']) for t in d['terminal']]")" = "[('interrupted', 'service-takeover')]"
 
 step "7.5c the service dies after the unit request, before recording the InvocationID: filled from the journal, then adopted"
-g 'clipper session start --seconds 3600 --fault crash_after_unit_request' > "$EV/7.5c-cli.json" 2>&1; cat "$EV/7.5c-cli.json" | tee -a "$LOG"
+g "$GC clipper session start --seconds 3600 --fault crash_after_unit_request" > "$EV/7.5c-cli.json" 2>&1; cat "$EV/7.5c-cli.json" | tee -a "$LOG"
 svc_up; sleep 4
 SC=$(g "grep fault_crash_after_unit_request $ST/lifecycle.log | tail -1" | python3 -c "import json,sys; print(json.load(sys.stdin)['session'])")
 echo "SC=$SC" | tee -a "$LOG"
@@ -224,7 +231,7 @@ check 7.5c "a running unit whose InvocationID was never recorded is promoted wit
   test "$(j "$EV/7.5c-cli.json" "d['error']")" = service_disconnected -a \
        "$(j "$EV/7.5c-filled.json" "d['invocation_id'] == d['unit_invocation_id'] != None")" = True -a \
        "$(j "$EV/7.5c-adopted.json" "(d['invocation_ok'], d['lease_held'], d['generation_ok'], d['worker_invocation_ok'])")" = "(True, True, True, True)"
-run "clipper session end $SC | head -4"
+run "$GC clipper session end $SC | head -4"
 
 step "7.6a the lease descriptor is O_CLOEXEC: exec'd children never hold it; an un-exec'd fork that shares it cannot act as holder"
 S4=$(newsess --seconds 3600 --fault children); sleep 5; echo "S4=$S4" | tee -a "$LOG"
@@ -243,13 +250,13 @@ ok = (len(lease) == 1 and lease[0]["O_CLOEXEC"] and all(f["O_CLOEXEC"] for f in 
       probe["fork_without_exec"]["startup_check"] == "inherited_descriptor" and probe["fork_without_exec"]["acquire"] == "lease_held")
 sys.exit(0 if ok else 1)
 EOF
-run "clipper session end $S4 | head -12"
+run "$GC clipper session end $S4 | head -12"
 
 step "7.6b a worker that inherits a lease descriptor, a symlinked lock path and a missing lock path are all refused"
-read -r S5 LID < <(g 'clipper session start --seconds 120 --no-launch' | python3 -c "import json,sys; b=json.load(sys.stdin)['body']; print(b['session'], '%d:%d' % tuple(b['lease']))")
+read -r S5 LID < <(g "$GC clipper session start --seconds 120 --no-launch" | python3 -c "import json,sys; b=json.load(sys.stdin)['body']; print(b['session'], '%d:%d' % tuple(b['lease']))")
 LID=$(g "$P session $S5" | python3 -c "import json,sys; d=json.load(sys.stdin)['session']; print('%d:%d:%s' % (d['lease_dev'], d['lease_ino'], d['lease_nonce']))")
 echo "S5=$S5 lease=${LID%:*}:<nonce>" | tee -a "$LOG"
-W="$PY -I -m clipper_spike.session_worker $S5 1 $LID 120"
+W="$PY -I -m clipper_spike.session_worker $S5 1 $LID {}"   # M4+: arg 4 is the worker's JSON config; {} needs no quoting inside bash -c '...' (defaults apply)
 run "systemd-run --user --wait --collect --quiet --unit=clipper-c7-inherited bash -c 'exec 7<>$SD/$S5.lock; exec $W'; echo rc=\$?"
 RC_INH=$(g "systemd-run --user --wait --collect --quiet --unit=clipper-c7-inherited2 bash -c 'exec 7<>$SD/$S5.lock; exec $W' >/dev/null 2>&1; echo \$?")
 run "mv $SD/$S5.lock $SD/$S5.lock.orig && ln -s $S5.lock.orig $SD/$S5.lock && ls -l $SD/$S5.lock"
@@ -258,7 +265,7 @@ run "mv $SD/$S5.lock $SD/$S5.lock.symlink-aside"
 RC_MIS=$(g "systemd-run --user --wait --collect --quiet --unit=clipper-c7-missing $W >/dev/null 2>&1; echo \$?")
 g "grep '\"$S5\"' $ST/worker.log" > "$EV/7.6b-worker-log.jsonl"; cat "$EV/7.6b-worker-log.jsonl" >> "$LOG"
 save 7.6b-journal-after-refusals.json "$P journal $S5"
-run "mv $SD/$S5.lock.orig $SD/$S5.lock && clipper session launch $S5 | head -5"; sleep 4
+run "mv $SD/$S5.lock.orig $SD/$S5.lock && $GC clipper session launch $S5 | head -5"; sleep 4
 save 7.6b-journal-after-launch.json "$P journal $S5"
 echo "rc inherited=$RC_INH symlink=$RC_SYM missing=$RC_MIS" | tee -a "$LOG"
 check 7.6b "refused before any journal write: inherited descriptor (rc 65), symlink at the lock path (O_NOFOLLOW, rc 66), missing lock path (rc 66, never re-created); the proper launch then runs" \
@@ -271,7 +278,7 @@ ok = (sys.argv[4:7] == ["65", "66", "66"] and refusals.count("inherited_descript
       before["events_by_kind"] == {} and [g["generation"] for g in after["generations"]] == [1])
 sys.exit(0 if ok else 1)
 EOF
-run "clipper session end $S5 | head -5"
+run "$GC clipper session end $S5 | head -5"
 
 step "7.7 'Stop service' from the tray: native confirmation; Cancel changes nothing; confirmed, it admits no new work, drains, reports, exits"
 S7=$(newsess --seconds 3600); sleep 3; echo "S7=$S7" | tee -a "$LOG"
@@ -344,8 +351,8 @@ EOF
 # 7.6d runs after 7.7: it leaves a session quarantined on purpose (lease_path_replaced), which the drain rightly
 # refuses to count as drained (run 4 evidence: m3-run4, outcome drained_with_interruptions).
 step "7.6d lock path re-created (inode possibly reused) or replaced by another session's lock: refused by the nonce"
-read -r SA LIDA < <(g 'clipper session start --seconds 120 --no-launch' | python3 -c "import json,sys; b=json.load(sys.stdin)['body']; print(b['session'], '%d:%d' % tuple(b['lease']))")
-read -r SB LIDB < <(g 'clipper session start --seconds 120 --no-launch' | python3 -c "import json,sys; b=json.load(sys.stdin)['body']; print(b['session'], '%d:%d' % tuple(b['lease']))")
+read -r SA LIDA < <(g "$GC clipper session start --seconds 120 --no-launch" | python3 -c "import json,sys; b=json.load(sys.stdin)['body']; print(b['session'], '%d:%d' % tuple(b['lease']))")
+read -r SB LIDB < <(g "$GC clipper session start --seconds 120 --no-launch" | python3 -c "import json,sys; b=json.load(sys.stdin)['body']; print(b['session'], '%d:%d' % tuple(b['lease']))")
 echo "SA=$SA ($LIDA) SB=$SB ($LIDB)" | tee -a "$LOG"
 REUSED=no
 for _ in 1 2 3 4 5 6; do   # delete and re-create; ext4 often hands back the freed inode number
@@ -353,11 +360,11 @@ for _ in 1 2 3 4 5 6; do   # delete and re-create; ext4 often hands back the fre
   [ "$NEWINO" = "${LIDA#*:}" ] && { REUSED=yes; break; }
 done
 echo "recorded inode ${LIDA#*:}, re-created inode $NEWINO, reused=$REUSED" | tee -a "$LOG"
-run "clipper session launch $SA | head -6"; sleep 4
+run "$GC clipper session launch $SA | head -6"; sleep 4
 save 7.6d-session-A.json "$P session $SA"; save 7.6d-journal-A.json "$P journal $SA"
 g "grep '\"$SA\"' $ST/worker.log" > "$EV/7.6d-worker-log-A.jsonl"
 run "mv '${SD:?}/${SB:?}.lock' '${SD:?}/${SA:?}.lock'; systemctl --user show clipper-session-$SA.service -p ActiveState"
-SAW="$PY -I -m clipper_spike.session_worker $SA 1 $(j "$EV/7.6d-session-A.json" "'%d:%d:%s' % (d['session']['lease_dev'], d['session']['lease_ino'], d['session']['lease_nonce'])") 60"
+SAW="$PY -I -m clipper_spike.session_worker $SA 1 $(j "$EV/7.6d-session-A.json" "'%d:%d:%s' % (d['session']['lease_dev'], d['session']['lease_ino'], d['session']['lease_nonce'])") {}"
 RC_MV=$(g "systemd-run --user --wait --collect --quiet --unit=clipper-c7-moved $SAW >/dev/null 2>&1; echo \$?")
 g "grep '\"$SA\"' $ST/worker.log" > "$EV/7.6d-worker-log-A.jsonl"; cat "$EV/7.6d-worker-log-A.jsonl" >> "$LOG"
 echo "reused=$REUSED rc after mv=$RC_MV" | tee -a "$LOG"
@@ -447,6 +454,7 @@ sys.exit(0 if ok else 1)
 EOF
 
 step "7.8b hard reset (virsh reset: no SIGTERM reaches anything) with a session running; the next start takes over"
+glogin   # the 7.8 reboot left only the greeter: S9 needs a live controller login
 S9=$(newsess --seconds 3600); sleep 6; echo "S9=$S9" | tee -a "$LOG"
 E_B=$(lastid "$S9"); BOOT_B=$(g 'cat /proc/sys/kernel/random/boot_id')
 g "journalctl --user -b 0 -o short-iso --no-pager -u clipper.service -u 'clipper-session-*'" > "$EV/7.8b-user-units-boot-before-reset.log"
