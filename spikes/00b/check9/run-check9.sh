@@ -1163,10 +1163,11 @@ recent = [a for a in acks if a.get('receipt') and
 event = sample['last_order_event']
 event_age = cut_guest_time - event['t'] if event else None
 sample_age = requested - midpoint
-# Direct evidence, independent of the clock estimate: the host ledger's last complete frame is a request start
-# with no reply, so a native request (prepare or approve, both of which commit) was outstanding at the cut.
+# Direct evidence, independent of the clock estimate: the host ledger's last complete frame is 'sent', written after
+# a write request (prepare or approve, both of which commit) was fully written to the service socket, with no reply
+# or 'request_closed' after it. That shows a delivered write awaiting its reply, not an fsync in flight.
 last = acks[-1] if acks else None
-outstanding = last if last and last.get('event') == 'sending' else None
+outstanding = last if last and last.get('event') == 'sent' else None
 active = (outstanding is not None and bool(recent) and 0 <= sample_age <= 1.5 and sample['journal_wal_bytes'] > 0
           and event_age is not None and 0 <= event_age <= 1.5)
 print(json.dumps({'active_commit_window': active, 'outstanding_request_at_cut': outstanding,
@@ -1218,8 +1219,9 @@ power_case() {
     note "Starting the acknowledgement stream and budgeting ${delay}s until virsh destroy"
     timing load_requested
     cut_at=$(py -c 'import sys, time; print(time.monotonic() + float(sys.argv[1]))' "$delay")
-    # --mark-sends writes a 'sending' frame before each request. No pause between requests: in run 4 every cut that
-    # missed an outstanding request (7/30) landed in the old 10 ms sleep right after an 'approved' frame.
+    # --mark-sends writes a 'sent' frame once each write request is on the service socket (Codex review 4: the old
+    # 'sending' frame preceded the version preflight). No pause between requests: in run 4 all 7 cuts without an
+    # outstanding request followed an 'approved' frame, consistent with the old 10 ms sleep.
     agent start_load "$SID" --interval 0 --mark-sends
     timing load_confirmed
     py -c 'import sys, time; time.sleep(max(0, float(sys.argv[1]) - time.monotonic() - 0.5))' "$cut_at"

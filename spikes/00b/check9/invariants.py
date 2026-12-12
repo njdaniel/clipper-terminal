@@ -10,6 +10,11 @@ from pathlib import Path
 import sys
 
 
+# 9.8 --mark-sends frames: 'sent' (request written to the socket; runs before run 8 used 'sending', written before the
+# CLI's version preflight) and 'request_closed' (request not acknowledged). None carries a sequence.
+MARKERS = {"sending", "sent", "request_closed"}
+
+
 def ledger(path, allow_partial, interrupted_frames):
     with path.open("rb") as stream:
         for line in stream:
@@ -172,8 +177,8 @@ def verify(data, acks, errors):
         else:
             need(False, f"{cid}: outbox has no final disposition ({row['state']})")
 
-    # 'sending' frames only mark a request start (9.8's outstanding-request evidence); they acknowledge nothing.
-    acks = [ack for ack in acks if ack.get("event") != "sending"]
+    # Request markers (9.8's outstanding-request evidence) acknowledge nothing.
+    acks = [ack for ack in acks if ack.get("event") not in MARKERS]
     prepares = [ack for ack in acks if ack.get("event") == "prepared"]
     approved = [ack for ack in acks if ack.get("event", "approved") == "approved"]
     need(len(prepares) + len(approved) == len(acks), "unknown acknowledgement event")
@@ -267,7 +272,7 @@ def main():
         for path in args.ledger:
             last_sequence = 0
             for ack in ledger(path, args.allow_partial_tail, interrupted_frames):
-                if ack.get("event") == "sending":
+                if ack.get("event") in MARKERS:
                     # Request-start markers (9.8 --mark-sends) carry no sequence and acknowledge nothing.
                     if ack.get("session") not in acks:
                         errors.append(f"{path}: request marker has no recovered session")

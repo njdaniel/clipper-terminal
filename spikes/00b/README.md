@@ -727,18 +727,18 @@ Each pass got the spec, the code, the harness and the raw evidence, not this REA
 
 ## M5 results: durability, check 9 (2026-12-04 to 2026-12-10)
 
-### Verdict: **check 9: 9 of 9 pass on the `25fa6ce` packages (0.0.5), scored against D36 for 9.9. The last Codex pass (review 3) held full sign-off on five evidence gaps. Three are closed in the harness since then. The other two are carried forward. No Codex pass has read the final harness. Checks 7 (18 of 18) and 8 (13 of 13) pass again on the M5 code.**
+### Verdict: **check 9: all 9 sub-checks pass their harness assertions on the `25fa6ce` packages (0.0.5), scored against D36 for 9.9. Full sign-off is held on three evidence gaps: 9.7 commit order, 9.8 cut overlap and 9.9's halt race through the service (Codex review 4; carry-forward 1, 4 and 6). Checks 7 (18 of 18) and 8 (13 of 13) pass again on the M5 code.**
 
 - Packages `clipper` and `clipper-runtime` 0.0.5, built from `25fa6ce` (hashes in each run's
   `package-sha256.txt`). Every run starts from snapshot `m1-notoolchain`. SQLite 3.53.1. Both writers use
-  `journal_mode=wal`, `synchronous=FULL` ([`writer-settings.json`](evidence/m5-run7-9.8/writer-settings.json)).
+  `journal_mode=wal`, `synchronous=FULL` ([`writer-settings.json`](evidence/m5-run8-9.8/writer-settings.json)).
 - The passing results come from three runs on the same debs:
   - 9.1–9.7: [`m5-run4`](evidence/m5-run4). This run's 9.8 failed and its 9.9 was cut off when the session ended.
-  - 9.8: [`m5-run7-9.8`](evidence/m5-run7-9.8).
+  - 9.8: [`m5-run8-9.8`](evidence/m5-run8-9.8), with the request marker moved after the send (Codex review 4).
   - 9.9: [`m5-run6`](evidence/m5-run6).
 
   The harness fixes made after run 4 change only 9.8's load, the sync before power cuts and the ledger parser, so
-  run 4's 9.1–9.7 results still stand.
+  run 4's 9.1–9.7 results still stand (confirmed by Codex review 4).
 - Driver: [`check9/run-check9.sh`](check9/run-check9.sh). Recovery verifier: [`check9/invariants.py`](check9/invariants.py).
   9.1 boundary checker: [`check9/boundaries9.py`](check9/boundaries9.py). Load generator: [`check9/load9.py`](check9/load9.py).
   Guest probe: [`check9/probe9.py`](check9/probe9.py). Engine probe: [`check9/halt/`](check9/halt). Harness notes,
@@ -750,6 +750,8 @@ Each pass got the spec, the code, the harness and the raw evidence, not this REA
     filler got `EACCES` instead of ENOSPC. Codex review 3 read this run.
   - [`m5-run3-9.7`](evidence/m5-run3-9.7): 9.7 alone, passed.
   - [`m5-run5-aborted`](evidence/m5-run5-aborted): aborted after the first cut by harness bug 2 (finding M5-2).
+  - [`m5-run7-9.8`](evidence/m5-run7-9.8): 9.8 alone, passed (0 of 30 failed; 2,937 prepares, 2,913 approvals) with
+    the earlier marker, which Codex review 4 found was written before the CLI's version preflight.
 
 | # | What was shown | Key evidence |
 |---|---|---|
@@ -760,42 +762,48 @@ Each pass got the spec, the code, the harness and the raw evidence, not this REA
 | 9.5 | Both crash paths, `wk_after_terminal_commit` and `gw_after_takeover_terminal`, leave a sealed journal with a stale `app.db`. Two gateway restarts follow. There is one terminal and one seal, and the copied head matches. `app.db` status and timestamps are unchanged by the second repair. | `9.5-*/` |
 | 9.6 | On a real sealed journal with a filled order, INSERT, UPDATE and DELETE on all ten ledger tables, `seal` included: all 30 abort with `journal sealed` (`SQLITE_CONSTRAINT_TRIGGER`). | `9.6-seal/seal-attempts.json` |
 | 9.7 | 2 GB data filesystem filled while the worker commits, in two layouts: the data directory on its own disk, and the state directory on the same disk. In both, the 8 MiB reserve is used and the worker seals `stopped` / `storage_full`. A session-list timeline sampled through the pressure shows the seal before the first `ended`. In the shared layout, a prepare gets a handled, retryable `503 storage_failure`, then `200` once space is freed. | `9.7-*/pressure-timeline.jsonl`, `recovered.json`, `prepare-*-pressure.json` |
-| 9.8 | 30 hard power-offs (`virsh destroy`) at random 3–15 s into sustained approvals and strategy fills. All 30 cuts had a native request outstanding in the host's ledger (80% required). After each reboot, every host-acknowledged prepare (2,937) and approval with receipt (2,913) is in the recovered databases. Takeover writes `interrupted` / `reboot` and strategy fills are present. `integrity_check` is `ok` on `app.db` and every journal. Takeover and replay settled 2.0–3.8 s after SSH came back. | `9.8-activity-summary.json`, `9.8-iteration-*/verdict.json`, `integrity.json` |
+| 9.8 | 30 hard power-offs (`virsh destroy`) at random 3–15 s into sustained approvals and strategy fills. In all 30, the host ledger's last frame was a write request (25 approve, 5 prepare) fully written to the service socket with no reply (80% required). In 21 of the 25 approve cuts, the in-flight approval had already reached app.db's outbox (recovered `receipted` or `expired_undelivered`); 4 recovered still `pending`. After each reboot, every host-acknowledged prepare (5,084) and approval with receipt (5,059) is in the recovered databases. Takeover writes `interrupted` / `reboot` and strategy fills are present. `integrity_check` is `ok` on `app.db` and every journal. | `9.8-activity-summary.json`, `9.8-iteration-*/verdict.json`, `integrity.json` |
 | 9.9 | Three halt entry points: the MCP stdio tool, the grant-bearing CLI (`--as-mcp`), and the controller's own CLI halt. Each latches the halt. A pre-halt ID with no receipt becomes `expired_by_halt`; a queued submit is `withdrawn` (a replay gets the same withdrawn receipt). A working order still fills while halted, and a controller cancel is accepted. Re-enable from a non-controller login is refused (`403 not_controller`), and a withdrawn ID stays withdrawn after re-enable. Both grant paths check scope denial. The engine probe, run separately on NautilusTrader's paper `LiveNode`, passes (a)–(d) and records (e) under D36. (a) `on_stop` is not called at halt, and working orders fill. (b) A delayed submit is `withdrawn_by_halt`. (c) The halt-versus-dispatch race resolves consistently: 240 iterations, 116 dispatched then filled, 124 withdrawn, 0 inconsistent. (d) Strategy gating and controller actions behave as specified. (e) Upstream `HALTED` cannot be set from Python on rc9; per the pinned Rust source, a submit is `OrderDenied` and a modify is `OrderModifyDenied` (`TRADING_HALTED`), while cancels bypass risk. A lifecycle stop is the positive control: `on_stop` is called once. | `9.9-mcp-stdio/`, `9.9-mcp-cli/`, `9.9-human-cli/`, `9.9-engine/engine-halt.json` |
 
-### Independent review (Codex, three passes)
+### Independent review (Codex, four passes)
 
 Each pass got the spec, the code, the harness and the raw evidence. Prompts and outputs are in
-`~/vms/clipper-0b/reviews/codex-review-m5-review{1,2,3}*.md`.
+`~/vms/clipper-0b/reviews/codex-review-m5-review{1,2,3,4}*.md`.
 
 | Pass | Outcome |
 |---|---|
 | 1 (code) | Blocking product defects. (1) A refused cancel against a queued submit could later execute under the same ID. (2) The disk-full recovery path could hang with no terminal or `finalization_pending`. (3) A changed-digest replay returned `session_ending` during the exit grace period, not `conflict`. (4) A stale adoption could overwrite `ended` with `running`. (5) Storage reasons could override `reboot` or `logout_timeout`. (6) 8.3's foreign-submit probe was bypassed by the new generation check. (7) MCP halt had no service path. Fixed in `cb25310`; the 8.3 probe now passes the generation. |
 | 2 (code + harness) | Two product items left. (1) The MCP stdio tool could escape its grant through an unescaped session ID, or fall back to the adapter's human login when the grant file vanished. (2) A persisted logout could still lose to `storage_full`. Fixed in `25fa6ce`. Harness gaps found in 9.1, 9.7 (expected a 500 where the product's handled 503 is correct), 9.8 and 9.9 (the stdio tool and controller halt were never invoked). All were addressed in harness round 3. |
-| 3 (run 2 evidence) | No product defects. 9.2, 9.3, 9.5 and 9.6 meet their criteria. It held full sign-off on five evidence gaps: 9.1 checked only the target's event prefix; 9.4 had no offline oracle; 9.7 cannot rule out a terminal claim made between `COMMIT` and the follow-up read; 9.8's activity proxy could pass with idle writers; 9.9's race ran only in the engine probe. **Since then:** 9.1 checks the whole committed prefix, 9.4 uses the sealed offline snapshot as its oracle, and 9.8 requires a request outstanding at the cut. The 9.7 and 9.9 gaps are carried forward (below). **No Codex pass has read the final harness or runs 4–7.** |
+| 3 (run 2 evidence) | No product defects. 9.2, 9.3, 9.5 and 9.6 meet their criteria. It held full sign-off on five evidence gaps: 9.1 checked only the target's event prefix; 9.4 had no offline oracle; 9.7 cannot rule out a terminal claim made between `COMMIT` and the follow-up read; 9.8's activity proxy could pass with idle writers; 9.9's race ran only in the engine probe. **Since then:** 9.1 checks the whole committed prefix, 9.4 uses the sealed offline snapshot as its oracle, and 9.8 requires a request outstanding at the cut. The 9.7 and 9.9 gaps are carried forward (below). |
+| 4 (final harness, runs 4–7, checks 7/8 regression) | No product defects. 9.1–9.6 meet their criteria; the 9.1 and 9.4 gaps are closed, and run 4 still stands for 9.1–9.7 after the later fixes. Checks 7 and 8 stand; the check 7 harness fixes weaken no criterion. Holds full sign-off on 9.7 commit order, 9.9's service-path race and 9.8 cut overlap: the `sending` marker preceded the CLI's read-only version preflight, and failed requests reached only stderr, so a cut could count before any write was sent. Asked for the M5-2, M5-4 and M5-5 wording and carry-forward 3 corrections (made). **Since then:** run 8 with the marker after the send. Not reviewed again. |
 
 ### Findings (M5)
 
 | ID | Finding |
 |---|---|
 | M5-1 | **The engine's native latency queue cannot be withdrawn.** With sandbox latency at 250 ms, a submit already in the native queue at halt reaches `ACCEPTED` and fills. The Rust source shows the same even with upstream `HALTED` set. The withdrawable queue must therefore live in Clipper, before engine dispatch (D36). |
-| M5-2 | **Harness setup must be flushed before a power cut.** In run 5, a cut about a minute after provisioning lost the observer's `authorized_keys` to ext4 delayed allocation, leaving a 0-byte file. Each power case now runs `sync` first. The load starts after that, so the product's durability still rests on its own fsyncs. |
+| M5-2 | **Harness setup must be flushed before a power cut.** In run 5, the first cut came 11 s after the observer was provisioned, and SSH as the observer then timed out ([log](evidence/m5-run5-aborted/check9-run.log)). On the guest, its `authorized_keys` was a 0-byte file, which fits ext4 delayed allocation of an unsynced write; that inspection was not saved as evidence. Each power case now runs `sync` first. The load starts after that, so the product's durability still rests on its own fsyncs. |
 | M5-3 | **A summary line hid every 9.8 iteration failure in runs 4 and 6.** `invariants.py` read `sequence` from the request markers added for the activity measure, so every 9.8 verdict failed with `invalid evidence` before it compared anything. The result line printed only the activity count. The parser is fixed, and the line now reports failed iterations too. Replayed offline, all 30 of run 6's verdicts pass with the fix. Run 7 is the clean VM result. |
-| M5-4 | **Cuts that miss a commit come from the client's pacing, not the system.** In run 4, all 7 cuts without an outstanding request landed in the load's 10 ms pause after an `approved` reply. With no pause, run 7 had 30 of 30. |
-| M5-5 | **Logs are not durable.** In run 2, `worker.log` held a run of NUL bytes after a power cut: an unsynced append. No check relies on the logs. |
+| M5-4 | **Cuts that miss a request likely come from the client's pacing, not the system.** In run 4, all 7 cuts without an outstanding request followed an `approved` frame, which is consistent with the load's 10 ms pause after each reply; the evidence cannot time the cuts to that window. With no pause, run 7 had 30 of 30. |
+| M5-5 | **Logs are not durable.** In run 2, `worker.log` held a run of NUL bytes after a power cut: an unsynced append. No check 9 assertion relies on the logs (check 7 does read worker logs). |
 
 **Carried forward** (details in [the harness notes](check9/README.md#review-carry-forward)):
-1. **9.7 commit order** is checked from outside the worker. A terminal claim made between `COMMIT` starting and the
+Items 1, 4 and 6 are **blocking for full sign-off** of 9.7, 9.9 and 9.8 (Codex review 4); the rest are non-blocking.
+
+1. **Blocking. 9.7 commit order** is checked from outside the worker. A terminal claim made between `COMMIT` starting and the
    follow-up journal read cannot be told apart, because `terminal.t` is assigned before `COMMIT`. The ordering is a
    code property of `write_terminal`.
 2. **9.7 `finalization_pending`** was never reached: both layouts sealed using the reserve.
-3. **9.7**: under shared-disk pressure, `GET /v1/sessions` returned `500 service_io_error` three times in run 3.
+3. **9.7**: under shared-disk pressure, `GET /v1/sessions` returned `500 service_io_error` three times in run 3 and twice in run 4.
    Only the write path's handled 503 is asserted.
-4. **9.9 race through the service's halt entry point** is untested. The service cases stage the receipt before
+4. **Blocking. 9.9 race through the service's halt entry point** is untested. The service cases stage the receipt before
    halting; the race is shown only in the engine probe.
 5. **9.9 `expired_by_halt`** for an ID the worker never saw exists only in `app.db`. A same-UID caller on the private
    worker socket could replay it after re-enable and before its TTL. The gateway never retries it.
-6. **9.8's activity measure** shows a native request outstanding at the cut, not an fsync in flight.
+6. **Blocking. 9.8's activity measure** shows a native request outstanding at the cut, not an fsync in flight. Run 8 tightened it: the
+   marker is written once the write request is on the service socket (it was written before the CLI's version
+   preflight), and an unacknowledged request writes `request_closed`. Run 7 (30 of 30 under the old marker) is kept.
+   This narrows the gap but does not show a commit in progress at the cut; no Codex pass has read run 8.
 7. **9.2**: the checker could also compare the looked-up receipt's event ID with the pre-restart snapshot (Codex
    review 3).
 8. **Regression, checks 7 and 8 on 0.0.5** (2026-12-10). Check 8: 13 of 13 on the first run

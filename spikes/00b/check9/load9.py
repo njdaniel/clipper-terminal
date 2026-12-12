@@ -5,25 +5,53 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+import http.client
 import json
 import sys
 import time
 
-from clipper_spike.peer import NativeError, native_request
+from clipper_spike.peer import PROTOCOL_VERSION, NativeConnection, NativeError, native_request
+
+ARGS = None
 
 
-def request(path, body):
-    return native_request("POST", path, body, headers={"X-Clipper-Client": "cli"}, timeout=4)
+def check_version():
+    """The CLI's per-request version check, done once up front so each write is a single native request."""
+    _, hello = native_request("GET", "/v1/hello", check_version=False, timeout=4)
+    if hello.get("protocol_version") != PROTOCOL_VERSION:
+        raise SystemExit(f"service speaks {hello.get('protocol_version')}, load speaks {PROTOCOL_VERSION}")
+
+
+def request(path, body, stage, approval_id=None):
+    """POST over the native socket. With --mark-sends, a 'sent' frame is written only after the whole request has been
+    written to the service's socket, and a 'request_closed' frame for any request that is not acknowledged, so the
+    host ledger's last frame is 'sent' only while a delivered write is waiting for its reply."""
+    c = NativeConnection(timeout=4)
+    try:
+        c.connect()
+        c.request("POST", path, body=json.dumps(body).encode(),
+                  headers={"Content-Type": "application/json", "X-Clipper-Client": "cli"})
+        marker(stage, "sent", approval_id)
+        r = c.getresponse()
+        raw = r.read()
+    except (http.client.RemoteDisconnected, ConnectionResetError, BrokenPipeError) as exc:
+        raise NativeError("service_disconnected", type(exc).__name__)
+    finally:
+        c.close()
+    try:
+        return r.status, json.loads(raw) if raw else {}
+    except ValueError:
+        return r.status, {"raw": raw.decode(errors="replace")}
 
 
 def report(event, **fields):
     print(json.dumps({"event": event, "time": time.time(), **fields}), file=sys.stderr, flush=True)
 
 
-def sending(args, stage, approval_id=None):
-    if args.mark_sends and not args.prepare_only:
-        emit({"event": "sending", "session": args.session, "stage": stage, "time": time.time(),
-              "approval_id": approval_id})
+def marker(stage, event, approval_id=None, **fields):
+    if ARGS.mark_sends and not ARGS.prepare_only:
+        emit({"event": event, "session": ARGS.session, "stage": stage, "time": time.time(),
+              "approval_id": approval_id, **fields})
 
 
 def emit(record):
@@ -41,10 +69,13 @@ def main():
     parser.add_argument("--mark-sends", action="store_true",
                         help="emit a 'sending' frame before each request so a power cut can show one outstanding")
     args = parser.parse_args()
+    global ARGS
+    ARGS = args
     if args.count < 0 or args.interval < 0 or (args.prepare_only and not args.count):
         parser.error("provide a finite positive count for --prepare-only and a nonnegative interval")
     base = f"/v1/sessions/{args.session}"
     order = {"side": "buy", "qty": 1, "price": 1, "delay": args.delay, "fill_after": args.fill_after}
+    check_version()
     sequence = acknowledged = 0
     attempt = 0
     prep_statuses = Counter()
@@ -54,8 +85,7 @@ def main():
         approval_id = None
         stage = "prepare"
         try:
-            sending(args, "prepare")
-            status, prepared = request(f"{base}/orders", order)
+            status, prepared = request(f"{base}/orders", order, "prepare")
             prep_statuses[status] += 1
             if not args.prepare_only:
                 if status == 200:
@@ -64,8 +94,7 @@ def main():
                     emit({"event": "prepared", "session": args.session, "sequence": sequence, "time": time.time(),
                           "approval_id": approval_id, "digest": prepared["digest"], "intent": prepared["intent"]})
                     stage = "approve"
-                    sending(args, "approve", approval_id)
-                    status, approved = request(f"{base}/approvals/{approval_id}/approve", {})
+                    status, approved = request(f"{base}/approvals/{approval_id}/approve", {}, "approve", approval_id)
                     if status == 200:
                         receipt = (approved.get("worker") or {}).get("receipt")
                         if receipt is not None:
@@ -78,12 +107,14 @@ def main():
                               "command_id": approved["command_id"], "receipt": receipt})
                         acknowledged += 1
                 if status != 200:
+                    marker(stage, "request_closed", approval_id, outcome=f"http_{status}")
                     report("request_refused", stage=stage, session=args.session, attempt=attempt,
                            approval_id=approval_id, http_status=status)
             elif status != 200:
                 failure = {"http_status": status, "error": prepared.get("error"), "retryable": prepared.get("retryable")}
                 break
         except (NativeError, OSError) as exc:
+            marker(stage, "request_closed", approval_id, outcome="transport_error")
             report("transport_error", stage=stage, session=args.session, attempt=attempt, approval_id=approval_id,
                    error=exc.code if isinstance(exc, NativeError) else type(exc).__name__)
         time.sleep(args.interval)
