@@ -727,7 +727,7 @@ Each pass got the spec, the code, the harness and the raw evidence, not this REA
 
 ## M5 results: durability, check 9 (2026-12-04 to 2026-12-10)
 
-### Verdict: **check 9: all 9 sub-checks pass their harness assertions on the `25fa6ce` packages (0.0.5), scored against D36 for 9.9. Full sign-off is held on three evidence gaps: 9.7 commit order, 9.8 cut overlap and 9.9's halt race through the service (Codex review 4; carry-forward 1, 4 and 6). Checks 7 (18 of 18) and 8 (13 of 13) pass again on the M5 code.**
+### Verdict: **check 9: all 9 sub-checks pass their harness assertions on the `25fa6ce` packages (0.0.5), scored against D36 for 9.9. Codex review 4 held full sign-off on three evidence gaps: 9.7 commit order, 9.8 cut overlap and 9.9's halt race through the service (carry-forward 1, 4 and 6). The maintainer accepted all three as known limits of proof 0B (2026-12-12), so check 9 passes. Checks 7 (18 of 18) and 8 (13 of 13) pass again on the M5 code.**
 
 - Packages `clipper` and `clipper-runtime` 0.0.5, built from `25fa6ce` (hashes in each run's
   `package-sha256.txt`). Every run starts from snapshot `m1-notoolchain`. SQLite 3.53.1. Both writers use
@@ -788,19 +788,22 @@ Each pass got the spec, the code, the harness and the raw evidence. Prompts and 
 | M5-5 | **Logs are not durable.** In run 2, `worker.log` held a run of NUL bytes after a power cut: an unsynced append. No check 9 assertion relies on the logs (check 7 does read worker logs). |
 
 **Carried forward** (details in [the harness notes](check9/README.md#review-carry-forward)):
-Items 1, 4 and 6 are **blocking for full sign-off** of 9.7, 9.9 and 9.8 (Codex review 4); the rest are non-blocking.
+Items 1, 4 and 6 held full sign-off of 9.7, 9.9 and 9.8 (Codex review 4). The maintainer **accepted them as known
+limits** of proof 0B (2026-12-12): what they leave unshown rests on code properties (the terminal commit order in
+`write_terminal`, the worker's dispatch lock against halt) and on SQLite's `synchronous=FULL`, not on proof 0B evidence.
+The rest are non-blocking.
 
-1. **Blocking. 9.7 commit order** is checked from outside the worker. A terminal claim made between `COMMIT` starting and the
+1. **Known limit (accepted). 9.7 commit order** is checked from outside the worker. A terminal claim made between `COMMIT` starting and the
    follow-up journal read cannot be told apart, because `terminal.t` is assigned before `COMMIT`. The ordering is a
    code property of `write_terminal`.
 2. **9.7 `finalization_pending`** was never reached: both layouts sealed using the reserve.
 3. **9.7**: under shared-disk pressure, `GET /v1/sessions` returned `500 service_io_error` three times in run 3 and twice in run 4.
    Only the write path's handled 503 is asserted.
-4. **Blocking. 9.9 race through the service's halt entry point** is untested. The service cases stage the receipt before
+4. **Known limit (accepted). 9.9 race through the service's halt entry point** is untested. The service cases stage the receipt before
    halting; the race is shown only in the engine probe.
 5. **9.9 `expired_by_halt`** for an ID the worker never saw exists only in `app.db`. A same-UID caller on the private
    worker socket could replay it after re-enable and before its TTL. The gateway never retries it.
-6. **Blocking. 9.8's activity measure** shows a native request outstanding at the cut, not an fsync in flight. Run 8 tightened it: the
+6. **Known limit (accepted). 9.8's activity measure** shows a native request outstanding at the cut, not an fsync in flight. Run 8 tightened it: the
    marker is written once the write request is on the service socket (it was written before the CLI's version
    preflight), and an unacknowledged request writes `request_closed`. Run 7 (30 of 30 under the old marker) is kept.
    This narrows the gap but does not show a commit in progress at the cut; no Codex pass has read run 8.
