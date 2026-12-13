@@ -1,5 +1,10 @@
 # Check 6 webview confirmation on the reference workstation (answer 3)
 
+> **Not needed (2026-12-13).** The reference machine now runs WebKitGTK 2.52.6
+> (`libwebkit2gtk-4.1-0 2.52.6-0ubuntu0.24.04.2`), the version the guest passed 6.6, 6.7 and 6.9 on. The maintainer
+> recorded the confirmation as resolved by the version match. The steps below are kept in case a later WebKitGTK
+> update makes the versions differ again.
+
 **Purpose:** confirm 6.6, 6.7 and 6.9 on the reference machine's WebKitGTK (2.52.3). The guest ran 2.52.6.
 **Who:** the maintainer, once, by hand. It needs `sudo` for the install and the removal.
 **Time:** about 10 minutes. Nothing stays installed afterwards.

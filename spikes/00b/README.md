@@ -218,7 +218,7 @@ Snapshot **`m0-base`** holds this state.
 | Kernel | 7.2.15-76070215 | 7.0.11-76070011 | guest newer |
 | glibc | 2.39-0ubuntu8.12 | 2.39-0ubuntu8.9 | same release |
 | systemd | 255.4-1ubuntu8.19pop0 | 255.4-1ubuntu8.15pop0 | same release |
-| WebKitGTK 4.1 | **2.52.6** | **2.52.3** | guest newer; check 6 webview results get workstation confirmation (answer 3) |
+| WebKitGTK 4.1 | **2.52.6** | **2.52.3** | guest newer at M0. The reference has since updated to 2.52.6 (2026-12-13), so check 6's webview results stand without a workstation run (answer 3) |
 | SQLite (system) | 3.45.1-1ubuntu2.11 | 3.45.1-1ubuntu2.6 | same release. The runtime's standalone CPython bundles its own SQLite, recorded at M1. |
 | COSMIC session / greeter | 1.12.0 / 1.12.0 | 1.0.0 / 0.1.0 | guest newer; matters for check 8 logout |
 | cosmic-comp, XWayland, appindicator | identical | identical | same |
@@ -324,8 +324,11 @@ runtime succeeds.
 
 ### Verdict: **check 6 PASS**: 21 of 21, in one clean run (revision 3), after an independent security review
 
-- The webview results (6.6, 6.7, 6.9) are **pending workstation confirmation**, per answer 3. The guest runs
-  WebKitGTK 2.52.6; the reference machine runs 2.52.3.
+- The webview results (6.6, 6.7, 6.9) were **pending workstation confirmation**, per answer 3, because the guest
+  ran WebKitGTK 2.52.6 and the reference machine 2.52.3. **Resolved by version match (2026-12-13):** the reference
+  machine now runs `libwebkit2gtk-4.1-0 2.52.6-0ubuntu0.24.04.2`, the version the guest passed on, so the maintainer
+  recorded the confirmation as satisfied without the workstation run. Not covered: differences other than the
+  WebKitGTK version (GPU, the real COSMIC session).
 - Raw output: [`evidence/m2/check6-run.log`](evidence/m2/check6-run.log). Verdicts:
   [`evidence/m2/check6-results.txt`](evidence/m2/check6-results.txt).
 - Driver: [`check6/run-check6.sh`](check6/run-check6.sh). Guest probe: [`check6/probe.py`](check6/probe.py).
@@ -380,7 +383,7 @@ The reviewer was given the spec, the code, the tests and the raw evidence, and n
 | ID | Finding |
 |---|---|
 | M2-1 | **Build:** uv's cache installed a stale wheel with the same name and version, so one run tested old code. Fixed with `--no-cache` plus a guard that fails the build if any installed module differs from source. M1's evidence was checked and is unaffected. |
-| M2-2 | **WebKitGTK 2.52.6 gives a custom scheme a real origin.** `clipper://localhost` is sent exactly for fetch and WebSocket, so the opaque-origin fallback (Rust bridge) is not needed on this version. Pending confirmation on 2.52.3. |
+| M2-2 | **WebKitGTK 2.52.6 gives a custom scheme a real origin.** `clipper://localhost` is sent exactly for fetch and WebSocket, so the opaque-origin fallback (Rust bridge) is not needed on this version. The reference machine now runs 2.52.6 too. |
 | M2-3 | **WebKitGTK blocks `window.open` without a user gesture** before the request reaches Tauri's `on_new_window`. Testing the handler itself needs a trusted gesture. |
 | M2-4 | **A stopped service's port stays unbindable for about 60 s** (FIN_WAIT from the webview's keep-alive connections). That's a timing property, not a defence; the defence is epoch-bound bearers plus the verified heartbeat. |
 | M2-5 | **Harness corrections:** under `pipefail`, `cmd | grep -q` takes `cmd`'s exit status; a relay check once passed vacuously; set-based checks replaced brittle list matches. Each was caught before a verdict and fixed. |
