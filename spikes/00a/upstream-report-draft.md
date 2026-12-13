@@ -1,74 +1,29 @@
-# Draft upstream issue for NautilusTrader (D30), not yet filed
+# Upstream report for NautilusTrader (D30): superseded, nothing to file
 
-**Status:** draft for maintainer review. File it on `nautechsystems/nautilus_trader` only after approval.
-It uses synthetic fixtures and published aggregates only (D29): no real-data prices, sizes, timestamps or
-order IDs.
+**Status (2026-12-13):** **not to be filed.** Re-running both probes on `2.0.0rc10` and on the development wheel
+`2.0.0rc11.dev20261212`, and searching upstream, shows that each of the three behaviours in the original draft
+(2026-12-01, against rc9) has been fixed, declined or documented upstream. The original draft is in git history at
+commit `5e0ffcc` (`spikes/00a/upstream-report-draft.md`).
 
----
+Synthetic fixtures only (D29). Evidence, in [`evidence/f4/`](evidence/f4):
+- rc9 (original): `synthetic-l1-probe-stock-rc9.jsonl`, `synthetic-depth-grid-stock-rc9.jsonl`
+- rc10: `synthetic-l1-probe-stock-rc10.jsonl`, `synthetic-depth-grid-stock-rc10.jsonl`
+- develop: `synthetic-l1-probe-dev20261212.jsonl`, `synthetic-depth-grid-dev20261212.jsonl`
+- exact wheels: `rerun-2026-12-12-versions.txt`
 
-**Title:** Liquidity consumption ignores order identity and re-offers consumed liquidity; backtest fills one order twice at a single quote
+Depth grid runs matching order-identity truth: rc9 30/96, rc10 34/96, develop 42/96. The 12-run L1 probe is
+identical on all three versions.
 
-**Environment:**
-- `nautilus_trader==2.0.0rc9` from PyPI, CPython 3.13, Linux x86_64.
-- `BacktestEngine`, and the sandbox execution client fed by a replayed `LiveNode`.
-- Venue: `FillModel()` defaults, zero fees, `StaticLatencyModel(0)`, `trade_execution=True`, `bar_execution=False`.
-- `liquidity_consumption` and `queue_position` are set explicitly in each run.
+| Original item | rc10 / develop | Upstream | Outcome |
+|---|---|---|---|
+| 1. Backtest, default settings, fills one order twice at a single quote (100 + 100 at quote 2) | Unchanged on both | **#5633**, closed *not planned* (2026-11-09): same-timestamp re-matching with consumption off is a change to the non-consuming model, "to be revisited later as maintainer-owned work" | Duplicate of a declined issue. Not filed. |
+| 2. `liquidity_consumption=True` resets only when displayed size changes, not on a fresh update at the same size | L1 unchanged (identical re-quotes and a returning level fill 100, not 300). L2: a level that leaves and returns now resets (fixed in rc10); a same-size re-quote still does not. | Commit `ba0018bb09` (2026-12-09, develop) **rewrote the docs** to match: *"For L1 and L2 books, a change in displayed size resets consumption at that price. In L2, a `Delete` with a specified side also resets consumption at that price, even if the level returns at the same size."* The rc9/rc10 sentence *"a fresh book update at that level resets the record"* is gone. | Now documented behaviour, so not a bug under upstream's template (an expectation mismatch belongs in Discussions). Not filed. |
+| 3. L3 consumption tracked per price level, not per order ID | **Fixed on develop**: with an L3 book and consumption on, S1–S4 all match truth in backtest and sandbox. Still wrong on rc10. | **#5877**, fixed in `ba0018bb09` (2026-12-09): *"The backtest now tracks L3 consumption per displayed order."* Not yet in a release. | Fixed upstream. Not filed. |
 
-**Summary.** For aggressive limit orders larger than the displayed size, simulated fills depend on how
-often the book updates, not on how much liquidity actually exists. We see three behaviours:
+**What remains, and why it is not an upstream bug:** at L1 and L2, a same-size re-quote of the same resting order
+(S1) and a new order of the same size (S2) produce identical book updates, so no consumption rule can be right for
+both. Upstream's documented rule favours S1. Order identity needs an L3 book, which develop now handles correctly.
 
-1. **Backtest, L1, default settings: one order fills twice at a single quote.** A limit BUY 300 @ 11.02
-   is decided on quote 1, and every later quote is 11.00 / 11.02 × 100.
-   - **Backtest:** fills 100 + 100 at quote 2 (same event), then 100 at quote 3.
-   - **Sandbox:** fills 100 at each of quotes 2, 3 and 4.
-
-   The docs' rule (*a fresh book update at that level resets the record to the new displayed size*) gives
-   the sandbox result. Filling 200 against one 100-lot quote goes beyond "the same displayed size can
-   support more than one simulated order".
-2. **`liquidity_consumption=True` resets only when the displayed size changes.** It ignores fresh updates
-   at the same size. In both contexts, identical re-quotes and a level that leaves and returns at the same
-   size fill 100 in total, where the docs' rule gives 300.
-3. **With an `L3_MBO` book, consumption is still tracked per price level, not per order ID.** Two
-   synthetic tapes with identical L1/L2 views:
-   - **S1:** ask order #2 (11.02 × 100) rests unchanged; only the bid-side order is modified.
-   - **S2:** ask #2 is deleted and a *new* ask #3 (11.02 × 100) is added, then #3 is replaced by #4.
-
-   | Tape (order-identity truth) | Default, backtest | Default, sandbox | `liquidity_consumption=True` |
-   |---|---|---|---|
-   | S1 (100: only #2 exists) | 300: 100+100 at t2, 100 at t3 | 300: 100 each at t2, t3, t4 | **100** ✓ |
-   | S2 (300: #2, #3, #4 are new orders) | 300, but 200 of it at t2 | **300** ✓ | 100 ✗ |
-
-   In S1 the default re-offers order #2 after the simulated order has taken it. The refresh is triggered
-   by an update on the *other* side of the book. `liquidity_consumption=True` fixes S1 but under-fills S2.
-   **No setting is correct for both**, although an L3 book carries the order IDs needed to tell them apart.
-   L1, L2 and L3 views of the same tape give identical aggressive fills.
-
-**On real data.** We used one day of licensed CME Globex MBO data (MES front month) and scored against an
-order-identity model built with Databento's own decoder. The best level updates almost continuously, so
-consumption effectively never engages.
-- Aggressive limits at **10×** displayed size typically complete within **0.1–0.5 s**. By order identity,
-  only a few new lots arrived in that time.
-- Aggregate engine/truth fill ratios at 10× and 20× displayed size were **1.11–1.80** over 2–5 s
-  horizons. The worst single order reached 7.3×.
-- At **3×**, fills matched exactly on 60 of 60 probes.
-- `liquidity_consumption` made no material difference.
-- Backtest and sandbox agreed with each other.
-
-**Expected.**
-- An L3 book tracks consumed quantity per resting order ID. Only genuinely new or increased orders
-  replenish liquidity.
-- L1/L2 consumption resets only on updates at the consumed level, consistently between backtest and sandbox.
-- A single quote never fills more than its displayed size for one order.
-
-**Reproduction** (scripts in a public repository; synthetic data only):
-- [`spikes/00a/harness/liquidity_probe.py`](https://github.com/njdaniel/clipper-terminal/blob/main/spikes/00a/harness/liquidity_probe.py): L1 cases 1 and 2, 12 runs.
-- [`spikes/00a/harness/f4_depth_probe.py`](https://github.com/njdaniel/clipper-terminal/blob/main/spikes/00a/harness/f4_depth_probe.py): S1–S4 at L1/L2/L3 in backtest and sandbox, 96 runs.
-- Results: `spikes/00a/evidence/liquidity-probe.jsonl` and `spikes/00a/evidence/f4/synthetic-depth-grid-stock-rc9.jsonl`.
-
----
-
-**Before filing:**
-- [ ] The links above point at `main`. Merge the spike branch first, or pin them to a commit.
-- [ ] Confirm the licence wording for the linked scripts; the repo's licence is AGPL core under D3.
-- [ ] Consider attaching a single self-contained script, because upstream may not run our harness.
-- [ ] Search existing upstream issues for liquidity consumption and `L3_MBO` matching to avoid a duplicate.
+**For Clipper (F4 / D30):** with the next engine pin that includes `ba0018bb09` (rc11 or later), L3 books with
+`liquidity_consumption=True` and `queue_position=True` match order-identity truth on all four synthetic scenarios.
+Re-run stage B (real MES MBO, local only) and stage C on that pin before relying on it; the size cap stays until then.
