@@ -432,15 +432,24 @@ async function main_() {
   document.addEventListener("click", (e) => { if (!e.target.closest("#indmenu")) $("indmenu").open = false; });
   $("detach").addEventListener("click", () =>
     inv("detach_chart", { symbol: st.symbol, timeframe: st.timeframe }).catch((e) => status("detach: " + e)));
-  $("bench").addEventListener("click", async () => {
+  async function runBench(seconds, visible, trigger) {
+    if ($("bench").disabled) return false;                       // one benchmark at a time
     $("bench").disabled = true;
     try {
       if (loadedBars < 20000) { st.count = 50000; $("count").value = "50000"; await load(); }
-      status("benchmark running (30 s)…");
-      const r = await panZoomBenchmark(30, 10000);
+      status(`benchmark running (${seconds} s)…`);
+      const r = await panZoomBenchmark(seconds, visible);
       status(`pan/zoom: median ${r.median_fps.toFixed(0)} FPS, p5 ${r.p5_fps.toFixed(0)} FPS over ${r.frames} frames`);
-      report(r);
-    } catch (e) { status("benchmark: " + e); } finally { $("bench").disabled = false; }
+      report({ ...r, trigger });
+    } catch (e) { status("benchmark: " + e); report({ kind: "pan_zoom_error", error: String(e), trigger }); }
+    finally { $("bench").disabled = false; }
+    return true;
+  }
+  $("bench").addEventListener("click", () => runBench(30, 10000, "button"));
+  // Proof 0C harness (no synthetic input): the shell's CLIPPER_HARNESS socket calls this through webview eval.
+  // It only runs the page's own benchmark, which any user can start from the button.
+  window.__clipperHarness = Object.freeze({
+    bench: (seconds, visible) => { runBench(Math.min(Math.max(+seconds || 30, 1), 600), +visible || 10000, "harness"); return true; },
   });
 
   // State of record from the service. URL parameters (a shared view, or a new detached window's symbol and

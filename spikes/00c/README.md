@@ -1,0 +1,126 @@
+# Phase 0 · proof 0C: display, GPU and memory (plan)
+
+**Status:** plan drafted 2026-12-14, not yet approved. Harness under construction (C0). No measured results yet.
+**Issue:** #6 (parent #3; architecture #1 / PR #2).
+**Specification:** the [pinned revision-4 validation spec](https://github.com/njdaniel/clipper-terminal/blob/899859b8465be65121a6887d217ef20a68cf3d5f/docs/architecture/desktop-validation.md#0c-display-gpu-and-memory-d7-d17-d26),
+checks 10–13. It is authoritative. Later accepted changes that bear on 0C are listed under
+[Changes since the pinned spec](#changes-since-the-pinned-spec).
+**Branch:** `spike/00c-display`, stacked on `spike/00b-packages-lifecycle`. Disposable spike code, not production.
+**Predecessor:** 0B: checks 5–9 pass (check 9 with three evidence gaps the maintainer accepted as known limits, 2026-12-12).
+
+**Rules:**
+- Synthetic OHLCV fixtures with provenance only (D25). No credentials, real accounts or real execution.
+- Every check is reported as PASS, FAIL or NOT RUN. Missing hardware or GPU access is NOT RUN, not PASS.
+- If XWayland fails, stop and escalate (D17). CEF only at the maintainer's direction. Native Wayland is diagnostic only.
+- **No synthetic input on the maintainer's desktop.** Harness automation never injects mouse or keyboard events into
+  the live session. Scripted work goes through the shell's harness channel (below), the service, the CLI or MCP.
+  Steps that need real input (two monitors, unplugging, DPI, tray) are done by the maintainer from a checklist while
+  the harness records. Mechanics are developed on a private Xvfb desktop (`spikes/00c/harness/vdesk/`), whose numbers
+  never count: it has no GPU.
+- The one exception is check 13's `xdotool` probe, which by definition injects input. It runs only with the
+  maintainer's explicit consent at run time, at a moment the maintainer chooses.
+
+## Changes since the pinned spec
+
+- **D27** (2026-11-26) supersedes D26's 1 GB cap: no fixed cap; the soak, steady-state, release and engine criteria
+  below are D27's. The pinned spec already cites D27.
+- **D25** synthetic data only; the 0C fixtures are `fixtures.py` v2 (seeded walk, SYNA–SYND, 1m–1d).
+
+## Environment (reference machine, recorded per run by `harness/env.sh`)
+
+| | 2026-12-14 |
+|---|---|
+| OS / kernel | Pop!_OS 24.04 LTS, 7.0.11 |
+| Desktop | COSMIC, cosmic-comp 1.0.0; XWayland 24.1.13 on `DISPLAY=:1` |
+| GPU | NVIDIA RTX 4090, driver 580.159.03; AMD Raphael iGPU also present (which one renders XWayland is recorded) |
+| Monitors | DP-6 3440×1440 (primary), DP-4 1920×1200 to its right |
+| WebKitGTK | libwebkit2gtk-4.1-0 2.52.6 (the shell links the system library) |
+| CPU / RAM | Ryzen 7 7700X, 61 GiB |
+
+Measured runs use the **0.0.6 packages installed on the workstation** (the maintainer runs `sudo apt install`).
+Development runs use the from-source tools in this directory (`dev-run.sh`, `dev-browser.py`).
+
+## The test load
+
+The chart workspace in `spikes/00b/shell/ui` (Lightweight Charts 5.3.0 over the service's synthetic bars), main
+window plus detached chart windows. It is a disposable test load: the real UI is Phase 3 (Epic 07).
+The pan/zoom protocol is the page's scripted gesture (`panZoomBenchmark`): 30 s, 10 000 visible bars ±20% zoom on a
+6 s cycle, panning across the loaded history on a 15 s cycle, one `setVisibleLogicalRange` per frame. It reports
+median, p5 and p1 FPS and p99/max frame time from `requestAnimationFrame` deltas.
+
+## Harness (`spikes/00c/harness/`)
+
+| Piece | What it does | State |
+|---|---|---|
+| `env.sh` | Versions, GPU/driver, monitors (mode, refresh, scale), session type, env flags → `env.json` | C0, built |
+| `memsample.py` | Every N s: PSS (`smaps_rollup`) per process group (shell, webviews, service, workers by cgroup), process counts, GPU memory → JSONL | C0, built |
+| `memreport.py` | D27 verdicts from the JSONL: warm-up, plateau growth, cross-cycle trend, release, orphans, per-run backtest peaks; `tests/test_memreport.py` | C0, built |
+| shell harness channel + `hctl.py` | `CLIPPER_HARNESS=1` socket: `windows`, `detach`, `close chart-*`, `bench` without input (Q1). Tested on vdesk 2026-12-14; a normal launch removes a stale socket (13.6) | C0, built |
+| `perf.sh` | Cold/warm launches × `WEBKIT_DISABLE_DMABUF_RENDERER` unset/1; blank-window check; first-chart and pan/zoom reports | C2 |
+| `soak.sh` | D27 two-hour two-window workload | C4 |
+| `vdesk/` | Private Xvfb + xfwm4 desktop with its own D-Bus, runtime dir and service, for developing the harness; `xdrive.py` refuses any other display | C0, built |
+
+## Checks, pass criteria and evidence
+
+### Check 10: XWayland (`GDK_BACKEND=x11`), `WEBKIT_DISABLE_DMABUF_RENDERER` unset and `=1`
+
+Each sub-check runs in both renderer modes unless noted.
+
+| # | Sub-check | Pass | How |
+|---|---|---|---|
+| 10.1 | No blank window at startup | 10 cold + 10 warm launches: every main window shows a rendered chart (screenshot not uniform, `first_chart` report) | `perf.sh` |
+| 10.2 | Pan/zoom FPS | median ≥ 30 FPS sustained in every run, p5 reported; target 60 | `perf.sh`, 5 runs × main and detached window |
+| 10.3 | First chart time, cold and warm | Recorded (no threshold in the spec) | `perf.sh` |
+| 10.4 | Two windows on two monitors: detach, restore after relaunch | Detached window on DP-4 comes back on DP-4 at the same geometry after quit + relaunch | maintainer checklist; `chart_restored` event + window geometry |
+| 10.5 | Monitor unplugged | With DP-4 unplugged at launch, the window lands on the primary monitor, fully visible; `chart_restore_fallback` | maintainer checklist |
+| 10.6 | Resize and DPI change | Window resize and a COSMIC scale change (100% ↔ 125%) re-render without blank or stretched content; `devicePixelRatio` recorded | maintainer checklist + screenshots |
+| 10.7 | Tray on COSMIC | Tray icon present; Open Clipper / Stop service / Quit shell work; closing the main window hides it to the tray | maintainer checklist |
+| 10.8 | Memory soak (D27) | Each group plateaus after 15 min warm-up; growth < 5% of post-warm-up level; no rise across cycles | `soak.sh` + `memreport.py` |
+| 10.9 | Release | Closing detached windows and finishing jobs: shell, webview and service within 10% of the pre-cycle baseline; no orphaned webview processes | `soak.sh` + `memreport.py` |
+| 10.10 | Engine | 20 sequential fixture backtests in fresh workers, no rise in per-run peak; peak reported (Q2: real `BacktestEngine` worker) | `memsample.py` |
+| 10.11 | Reporting | Peak and steady-state PSS per group, NautilusTrader separately | `memreport.py` |
+
+D27 also names a 2-hour replay-fed paper session that must plateau; it is listed under 10.10 and depends on Q2.
+
+### Check 11: native Wayland (diagnostic only)
+
+The same matrix with `CLIPPER_GDK_BACKEND=wayland`. Results are recorded, never a fallback, and do not change a
+check 10 verdict.
+
+### Check 12: if XWayland fails
+
+Stop and escalate to the maintainer (D17). Nothing in this plan works around a check 10 failure.
+
+### Check 13: webview least privilege
+
+| # | Sub-check | How |
+|---|---|---|
+| 13.1 | Commands declared through `AppManifest::commands` | `build.rs` and the generated ACL in the build |
+| 13.2 | A detached chart window is denied the main window's commands (`bootstrap`, `rebootstrap`, `report`, `detach_chart`) | page-side probe in a chart window; denial recorded by the shell |
+| 13.3 | `on_navigation` and `on_new_window` deny | probe navigations and `window.open`; `denied` list |
+| 13.4 | No token in arguments, logs, URLs or the bundle | scan `/proc/*/cmdline`, logs, window URLs, the installed package |
+| 13.5 | `xdotool` under XWayland vs Wayland (threat-model evidence) | consent-gated (see Rules). Preliminary, 2026-12-14: an XTEST pointer move + click sent from an X client on `DISPLAY=:1` was ignored by COSMIC's XWayland (pointer did not move). On a private Xvfb display XTEST drives the shell fully. |
+| 13.6 | The harness channel is absent from a normal launch | launch without the harness flag; channel not present |
+
+## Order and milestones
+
+| Milestone | Content | Who |
+|---|---|---|
+| C0 | Plan; `env.sh`, `memsample.py`, `memreport.py`, vdesk; harness channel (Q1); backtest worker (Q2) | Claude |
+| C1 | 0.0.6 packages (0C service, shell and page, harness channel); install on the workstation | Claude builds, maintainer installs |
+| C2 | Check 10.1–10.3 matrix on the real desktop (windows open on the maintainer's screen; announced before each run) | Claude, maintainer present |
+| C3 | Check 10.4–10.7 checklist | maintainer, harness records |
+| C4 | Soak (10.8–10.11): two hours, maintainer's desktop otherwise idle | Claude |
+| C5 | Check 11 diagnostic; check 13 | Claude; 13.5 with consent |
+| C6 | Codex review of harness and raw evidence; results written here; report on #6 | Codex, Claude |
+
+## Maintainer answers (2026-12-14)
+
+- **Q1. Harness channel: socket.** When started with `CLIPPER_HARNESS=1`, the shell listens on
+  `$XDG_RUNTIME_DIR/clipper/harness.sock` (0600, same-UID peer check) for `detach`, `close <chart>`,
+  `bench <seconds>` and `windows`. Off by default; check 13.6 verifies it is absent otherwise. The measured binary is
+  the shipped binary.
+- **Q2. Backtest workload: real.** A fixture backtest worker runs a NautilusTrader `BacktestEngine` over the synthetic
+  bars with the SMA-cross strategy, so 10.10's per-run peak is engine memory.
+- **Q3. Renderer GPU: default, recorded.** Runs use whatever GPU the desktop renders XWayland on by default; the GPU
+  actually used is recorded per run. Nothing is forced.

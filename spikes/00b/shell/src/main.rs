@@ -23,6 +23,8 @@
 // * Chart windows' monitor, position, size and series are saved to layout.json as they change, and restored at
 //   launch. A window whose monitor is gone, or whose saved rectangle no longer intersects it, is placed on the
 //   primary (or first) monitor instead, and the fallback is recorded in shell-events.jsonl.
+// * CLIPPER_HARNESS=1 only: the harness socket ($XDG_RUNTIME_DIR/clipper/harness.sock, same UID) for measured runs
+//   without synthetic input: windows, detach, close chart-*, bench. See `start_harness`.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::io::{Read, Write};
@@ -514,6 +516,98 @@ fn stop_service(app: &tauri::AppHandle) {
         });
 }
 
+/// Proof 0C harness channel (maintainer answer Q1). Only with CLIPPER_HARNESS=1: a same-UID Unix socket at
+/// $XDG_RUNTIME_DIR/clipper/harness.sock (0600, in the 0700 clipper runtime dir). It drives what a user could do by
+/// hand (detach, close a chart window, start a page's benchmark) and lists windows, so measured runs need no
+/// synthetic input. One JSON request line per connection, one JSON reply line. Absent otherwise (check 13.6).
+fn harness_path() -> String {
+    format!("{}/clipper/harness.sock", runtime_dir())
+}
+
+fn start_harness(app: tauri::AppHandle) {
+    use std::io::BufRead;
+    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::net::UnixListener;
+    let path = harness_path();
+    let _ = std::fs::create_dir_all(format!("{}/clipper", runtime_dir()));
+    let _ = std::fs::remove_file(&path);
+    let listener = match UnixListener::bind(&path) {
+        Ok(l) => l,
+        Err(e) => {
+            shell_event("harness_failed", serde_json::json!({ "error": e.to_string() }));
+            return;
+        }
+    };
+    let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+    shell_event("harness_listening", serde_json::json!({ "socket": path }));
+    std::thread::spawn(move || {
+        for conn in listener.incoming() {
+            let Ok(mut s) = conn else { continue };
+            if peer_uid(&s).ok() != Some(unsafe { libc::getuid() }) {
+                shell_event("harness_refused_peer", serde_json::json!({}));
+                continue;
+            }
+            let _ = s.set_read_timeout(Some(Duration::from_secs(5)));
+            let mut line = String::new();
+            if std::io::BufReader::new(&s).read_line(&mut line).is_err() {
+                continue;
+            }
+            let reply = match serde_json::from_str::<serde_json::Value>(&line) {
+                Ok(req) => harness_call(&app, &req),
+                Err(e) => serde_json::json!({ "ok": false, "error": format!("bad request: {e}") }),
+            };
+            let _ = writeln!(s, "{reply}");
+        }
+    });
+}
+
+fn harness_call(app: &tauri::AppHandle, req: &serde_json::Value) -> serde_json::Value {
+    use serde_json::json;
+    let arg = |k: &str| req.get(k).and_then(|v| v.as_str()).map(str::to_string);
+    let cmd = arg("cmd").unwrap_or_default();
+    let label = arg("label").unwrap_or_else(|| "main".into());
+    shell_event("harness_command", json!({ "cmd": cmd, "label": label }));
+    match cmd.as_str() {
+        "windows" => {
+            let ws: Vec<serde_json::Value> = app.webview_windows().into_iter().map(|(l, w)| json!({
+                "label": l, "visible": w.is_visible().ok(),
+                "position": w.outer_position().ok().map(|p| [p.x, p.y]),
+                "size": w.inner_size().ok().map(|s| [s.width, s.height]),
+                "monitor": w.current_monitor().ok().flatten().and_then(|m| m.name().cloned()),
+                "scale_factor": w.scale_factor().ok() })).collect();
+            json!({ "ok": true, "windows": ws })
+        }
+        "detach" => {
+            let (sym, tf) = (arg("symbol").unwrap_or_else(|| "SYNB".into()), arg("timeframe").unwrap_or_else(|| "5m".into()));
+            match tauri::async_runtime::block_on(detach_chart(app.clone(), sym, tf)) {
+                Ok(l) => json!({ "ok": true, "label": l }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            }
+        }
+        // the same path as a user closing the window: CloseRequested removes it from the layout
+        "close" if label.starts_with("chart-") => match app.get_webview_window(&label) {
+            Some(w) => match w.close() {
+                Ok(()) => json!({ "ok": true }),
+                Err(e) => json!({ "ok": false, "error": e.to_string() }),
+            },
+            None => json!({ "ok": false, "error": "no such window" }),
+        },
+        "close" => json!({ "ok": false, "error": "only chart-* windows can be closed" }),
+        "bench" => {
+            let secs = req.get("seconds").and_then(|v| v.as_f64()).unwrap_or(30.0).clamp(1.0, 600.0);
+            let visible = req.get("visible").and_then(|v| v.as_u64()).unwrap_or(10_000).clamp(10, 1_000_000);
+            match app.get_webview_window(&label) {
+                Some(w) => match w.eval(format!("window.__clipperHarness && window.__clipperHarness.bench({secs}, {visible})")) {
+                    Ok(()) => json!({ "ok": true, "started": true, "report": "chart-reports.jsonl kind pan_zoom" }),
+                    Err(e) => json!({ "ok": false, "error": e.to_string() }),
+                },
+                None => json!({ "ok": false, "error": "no such window" }),
+            }
+        }
+        _ => json!({ "ok": false, "error": "unknown command", "commands": ["windows", "detach", "close", "bench"] }),
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(AppState::default())
@@ -608,6 +702,11 @@ fn main() {
                 })
                 .build(app)?;
             shell_event("shell_started", serde_json::json!({ "tray": "clipper" }));
+            if std::env::var("CLIPPER_HARNESS").as_deref() == Ok("1") {
+                start_harness(app.handle().clone());
+            } else {
+                let _ = std::fs::remove_file(harness_path());  // no stale socket left from an earlier harness run (13.6)
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
