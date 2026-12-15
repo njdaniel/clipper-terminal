@@ -9,6 +9,7 @@ Events (JSONL, one object per line, "t" in epoch seconds), written by the soak d
   {"event": "release_baseline", "t": ...}                 before the cycle opens windows / starts jobs
   {"event": "release_after", "t": ...}                    windows closed, jobs finished, settle time elapsed
   {"event": "backtest_end", "t": ..., "run": n, "peak_kib": ...}   one fixture backtest (worker peak)
+  {"event": "shell_stopped", "t": ..., "webkit_left": [pids]}    WebKit processes still alive 10 s after the shell
 
 How D27's words are made testable (harness interpretation, for review):
   level L     median PSS over [warmup, warmup + level-window]
@@ -23,6 +24,8 @@ How D27's words are made testable (harness interpretation, for review):
   10.10       >= 20 backtest peaks (events, else worker cgroup memory.peak per unit from the samples):
               median of the last 5 <= 1.05 x median of the first 5, and Theil-Sen slope x (runs - 1) < 5% of
               the first-5 median.
+  10.10 paper the paper session unit (clipper-session-*.service) alive through the run: the same growth and trend
+              tests on its cgroup memory.current (D27: "a 2-hour replay-fed paper session must reach a plateau")
   10.11       peak and steady PSS per group (workers separately).
 A verdict is PASS, FAIL or NOT RUN (not enough data). Exit status 0 only if nothing FAILs.
 """
@@ -144,10 +147,24 @@ def report(samples, events, a):
         if g != "workers":                      # workers come and go per job: judged by 10.10, reported by 10.11
             info.update(growth_and_trend(ser, t0, a, cycle_bounds))
         out["groups"][g] = info
-    orphans = sorted({p for s in samples for p in s.get("orphan_webviews", [])})
+    orphans = sorted({p for s in samples for p in s.get("orphan_webviews", [])} |
+                     {p for e in events if e["event"] == "shell_stopped" for p in e.get("webkit_left", [])})
     out["orphans"] = {"verdict": "FAIL" if orphans else "PASS", "pids": orphans}
     out["release"] = release(samples, events)
     out["backtests"] = backtests(samples, events)
+    sess: dict[str, list] = {}
+    for smp in samples:
+        for u, m in smp["groups"]["workers"].get("units", {}).items():
+            if u.startswith("clipper-session-") and m.get("current_kib") is not None:
+                sess.setdefault(u, []).append((smp["t"], m["current_kib"]))
+    if sess:
+        unit, ser = max(sess.items(), key=lambda kv: len(kv[1]))       # the longest-lived session
+        ps = {"unit": unit, "peak_kib": max(v for _, v in ser), **growth_and_trend(ser, t0, a, cycle_bounds)}
+        ps["verdict"] = "FAIL" if "FAIL" in (ps.get("growth"), ps.get("trend")) else \
+            ("PASS" if ps.get("growth") == ps.get("trend") == "PASS" else "NOT RUN")
+    else:
+        ps = {"verdict": "NOT RUN", "reason": "no clipper-session-* unit in the samples"}
+    out["paper_session"] = ps
     w = out["groups"]["workers"]
     if "peak_kib" not in w and out["backtests"].get("peaks_kib"):     # workers seen only through backtest peaks
         out["groups"]["workers"] = {"peak_kib": max(out["backtests"]["peaks_kib"]), "steady_kib": None,
@@ -158,6 +175,7 @@ def report(samples, events, a):
         "10.9": "FAIL" if "FAIL" in (out["release"]["verdict"], out["orphans"]["verdict"])
                 else out["release"]["verdict"],
         "10.10": out["backtests"]["verdict"],
+        "10.10_paper": ps["verdict"],
         "10.11": "PASS" if all("peak_kib" in out["groups"][g] for g in GROUPS) else "NOT RUN",
     }
     return out

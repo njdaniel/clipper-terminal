@@ -5,6 +5,7 @@
   python3 -I hctl.py detach [symbol] [timeframe]
   python3 -I hctl.py close chart-<n>
   python3 -I hctl.py bench [label=main] [seconds=30] [visible=10000]
+  python3 -I hctl.py reconnect [label=main]
 Prints the JSON reply; exit 1 if it is not ok. The socket is $XDG_RUNTIME_DIR/clipper/harness.sock.
 """
 import json, os, socket, sys
@@ -29,6 +30,8 @@ def main(argv):
         req.update(dict(zip(("symbol", "timeframe"), rest)))
     elif cmd == "close":
         req["label"] = rest[0]
+    elif cmd == "reconnect":
+        req["label"] = rest[0] if rest else "main"
     elif cmd == "bench":
         req["label"] = rest[0] if rest else "main"
         if rest[1:]: req["seconds"] = float(rest[1])

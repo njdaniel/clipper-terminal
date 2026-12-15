@@ -24,7 +24,7 @@
 //   launch. A window whose monitor is gone, or whose saved rectangle no longer intersects it, is placed on the
 //   primary (or first) monitor instead, and the fallback is recorded in shell-events.jsonl.
 // * CLIPPER_HARNESS=1 only: the harness socket ($XDG_RUNTIME_DIR/clipper/harness.sock, same UID) for measured runs
-//   without synthetic input: windows, detach, close chart-*, bench. See `start_harness`.
+//   without synthetic input: windows, detach, close chart-*, bench, reconnect. See `start_harness`.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::io::{Read, Write};
@@ -604,7 +604,16 @@ fn harness_call(app: &tauri::AppHandle, req: &serde_json::Value) -> serde_json::
                 None => json!({ "ok": false, "error": "no such window" }),
             }
         }
-        _ => json!({ "ok": false, "error": "unknown command", "commands": ["windows", "detach", "close", "bench"] }),
+        // D27 "reconnects streams": the page drops its live workspace connection and renews its bearer
+        "reconnect" => match app.get_webview_window(&label) {
+            Some(w) => match w.eval("window.__clipperHarness && window.__clipperHarness.reconnect()") {
+                Ok(()) => json!({ "ok": true }),
+                Err(e) => json!({ "ok": false, "error": e.to_string() }),
+            },
+            None => json!({ "ok": false, "error": "no such window" }),
+        },
+        _ => json!({ "ok": false, "error": "unknown command",
+                     "commands": ["windows", "detach", "close", "bench", "reconnect"] }),
     }
 }
 

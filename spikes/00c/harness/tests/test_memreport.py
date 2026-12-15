@@ -73,5 +73,15 @@ results.append(check("19 backtests is NOT RUN", verdicts(trace(), cycles() + bt(
 short = trace(minutes=20)
 results.append(check("20-minute run is NOT RUN for 10.8", verdicts(short, cycles(20)), {"10.8": "NOT RUN"}))
 
+def with_session(samples, rise=0.0):
+    for k, smp in enumerate(samples):
+        smp["groups"]["workers"]["units"] = {"clipper-session-abc.service":
+                                             {"current_kib": int(400 * MIB * (1 + rise * k / len(samples))), "peak_kib": None}}
+    return samples
+
+results.append(check("flat paper session passes", verdicts(with_session(trace()), cycles()), {"10.10_paper": "PASS"}))
+results.append(check("10%/2h paper session rise fails", verdicts(with_session(trace(), 0.10), cycles()), {"10.10_paper": "FAIL"}))
+results.append(check("no paper session is NOT RUN", verdicts(trace(), cycles()), {"10.10_paper": "NOT RUN"}))
+
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

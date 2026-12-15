@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Proof 0C (check 10, D27): sample memory per process group to JSONL.
 
-  python3 -I memsample.py --out mem.jsonl [--interval 60] [--duration S] [--shell-exe PATH] [--service-match TEXT]
+  python3 -I memsample.py --out mem.jsonl [--interval 60] [--duration S] [--shell-exe PATH]
+                          [--service-match TEXT | --service-pid PID]
 
 Groups, by the current user's processes only:
   shell     clipper-shell processes (optionally only those whose /proc/<pid>/exe is --shell-exe)
@@ -114,8 +115,11 @@ class Sampler:
         table = procs()
         shells = [p for p in table.values() if p["comm"] == "clipper-shell"
                   and (not self.a.shell_exe or p["exe"] == self.a.shell_exe)]
-        services = [p for p in table.values() if "clipper_spike.service" in p["cmd"] and p["comm"].startswith("python")
-                    and (not self.a.service_match or self.a.service_match in p["cmd"])]
+        if self.a.service_pid:
+            services = [table[self.a.service_pid]] if self.a.service_pid in table else []
+        else:
+            services = [p for p in table.values() if "clipper_spike.service" in p["cmd"] and p["comm"].startswith("python")
+                        and (not self.a.service_match or self.a.service_match in p["cmd"])]
         worker_pids = {p["pid"]: m.group(1) for p in table.values() if (m := WORKER_UNIT.search(p["cgroup"]))}
         groups: dict[str, set[int]] = {"shell": {p["pid"] for p in shells}, "webviews": set(), "service": set(),
                                        "workers": set(worker_pids)}
@@ -161,6 +165,7 @@ def main() -> int:
     ap.add_argument("--duration", type=float, default=0.0, help="seconds; 0 = until signalled")
     ap.add_argument("--shell-exe", help="only shells running this binary (absolute path)")
     ap.add_argument("--service-match", help="only services whose command line contains this text")
+    ap.add_argument("--service-pid", type=int, help="exactly this service process (overrides --service-match)")
     a = ap.parse_args()
     stop = False
 

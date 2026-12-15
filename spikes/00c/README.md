@@ -58,7 +58,7 @@ median, p5 and p1 FPS and p99/max frame time from `requestAnimationFrame` deltas
 | shell harness channel + `hctl.py` | `CLIPPER_HARNESS=1` socket: `windows`, `detach`, `close chart-*`, `bench` without input (Q1). Tested on vdesk 2026-12-14; a normal launch removes a stale socket (13.6) | C0, built |
 | `backtest_worker.py` (in `clipper_spike`) | Q2: one NautilusTrader `BacktestEngine` per process over fixture bars, long-only SMA(10/30) cross; checks its signals against the service's `/v1/trades` rule; records peak RSS (VmHWM). `POST /v1/jobs {"kind": "backtest", "spec": {...}}`, `clipper job start --backtest`. Engine-free checks: `tests/test_backtest_spec.py` | C0, built |
 | `perf.py` | Cold/warm launches × `WEBKIT_DISABLE_DMABUF_RENDERER` unset/1 (cold = file pages evicted with `posix_fadvise`, residency recorded with `mincore`, WebKit cache cleared); blank check on the chart area of a read-only screenshot (`tests/test_blank.py`); first-chart time from the shell's report timestamp; benchmarks in the main and a detached window through the harness socket; GPU device nodes the WebKit processes hold open (Q3) | C0, built; real runs C2 |
-| `soak.sh` | D27 two-hour two-window workload | C4 |
+| `soak.py` | D27 two-hour two-window workload: main + one persistent detached window; each 10-minute cycle opens and closes a transient detached window, and repeats pan/zoom benchmarks, CLI symbol/timeframe switches (pages follow the workspace), `reconnect` of both pages' live connections (harness socket; renews the bearer), fixture backtests; `--paper` keeps a paper session up all run. Writes the events `memreport.py` reads; records WebKit processes left 10 s after the shell stops | C0, built; real run C4 |
 | `vdesk/` | Private Xvfb + xfwm4 desktop with its own D-Bus, runtime dir and service, for developing the harness; `xdrive.py` refuses any other display | C0, built |
 
 ## Checks, pass criteria and evidence
@@ -76,8 +76,8 @@ Each sub-check runs in both renderer modes unless noted.
 | 10.5 | Monitor unplugged | With DP-4 unplugged at launch, the window lands on the primary monitor, fully visible; `chart_restore_fallback` | maintainer checklist |
 | 10.6 | Resize and DPI change | Window resize and a COSMIC scale change (100% ↔ 125%) re-render without blank or stretched content; `devicePixelRatio` recorded | maintainer checklist + screenshots |
 | 10.7 | Tray on COSMIC | Tray icon present; Open Clipper / Stop service / Quit shell work; closing the main window hides it to the tray | maintainer checklist |
-| 10.8 | Memory soak (D27) | Each group plateaus after 15 min warm-up; growth < 5% of post-warm-up level; no rise across cycles | `soak.sh` + `memreport.py` |
-| 10.9 | Release | Closing detached windows and finishing jobs: shell, webview and service within 10% of the pre-cycle baseline; no orphaned webview processes | `soak.sh` + `memreport.py` |
+| 10.8 | Memory soak (D27) | Each group plateaus after 15 min warm-up; growth < 5% of post-warm-up level; no rise across cycles | `soak.py` + `memreport.py` |
+| 10.9 | Release | Closing detached windows and finishing jobs: shell, webview and service within 10% of the pre-cycle baseline; no orphaned webview processes | `soak.py` + `memreport.py` |
 | 10.10 | Engine | 20 sequential fixture backtests in fresh workers, no rise in per-run peak; peak reported (Q2: real `BacktestEngine` worker) | `memsample.py` |
 | 10.11 | Reporting | Peak and steady-state PSS per group, NautilusTrader separately | `memreport.py` |
 
@@ -99,7 +99,19 @@ none blank; benchmarks ran in the main and a detached window through the socket.
 - Pages a running process has mapped cannot be evicted: with another WebKitGTK app open, the WebKit libraries stay
   resident, so a "cold" launch is only shell-cold. Residency after eviction is recorded per launch.
 
-D27 also names a 2-hour replay-fed paper session that must plateau; it is listed under 10.10 and depends on Q2.
+D27 also names a 2-hour replay-fed paper session that must plateau: `soak.py --paper` keeps one up all run and
+`memreport.py` applies the 10.8 growth and trend tests to its unit's cgroup memory (verdict `10.10_paper`).
+
+Soak trial on the vdesk (2026-12-14; compressed 12-minute run, no GPU and no installed runtime, numbers do not
+count): 46 benchmarks, 44 switches, 40 reconnects, 6 transient windows, no orphaned WebKit process. Findings:
+- **The service's caches grow per symbol and timeframe.** `fixtures.series`, `indicators.full` and two more are
+  bounded `lru_cache`s; each new combination the workload reaches adds about 60 MiB (127 → 482 MiB over the trial,
+  in steps). That is a plateau at all 20 combinations, not a leak, but a random walk that reaches a combination late
+  reads as growth and as a failed release. **Harness choice, for review:** the soak's first switches visit every
+  combination once (seeded order), so the caches fill inside D27's warm-up. The cache ceiling itself is reported.
+- The CLI wraps replies as `{"http_status", "body"}`; the first driver missed it and lost a started paper session
+  (fixed; a session whose worker does not come up is now ended).
+- A switch to the series a window already shows re-renders nothing; the driver now always changes series.
 
 ### Check 11: native Wayland (diagnostic only)
 

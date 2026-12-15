@@ -16,14 +16,15 @@ const UP = "#26a69a", DOWN = "#ef5350";
 const esc = (x) => String(x).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 let sess = null;
+let renewSession = false;                   // set by a harness reconnect: the next call gets a fresh bearer
 async function session(force) {
-  if (!sess || force) sess = await inv("chart_bootstrap");
+  if (!sess || force || renewSession) { renewSession = false; sess = await inv("chart_bootstrap"); }
   return sess;
 }
-async function api(path, body, okStatuses) {
+async function api(path, body, okStatuses, signal) {
   for (let attempt = 0; attempt < 2; attempt++) {
     const s = await session(attempt > 0);
-    const init = { headers: { Authorization: "Bearer " + s.bearer } };
+    const init = { headers: { Authorization: "Bearer " + s.bearer }, signal };
     if (body !== undefined) {
       init.method = "POST"; init.body = JSON.stringify(body); init.headers["Content-Type"] = "application/json";
     }
@@ -383,10 +384,13 @@ function push(fields) {                 // one at a time, so this window's quick
   return pushChain;
 }
 
+let followAbort = null;
 async function follow() {
   for (;;) {
     try {
-      const r = await api(`/v1/workspace/changes?after=${cursor}&chart=${encodeURIComponent(cid)}&wait=25`);
+      followAbort = new AbortController();
+      const r = await api(`/v1/workspace/changes?after=${cursor}&chart=${encodeURIComponent(cid)}&wait=25`,
+                          undefined, undefined, followAbort.signal);
       cursor = r.cursor;
       if (r.changes.some((c) => c.revision > rev)) {
         const snap = await api(wsPath);
@@ -394,6 +398,7 @@ async function follow() {
         if (snap.state.revision > rev) await applyState(snap.state);
       }
     } catch (e) {
+      if (e.name === "AbortError") continue;          // a deliberate reconnect: poll again at once from the cursor
       status("following paused: " + e);
       await new Promise((res) => setTimeout(res, 2000));
     }
@@ -465,6 +470,8 @@ async function main_() {
   // It only runs the page's own benchmark, which any user can start from the button.
   window.__clipperHarness = Object.freeze({
     bench: (seconds, visible) => { runBench(Math.min(Math.max(+seconds || 30, 1), 600), +visible || 10000, "harness"); return true; },
+    // D27 "reconnects streams": drop the live workspace connection and renew the bearer, as after a network drop
+    reconnect: () => { renewSession = true; followAbort?.abort(); report({ kind: "reconnect", trigger: "harness" }); return true; },
   });
 
   // State of record from the service. URL parameters (a shared view, or a new detached window's symbol and
