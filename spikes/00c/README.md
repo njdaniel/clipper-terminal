@@ -133,6 +133,28 @@ Stop and escalate to the maintainer (D17). Nothing in this plan works around a c
 | 13.5 | `xdotool` under XWayland vs Wayland (threat-model evidence) | consent-gated (see Rules). Preliminary, 2026-12-14: an XTEST pointer move + click sent from an X client on `DISPLAY=:1` was ignored by COSMIC's XWayland (pointer did not move). On a private Xvfb display XTEST drives the shell fully. |
 | 13.6 | The harness channel is absent from a normal launch | launch without the harness flag; channel not present |
 
+Static results on the 0.0.6 build (2026-12-14; preliminary, before the Codex review):
+- **13.1:** `build.rs` declares all seven commands through `AppManifest::commands`; the generated ACL
+  (`gen/schemas/capabilities.json`) grants `chart-*` windows only `chart_bootstrap`, `chart_report` and `chart_state`,
+  and `main` all seven.
+- **13.4 (package part):** both 0.0.6 packages extracted: no token-, secret- or key-named file outside third-party
+  libraries, no literal token assignment in the service, app or page, no `/home/` path in the shell binary. Bearers
+  are minted at run time (`secrets`), so the run-time part (`/proc/*/cmdline`, logs, URLs) still has to be checked.
+- **13.2 / 13.3:** `hctl.py probe chart-<n>` makes a detached chart window try `bootstrap`, `rebootstrap`, `report`,
+  `detach_chart`, `window.open` and a navigation, and report each result (`privilege_probe`); `hctl.py denied` returns
+  the shell's refused list. The 0B probe page covers an uncapable window, not a `chart-*` one. Vdesk, 2026-12-14:
+  all four commands "not allowed by ACL", `window.open` refused, the navigation stayed, and the shell's denied list
+  holds both URLs; `probe main` is refused (the main window is allowed those commands and would act).
+- **13.4 (run-time part, vdesk):** no bearer-shaped string (43-character URL-safe, as `auth.issue_bearer` mints) in
+  the command lines of the shell, the service or the WebKit processes, nor in the shell and service logs,
+  `chart-reports.jsonl`, `shell-events.jsonl` or `layout.json`.
+
+0.0.6 job path in the clipper-0b VM (2026-12-14): `apt-get install` over 0.0.5; the running service activated 0.0.6
+in about 4 s. A bad spec is refused before launch (400 `bad_backtest_spec`). 20 sequential backtests through the
+installed service, each a `clipper-job-*` user unit: all finished, 3,869 signals and fills each, signals matching,
+peak RSS 209.3-209.6 MiB, 0.9-1.6 s. A paper session started as a `clipper-session-*` unit, ran, and ended
+`drained` with no unresolved receipts and no unit left.
+
 ## Order and milestones
 
 | Milestone | Content | Who |

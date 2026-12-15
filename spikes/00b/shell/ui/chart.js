@@ -301,10 +301,20 @@ async function panZoomBenchmark(seconds, visible) {
     const centre = visible / 2 + (total - visible) * (0.5 - 0.5 * Math.cos(2 * Math.PI * el / 15)); // pan across
     ts.setVisibleLogicalRange({ from: centre - width / 2, to: centre + width / 2 });
   }
+  const elapsed = prev - start;
+  // worst 1 s window (frames whose end falls in it): "sustained" means no second drops below the floor
+  let t = 0, w = 0, worst = Infinity;
+  const ends = []; for (const dt of dts) { t += dt; ends.push(t); }
+  for (let lo = 0; lo + 1000 <= elapsed; lo += 250) {
+    while (w < ends.length && ends[w] < lo) w++;
+    let n = 0; for (let j = w; j < ends.length && ends[j] < lo + 1000; j++) n++;
+    worst = Math.min(worst, n);
+  }
   const fps = dts.slice(1).map((dt) => 1000 / dt).sort((a, b) => a - b);
   const ms = dts.slice(1).sort((a, b) => a - b);
   ts.fitContent();
-  return { kind: "pan_zoom", seconds, visible_bars: visible, loaded_bars: total, frames: fps.length,
+  return { kind: "pan_zoom", seconds, elapsed_ms: elapsed, min_1s_fps: Number.isFinite(worst) ? worst : null,
+           visible_bars: visible, loaded_bars: total, frames: fps.length,
            median_fps: quantile(fps, 0.5), p5_fps: quantile(fps, 0.05), p1_fps: quantile(fps, 0.01),
            max_frame_ms: ms[ms.length - 1], p99_frame_ms: quantile(ms, 0.99), chart_type: st.ctype,
            indicators: [...st.inds], device_pixel_ratio: window.devicePixelRatio, viewport: [innerWidth, innerHeight] };
@@ -472,7 +482,31 @@ async function main_() {
     bench: (seconds, visible) => { runBench(Math.min(Math.max(+seconds || 30, 1), 600), +visible || 10000, "harness"); return true; },
     // D27 "reconnects streams": drop the live workspace connection and renew the bearer, as after a network drop
     reconnect: () => { renewSession = true; followAbort?.abort(); report({ kind: "reconnect", trigger: "harness" }); return true; },
+    // checks 13.2/13.3 (the shell runs it in chart-* windows only)
+    probe: () => { privilegeProbe().catch((e) => report({ kind: "privilege_probe", error: String(e) })); return true; },
   });
+  async function privilegeProbe() {
+    const res = { kind: "privilege_probe", commands: {} };
+    const tries = { bootstrap: {}, rebootstrap: {}, report: { payload: { kind: "probe_must_be_denied" } },
+                    detach_chart: { symbol: "SYNA", timeframe: "1m" } };
+    for (const [cmd, args] of Object.entries(tries)) {
+      try { await inv(cmd, args); res.commands[cmd] = "ALLOWED"; }
+      catch (e) {
+        const m = String(e);
+        res.commands[cmd] = /not allowed|denied|forbidden/i.test(m) ? "denied" : "ALLOWED (failed later: " + m.slice(0, 100) + ")";
+        res.commands[cmd + "_error"] = m.slice(0, 160);
+      }
+    }
+    let w = null;
+    try { w = window.open("https://example.com/probe-new-window", "_blank"); } catch (e) { res.new_window_error = String(e); }
+    res.new_window = w ? "OPENED" : "refused";
+    const before = location.href;
+    try { location.assign("https://example.com/probe-navigation"); } catch (e) { res.navigation_error = String(e); }
+    await new Promise((r) => setTimeout(r, 1500));
+    res.navigation = location.href === before ? "stayed" : "NAVIGATED: " + location.href;
+    res.pass = Object.keys(tries).every((c) => res.commands[c] === "denied") && !w && location.href === before;
+    report(res);
+  }
 
   // State of record from the service. URL parameters (a shared view, or a new detached window's symbol and
   // timeframe) are sent as a change on top of it, so the service and every follower agree.

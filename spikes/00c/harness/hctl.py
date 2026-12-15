@@ -6,6 +6,8 @@
   python3 -I hctl.py close chart-<n>
   python3 -I hctl.py bench [label=main] [seconds=30] [visible=10000]
   python3 -I hctl.py reconnect [label=main]
+  python3 -I hctl.py probe chart-<n>        (checks 13.2/13.3; report kind privilege_probe)
+  python3 -I hctl.py denied                 (navigations and new windows the shell refused)
 Prints the JSON reply; exit 1 if it is not ok. The socket is $XDG_RUNTIME_DIR/clipper/harness.sock.
 """
 import json, os, socket, sys
@@ -28,7 +30,7 @@ def main(argv):
     req = {"cmd": cmd}
     if cmd == "detach":
         req.update(dict(zip(("symbol", "timeframe"), rest)))
-    elif cmd == "close":
+    elif cmd in ("close", "probe"):
         req["label"] = rest[0]
     elif cmd == "reconnect":
         req["label"] = rest[0] if rest else "main"

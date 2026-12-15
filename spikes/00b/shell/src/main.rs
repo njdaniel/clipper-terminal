@@ -24,7 +24,7 @@
 //   launch. A window whose monitor is gone, or whose saved rectangle no longer intersects it, is placed on the
 //   primary (or first) monitor instead, and the fallback is recorded in shell-events.jsonl.
 // * CLIPPER_HARNESS=1 only: the harness socket ($XDG_RUNTIME_DIR/clipper/harness.sock, same UID) for measured runs
-//   without synthetic input: windows, detach, close chart-*, bench, reconnect. See `start_harness`.
+//   without synthetic input: windows, detach, close chart-*, bench, reconnect, probe (checks 13.2/13.3), denied. See `start_harness`.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::io::{Read, Write};
@@ -612,8 +612,25 @@ fn harness_call(app: &tauri::AppHandle, req: &serde_json::Value) -> serde_json::
             },
             None => json!({ "ok": false, "error": "no such window" }),
         },
+        // Check 13.2/13.3: a detached chart window tries the main window's commands, window.open and a
+        // navigation; the page reports what happened (chart-reports.jsonl kind privilege_probe). Chart windows only:
+        // in the main window those commands are allowed and would act.
+        "probe" => {
+            if !label.starts_with("chart-") {
+                return json!({ "ok": false, "error": "the probe runs in chart-* windows only" });
+            }
+            match app.get_webview_window(&label) {
+                Some(w) => match w.eval("window.__clipperHarness && window.__clipperHarness.probe()") {
+                    Ok(()) => json!({ "ok": true, "started": true, "report": "chart-reports.jsonl kind privilege_probe" }),
+                    Err(e) => json!({ "ok": false, "error": e.to_string() }),
+                },
+                None => json!({ "ok": false, "error": "no such window" }),
+            }
+        }
+        // the navigations and new windows the shell refused so far (on_navigation / on_new_window)
+        "denied" => json!({ "ok": true, "denied": app.state::<AppState>().denied.lock().unwrap().clone() }),
         _ => json!({ "ok": false, "error": "unknown command",
-                     "commands": ["windows", "detach", "close", "bench", "reconnect"] }),
+                     "commands": ["windows", "detach", "close", "bench", "reconnect", "probe", "denied"] }),
     }
 }
 
