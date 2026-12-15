@@ -1,4 +1,4 @@
-// Proof 0B check 6 webview probe. Runs at every load inside the installed shell's webview.
+// Proof 0B check 6 webview probe (probe.html; the main page when CLIPPER_SHELL_PAGE=probe). Runs at every load inside the installed shell's webview.
 // * main window: REST, stream tickets (happy path, reuse, simultaneous double redemption, wrong scope, expiry),
 //   CSP, navigation and new-window refusal; then reports through the shell's `report` command and keeps a
 //   1 s heartbeat. If the heartbeat fails (service restarted: new port, new epoch, old bearer dead) it asks the

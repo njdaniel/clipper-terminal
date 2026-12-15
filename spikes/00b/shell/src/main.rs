@@ -13,6 +13,16 @@
 // * Navigation is limited to clipper://localhost; every new window is refused. Commands: bootstrap,
 //   rebootstrap, report (declared through the app manifest; granted to the main window only). A second,
 //   "detached" window has no capability, to test that it is denied the main window's commands.
+//
+// Proof 0C additions (desktop-validation.md checks 10 and 13):
+// * The main window is the chart workspace (index.html: Lightweight Charts 5.3 over synthetic service data).
+//   CLIPPER_SHELL_PAGE=probe restores the 0B probe page in the main window plus the probe's "detached" window.
+// * `detach_chart` (main window only) opens a chart window `chart-<n>`. Chart windows hold the `chart` capability
+//   only: `chart_bootstrap` (their own bearer, per-window attach key), `chart_report`, `chart_state`; they are
+//   denied the main window's commands.
+// * Chart windows' monitor, position, size and series are saved to layout.json as they change, and restored at
+//   launch. A window whose monitor is gone, or whose saved rectangle no longer intersects it, is placed on the
+//   primary (or first) monitor instead, and the fallback is recorded in shell-events.jsonl.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::io::{Read, Write};
@@ -28,7 +38,11 @@ use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 const PROTOCOL_VERSION: u64 = 1;
 const INDEX_HTML: &[u8] = include_bytes!("../ui/index.html");
-const APP_JS: &[u8] = include_bytes!("../ui/app.js");
+const CHART_JS: &[u8] = include_bytes!("../ui/chart.js");
+const STYLE_CSS: &[u8] = include_bytes!("../ui/style.css");
+const LWC_JS: &[u8] = include_bytes!("../ui/vendor/lightweight-charts-5.3.0.standalone.production.js");
+const PROBE_HTML: &[u8] = include_bytes!("../ui/probe.html");
+const PROBE_JS: &[u8] = include_bytes!("../ui/probe.js");
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
 struct Bootstrap {
@@ -47,6 +61,34 @@ struct AppState {
     boot_error: Mutex<Option<String>>,
     served: Mutex<Vec<serde_json::Value>>, // what the protocol handler served (path, CSP header)
     denied: Mutex<Vec<serde_json::Value>>, // navigations and new windows the shell refused
+    layout: Mutex<Layout>,                  // detached chart windows (proof 0C)
+}
+
+#[derive(Clone, Serialize, Deserialize, Debug, Default)]
+struct Layout {
+    next_id: u64,
+    charts: Vec<ChartRec>,
+}
+
+#[derive(Clone, Serialize, Deserialize, Debug)]
+struct ChartRec {
+    id: String,
+    symbol: String,
+    timeframe: String,
+    monitor: Option<String>,
+    x: Option<i32>,
+    y: Option<i32>,
+    w: u32,
+    h: u32,
+}
+
+#[derive(Clone, Serialize, Debug)]
+struct ChartSession {
+    port: u16,
+    epoch: String,
+    bearer: String,
+    bearer_id: String,
+    label: String,
 }
 
 fn runtime_dir() -> String {
@@ -120,6 +162,11 @@ fn ensure_service() {
 }
 
 fn do_bootstrap(start_service: bool) -> Result<Bootstrap, String> {
+    do_bootstrap_key(start_service, None)
+}
+
+/// `window`: a per-window attach key, so a chart window's (re)bootstrap rotates only its own bearer.
+fn do_bootstrap_key(start_service: bool, window: Option<&str>) -> Result<Bootstrap, String> {
     if start_service {
         ensure_service();
     }
@@ -128,7 +175,11 @@ fn do_bootstrap(start_service: bool) -> Result<Bootstrap, String> {
     if pv != PROTOCOL_VERSION {
         return Err(format!("wrong_version: service speaks {pv}, shell speaks {PROTOCOL_VERSION}"));
     }
-    let attach_key = format!("shell-{}", std::env::var("XDG_SESSION_ID").unwrap_or_else(|_| "nosession".into()));
+    let mut attach_key = format!("shell-{}", std::env::var("XDG_SESSION_ID").unwrap_or_else(|_| "nosession".into()));
+    if let Some(w) = window {
+        attach_key.push('-');
+        attach_key.push_str(w);
+    }
     let v = native_call("POST", "/v1/bootstrap/webview", &serde_json::json!({ "attach_key": attach_key }).to_string())?;
     serde_json::from_value(v).map_err(|e| format!("bootstrap json: {e}"))
 }
@@ -189,6 +240,191 @@ fn report(app: tauri::AppHandle, payload: serde_json::Value, state: State<'_, Ap
     writeln!(hist, "{}", serde_json::to_string(&doc).unwrap()).map_err(|e| e.to_string())?;
     eprintln!("clipper-shell: webview report written to {}", path.display());
     Ok(path.display().to_string())
+}
+
+// ------------------------------------------------------------------------------------------- proof 0C: charts
+fn layout_path() -> std::path::PathBuf {
+    state_dir().join("layout.json")
+}
+
+fn load_layout() -> Layout {
+    std::fs::read(layout_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+fn save_layout(l: &Layout) {
+    let dir = state_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let tmp = dir.join("layout.json.tmp");
+    if std::fs::write(&tmp, serde_json::to_vec_pretty(l).unwrap()).is_ok() {
+        let _ = std::fs::rename(&tmp, layout_path());
+    }
+}
+
+fn valid_series_name(s: &str) -> bool {
+    !s.is_empty() && s.len() <= 16 && s.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
+/// A chart page's own webview bearer. Any window may ask, for itself only (the label comes from the shell).
+/// If the service came back on a new port, every window is reloaded so its CSP names the new port.
+#[tauri::command]
+fn chart_bootstrap(app: tauri::AppHandle, window: tauri::WebviewWindow, state: State<'_, AppState>)
+                   -> Result<ChartSession, String> {
+    let label = window.label().to_string();
+    let b = do_bootstrap_key(false, Some(&label))?;
+    let old_port = state.boot.lock().unwrap().as_ref().map(|x| x.port);
+    if old_port != Some(b.port) {
+        eprintln!("clipper-shell: service port changed ({old_port:?} -> {}); reloading windows", b.port);
+        *state.boot.lock().unwrap() = Some(b.clone());
+        *state.boot_error.lock().unwrap() = None;
+        let h = app.clone();
+        std::thread::spawn(move || {
+            for w in h.webview_windows().values() {
+                let _ = w.reload();
+            }
+        });
+    }
+    Ok(ChartSession { port: b.port, epoch: b.epoch, bearer: b.bearer, bearer_id: b.bearer_id, label })
+}
+
+/// Measurements from chart pages (first chart, pan/zoom FPS): one JSON line per report, with the window label.
+#[tauri::command]
+fn chart_report(window: tauri::WebviewWindow, payload: serde_json::Value) -> Result<(), String> {
+    let dir = state_dir();
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let mut f = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("chart-reports.jsonl"))
+        .map_err(|e| e.to_string())?;
+    let monitor = window.current_monitor().ok().flatten().and_then(|m| m.name().cloned());
+    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0);
+    writeln!(f, "{}", serde_json::json!({ "t": t, "window": window.label(), "monitor": monitor,
+                                          "shell_pid": std::process::id(), "report": payload }))
+        .map_err(|e| e.to_string())
+}
+
+/// A chart window's series changed: persist it so relaunch restores the same symbol and timeframe.
+#[tauri::command]
+fn chart_state(window: tauri::WebviewWindow, symbol: String, timeframe: String, state: State<'_, AppState>)
+               -> Result<(), String> {
+    if !valid_series_name(&symbol) || !valid_series_name(&timeframe) {
+        return Err("invalid series".into());
+    }
+    let label = window.label().to_string();
+    let mut l = state.layout.lock().unwrap();
+    if let Some(r) = l.charts.iter_mut().find(|r| format!("chart-{}", r.id) == label) {
+        r.symbol = symbol;
+        r.timeframe = timeframe;
+        save_layout(&l);
+    }
+    Ok(())
+}
+
+/// Main window only: open a detached chart window.
+#[tauri::command]
+async fn detach_chart(app: tauri::AppHandle, symbol: String, timeframe: String) -> Result<String, String> {
+    if !valid_series_name(&symbol) || !valid_series_name(&timeframe) {
+        return Err("invalid series".into());
+    }
+    let rec = {
+        let state = app.state::<AppState>();
+        let mut l = state.layout.lock().unwrap();
+        l.next_id += 1;
+        let rec = ChartRec { id: l.next_id.to_string(), symbol, timeframe, monitor: None, x: None, y: None,
+                             w: 960, h: 600 };
+        l.charts.push(rec.clone());
+        save_layout(&l);
+        rec
+    };
+    let w = open_chart_window(&app, &rec).map_err(|e| e.to_string())?;
+    record_geometry(&w);
+    shell_event("chart_detached", serde_json::json!({ "id": rec.id, "symbol": rec.symbol, "timeframe": rec.timeframe }));
+    Ok(w.label().to_string())
+}
+
+fn harden<'a, R: tauri::Runtime, M: Manager<R>>(app: &tauri::AppHandle, b: WebviewWindowBuilder<'a, R, M>)
+                                                -> WebviewWindowBuilder<'a, R, M> {
+    let nav_handle = app.clone();
+    let win_handle = app.clone();
+    // navigation only within the bundled content (overview §4)
+    b.on_navigation(move |u| {
+        let ok = u.scheme() == "clipper" && u.host_str() == Some("localhost");
+        if !ok {
+            eprintln!("clipper-shell: navigation refused: {u}");
+            nav_handle.state::<AppState>().denied.lock().unwrap()
+                .push(serde_json::json!({ "kind": "navigation", "url": u.to_string() }));
+        }
+        ok
+    })
+    // every new window is refused (overview §4)
+    .on_new_window(move |u, _features| {
+        eprintln!("clipper-shell: new window refused: {u}");
+        win_handle.state::<AppState>().denied.lock().unwrap()
+            .push(serde_json::json!({ "kind": "new_window", "url": u.to_string() }));
+        tauri::webview::NewWindowResponse::Deny
+    })
+}
+
+fn open_chart_window(app: &tauri::AppHandle, rec: &ChartRec) -> tauri::Result<tauri::WebviewWindow> {
+    let url = format!("clipper://localhost/index.html?chart={}&symbol={}&timeframe={}", rec.id, rec.symbol, rec.timeframe);
+    let b = WebviewWindowBuilder::new(app, format!("chart-{}", rec.id),
+                                      WebviewUrl::CustomProtocol(url.parse().expect("url")))
+        .title(format!("Clipper chart {} (0C spike)", rec.id))
+        .inner_size(rec.w as f64, rec.h as f64)
+        .visible(false);
+    let w = harden(app, b).build()?;
+    place_chart_window(app, &w, rec);
+    w.show()?;
+    Ok(w)
+}
+
+/// Restore a saved placement when its monitor exists and the saved rectangle still intersects it; otherwise fall
+/// back to the primary (or first) monitor. Positions are physical pixels on the X11 (XWayland) root.
+fn place_chart_window(app: &tauri::AppHandle, w: &tauri::WebviewWindow, rec: &ChartRec) {
+    let monitors = app.available_monitors().unwrap_or_default();
+    let names: Vec<Option<String>> = monitors.iter().map(|m| m.name().cloned()).collect();
+    let (Some(x), Some(y)) = (rec.x, rec.y) else {
+        return; // new window: the window manager places it
+    };
+    let saved = rec.monitor.as_ref().and_then(|n| monitors.iter().find(|m| m.name() == Some(n)));
+    let intersects = |m: &tauri::Monitor| {
+        let (p, s) = (m.position(), m.size());
+        x < p.x + s.width as i32 && x + rec.w as i32 > p.x && y < p.y + s.height as i32 && y + rec.h as i32 > p.y
+    };
+    match saved.filter(|m| intersects(m)) {
+        Some(_) => {
+            let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
+            shell_event("chart_restored", serde_json::json!({ "id": rec.id, "monitor": rec.monitor, "x": x, "y": y,
+                                                              "w": rec.w, "h": rec.h, "monitors": names }));
+        }
+        None => {
+            let target = app.primary_monitor().ok().flatten().or_else(|| monitors.first().cloned());
+            if let Some(m) = target {
+                let (p, s) = (m.position(), m.size());
+                let (nw, nh) = (rec.w.min(s.width.saturating_sub(80)), rec.h.min(s.height.saturating_sub(80)));
+                let _ = w.set_size(tauri::PhysicalSize::new(nw, nh));
+                let _ = w.set_position(tauri::PhysicalPosition::new(p.x + 40, p.y + 40));
+                shell_event("chart_restore_fallback", serde_json::json!({
+                    "id": rec.id, "saved_monitor": rec.monitor, "saved": [x, y, rec.w, rec.h],
+                    "placed_monitor": m.name(), "placed": [p.x + 40, p.y + 40, nw, nh], "monitors": names }));
+            }
+        }
+    }
+}
+
+/// Persist a chart window's monitor, outer position and inner size after it moves or resizes.
+fn record_geometry(w: &tauri::WebviewWindow) {
+    let label = w.label().to_string();
+    let Some(id) = label.strip_prefix("chart-").map(str::to_string) else { return };
+    let (Ok(pos), Ok(size)) = (w.outer_position(), w.inner_size()) else { return };
+    let monitor = w.current_monitor().ok().flatten().and_then(|m| m.name().cloned());
+    let state = w.state::<AppState>();
+    let mut l = state.layout.lock().unwrap();
+    if let Some(r) = l.charts.iter_mut().find(|r| r.id == id) {
+        r.x = Some(pos.x);
+        r.y = Some(pos.y);
+        r.w = size.width;
+        r.h = size.height;
+        r.monitor = monitor;
+        save_layout(&l);
+    }
 }
 
 /// Lifecycle evidence for check 7 (no secrets): one JSON line per event.
@@ -299,7 +535,12 @@ fn main() {
             let path = request.uri().path().to_string();
             let (body, ctype, code): (&[u8], &str, u16) = match path.as_str() {
                 "/" | "/index.html" => (INDEX_HTML, "text/html; charset=utf-8", 200),
-                "/app.js" => (APP_JS, "text/javascript; charset=utf-8", 200),
+                "/chart.js" => (CHART_JS, "text/javascript; charset=utf-8", 200),
+                "/style.css" => (STYLE_CSS, "text/css; charset=utf-8", 200),
+                "/vendor/lightweight-charts-5.3.0.standalone.production.js" =>
+                    (LWC_JS, "text/javascript; charset=utf-8", 200),
+                "/probe.html" => (PROBE_HTML, "text/html; charset=utf-8", 200),
+                "/probe.js" => (PROBE_JS, "text/javascript; charset=utf-8", 200),
                 _ => (b"not found", "text/plain", 404),
             };
             let csp = csp_for(port);
@@ -312,7 +553,8 @@ fn main() {
                 .body(body.to_vec())
                 .unwrap()
         })
-        .invoke_handler(tauri::generate_handler![bootstrap, rebootstrap, report])
+        .invoke_handler(tauri::generate_handler![bootstrap, rebootstrap, report, chart_bootstrap, chart_report,
+                                                 chart_state, detach_chart])
         .setup(|app| {
             let state = app.state::<AppState>();
             match do_bootstrap(true) {
@@ -325,32 +567,27 @@ fn main() {
                     *state.boot_error.lock().unwrap() = Some(e);
                 }
             }
-            for (label, url, w, h) in [("main", "clipper://localhost/index.html", 900.0, 600.0),
-                                       ("detached", "clipper://localhost/index.html?role=detached", 420.0, 240.0)] {
-                let nav_handle = app.handle().clone();
-                let win_handle = app.handle().clone();
-                WebviewWindowBuilder::new(app, label, WebviewUrl::CustomProtocol(url.parse().expect("url")))
-                    .title(if label == "main" { "Clipper (0B spike)" } else { "Clipper detached (0B spike)" })
+            let probe = std::env::var("CLIPPER_SHELL_PAGE").as_deref() == Ok("probe");
+            let mut windows = vec![("main", if probe { "clipper://localhost/probe.html" } else { "clipper://localhost/index.html" },
+                                    if probe { 900.0 } else { 1280.0 }, if probe { 600.0 } else { 800.0 })];
+            if probe {
+                windows.push(("detached", "clipper://localhost/probe.html?role=detached", 420.0, 240.0));
+            }
+            for (label, url, w, h) in windows {
+                let b = WebviewWindowBuilder::new(app, label, WebviewUrl::CustomProtocol(url.parse().expect("url")))
+                    .title(if label == "main" { "Clipper (0C spike)" } else { "Clipper detached (0B spike)" })
                     .inner_size(w, h)
-                    .focused(label == "main")
-                    // navigation only within the bundled content (overview §4)
-                    .on_navigation(move |u| {
-                        let ok = u.scheme() == "clipper" && u.host_str() == Some("localhost");
-                        if !ok {
-                            eprintln!("clipper-shell: navigation refused: {u}");
-                            nav_handle.state::<AppState>().denied.lock().unwrap()
-                                .push(serde_json::json!({ "kind": "navigation", "url": u.to_string() }));
-                        }
-                        ok
-                    })
-                    // every new window is refused (overview §4)
-                    .on_new_window(move |u, _features| {
-                        eprintln!("clipper-shell: new window refused: {u}");
-                        win_handle.state::<AppState>().denied.lock().unwrap()
-                            .push(serde_json::json!({ "kind": "new_window", "url": u.to_string() }));
-                        tauri::webview::NewWindowResponse::Deny
-                    })
-                    .build()?;
+                    .focused(label == "main");
+                harden(app.handle(), b).build()?;
+            }
+            if !probe {
+                let saved = load_layout();
+                *state.layout.lock().unwrap() = saved.clone();
+                for rec in &saved.charts {
+                    if let Err(e) = open_chart_window(app.handle(), rec) {
+                        shell_event("chart_restore_failed", serde_json::json!({ "id": rec.id, "error": e.to_string() }));
+                    }
+                }
             }
             if let Some(m) = app.get_webview_window("main") {
                 let _ = m.set_focus();
@@ -374,6 +611,26 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            let label = window.label().to_string();
+            if label.starts_with("chart-") {
+                match event {
+                    WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
+                        if let Some(w) = window.app_handle().get_webview_window(&label) {
+                            record_geometry(&w);
+                        }
+                    }
+                    WindowEvent::CloseRequested { .. } => {
+                        // a closed chart window is gone from the layout (it is not restored at relaunch)
+                        let state = window.app_handle().state::<AppState>();
+                        let mut l = state.layout.lock().unwrap();
+                        l.charts.retain(|r| format!("chart-{}", r.id) != label);
+                        save_layout(&l);
+                        shell_event("chart_closed", serde_json::json!({ "label": label }));
+                    }
+                    _ => {}
+                }
+                return;
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 // closing windows never stops work: hide, keep the process and the tray (overview §4)
                 api.prevent_close();

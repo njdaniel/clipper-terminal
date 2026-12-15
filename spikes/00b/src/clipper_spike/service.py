@@ -37,7 +37,7 @@ from fastapi import Depends, FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import __version__, control, launcher, lease, paths, publication
+from . import __version__, control, fixtures, indicators, launcher, workspace, lease, paths, publication
 from .auth import Credentials, open_db
 from .peer import PROTOCOL_VERSION, PeerCheckedH11
 
@@ -87,6 +87,7 @@ def db():
         state TEXT NOT NULL, invocation_id TEXT, created REAL NOT NULL)""")
     c.execute("CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, text TEXT NOT NULL, actor TEXT, created REAL)")
     Credentials.init_db(c)
+    workspace.init_db(c)
     return c
 
 
@@ -560,6 +561,117 @@ def list_grants():
     return creds.list_grants()
 
 
+# ---- 0C/0D prototype: market data for native clients (CLI, clipper-mcp). The same functions serve the chart,
+# so an agent reads exactly the numbers the chart draws (overview §3). A human's CLI needs no grant (same UID);
+# an MCP principal needs the market:read scope. Read-only.
+MCP_MAX_BARS = 2000
+
+
+def _market_read(request: Request, count: int, cap: int) -> JSONResponse | None:
+    g = _grant(request)
+    if g is not None and "market:read" not in g["scopes"]:
+        return JSONResponse(status_code=403, content={"error": "scope", "needed": "market:read"})
+    if count < 1 or count > cap:
+        return JSONResponse(status_code=400, content={"error": "count_out_of_range", "max": cap})
+    return None
+
+
+def _market(fn):
+    try:
+        return fn()
+    except indicators.SpecError as e:
+        return JSONResponse(status_code=400, content={"error": "bad_spec", "detail": str(e)})
+    except KeyError:
+        return JSONResponse(status_code=404, content={"error": "unknown_series", "catalog": fixtures.catalog()})
+
+
+@native.get("/v1/market/catalog")
+def market_catalog(request: Request):
+    if err := _market_read(request, 1, 1):
+        return err
+    return {**fixtures.catalog(), "indicators": {k: {"defaults": list(v[0]), "pane": v[1], "lines": list(v[2])}
+                                                 for k, v in indicators.KINDS.items()}}
+
+
+@native.get("/v1/market/bars")
+def market_bars(request: Request, symbol: str, timeframe: str, count: int = 50, end: int | None = None,
+                transform: str = ""):
+    if err := _market_read(request, count, MCP_MAX_BARS):
+        return err
+    if transform not in ("", "heikin_ashi"):
+        return JSONResponse(status_code=400, content={"error": "unknown_transform", "known": ["heikin_ashi"]})
+
+    def go():
+        d = fixtures.bars(symbol, timeframe, count, end)
+        return indicators.heikin_ashi(d) if transform else d
+    return _market(go)
+
+
+@native.get("/v1/market/indicators")
+def market_indicators(request: Request, symbol: str, timeframe: str, spec: str, count: int = 50,
+                      end: int | None = None):
+    if err := _market_read(request, count, MCP_MAX_BARS):
+        return err
+    return _market(lambda: indicators.indicators(symbol, timeframe, count, end, spec))
+
+
+@native.get("/v1/market/trades")
+def market_trades(request: Request, symbol: str, timeframe: str, count: int = 5000, end: int | None = None,
+                  fast: int = 10, slow: int = 30):
+    if err := _market_read(request, count, fixtures.MAX_BARS):
+        return err
+    return _market(lambda: indicators.trades(symbol, timeframe, count, end, fast, slow))
+
+
+# ---- 0D prototype: chart workspace (state of record, revisions, change log). CLI needs no grant (same UID);
+# an MCP principal needs workspace:read to read and workspace:write to change a chart.
+def _ws_scope(request: Request, scope: str) -> str:
+    g = _grant(request)
+    if g is not None and scope not in g["scopes"]:
+        raise workspace.WorkspaceError(403, "scope", needed=scope)
+    return g["principal"] if g is not None else "cli"
+
+
+def _ws(fn):
+    try:
+        with contextlib.closing(db()) as c:
+            return fn(c)
+    except workspace.WorkspaceError as e:
+        return JSONResponse(status_code=e.status, content=e.body)
+
+
+class ChartChange(BaseModel):
+    expected_revision: int
+    symbol: str | None = None
+    timeframe: str | None = None
+    chart_type: str | None = None
+    indicators: list[str] | None = None
+
+    def fields(self) -> dict:
+        return {k: v for k, v in self.model_dump().items() if k != "expected_revision" and v is not None}
+
+
+@native.get("/v1/workspace/charts")
+def ws_list(request: Request):
+    return _ws(lambda c: (_ws_scope(request, "workspace:read"), {"charts": workspace.list_charts(c)})[1])
+
+
+@native.get("/v1/workspace/charts/{chart_id}")
+def ws_get(chart_id: str, request: Request):
+    return _ws(lambda c: (_ws_scope(request, "workspace:read"), workspace.get(c, chart_id))[1])
+
+
+@native.post("/v1/workspace/charts/{chart_id}")
+def ws_set(chart_id: str, req: ChartChange, request: Request):
+    def go(c):
+        actor = _ws_scope(request, "workspace:write")
+        r = workspace.update(c, chart_id, req.expected_revision, req.fields(), actor)
+        _append("workspace.log", {"event": "chart_changed", "chart_id": chart_id, "actor": actor,
+                                  "revision": r["revision"], "changed": r["changed"]})
+        return r
+    return _ws(go)
+
+
 @native.get("/v1/mcp/whoami")
 def mcp_whoami(request: Request):
     g = _grant(request)
@@ -686,6 +798,114 @@ def web_ticket(req: TicketRequest, request: Request):
         return JSONResponse(status_code=403, content={"error": "scope_exceeds_bearer"})
     token, t = creds.issue_ticket(rec, req.scopes, request.headers["origin"])
     return {"ticket": token, "expires_in": int(t["expires"] - time.time()), "scopes": t["scopes"], "epoch": t["epoch"]}
+
+
+# ---- proof 0C: synthetic chart data (D25). Served to the webview only, behind the same Host/Origin/bearer checks.
+@web.get("/v1/fixtures")
+def web_fixtures(request: Request):
+    rec, err = _web_auth(request)
+    if err:
+        return err
+    return fixtures.catalog()
+
+
+@web.get("/v1/bars")
+def web_bars(request: Request, symbol: str, timeframe: str, count: int = 5000, end: int | None = None, sma: int = 0,
+             transform: str = ""):
+    rec, err = _web_auth(request)
+    if err:
+        return err
+    if "workspace:read" not in rec["scopes"]:
+        return JSONResponse(status_code=403, content={"error": "scope"})
+    if count < 1 or count > fixtures.MAX_BARS or not 0 <= sma <= 500:
+        return JSONResponse(status_code=400, content={"error": "count_out_of_range", "max": fixtures.MAX_BARS})
+    if transform not in ("", "heikin_ashi"):
+        return JSONResponse(status_code=400, content={"error": "unknown_transform", "known": ["heikin_ashi"]})
+    try:
+        d = fixtures.bars(symbol, timeframe, count, end, sma)
+    except KeyError:
+        return JSONResponse(status_code=404, content={"error": "unknown_series", "catalog": fixtures.catalog()})
+    return indicators.heikin_ashi(d) if transform == "heikin_ashi" else d
+
+
+def _read_scope(request: Request, count: int):
+    rec, err = _web_auth(request)
+    if err:
+        return err
+    if "workspace:read" not in rec["scopes"]:
+        return JSONResponse(status_code=403, content={"error": "scope"})
+    if count < 1 or count > fixtures.MAX_BARS:
+        return JSONResponse(status_code=400, content={"error": "count_out_of_range", "max": fixtures.MAX_BARS})
+    return None
+
+
+# 0C prototype: indicators are service-computed so MCP and the chart agree (overview §3).
+@web.get("/v1/indicators")
+def web_indicators(request: Request, symbol: str, timeframe: str, spec: str, count: int = 5000,
+                   end: int | None = None):
+    if err := _read_scope(request, count):
+        return err
+    try:
+        return indicators.indicators(symbol, timeframe, count, end, spec)
+    except indicators.SpecError as e:
+        return JSONResponse(status_code=400, content={"error": "bad_spec", "detail": str(e)})
+    except KeyError:
+        return JSONResponse(status_code=404, content={"error": "unknown_series", "catalog": fixtures.catalog()})
+
+
+@web.get("/v1/trades")
+def web_trades(request: Request, symbol: str, timeframe: str, count: int = 5000, end: int | None = None,
+               fast: int = 10, slow: int = 30):
+    if err := _read_scope(request, count):
+        return err
+    try:
+        return indicators.trades(symbol, timeframe, count, end, fast, slow)
+    except indicators.SpecError as e:
+        return JSONResponse(status_code=400, content={"error": "bad_params", "detail": str(e)})
+    except KeyError:
+        return JSONResponse(status_code=404, content={"error": "unknown_series", "catalog": fixtures.catalog()})
+
+
+# 0D prototype: the chart page reads and changes its chart through the workspace, and follows the change log
+# from its snapshot cursor by long-polling (works through the browser dev proxy; the WebSocket stream would too).
+@web.get("/v1/workspace/charts/{chart_id}")
+def web_ws_get(chart_id: str, request: Request):
+    if err := _read_scope(request, 1):
+        return err
+    workspace.mark_following(chart_id) if workspace.CHART_ID.fullmatch(chart_id) else None
+    return _ws(lambda c: workspace.snapshot(c, chart_id))
+
+
+@web.post("/v1/workspace/charts/{chart_id}")
+def web_ws_set(chart_id: str, req: ChartChange, request: Request):
+    rec, err = _web_auth(request)
+    if err:
+        return err
+    if "workspace:write" not in rec["scopes"]:
+        return JSONResponse(status_code=403, content={"error": "scope"})
+
+    def go(c):
+        r = workspace.update(c, chart_id, req.expected_revision, req.fields(), f"webview:{rec['id']}")
+        _append("workspace.log", {"event": "chart_changed", "chart_id": chart_id, "actor": f"webview:{rec['id']}",
+                                  "revision": r["revision"], "changed": r["changed"]})
+        return r
+    return _ws(go)
+
+
+@web.get("/v1/workspace/changes")
+async def web_ws_changes(request: Request, after: int, chart: str, wait: float = 25.0):
+    if err := _read_scope(request, 1):
+        return err
+    if not workspace.CHART_ID.fullmatch(chart):
+        return JSONResponse(status_code=400, content={"error": "bad_chart_id"})
+    deadline = time.monotonic() + max(0.0, min(wait, 25.0))
+    while True:
+        workspace.mark_following(chart)
+        with contextlib.closing(db()) as c:
+            ch, cur = workspace.changes_after(c, after, chart), workspace.cursor(c)
+        if ch or time.monotonic() >= deadline or await request.is_disconnected():
+            return {"changes": ch, "cursor": ch[-1]["seq"] if ch else max(after, cur)}
+        await asyncio.sleep(0.25)
 
 
 TOPIC_SCOPES = {"status": "stream:status", "jobs": "stream:jobs"}

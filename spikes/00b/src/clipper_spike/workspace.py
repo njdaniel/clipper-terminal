@@ -1,0 +1,174 @@
+"""Proof 0D prototype: chart workspace state of record, with revisions and a change log (overview §5, §8).
+
+The service owns each chart's state (symbol, timeframe, chart type, indicators). Every change bumps the chart's
+revision and appends to `ws_changes`; the change-log sequence number is the durable cursor a window follows, so a
+change committed between a window's snapshot and its subscription is never lost. A mutation carries the revision
+it expects; a stale one is a `conflict`. Humans (chart page, CLI) and agents (MCP) go through the same code.
+`presentation` says whether any window is following the chart right now ("delivered") or none is ("pending").
+Throwaway prototype for 0C/0D; not the Epic 07 workspace.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+import threading
+import time
+
+from . import fixtures, indicators
+
+CHART_TYPES = ("candles", "hollow", "ha", "bars", "line", "area")
+CHART_ID = re.compile(r"(main|chart-[0-9]{1,6}|b[0-9]{1,6})")
+DEFAULT = {"symbol": "SYNA", "timeframe": "1m", "chart_type": "candles", "indicators": ["ema:20", "rsi:14"]}
+FOLLOWING_TTL = 40.0          # a window that polled within this many seconds is following the chart
+
+_followers: dict[str, float] = {}     # chart_id -> last poll (in-memory presentation hint, reset on restart)
+_lock = threading.Lock()
+
+
+class WorkspaceError(Exception):
+    def __init__(self, status: int, error: str, **detail):
+        super().__init__(error)
+        self.status, self.body = status, {"error": error, **detail}
+
+
+def init_db(c: sqlite3.Connection) -> None:
+    c.execute("""CREATE TABLE IF NOT EXISTS ws_charts(
+        chart_id TEXT PRIMARY KEY, symbol TEXT NOT NULL, timeframe TEXT NOT NULL, chart_type TEXT NOT NULL,
+        indicators TEXT NOT NULL, revision INTEGER NOT NULL, updated REAL NOT NULL, updated_by TEXT NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS ws_changes(
+        seq INTEGER PRIMARY KEY AUTOINCREMENT, chart_id TEXT NOT NULL, revision INTEGER NOT NULL,
+        actor TEXT NOT NULL, fields TEXT NOT NULL, at REAL NOT NULL)""")
+
+
+def check_id(chart_id: str) -> str:
+    if not isinstance(chart_id, str) or not CHART_ID.fullmatch(chart_id):
+        raise WorkspaceError(400, "bad_chart_id", hint="main, chart-N or bN")
+    return chart_id
+
+
+def _row(r) -> dict:
+    return {"chart_id": r[0], "symbol": r[1], "timeframe": r[2], "chart_type": r[3], "indicators": json.loads(r[4]),
+            "revision": r[5], "updated": r[6], "updated_by": r[7]}
+
+
+def presentation(chart_id: str) -> str:
+    with _lock:
+        t = _followers.get(chart_id)
+    return "delivered" if t is not None and time.time() - t < FOLLOWING_TTL else "pending"
+
+
+def _with_presentation(state: dict) -> dict:
+    return {**state, "presentation": presentation(state["chart_id"])}
+
+
+def validate(fields: dict) -> dict:
+    out = {}
+    if "symbol" in fields:
+        if fields["symbol"] not in fixtures.SYMBOLS:
+            raise WorkspaceError(400, "unknown_symbol", known=sorted(fixtures.SYMBOLS))
+        out["symbol"] = fields["symbol"]
+    if "timeframe" in fields:
+        if fields["timeframe"] not in fixtures.TIMEFRAMES:
+            raise WorkspaceError(400, "unknown_timeframe", known=list(fixtures.TIMEFRAMES))
+        out["timeframe"] = fields["timeframe"]
+    if "chart_type" in fields:
+        if fields["chart_type"] not in CHART_TYPES:
+            raise WorkspaceError(400, "unknown_chart_type", known=list(CHART_TYPES))
+        out["chart_type"] = fields["chart_type"]
+    if "indicators" in fields:
+        raw = fields["indicators"]
+        text = ",".join(raw) if isinstance(raw, list) else str(raw)
+        try:
+            specs = indicators.parse_specs(text)
+        except indicators.SpecError as e:
+            raise WorkspaceError(400, "bad_indicators", detail=str(e)) from None
+        ids = [":".join([k, *map(str, p)]) for k, p in specs]
+        out["indicators"] = list(dict.fromkeys(ids))          # canonical ids, order kept, no duplicates
+    if not out:
+        raise WorkspaceError(400, "nothing_to_change", fields=["symbol", "timeframe", "chart_type", "indicators"])
+    return out
+
+
+def get(c: sqlite3.Connection, chart_id: str, create: bool = True) -> dict:
+    check_id(chart_id)
+    r = c.execute("SELECT * FROM ws_charts WHERE chart_id=?", (chart_id,)).fetchone()
+    if r is None:
+        if not create:
+            raise WorkspaceError(404, "unknown_chart")
+        now = time.time()
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            c.execute("INSERT OR IGNORE INTO ws_charts VALUES (?,?,?,?,?,?,?,?)",
+                      (chart_id, DEFAULT["symbol"], DEFAULT["timeframe"], DEFAULT["chart_type"],
+                       json.dumps(DEFAULT["indicators"]), 1, now, "service"))
+            c.execute("COMMIT")
+        except BaseException:
+            c.execute("ROLLBACK")
+            raise
+        r = c.execute("SELECT * FROM ws_charts WHERE chart_id=?", (chart_id,)).fetchone()
+    return _with_presentation(_row(r))
+
+
+def list_charts(c: sqlite3.Connection) -> list[dict]:
+    return [_with_presentation(_row(r)) for r in c.execute("SELECT * FROM ws_charts ORDER BY chart_id")]
+
+
+def update(c: sqlite3.Connection, chart_id: str, expected_revision: int, fields: dict, actor: str) -> dict:
+    get(c, chart_id)                                   # creates "main" (or a new window's chart) on first use
+    changes = validate(fields)
+    if not isinstance(expected_revision, int) or isinstance(expected_revision, bool):
+        raise WorkspaceError(400, "expected_revision_required")
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        cur = _row(c.execute("SELECT * FROM ws_charts WHERE chart_id=?", (chart_id,)).fetchone())
+        if cur["revision"] != expected_revision:
+            c.execute("ROLLBACK")
+            raise WorkspaceError(409, "conflict", current=_with_presentation(cur))
+        new = {**cur, **changes, "revision": cur["revision"] + 1, "updated": time.time(), "updated_by": actor}
+        c.execute("UPDATE ws_charts SET symbol=?, timeframe=?, chart_type=?, indicators=?, revision=?, updated=?, "
+                  "updated_by=? WHERE chart_id=?",
+                  (new["symbol"], new["timeframe"], new["chart_type"], json.dumps(new["indicators"]),
+                   new["revision"], new["updated"], actor, chart_id))
+        seq = c.execute("INSERT INTO ws_changes(chart_id, revision, actor, fields, at) VALUES (?,?,?,?,?)",
+                        (chart_id, new["revision"], actor, json.dumps(changes), new["updated"])).lastrowid
+        c.execute("COMMIT")
+    except WorkspaceError:
+        raise
+    except BaseException:
+        c.execute("ROLLBACK")
+        raise
+    return {**_with_presentation(new), "seq": seq, "changed": changes}
+
+
+def cursor(c: sqlite3.Connection) -> int:
+    return c.execute("SELECT COALESCE(MAX(seq), 0) FROM ws_changes").fetchone()[0]
+
+
+def changes_after(c: sqlite3.Connection, after: int, chart_id: str | None) -> list[dict]:
+    q = "SELECT seq, chart_id, revision, actor, fields, at FROM ws_changes WHERE seq > ?"
+    args: list = [after]
+    if chart_id:
+        q += " AND chart_id = ?"
+        args.append(chart_id)
+    rows = c.execute(q + " ORDER BY seq LIMIT 200", args).fetchall()
+    return [{"seq": s, "chart_id": ch, "revision": rv, "actor": a, "changed": json.loads(f), "at": t}
+            for s, ch, rv, a, f, t in rows]
+
+
+def mark_following(chart_id: str) -> None:
+    with _lock:
+        _followers[chart_id] = time.time()
+
+
+def snapshot(c: sqlite3.Connection, chart_id: str) -> dict:
+    """The chart's state and the change-log cursor, read in one transaction: following changes from `cursor`
+    loses nothing committed after this snapshot (durable cursor, 0D)."""
+    get(c, chart_id)
+    c.execute("BEGIN")
+    try:
+        state = _row(c.execute("SELECT * FROM ws_charts WHERE chart_id=?", (chart_id,)).fetchone())
+        cur = cursor(c)
+    finally:
+        c.execute("COMMIT")
+    return {"state": _with_presentation(state), "cursor": cur}
