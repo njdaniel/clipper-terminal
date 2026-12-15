@@ -323,7 +323,7 @@ document.addEventListener("keydown", (e) => {
 // The service holds this chart's state of record (symbol, timeframe, chart type, indicators) with a revision.
 // The page loads it, sends its own changes with the revision it expects, and follows the change log from its
 // snapshot cursor, so changes made elsewhere (CLI, an agent over MCP, another window) show up here.
-const cid = chartId || "main";
+const cid = chartId ? `chart-${chartId}` : "main";   // the shell's window label; the service accepts main|chart-N|bN
 let rev = 0, cursor = 0;
 const wsPath = `/v1/workspace/charts/${encodeURIComponent(cid)}`;
 
