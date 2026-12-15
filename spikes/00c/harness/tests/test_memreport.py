@@ -33,7 +33,7 @@ def cycles(minutes=120, broken=()):
         ev.append({"event": "reconnect", "t": c + 90, "ok": "reconnect" not in broken})
         ev.append({"event": "transient_closed", "t": c + 400, "ok": "transient" not in broken})
     ev.append({"event": "workload_done", "t": 1_000_000 + 60 * minutes})
-    ev.append({"event": "shell_stopped", "t": 1_000_000 + 60 * minutes + 5, "webkit_left": []})
+    ev.append({"event": "shell_stopped", "t": 1_000_000 + 60 * minutes + 5, "webkit_left": [], "exit": -15})
     return ev
 
 
@@ -153,6 +153,10 @@ ev12 = cycles() + [{"event": "switch", "t": 1_000_000 + 1500, "rendered": True, 
 results.append(check("priming after warm-up is NOT RUN for 10.8", verdicts(trace(), ev12), {"10.8": "NOT RUN"}))
 
 results.append(check("no driver events is NOT RUN for 10.8", verdicts(trace(), []), {"10.8": "NOT RUN"}))
+
+ev13 = [dict(e, exit=-11) if e["event"] == "shell_stopped" else e for e in cycles()]
+results.append(check("a shell crash (SIGSEGV) fails stability", verdicts(trace(), ev13), {"stability": "FAIL"}))
+results.append(check("a clean stop passes stability", verdicts(trace(), cycles()), {"stability": "PASS"}))
 
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

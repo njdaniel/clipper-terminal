@@ -155,7 +155,24 @@ installed service, each a `clipper-job-*` user unit: all finished, 3,869 signals
 peak RSS 209.3-209.6 MiB, 0.9-1.6 s. A paper session started as a `clipper-session-*` unit, ran, and ended
 `drained` with no unresolved receipts and no unit left.
 
-## Order and milestones
+## Overnight rehearsal findings (2026-12-14/15, real desktop, from source; not official results)
+
+Run dir `~/vms/clipper-0b/build-0c-runs/20261214-2341/`. The workstation carried other work (load average 7-22).
+- **10.1:** no blank window in 40 launches (20 per DMABUF mode); all rendered on the RTX 4090 (`renderD129`).
+- **10.3:** first chart median 1.76 s cold / 1.35 s warm (DMABUF unset), 1.90 / 1.23 s (DMABUF=1).
+- **10.2:** DMABUF unset: 56-60 FPS average, p5 45-56 (PASS). DMABUF=1: the main window 24-39 FPS while the load
+  average was 20-22, rising as it fell; the detached window 54-62 (FAIL as measured; to rerun when quiet).
+  WebKit paces frames at 60 Hz even on the 165 Hz monitor.
+- **Crash 1 (user-visible): the shell segfaulted in `libatk-bridge-2.0` (the AT-SPI accessibility bridge) while
+  creating a detached window** (`clipper-shell[...]: segfault ... in libatk-bridge-2.0.so`, kernel log), 11 minutes
+  into the DMABUF-unset soak; once in about five detaches that night. The vdesk never hit it: it runs with
+  `NO_AT_BRIDGE=1`. Disabling the bridge would cost screen-reader users; for the maintainer (D17 escalation).
+- **Crash 2 (on teardown): WebKit's `SkiaGPUWorker` thread segfaults in `libnvidia-eglcore.so.580.159.03`** when a
+  web process shuts down (window closed, shell stopped): 58 kernel records, all during Clipper runs (perf
+  launches, vdesk trials, soak window closes). No visible effect seen (the process is exiting), but every closed
+  window ends in a crash; check 12 evidence.
+- The soak driver now records a crash (`workload_aborted`, the shell's exit) and still cleans up and reports;
+  memreport's `stability` verdict fails a run that crashed.
 
 | Milestone | Content | Who |
 |---|---|---|

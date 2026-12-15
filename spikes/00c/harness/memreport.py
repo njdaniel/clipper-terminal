@@ -38,6 +38,7 @@ How D27's words are made testable (harness interpretation, for review; revised a
   10.10 paper the paper session unit (clipper-session-*.service): the same growth and trend tests on its cgroup
               memory.current (includes page cache the unit charged).
   10.11       peak and steady PSS per group; the NautilusTrader worker peak as max VmHWM (RSS).
+  stability   FAIL if the workload aborted or the shell exited other than by the driver's SIGTERM (a crash).
 A verdict is PASS, FAIL or NOT RUN. Exit status: 0 all PASS, 1 any FAIL, 3 none FAIL but something NOT RUN.
 """
 from __future__ import annotations
@@ -246,6 +247,11 @@ def report(samples, events, a):
     stopped = any(e["event"] == "shell_stopped" for e in events)
     out["orphans"] = {"verdict": "FAIL" if orphans else ("PASS" if stopped else "NOT RUN"), "pids": orphans,
                       **({} if stopped else {"reason": "no shell_stopped event: shell exit not observed"})}
+    # a crash ends the soak early: the run is not a pass, whatever the memory looked like until then
+    aborted = [e for e in events if e["event"] == "workload_aborted"]
+    crash = [e.get("exit") for e in events if e["event"] == "shell_stopped" and e.get("exit") not in (0, -15, None)]
+    out["stability"] = {"verdict": "FAIL" if aborted or crash else ("PASS" if stopped else "NOT RUN"),
+                        "workload_aborted": aborted, "shell_exit": crash or None}
     out["release"] = release(samples, events, t_judge)   # pairs in the warm-up are reported, not judged
     out["backtests"] = backtests(samples, events)
     sess: dict[str, list] = {}
@@ -276,6 +282,7 @@ def report(samples, events, a):
         "10.8": v8_verdict,
         "10.9": "FAIL" if "FAIL" in (out["release"]["verdict"], out["orphans"]["verdict"])
                 else ("NOT RUN" if "NOT RUN" in (out["release"]["verdict"], out["orphans"]["verdict"]) else "PASS"),
+        "stability": out["stability"]["verdict"],
         "10.10": out["backtests"]["verdict"],
         "10.10_paper": ps["verdict"],
         "10.11": "PASS" if all(out["groups"][g].get("peak_kib") is not None for g in RELEASE_GROUPS)

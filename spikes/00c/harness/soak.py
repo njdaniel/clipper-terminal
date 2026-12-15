@@ -272,10 +272,14 @@ class Soak:
             self.prime_caches(persistent)
             t_start = time.monotonic()
             k = 0
-            while time.monotonic() - t_start + a.cycle <= a.duration + 1:
-                k += 1
-                self.cycle(k, persistent, t_start + k * a.cycle)
-            self.event("workload_done", cycles=k)
+            try:
+                while time.monotonic() - t_start + a.cycle <= a.duration + 1:
+                    k += 1
+                    self.cycle(k, persistent, t_start + k * a.cycle)
+                self.event("workload_done", cycles=k)
+            except Exception as exc:  # noqa: BLE001 - e.g. the shell crashed: record it, clean up, still report
+                alive = shell_pid is not None and Path(f"/proc/{shell_pid}").exists()
+                self.event("workload_aborted", cycle=k, error=repr(exc)[:300], shell_alive=alive)
         finally:
             # each step on its own: one failure must not leave the shell running or the layout unrestored
             def step(name, fn):
