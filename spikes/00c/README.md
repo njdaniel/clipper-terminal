@@ -167,6 +167,8 @@ Run dir `~/vms/clipper-0b/build-0c-runs/20261214-2341/`. The workstation carried
   creating a detached window** (`clipper-shell[...]: segfault ... in libatk-bridge-2.0.so`, kernel log), 11 minutes
   into the DMABUF-unset soak; once in about five detaches that night. The vdesk never hit it: it runs with
   `NO_AT_BRIDGE=1`. Disabling the bridge would cost screen-reader users; for the maintainer (D17 escalation).
+  Not reproduced on the vdesk with the bridge on, an AT-SPI bus and registry running: 40 detach/close rounds, no
+  crash. So it needs something only the real session has (COSMIC's accessibility clients, XWayland, timing).
 - **Crash 2 (on teardown): WebKit's `SkiaGPUWorker` thread segfaults in `libnvidia-eglcore.so.580.159.03`** when a
   web process shuts down (window closed, shell stopped): 58 kernel records, all during Clipper runs (perf
   launches, vdesk trials, soak window closes). No visible effect seen (the process is exiting), but every closed
