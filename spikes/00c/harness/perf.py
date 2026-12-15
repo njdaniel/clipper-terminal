@@ -273,7 +273,8 @@ class Run:
             row["screenshot"] = shot.name
             row["stddev"] = screenshot("Clipper (0C spike)", shot)
             row["gpu_devices"] = gpu_devices(descendants(pid)) if pid else {}
-        row["blank"] = rec is None or row.get("stddev") is None or row["stddev"] < BLANK_STDDEV
+        # blank: no first chart, a screenshot with no structure in the chart area, or a chart with no data
+        row["blank"] = rec is None or row.get("stddev") is None or row["stddev"] < BLANK_STDDEV or not row.get("bars")
         row.update(self.stop(pid, proc))
         return row
 
@@ -314,6 +315,15 @@ class Run:
         return rows
 
 
+def avg_fps(r: dict) -> float:
+    secs = (r.get("elapsed_ms") or 0) / 1000 or r.get("seconds") or 0
+    return r["frames"] / secs if secs and r.get("frames") else 0.0
+
+
+def sustained(r: dict) -> float:
+    return min(x for x in (avg_fps(r), r.get("p5_fps") or 0, r.get("min_1s_fps")) if x is not None)
+
+
 def summarize(launches: list[dict], bench: list[dict], modes: list[str]) -> dict:
     out = {}
     for mode in modes:
@@ -327,22 +337,27 @@ def summarize(launches: list[dict], bench: list[dict], modes: list[str]) -> dict
                                      for k in ("cold", "warm") for v in [fc(k)]},
              "bench_runs": len(B), "bench_errors": len(Berr),
              "bench": [{"window": r["window"], "run": r["run"], "monitor": r.get("monitor"),
-                        "median_fps": round(r["median_fps"], 1), "p5_fps": round(r["p5_fps"], 1),
+                        "avg_fps": round(avg_fps(r), 1), "median_fps": round(r["median_fps"], 1),
+                        "p5_fps": round(r["p5_fps"], 1), "min_1s_fps": r.get("min_1s_fps"),
                         "p99_frame_ms": r.get("p99_frame_ms")} for r in B],
              "gpu_devices": sorted({d for r in L for v in (r.get("gpu_devices") or {}).values() for d in v}),
              "gl_renderer": sorted({r.get("gl_renderer") or r.get("gl") or "?" for r in L if "wall_to_first_chart_ms" in r})}
         if not B or Berr:
             m["10.2"] = "NOT RUN" if not B else "FAIL"
         else:
-            m["10.2"] = "PASS" if all(r["median_fps"] >= 30 for r in B) else "FAIL"
-            m["10.2_target_60_met"] = all(r["median_fps"] >= 60 for r in B)
+            # "sustained": frames over elapsed time >= 30, and the slow tail too (p5 of per-frame rate, or the worst
+            # 1 s window when the page reports it); the median alone hides a run that stalls (review, 2026-12-14)
+            m["10.2"] = "PASS" if all(sustained(r) >= 30 for r in B) else "FAIL"
+            m["10.2_target_60_met"] = all(avg_fps(r) >= 57 and sustained(r) >= 50 for r in B)   # vsync jitter
+            m["10.2_rule"] = "min(avg fps, p5 fps, worst 1 s window) >= 30 in every run; target: avg >= 57, that >= 50"
         out[mode] = m
     return out
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("build_dir")
+    ap.add_argument("build_dir", nargs="?")
+    ap.add_argument("--summarize-only", action="store_true", help="recompute summary.json from <out>'s jsonl files")
     ap.add_argument("--out", required=True)
     ap.add_argument("--modes", default="unset,1")
     ap.add_argument("--launches", type=int, default=10)
@@ -354,6 +369,17 @@ def main() -> int:
     modes = [m.strip() for m in a.modes.split(",") if m.strip()]
     if any(m not in ("unset", "1") for m in modes):
         sys.exit("modes: unset and/or 1")
+    if a.summarize_only:
+        out = Path(a.out)
+        rd = lambda n: [json.loads(l) for l in open(out / n) if l.strip()] if (out / n).exists() else []
+        summary = summarize(rd("launches.jsonl"), rd("bench.jsonl"), modes)
+        (out / "summary.json").write_text(json.dumps(summary, indent=1))
+        for mode, m in summary.items():
+            print(f"DMABUF={mode}: 10.1 {m['10.1']} ({m['blank']}/{m['launches']} blank)  10.2 {m['10.2']}  "
+                  f"target 60 {m.get('10.2_target_60_met')}  first chart {m['10.3_first_chart_ms']}")
+        return 1 if any("FAIL" in (m["10.1"], m["10.2"]) for m in summary.values()) else 0
+    if not a.build_dir:
+        sys.exit("build_dir is required")
     if (running := shells_in_this_session()):
         sys.exit(f"perf: a clipper-shell already runs in this session (pids {running}); stop it first")
     run = Run(a)

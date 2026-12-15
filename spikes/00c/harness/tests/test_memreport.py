@@ -5,6 +5,7 @@ import memreport as mr
 
 A = argparse.Namespace(warmup=900, level_window=300, final_window=600, cycle=600)
 MIB = 1024
+PIDS = {"shell": 100, "webviews": 200, "service": 300}
 
 
 def trace(level=lambda g, t: 300 * MIB, minutes=120, orphans_at=None, seed=1):
@@ -12,20 +13,34 @@ def trace(level=lambda g, t: 300 * MIB, minutes=120, orphans_at=None, seed=1):
     out = []
     for i in range(minutes + 1):
         t = 1_000_000 + 60 * i
-        groups = {g: {"pss_kib": int(level(g, t - 1_000_000) * (1 + rnd.uniform(-0.01, 0.01))), "n": 1}
-                  for g in ("shell", "webviews", "service")}
-        groups["workers"] = {"pss_kib": 0, "n": 0, "units": {}}
+        groups = {g: {"pss_kib": int(level(g, t - 1_000_000) * (1 + rnd.uniform(-0.01, 0.01))), "n": 1,
+                      "pids": [PIDS[g]]} for g in ("shell", "webviews", "service")}
+        groups["workers"] = {"pss_kib": 0, "n": 0, "pids": [], "units": {}}
         out.append({"t": t, "groups": groups, "orphan_webviews": [4242] if orphans_at == i else []})
     return out
 
 
-def cycles(minutes=120):
-    return [{"event": "cycle_start", "t": 1_000_000 + 600 * k} for k in range(minutes // 10)]
+def cycles(minutes=120, broken=()):
+    """cycle_start events plus a full workload in each cycle (steps named in `broken` fail), then the shell stops."""
+    ev = []
+    for k in range(minutes // 10):
+        c = 1_000_000 + 600 * k
+        ev.append({"event": "cycle_start", "t": c})
+        ev.append({"event": "release_baseline", "t": c + 1})
+        ev.append({"event": "transient_opened", "t": c + 5, "ok": "transient" not in broken})
+        ev.append({"event": "switch", "t": c + 30, "rendered": "switch" not in broken, "priming": False})
+        ev.append({"event": "bench", "t": c + 60, "median_fps": None if "bench" in broken else 60})
+        ev.append({"event": "reconnect", "t": c + 90, "ok": "reconnect" not in broken})
+        ev.append({"event": "transient_closed", "t": c + 400, "ok": "transient" not in broken})
+    ev.append({"event": "workload_done", "t": 1_000_000 + 60 * minutes})
+    ev.append({"event": "shell_stopped", "t": 1_000_000 + 60 * minutes + 5, "webkit_left": []})
+    return ev
 
 
 def releases(samples, factor=1.0):
-    # baseline at minute 30, after at minute 40 (after the 15-minute warm-up, so judged); optionally scale the after window to fake a non-release
-    b, af = 1_000_000 + 30 * 60, 1_000_000 + 40 * 60
+    # baseline at minute 30, after at minute 37 (after the 15-minute warm-up, and the cycle's transient window opens
+    # and closes in between, so judged); optionally scale the after window to fake a non-release
+    b, af = 1_000_000 + 30 * 60, 1_000_000 + 37 * 60
     for s in samples:
         if af <= s["t"] <= af + 120:
             for g in ("shell", "webviews", "service"):
@@ -89,6 +104,55 @@ for smp in s5:                                    # +50% after a release pair in
         smp["groups"]["service"]["pss_kib"] = int(smp["groups"]["service"]["pss_kib"] * 1.5)
 ev5 = cycles() + [{"event": "release_baseline", "t": 1_000_000 + 5 * 60}, {"event": "release_after", "t": 1_000_000 + 6 * 60}]
 results.append(check("a release pair inside the warm-up is not judged", verdicts(s5, ev5), {"10.9": "NOT RUN"}))
+
+# --- review findings (2026-12-14)
+s6 = trace()
+for smp in s6:                                    # the service dies at minute 60
+    if smp["t"] >= 1_000_000 + 60 * 60:
+        smp["groups"]["service"].update(pss_kib=0, n=0, pids=[])
+results.append(check("service dying mid-run fails 10.8 (presence)", verdicts(s6, cycles()), {"10.8": "FAIL"}))
+
+s7 = trace()
+for smp in s7:                                    # the service restarts at minute 60 (new pid, memory reset)
+    if smp["t"] >= 1_000_000 + 60 * 60:
+        smp["groups"]["service"]["pids"] = [301]
+results.append(check("service restarted mid-run fails 10.8 (presence)", verdicts(s7, cycles()), {"10.8": "FAIL"}))
+
+s8 = trace()
+for smp in s8:                                    # a persistent web process respawns at minute 80
+    if smp["t"] >= 1_000_000 + 80 * 60:
+        smp["groups"]["webviews"]["pids"] = [201]
+results.append(check("persistent web process replaced fails 10.8", verdicts(s8, cycles()), {"10.8": "FAIL"}))
+
+slow = trace(lambda g, t: 300 * MIB * (1 + (0.0045 * (t // 600) if g == "service" else 0)))
+r = mr.report(slow, cycles(), A)
+results.append(check("0.45%/cycle monotonic leak fails 10.8 (Mann-Kendall)", r["verdicts"], {"10.8": "FAIL"}))
+print("     service:", {k: r["groups"]["service"].get(k) for k in ("growth_pct", "trend_projected_pct", "mann_kendall_z")})
+
+for step in ("switch", "bench", "reconnect", "transient"):
+    results.append(check(f"workload without a working {step} is NOT RUN for 10.8",
+                         verdicts(trace(), cycles(broken=(step,))), {"10.8": "NOT RUN"}))
+
+ev9 = [e for e in cycles() if e["event"] != "shell_stopped"]
+s9 = trace(); results.append(check("no shell_stopped is NOT RUN for 10.9", verdicts(s9, ev9 + releases(s9)), {"10.9": "NOT RUN"}))
+
+s10 = trace()
+for smp in s10:                                   # one more WebKit process after the transient window closed
+    if 1_000_000 + 37 * 60 <= smp["t"]:
+        smp["groups"]["webviews"]["n"] = 2
+results.append(check("a web process left after close fails 10.9", verdicts(s10, cycles() + releases(s10)), {"10.9": "FAIL"}))
+
+s11 = trace(); ev11 = [e for e in cycles() if not (e["event"].startswith("transient") and 1_000_000 + 1800 <= e["t"] < 1_000_000 + 2400)]
+results.append(check("a release pair whose transient never opened is not judged",
+                     verdicts(s11, ev11 + releases(s11)), {"10.9": "NOT RUN"}))
+
+failed = bt([500 * MIB] * 20) + [{"event": "backtest_failed", "t": 2_000_100, "run": 21}]
+results.append(check("a failed backtest fails 10.10", verdicts(trace(), cycles() + failed), {"10.10": "FAIL"}))
+
+ev12 = cycles() + [{"event": "switch", "t": 1_000_000 + 1500, "rendered": True, "priming": True}]
+results.append(check("priming after warm-up is NOT RUN for 10.8", verdicts(trace(), ev12), {"10.8": "NOT RUN"}))
+
+results.append(check("no driver events is NOT RUN for 10.8", verdicts(trace(), []), {"10.8": "NOT RUN"}))
 
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
