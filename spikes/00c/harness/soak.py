@@ -99,6 +99,7 @@ class Soak:
 
     def switch(self, label: str) -> None:
         chart_id = "main" if label == "main" else label
+        priming = bool(self.prime)
         cur = self.series.get(label)
         while True:
             sym, tf = self.prime.pop() if self.prime else (self.rng.choice(SYMBOLS), self.rng.choice(TIMEFRAMES))
@@ -110,12 +111,22 @@ class Soak:
         code, body = self.clip("chart", "set", chart_id, "--symbol", sym, "--timeframe", tf)
         got = self.wait_report(label, ("first_chart",), 60) if code == 0 else None
         self.event("switch", window=label, symbol=sym, timeframe=tf, ok=code == 0, rendered=bool(got),
-                   priming=bool(self.prime), error=None if code == 0 else body)
+                   priming=priming, error=None if code == 0 else body)
 
     def reconnect(self, labels: list[str]) -> None:
         for label in labels:
             r = hctl.call({"cmd": "reconnect", "label": label})
-            self.event("reconnect", window=label, ok=r.get("ok"))
+            # the eval is only dispatched: ok means the page itself reported the reconnect
+            seen = self.wait_report(label, ("reconnect",), 15, harness=True) if r.get("ok") else None
+            self.event("reconnect", window=label, ok=bool(r.get("ok") and seen), dispatched=r.get("ok"))
+
+    def prime_caches(self, persistent: str) -> None:
+        """Visit every symbol/timeframe once before the cycles, so the service's bounded caches fill early."""
+        windows = ["main", persistent]
+        i = 0
+        while self.prime:
+            self.switch(windows[i % 2]); i += 1
+        self.event("priming_done", switches=i)
 
     def direct_job(self, sym: str, tf: str) -> str | None:
         job = "d" + os.urandom(6).hex()
@@ -125,8 +136,14 @@ class Soak:
         r = subprocess.run(["systemd-run", "--user", "--collect", f"--unit=clipper-job-{job}.service",
                             f"--setenv=XDG_STATE_HOME={self.build / 'sandbox/state'}", "--",
                             self.a.direct_backtest, "-I", "-c", boot, str(REPO / "spikes/00b/src"), job, spec],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, env=self.user_manager_env())
         return job if r.returncode == 0 else None
+
+    @staticmethod
+    def user_manager_env() -> dict:
+        """systemd-run --user must reach the real user manager, also from the vdesk (private runtime dir and bus)."""
+        run = f"/run/user/{os.getuid()}"
+        return dict(os.environ, XDG_RUNTIME_DIR=run, DBUS_SESSION_BUS_ADDRESS=f"unix:path={run}/bus")
 
     def backtest(self) -> None:
         if not self.backtests_ok:
@@ -234,8 +251,17 @@ class Soak:
             if a.paper:
                 code, body = self.clip("session", "start", "--seconds", str(int(a.duration + 600)))
                 paper = body.get("session") if code == 0 and isinstance(body, dict) else None
-                time.sleep(5)
-                c2, st = self.clip("session", "state", paper) if paper else (1, {})
+                status = None
+                for _ in range(20):                   # the session counts once the service reports it running
+                    if not paper:
+                        break
+                    time.sleep(1)
+                    _, rows = self.clip("sessions")
+                    status = next((r.get("status") for r in rows if isinstance(r, dict) and r.get("session") == paper),
+                                  None) if isinstance(rows, list) else None
+                    if status == "running":
+                        break
+                c2, st = (0, {}) if status == "running" else (1, {"status": status})
                 if paper and c2 != 0:                 # created but its worker did not come up: end it, record why
                     self.clip("session", "end", paper)
                     self.event("paper_unavailable", session=paper, error=st)
@@ -243,6 +269,7 @@ class Soak:
                 else:
                     self.event("paper_started" if paper else "paper_unavailable", session=paper,
                                error=None if paper else body)
+            self.prime_caches(persistent)
             t_start = time.monotonic()
             k = 0
             while time.monotonic() - t_start + a.cycle <= a.duration + 1:
@@ -250,18 +277,41 @@ class Soak:
                 self.cycle(k, persistent, t_start + k * a.cycle)
             self.event("workload_done", cycles=k)
         finally:
-            if sampler:
-                sampler.send_signal(signal.SIGTERM); sampler.wait(timeout=30)
-            if paper:
-                code, body = self.clip("session", "end", paper)
+            # each step on its own: one failure must not leave the shell running or the layout unrestored
+            def step(name, fn):
+                try:
+                    fn()
+                except Exception as exc:  # noqa: BLE001 - recorded, cleanup continues
+                    self.event("cleanup_error", step=name, error=repr(exc)[:300])
+
+            def stop_sampler():
+                sampler.send_signal(signal.SIGTERM)
+                try:
+                    sampler.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    sampler.kill(); sampler.wait(timeout=10)
+
+            def end_paper():
+                code, _ = self.clip("session", "end", paper)
                 self.event("paper_ended", session=paper, ok=code == 0)
-            if proc:
+
+            def stop_shell():
                 stopped = self.run.stop(shell_pid, proc)
                 self.event("shell_stopped", webkit_left=stopped["webkit_left_after_10s"], exit=stopped["exit"])
-            if saved is not None:
-                layout.write_bytes(saved)
-            elif layout.exists():
-                layout.unlink()
+
+            def restore_layout():
+                if saved is not None:
+                    layout.write_bytes(saved)
+                elif layout.exists():
+                    layout.unlink()
+
+            if sampler:
+                step("sampler", stop_sampler)
+            if paper:
+                step("paper", end_paper)
+            if proc:
+                step("shell", stop_shell)
+            step("layout", restore_layout)
         rep = subprocess.run([sys.executable, "-I", str(HERE / "memreport.py"), str(self.out / "mem.jsonl"),
                               "--events", str(self.out / "events.jsonl"), "--json", str(self.out / "report.json"),
                               *shlex.split(a.report_args or "")], capture_output=True, text=True)
@@ -282,7 +332,8 @@ def main() -> int:
     ap.add_argument("--backtests-per-cycle", type=int, default=2)
     ap.add_argument("--bench-seconds", type=float, default=30)
     ap.add_argument("--dmabuf", default="unset", choices=["unset", "1"])
-    ap.add_argument("--paper", action="store_true")
+    ap.add_argument("--paper", action=argparse.BooleanOptionalAction, default=True,
+                    help="keep a paper session up all run (D27; default on)")
     ap.add_argument("--direct-backtest", metavar="PYTHON", help="run backtest workers as user units with PYTHON")
     ap.add_argument("--seed", type=int, default=20261214)
     ap.add_argument("--cli")

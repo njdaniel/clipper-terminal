@@ -28,7 +28,8 @@ How D27's words are made testable (harness interpretation, for review; revised a
               the previous by more than 0.5%.
   10.9        release pairs whose baseline is after warm-up (earlier pairs are reported, not judged: the warm-up
               fills caches by design) and whose transient window opened and closed in between. For shell, webviews,
-              service: median over the 60 s before release_baseline vs median over the 120 s after release_after;
+              service: median over the 60 s before release_baseline vs median over the 120 s after release_after (cut at the next
+              cycle_start);
               after <= 1.10 x before, and no more WebKit processes after than before. No sample may list an
               orphaned webview; no shell_stopped event (WebKit left 10 s after the shell) means NOT RUN.
   10.10       >= 20 backtests, none failed and every one with signals matching: median of the last 5 peaks
@@ -158,15 +159,18 @@ def release(samples, events, judge_from=0.0):
             pairs.append((base, e["t"])); base = None
     if not pairs:
         return {"verdict": "NOT RUN", "reason": "no release_baseline/release_after pairs"}
+    starts = sorted(e["t"] for e in events if e["event"] == "cycle_start")
     rows = []
     for b, af in pairs:
+        # the "after" window ends where the next cycle begins (it opens windows again)
+        af_end = min([af + 120] + [c for c in starts if c > af])
         between = [e for e in events if b <= e["t"] <= af]
         exercised = any(e["event"] == "transient_opened" and e.get("ok") for e in between) and \
             any(e["event"] == "transient_closed" and e.get("ok") for e in between)
         row = {"baseline_t": b, "after_t": af, "exercised": exercised, "judged": b >= judge_from and exercised}
         for g in RELEASE_GROUPS:
             bs = [s for s in samples if b - 60 <= s["t"] <= b and s["groups"][g]["n"]]
-            as_ = [s for s in samples if af <= s["t"] <= af + 120 and s["groups"][g]["n"]]
+            as_ = [s for s in samples if af <= s["t"] < af_end and s["groups"][g]["n"]]
             if not bs or not as_:
                 row[g] = "NOT RUN"
                 continue
