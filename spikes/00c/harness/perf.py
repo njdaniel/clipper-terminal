@@ -253,7 +253,7 @@ class Run:
         return {"exit": proc.returncode, "webkit_left_after_10s": left}
 
     def launch(self, mode: str, kind: str, i: int) -> dict:
-        row = {"mode": mode, "kind": kind, "i": i}
+        row = {"mode": mode, "kind": kind, "i": i, "loadavg": [round(x, 2) for x in os.getloadavg()]}
         if kind == "cold":
             shutil.rmtree(self.cache, ignore_errors=True)
             row["resident_after_evict"] = evict([self.shell_bin, *WEBKIT_FILES])
@@ -293,7 +293,8 @@ class Run:
                 got = reports.wait(lambda r: r.get("window") == label and r["report"].get("trigger") == "harness"
                                    and r["report"].get("kind") in ("pan_zoom", "pan_zoom_error"),
                                    self.a.bench_seconds + 60)
-                row = {"mode": mode, "window": label, "run": k + 1, "monitor": got and got.get("monitor")}
+                row = {"mode": mode, "window": label, "run": k + 1, "monitor": got and got.get("monitor"),
+                       "loadavg": [round(x, 2) for x in os.getloadavg()]}
                 row.update(got["report"] if got else {"error": "no report", "hctl": rep})
                 rows.append(row)
 

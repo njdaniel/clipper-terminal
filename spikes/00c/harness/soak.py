@@ -94,6 +94,7 @@ class Soak:
         got = self.wait_report(label, ("pan_zoom", "pan_zoom_error"), self.a.bench_seconds + 60, harness=True)
         r = got["report"] if got else {}
         self.event("bench", window=label, median_fps=r.get("median_fps"), p5_fps=r.get("p5_fps"),
+                   p99_frame_ms=r.get("p99_frame_ms"), loadavg=[round(x, 2) for x in os.getloadavg()],
                    error=None if got else "no report")
 
     def switch(self, label: str) -> None:

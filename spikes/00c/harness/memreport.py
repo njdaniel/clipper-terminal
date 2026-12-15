@@ -18,7 +18,8 @@ How D27's words are made testable (harness interpretation, for review):
   10.8 trend  per-cycle medians after warm-up (cycles from cycle_start events, else fixed --cycle windows), at least
               4 cycles. Rising = Theil-Sen slope x (cycles - 1) >= 5% of L, or each of the last 4 cycle medians
               above the previous by more than 0.5% of L. Not rising is required.
-  10.9        for each release pair and each of shell, webviews, service: median over the 60 s before
+  10.9        for each release pair whose baseline is after warm-up (earlier pairs are reported, not judged:
+              the warm-up fills caches by design) and each of shell, webviews, service: median over the 60 s before
               release_baseline vs median over the 120 s after release_after; after <= 1.10 x before.
               No sample may list an orphaned webview.
   10.10       >= 20 backtest peaks (events, else worker cgroup memory.peak per unit from the samples):
@@ -83,7 +84,7 @@ def growth_and_trend(ser, t0, a, cycle_bounds):
     return out
 
 
-def release(samples, events):
+def release(samples, events, judge_from=0.0):
     pairs, base = [], None
     for e in events:
         if e["event"] == "release_baseline":
@@ -94,7 +95,7 @@ def release(samples, events):
         return {"verdict": "NOT RUN", "reason": "no release_baseline/release_after pairs"}
     rows, ok = [], True
     for b, af in pairs:
-        row = {"baseline_t": b, "after_t": af}
+        row = {"baseline_t": b, "after_t": af, "judged": b >= judge_from}
         for g in RELEASE_GROUPS:
             before = med([s["groups"][g]["pss_kib"] for s in samples if b - 60 <= s["t"] <= b and s["groups"][g]["n"]])
             after = med([s["groups"][g]["pss_kib"] for s in samples if af <= s["t"] <= af + 120 and s["groups"][g]["n"]])
@@ -105,8 +106,11 @@ def release(samples, events):
             row[g] = {"before_kib": before, "after_kib": after, "ratio": round(r, 3), "pass": r <= 1.10}
             ok = ok and r <= 1.10
         rows.append(row)
-    any_missing = any(row[g] == "NOT RUN" for row in rows for g in RELEASE_GROUPS)
-    verdict = "FAIL" if any(isinstance(row[g], dict) and not row[g]["pass"] for row in rows for g in RELEASE_GROUPS) \
+    judged = [row for row in rows if row["judged"]]
+    if not judged:
+        return {"verdict": "NOT RUN", "reason": "no release pair after warm-up", "pairs": rows}
+    any_missing = any(row[g] == "NOT RUN" for row in judged for g in RELEASE_GROUPS)
+    verdict = "FAIL" if any(isinstance(row[g], dict) and not row[g]["pass"] for row in judged for g in RELEASE_GROUPS) \
         else ("NOT RUN" if any_missing else "PASS")
     return {"verdict": verdict, "pairs": rows}
 
@@ -150,7 +154,7 @@ def report(samples, events, a):
     orphans = sorted({p for s in samples for p in s.get("orphan_webviews", [])} |
                      {p for e in events if e["event"] == "shell_stopped" for p in e.get("webkit_left", [])})
     out["orphans"] = {"verdict": "FAIL" if orphans else "PASS", "pids": orphans}
-    out["release"] = release(samples, events)
+    out["release"] = release(samples, events, t0 + a.warmup)   # pairs in the warm-up are reported, not judged
     out["backtests"] = backtests(samples, events)
     sess: dict[str, list] = {}
     for smp in samples:

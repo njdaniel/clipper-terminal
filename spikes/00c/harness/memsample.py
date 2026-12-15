@@ -154,6 +154,7 @@ class Sampler:
                                         if pid in table and table[pid]["comm"] in WEBKIT_KIND and not (sh & live_shells))
         self.webkit_shells = {pid: sh for pid, sh in self.webkit_shells.items() if pid in table}
         rec["gpu_used_mib"] = gpu_used_mib()
+        rec["loadavg"] = [round(x, 2) for x in os.getloadavg()]   # other work on the machine, for reading the run
         rec["mem_available_kib"] = int(next(l.split()[1] for l in open("/proc/meminfo") if l.startswith("MemAvailable")))
         return rec
 

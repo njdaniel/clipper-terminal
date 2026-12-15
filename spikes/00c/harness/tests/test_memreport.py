@@ -24,7 +24,7 @@ def cycles(minutes=120):
 
 
 def releases(samples, factor=1.0):
-    # baseline at minute 30, after at minute 40; optionally scale the after window to fake a non-release
+    # baseline at minute 30, after at minute 40 (after the 15-minute warm-up, so judged); optionally scale the after window to fake a non-release
     b, af = 1_000_000 + 30 * 60, 1_000_000 + 40 * 60
     for s in samples:
         if af <= s["t"] <= af + 120:
@@ -82,6 +82,13 @@ def with_session(samples, rise=0.0):
 results.append(check("flat paper session passes", verdicts(with_session(trace()), cycles()), {"10.10_paper": "PASS"}))
 results.append(check("10%/2h paper session rise fails", verdicts(with_session(trace(), 0.10), cycles()), {"10.10_paper": "FAIL"}))
 results.append(check("no paper session is NOT RUN", verdicts(trace(), cycles()), {"10.10_paper": "NOT RUN"}))
+
+s5 = trace()
+for smp in s5:                                    # +50% after a release pair inside the warm-up
+    if 1_000_000 + 6 * 60 <= smp["t"] <= 1_000_000 + 8 * 60:
+        smp["groups"]["service"]["pss_kib"] = int(smp["groups"]["service"]["pss_kib"] * 1.5)
+ev5 = cycles() + [{"event": "release_baseline", "t": 1_000_000 + 5 * 60}, {"event": "release_after", "t": 1_000_000 + 6 * 60}]
+results.append(check("a release pair inside the warm-up is not judged", verdicts(s5, ev5), {"10.9": "NOT RUN"}))
 
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
