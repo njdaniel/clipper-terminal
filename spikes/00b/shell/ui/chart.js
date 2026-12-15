@@ -179,7 +179,22 @@ async function load() {
   return { symbol: st.symbol, timeframe: st.timeframe, bars: b.t.length, chart_type: st.ctype,
            indicators: [...st.inds], fetch_ms: t1 - t0, total_ms: t2 - t0 };
 }
-const reload = () => load().then((r) => report({ kind: "first_chart", ...r })).catch((e) => status("error: " + e));
+// Which GPU WebKit renders with (proof 0C, Q3: recorded, not forced). The chart draws with canvas 2D; this asks a
+// throwaway WebGL context for the driver's renderer string, then releases it.
+const glInfo = (() => {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl");
+    if (!gl) return { gl: "unavailable" };
+    const x = gl.getExtension("WEBGL_debug_renderer_info");
+    const out = { gl_vendor: gl.getParameter(x ? x.UNMASKED_VENDOR_WEBGL : gl.VENDOR),
+                  gl_renderer: gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) };
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return out;
+  } catch (e) { return { gl: "error: " + e }; }
+})();
+const reload = () => load().then((r) => report({ kind: "first_chart", ...r, ...glInfo, device_pixel_ratio: devicePixelRatio,
+                                                 viewport: [innerWidth, innerHeight] }))
+  .catch((e) => status("error: " + e));
 
 // ---------------------------------------------------------------- legend
 const fmt = (x) => (x === undefined || x === null ? "–" : Math.abs(x) >= 1000 ? x.toFixed(2) : x.toPrecision(5).replace(/\.?0+$/, ""));

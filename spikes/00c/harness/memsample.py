@@ -29,7 +29,7 @@ import time
 
 UID = os.getuid()
 WORKER_UNIT = re.compile(r"/(clipper-(?:job|session)-[^/]+\.service)(?:/|$)")
-WEBKIT_KIND = {"WebKitWebProces": "web", "WebKitNetworkPr": "network", "WebKitGPUProcess": "gpu"}
+WEBKIT_KIND = {"WebKitWebProces": "web", "WebKitNetworkPr": "network", "WebKitGPUProces": "gpu"}   # comm is cut to 15 characters
 
 
 def read(path: str) -> str | None:

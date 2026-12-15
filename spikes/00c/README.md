@@ -57,7 +57,7 @@ median, p5 and p1 FPS and p99/max frame time from `requestAnimationFrame` deltas
 | `memreport.py` | D27 verdicts from the JSONL: warm-up, plateau growth, cross-cycle trend, release, orphans, per-run backtest peaks; `tests/test_memreport.py` | C0, built |
 | shell harness channel + `hctl.py` | `CLIPPER_HARNESS=1` socket: `windows`, `detach`, `close chart-*`, `bench` without input (Q1). Tested on vdesk 2026-12-14; a normal launch removes a stale socket (13.6) | C0, built |
 | `backtest_worker.py` (in `clipper_spike`) | Q2: one NautilusTrader `BacktestEngine` per process over fixture bars, long-only SMA(10/30) cross; checks its signals against the service's `/v1/trades` rule; records peak RSS (VmHWM). `POST /v1/jobs {"kind": "backtest", "spec": {...}}`, `clipper job start --backtest`. Engine-free checks: `tests/test_backtest_spec.py` | C0, built |
-| `perf.sh` | Cold/warm launches × `WEBKIT_DISABLE_DMABUF_RENDERER` unset/1; blank-window check; first-chart and pan/zoom reports | C2 |
+| `perf.py` | Cold/warm launches × `WEBKIT_DISABLE_DMABUF_RENDERER` unset/1 (cold = file pages evicted with `posix_fadvise`, residency recorded with `mincore`, WebKit cache cleared); blank check on the chart area of a read-only screenshot (`tests/test_blank.py`); first-chart time from the shell's report timestamp; benchmarks in the main and a detached window through the harness socket; GPU device nodes the WebKit processes hold open (Q3) | C0, built; real runs C2 |
 | `soak.sh` | D27 two-hour two-window workload | C4 |
 | `vdesk/` | Private Xvfb + xfwm4 desktop with its own D-Bus, runtime dir and service, for developing the harness; `xdrive.py` refuses any other display | C0, built |
 
@@ -69,9 +69,9 @@ Each sub-check runs in both renderer modes unless noted.
 
 | # | Sub-check | Pass | How |
 |---|---|---|---|
-| 10.1 | No blank window at startup | 10 cold + 10 warm launches: every main window shows a rendered chart (screenshot not uniform, `first_chart` report) | `perf.sh` |
-| 10.2 | Pan/zoom FPS | median ≥ 30 FPS sustained in every run, p5 reported; target 60 | `perf.sh`, 5 runs × main and detached window |
-| 10.3 | First chart time, cold and warm | Recorded (no threshold in the spec) | `perf.sh` |
+| 10.1 | No blank window at startup | 10 cold + 10 warm launches: every main window reports `first_chart` within 30 s and its chart area is not uniform (pixel standard deviation ≥ 0.01) | `perf.py` |
+| 10.2 | Pan/zoom FPS | median ≥ 30 FPS sustained in every run, p5 reported; target 60 | `perf.py`, 5 runs × main and detached window |
+| 10.3 | First chart time, cold and warm | Recorded (no threshold in the spec) | `perf.py` |
 | 10.4 | Two windows on two monitors: detach, restore after relaunch | Detached window on DP-4 comes back on DP-4 at the same geometry after quit + relaunch | maintainer checklist; `chart_restored` event + window geometry |
 | 10.5 | Monitor unplugged | With DP-4 unplugged at launch, the window lands on the primary monitor, fully visible; `chart_restore_fallback` | maintainer checklist |
 | 10.6 | Resize and DPI change | Window resize and a COSMIC scale change (100% ↔ 125%) re-render without blank or stretched content; `devicePixelRatio` recorded | maintainer checklist + screenshots |
@@ -87,6 +87,17 @@ Worker trial on the pinned engine (2.0.0rc9, scratch venv, 2026-12-14; not a res
 each worker's own VmHWM (with the unit's cgroup `memory.peak` as a cross-check), not the sampler.
 Through the service the worker needs an installed runtime (`/opt/clipper/<v>/venv`), so the end-to-end job path is
 exercised with the 0.0.6 packages (C1).
+
+Harness trial on the vdesk (2026-12-14; mechanics only, no GPU, numbers do not count): 8 launches in both modes,
+none blank; benchmarks ran in the main and a detached window through the socket. Findings for the real runs:
+- WebKit masks the WebGL renderer string ("Apple GPU"), so Q3 is recorded from the device nodes the WebKit
+  processes hold open (`renderD129:nvidia`, `/dev/nvidia*`), not from the page.
+- A whole-window standard deviation cannot catch a blank chart: a window with only its toolbar drawn scores 0.17,
+  above a real chart's 0.10. The check measures the chart area.
+- The page's clock is coarsened to 1 ms, so frame times are whole milliseconds and FPS values come in steps
+  (58.8, 62.5); p99 frame time is recorded alongside.
+- Pages a running process has mapped cannot be evicted: with another WebKitGTK app open, the WebKit libraries stay
+  resident, so a "cold" launch is only shell-cold. Residency after eviction is recorded per launch.
 
 D27 also names a 2-hour replay-fed paper session that must plateau; it is listed under 10.10 and depends on Q2.
 
