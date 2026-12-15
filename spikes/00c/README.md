@@ -206,6 +206,13 @@ Run dir `~/vms/clipper-0b/build-0c-runs/20261214-2341/`. The workstation carried
   web processes, so the leak is on the real path too. The same pattern (thousands of `sync_file`s, then
   exhaustion) is reported for other apps on NVIDIA explicit sync (KDE bug 497424, NVIDIA forum), so it may be
   the driver rather than WebKit. Check 12 / D17 evidence: the default renderer cannot run for hours on this GPU.
+- **Real-desktop leak rate (2026-12-15 10:07–10:15, one soak cycle, DMABUF unset, per-process fd watch every
+  30 s; stopped after one cycle at the maintainer's request so windows stopped opening on their screen).** The two
+  long-lived web processes gained about 25,000–29,000 `sync_file`s a minute each while the soak alternated
+  benchmarks between them (to 155,758 and 168,323 after seven minutes): roughly 450 a second while animating,
+  three times the vdesk rate. The transient window's process stopped at 139 once idle. The shell (1), network
+  process (0), XWayland (2–3) and cosmic-comp (11–17) stayed flat. At this rate a web process reaches the
+  1,048,576 limit in about 40 minutes of soak load, which fits soak 3's stall at 52 minutes.
 - **What grows in the shell (real desktop, soak 3, 02:16 → 03:54).** Total PSS 85.6 → 103.2 MiB, of which attached
   SysV shared memory (X11 MIT-SHM segments) 6.0 → 20.8 MiB and the heap 9.2 → 11.9 MiB; every library mapping was
   flat. So the per-window cost is mostly shared-memory image buffers the shell keeps attached after a window
