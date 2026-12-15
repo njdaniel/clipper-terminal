@@ -165,6 +165,10 @@ async def database_or_io_error(request: Request, exc: Exception):
 
 class JobRequest(BaseModel):
     seconds: float = 60
+    # proof 0C (Q2): "backtest" runs clipper_spike.backtest_worker (a NautilusTrader BacktestEngine over fixture
+    # bars); the default stays 0B's synthetic sleep worker, so 0B's checks are unchanged
+    kind: str = "sleep"
+    spec: dict = Field(default_factory=dict)
 
 
 class BootstrapRequest(BaseModel):
@@ -216,7 +220,17 @@ def start_job(req: JobRequest):
         python = str(paths.RUNTIMES_ROOT / runtime / "venv/bin/python")
         job_id = uuid.uuid4().hex[:12]
         unit = f"clipper-job-{job_id}.service"
-        exec_start = [python, "-I", "-m", "clipper_spike.worker", job_id, str(req.seconds)]
+        if req.kind == "backtest":
+            from . import backtest_worker
+            try:
+                spec = backtest_worker.parse_spec(json.dumps(req.spec))
+            except (ValueError, TypeError, KeyError) as e:
+                return JSONResponse(status_code=400, content={"error": "bad_backtest_spec", "detail": str(e)})
+            exec_start = [python, "-I", "-m", "clipper_spike.backtest_worker", job_id, json.dumps(spec, sort_keys=True)]
+        elif req.kind == "sleep":
+            exec_start = [python, "-I", "-m", "clipper_spike.worker", job_id, str(req.seconds)]
+        else:
+            return JSONResponse(status_code=400, content={"error": "unknown_job_kind", "known": ["sleep", "backtest"]})
         with db() as c:
             c.execute("INSERT INTO launch_intents VALUES (?,?,?,?,?,?,?)",
                       (job_id, unit, runtime, json.dumps(exec_start), "starting", None, time.time()))

@@ -56,6 +56,7 @@ median, p5 and p1 FPS and p99/max frame time from `requestAnimationFrame` deltas
 | `memsample.py` | Every N s: PSS (`smaps_rollup`) per process group (shell, webviews, service, workers by cgroup), process counts, GPU memory → JSONL | C0, built |
 | `memreport.py` | D27 verdicts from the JSONL: warm-up, plateau growth, cross-cycle trend, release, orphans, per-run backtest peaks; `tests/test_memreport.py` | C0, built |
 | shell harness channel + `hctl.py` | `CLIPPER_HARNESS=1` socket: `windows`, `detach`, `close chart-*`, `bench` without input (Q1). Tested on vdesk 2026-12-14; a normal launch removes a stale socket (13.6) | C0, built |
+| `backtest_worker.py` (in `clipper_spike`) | Q2: one NautilusTrader `BacktestEngine` per process over fixture bars, long-only SMA(10/30) cross; checks its signals against the service's `/v1/trades` rule; records peak RSS (VmHWM). `POST /v1/jobs {"kind": "backtest", "spec": {...}}`, `clipper job start --backtest`. Engine-free checks: `tests/test_backtest_spec.py` | C0, built |
 | `perf.sh` | Cold/warm launches × `WEBKIT_DISABLE_DMABUF_RENDERER` unset/1; blank-window check; first-chart and pan/zoom reports | C2 |
 | `soak.sh` | D27 two-hour two-window workload | C4 |
 | `vdesk/` | Private Xvfb + xfwm4 desktop with its own D-Bus, runtime dir and service, for developing the harness; `xdrive.py` refuses any other display | C0, built |
@@ -79,6 +80,13 @@ Each sub-check runs in both renderer modes unless noted.
 | 10.9 | Release | Closing detached windows and finishing jobs: shell, webview and service within 10% of the pre-cycle baseline; no orphaned webview processes | `soak.sh` + `memreport.py` |
 | 10.10 | Engine | 20 sequential fixture backtests in fresh workers, no rise in per-run peak; peak reported (Q2: real `BacktestEngine` worker) | `memsample.py` |
 | 10.11 | Reporting | Peak and steady-state PSS per group, NautilusTrader separately | `memreport.py` |
+
+Worker trial on the pinned engine (2.0.0rc9, scratch venv, 2026-12-14; not a result): SYNA 1m, 100 000 bars,
+3 869 signals matching the service's rule, 3 869 fills, about 0.27 s in `engine.run()`, 0.74 s in all, peak RSS
+219 MiB in three fresh processes (spread 0.1%). A run is far shorter than the 60 s sampling interval, so 10.10 uses
+each worker's own VmHWM (with the unit's cgroup `memory.peak` as a cross-check), not the sampler.
+Through the service the worker needs an installed runtime (`/opt/clipper/<v>/venv`), so the end-to-end job path is
+exercised with the 0.0.6 packages (C1).
 
 D27 also names a 2-hour replay-fed paper session that must plateau; it is listed under 10.10 and depends on Q2.
 

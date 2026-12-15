@@ -1,7 +1,7 @@
 """`clipper` CLI for the proof 0B spike. Talks to the service only over the Unix socket (never TCP), checks
 the server's UID and the protocol version on every call.
 
-  clipper status | jobs | job start [--seconds N] | service start | service stop [--yes] | hello
+  clipper status | jobs | job start [--seconds N] [--backtest [--symbol S] [--timeframe T] [--bars N]] | service start | service stop [--yes] | hello
   clipper sessions | session start [--seconds N] [--fault F] [--no-launch] | session launch ID [--fault F]
   clipper session end ID | stop ID | control ID | state ID
   clipper session order ID [--side S --qty Q --price P --delay D --fill-after S]
@@ -86,7 +86,12 @@ def main() -> int:
     for name in ("status", "jobs", "hello", "whoami"):
         sub.add_parser(name)
     job = sub.add_parser("job").add_subparsers(dest="sub", required=True)
-    job.add_parser("start").add_argument("--seconds", type=float, default=60)
+    js = job.add_parser("start")
+    js.add_argument("--seconds", type=float, default=60)
+    js.add_argument("--backtest", action="store_true", help="NautilusTrader fixture backtest (proof 0C) instead of 0B's sleep worker")
+    js.add_argument("--symbol")
+    js.add_argument("--timeframe")
+    js.add_argument("--bars", type=int)
     svc = sub.add_parser("service").add_subparsers(dest="sub", required=True)
     svc.add_parser("start")
     svc.add_parser("stop").add_argument("--yes", action="store_true")
@@ -188,7 +193,11 @@ def main() -> int:
         elif a.cmd == "jobs":
             code, body = native_request("GET", "/v1/jobs")
         elif a.cmd == "job":
-            code, body = native_request("POST", "/v1/jobs", {"seconds": a.seconds})
+            if a.backtest:
+                spec = {k: v for k, v in (("symbol", a.symbol), ("timeframe", a.timeframe), ("bars", a.bars)) if v is not None}
+                code, body = native_request("POST", "/v1/jobs", {"kind": "backtest", "spec": spec})
+            else:
+                code, body = native_request("POST", "/v1/jobs", {"seconds": a.seconds})
         elif a.cmd == "service" and a.sub == "start":
             return subprocess.run(["systemctl", "--user", "start", "clipper.service"]).returncode
         elif a.cmd == "service":
