@@ -193,10 +193,19 @@ Run dir `~/vms/clipper-0b/build-0c-runs/20261214-2341/`. The workstation carried
   `SkiaGPUWorker` teardown segfault. From then on no page in the shell reported again: every benchmark returned no
   report, switches applied but never rendered, reconnects failed, and new transient windows did not report either.
   The shell did not crash (stability PASS) and backtests kept running. Six of ten cycles therefore did not count:
-  10.8 NOT RUN, 10.10 NOT RUN (fewer than 20 backtests), 10.11 PASS. Which process hit EMFILE is not known
-  (shell, web processes, XWayland and the compositor all have a 1,048,576 limit); the harness now records open
-  file descriptors per group in every sample. In practice this is a frozen chart after under an hour of use with
+  10.8 NOT RUN, 10.10 NOT RUN (fewer than 20 backtests), 10.11 PASS. The process that hit EMFILE was found the
+  next morning (below); the harness now records open file descriptors per group in every sample. In practice this is a frozen chart after under an hour of use with
   the default renderer: check 12 / D17 evidence alongside the teardown segfault.
+- **Which process ran out of file descriptors (found 2026-12-15, vdesk with the NVIDIA GPU, not software
+  rendering).** The WebKit web process, with DMABUF unset. It keeps every `anon_inode:sync_file` (GPU fence) it
+  creates: the main window's web process went from 149 to 34,372 open files over twelve rounds of a 20-second
+  pan/zoom benchmark plus a detach/close (about 2,900 per round, ~150 a second while animating, ~2.5 per frame);
+  a detached window's process gained 16 per round just loading. The shell, network process and service stayed
+  flat. With `WEBKIT_DISABLE_DMABUF_RENDERER=1` there are no `sync_file`s and counts stay flat. The maintainer's
+  own shell, idle for five hours on the real desktop with DMABUF unset, held 252 and 154 `sync_file`s in its two
+  web processes, so the leak is on the real path too. The same pattern (thousands of `sync_file`s, then
+  exhaustion) is reported for other apps on NVIDIA explicit sync (KDE bug 497424, NVIDIA forum), so it may be
+  the driver rather than WebKit. Check 12 / D17 evidence: the default renderer cannot run for hours on this GPU.
 - **What grows in the shell (real desktop, soak 3, 02:16 → 03:54).** Total PSS 85.6 → 103.2 MiB, of which attached
   SysV shared memory (X11 MIT-SHM segments) 6.0 → 20.8 MiB and the heap 9.2 → 11.9 MiB; every library mapping was
   flat. So the per-window cost is mostly shared-memory image buffers the shell keeps attached after a window
