@@ -173,6 +173,39 @@ Run dir `~/vms/clipper-0b/build-0c-runs/20261214-2341/`. The workstation carried
   web process shuts down (window closed, shell stopped): 58 kernel records, all during Clipper runs (perf
   launches, vdesk trials, soak window closes). No visible effect seen (the process is exiting), but every closed
   window ends in a crash; check 12 evidence.
+- **Soak 2 (`WEBKIT_DISABLE_DMABUF_RENDERER=1`, 2 h, 12 cycles, no crash).** Stability PASS, 10.10 backtests PASS
+  (24 runs, peak RSS 196–205 MiB, projected rise 0.16%), 10.11 PASS (no orphan webviews), 10.10_paper NOT RUN (the
+  dev service cannot start session workers). 10.8 FAIL and 10.9 FAIL:
+  - **Shell** rose every cycle: whole-cycle medians 92 → 104 MiB after the first cycle, then +0.4–0.5 MiB per cycle
+    to 108 MiB (Mann-Kendall z 3.9; growth 16.8% against the first cycle, 3.4% from cycle 2). Each release pair's
+    shell ratio is 1.004–1.006, i.e. a closed transient window leaves about 0.4 MiB behind.
+  - **Webviews** fell overall (-11%), but two of ten judged release pairs exceeded 1.10× (1.115, 1.149).
+  - **Service** rose 1.05 → 1.13 GiB in steps (+42 MiB at cycle 4, +20 MiB at cycle 7). This was the maintainer's
+    long-running dev service (old code, also serving the browser preview and MCP), not a fresh one; its growth
+    is not a clean measurement. The official soak uses a freshly started installed service.
+- **Where the shell's rise comes from (vdesk, software rendering, 60 rounds each).** Idle and `reconnect` rounds: flat.
+  Detach/close rounds: +28 KiB per round after the first 20, flat again when idle. So window churn is the cause,
+  but on the vdesk it costs a fifteenth of what it costs on the real desktop (see the next soak for where it goes). One unbounded list in the shell (`served`, one entry with
+  the full CSP per asset load, about 2 KiB per window) is now capped at 256 entries.
+- **Soak 3 (DMABUF unset, 2 h, fixed driver): rendering stopped after 52 minutes.** Cycles 1–5 ran normally
+  (58.8 FPS median in both windows). At 02:57–02:59 the NVIDIA DRM driver logged `Attempt to wait on invalid sync
+  FD: -24` (-24 is EMFILE, "too many open files") and `Failed to create sync file from fence`, four minutes after a
+  `SkiaGPUWorker` teardown segfault. From then on no page in the shell reported again: every benchmark returned no
+  report, switches applied but never rendered, reconnects failed, and new transient windows did not report either.
+  The shell did not crash (stability PASS) and backtests kept running. Six of ten cycles therefore did not count:
+  10.8 NOT RUN, 10.10 NOT RUN (fewer than 20 backtests), 10.11 PASS. Which process hit EMFILE is not known
+  (shell, web processes, XWayland and the compositor all have a 1,048,576 limit); the harness now records open
+  file descriptors per group in every sample. In practice this is a frozen chart after under an hour of use with
+  the default renderer: check 12 / D17 evidence alongside the teardown segfault.
+- **What grows in the shell (real desktop, soak 3, 02:16 → 03:54).** Total PSS 85.6 → 103.2 MiB, of which attached
+  SysV shared memory (X11 MIT-SHM segments) 6.0 → 20.8 MiB and the heap 9.2 → 11.9 MiB; every library mapping was
+  flat. So the per-window cost is mostly shared-memory image buffers the shell keeps attached after a window
+  closes, not GPU driver memory. The harness now records SysV shared memory per group.
+- **Second benchmark pass (04:06–04:16, desktop idle, load average about 2).** DMABUF unset: 60.0 FPS average in
+  both windows, p5 55.6. DMABUF=1: the detached window 62.3, but the main window 42.9–43.6 in all five runs (p5 40,
+  p99 frame 26 ms) with the machine idle, so the earlier 24–39 FPS was not only load. Both modes pass the 30 FPS
+  floor; DMABUF=1 misses the 60 FPS target in the main (larger) window. (This build predates the per-second floor,
+  so `min_1s_fps` is absent.)
 - The soak driver now records a crash (`workload_aborted`, the shell's exit) and still cleans up and reports;
   memreport's `stability` verdict fails a run that crashed.
 

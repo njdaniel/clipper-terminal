@@ -75,6 +75,29 @@ def mem(pid: int) -> tuple[int, int] | None:
     return vals.get("Pss", 0), vals.get("Rss", 0)
 
 
+def nfds(pid: int) -> int:
+    """Open file descriptors: the overnight rehearsal's soak stalled when sync-file creation failed with EMFILE."""
+    try:
+        return len(os.listdir(f"/proc/{pid}/fd"))
+    except OSError:
+        return 0
+
+
+def sysv_kib(pid: int) -> int:
+    """PSS of attached SysV shared memory (X11 MIT-SHM): where the shell's per-window growth showed up overnight."""
+    total, shm = 0, False
+    try:
+        with open(f"/proc/{pid}/smaps") as f:
+            for line in f:
+                if line[0] in "0123456789abcdef" and "-" in line.split(" ", 1)[0]:
+                    shm = "/SYSV" in line
+                elif shm and line.startswith("Pss:"):
+                    total += int(line.split()[1])
+    except OSError:
+        return 0
+    return total
+
+
 def descendants(root: int, table: dict[int, dict]) -> set[int]:
     kids: dict[int, list[int]] = {}
     for p in table.values():
@@ -138,7 +161,8 @@ class Sampler:
                 m = mem(pid)
                 if m:
                     pss += m[0]; rss += m[1]; alive.append(pid)
-            rec["groups"][g] = {"pss_kib": pss, "rss_kib": rss, "n": len(alive), "pids": alive}
+            rec["groups"][g] = {"pss_kib": pss, "rss_kib": rss, "n": len(alive), "pids": alive,
+                                "fds": sum(nfds(p) for p in alive), "sysv_shm_kib": sum(sysv_kib(p) for p in alive)}
         kinds: dict[str, dict] = {}
         for pid in rec["groups"]["webviews"]["pids"]:
             m = mem(pid) or (0, 0)

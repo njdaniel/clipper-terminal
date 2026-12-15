@@ -664,7 +664,13 @@ fn main() {
                 _ => (b"not found", "text/plain", 404),
             };
             let csp = csp_for(port);
-            state.served.lock().unwrap().push(serde_json::json!({ "path": path, "status": code, "csp": csp }));
+            {
+                // Keep only the most recent loads: every window load adds entries, and the 0C soak counts any
+                // steady rise in shell memory against D27.
+                let mut served = state.served.lock().unwrap();
+                served.push(serde_json::json!({ "path": path, "status": code, "csp": csp }));
+                if served.len() > 256 { let extra = served.len() - 256; served.drain(..extra); }
+            }
             tauri::http::Response::builder()
                 .status(code)
                 .header("Content-Type", ctype)
