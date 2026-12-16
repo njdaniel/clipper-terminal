@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Proof 0C/0D dev wrapper: run `clipper` from source against the dev service started by dev-run.sh (same sandbox
+# state/config, so grants made with dev-clipper are the ones dev-clipper-mcp reads). Not installed, not shipped.
+#   spikes/00c/dev-clipper [args...]            (CLIPPER_DEV_BUILD overrides ~/vms/clipper-0b/build-0c)
+set -euo pipefail
+REPO=$(cd "$(dirname "$0")/../.." && pwd)
+B=$(realpath "${CLIPPER_DEV_BUILD:-$HOME/vms/clipper-0b/build-0c}")
+export XDG_STATE_HOME="$B/sandbox/state" XDG_DATA_HOME="$B/sandbox/data" XDG_CONFIG_HOME="$B/sandbox/config"
+exec "$B/dev-venv/bin/python" -I -c \
+  'import sys; sys.path.insert(0, sys.argv[1]); sys.argv = ["clipper", *sys.argv[2:]]; from clipper_spike.cli import main; sys.exit(main())' \
+  "$REPO/spikes/00b/src" "$@"

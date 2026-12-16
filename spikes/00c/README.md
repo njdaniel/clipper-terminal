@@ -1,0 +1,247 @@
+# Phase 0 · proof 0C: display, GPU and memory (plan)
+
+**Status:** plan drafted 2026-12-14, not yet approved. Harness under construction (C0). No measured results yet.
+**Issue:** #6 (parent #3; architecture #1 / PR #2).
+**Specification:** the [pinned revision-4 validation spec](https://github.com/njdaniel/clipper-terminal/blob/899859b8465be65121a6887d217ef20a68cf3d5f/docs/architecture/desktop-validation.md#0c-display-gpu-and-memory-d7-d17-d26),
+checks 10–13. It is authoritative. Later accepted changes that bear on 0C are listed under
+[Changes since the pinned spec](#changes-since-the-pinned-spec).
+**Branch:** `spike/00c-display`, stacked on `spike/00b-packages-lifecycle`. Disposable spike code, not production.
+**Predecessor:** 0B: checks 5–9 pass (check 9 with three evidence gaps the maintainer accepted as known limits, 2026-12-12).
+
+**Rules:**
+- Synthetic OHLCV fixtures with provenance only (D25). No credentials, real accounts or real execution.
+- Every check is reported as PASS, FAIL or NOT RUN. Missing hardware or GPU access is NOT RUN, not PASS.
+- If XWayland fails, stop and escalate (D17). CEF only at the maintainer's direction. Native Wayland is diagnostic only.
+- **No synthetic input on the maintainer's desktop.** Harness automation never injects mouse or keyboard events into
+  the live session. Scripted work goes through the shell's harness channel (below), the service, the CLI or MCP.
+  Steps that need real input (two monitors, unplugging, DPI, tray) are done by the maintainer from a checklist while
+  the harness records. Mechanics are developed on a private Xvfb desktop (`spikes/00c/harness/vdesk/`), whose numbers
+  never count: it has no GPU.
+- The one exception is check 13's `xdotool` probe, which by definition injects input. It runs only with the
+  maintainer's explicit consent at run time, at a moment the maintainer chooses.
+
+## Changes since the pinned spec
+
+- **D27** (2026-11-26) supersedes D26's 1 GB cap: no fixed cap; the soak, steady-state, release and engine criteria
+  below are D27's. The pinned spec already cites D27.
+- **D25** synthetic data only; the 0C fixtures are `fixtures.py` v2 (seeded walk, SYNA–SYND, 1m–1d).
+
+## Environment (reference machine, recorded per run by `harness/env.sh`)
+
+| | 2026-12-14 |
+|---|---|
+| OS / kernel | Pop!_OS 24.04 LTS, 7.0.11 |
+| Desktop | COSMIC, cosmic-comp 1.0.0; XWayland 24.1.13 on `DISPLAY=:1` |
+| GPU | NVIDIA RTX 4090, driver 580.159.03; AMD Raphael iGPU also present (which one renders XWayland is recorded) |
+| Monitors | DP-6 3440×1440 (primary), DP-4 1920×1200 to its right |
+| WebKitGTK | libwebkit2gtk-4.1-0 2.52.6 (the shell links the system library) |
+| CPU / RAM | Ryzen 7 7700X, 61 GiB |
+
+Measured runs use the **0.0.6 packages installed on the workstation** (the maintainer runs `sudo apt install`).
+Development runs use the from-source tools in this directory (`dev-run.sh`, `dev-browser.py`).
+
+## The test load
+
+The chart workspace in `spikes/00b/shell/ui` (Lightweight Charts 5.3.0 over the service's synthetic bars), main
+window plus detached chart windows. It is a disposable test load: the real UI is Phase 3 (Epic 07).
+The pan/zoom protocol is the page's scripted gesture (`panZoomBenchmark`): 30 s, 10 000 visible bars ±20% zoom on a
+6 s cycle, panning across the loaded history on a 15 s cycle, one `setVisibleLogicalRange` per frame. It reports
+median, p5 and p1 FPS and p99/max frame time from `requestAnimationFrame` deltas.
+
+## Harness (`spikes/00c/harness/`)
+
+| Piece | What it does | State |
+|---|---|---|
+| `env.sh` | Versions, GPU/driver, monitors (mode, refresh, scale), session type, env flags → `env.json` | C0, built |
+| `memsample.py` | Every N s: PSS (`smaps_rollup`) per process group (shell, webviews, service, workers by cgroup), process counts, GPU memory → JSONL | C0, built |
+| `memreport.py` | D27 verdicts from the JSONL: warm-up, plateau growth, cross-cycle trend, release, orphans, per-run backtest peaks; `tests/test_memreport.py` | C0, built |
+| shell harness channel + `hctl.py` | `CLIPPER_HARNESS=1` socket: `windows`, `detach`, `close chart-*`, `bench` without input (Q1). Tested on vdesk 2026-12-14; a normal launch removes a stale socket (13.6) | C0, built |
+| `backtest_worker.py` (in `clipper_spike`) | Q2: one NautilusTrader `BacktestEngine` per process over fixture bars, long-only SMA(10/30) cross; checks its signals against the service's `/v1/trades` rule; records peak RSS (VmHWM). `POST /v1/jobs {"kind": "backtest", "spec": {...}}`, `clipper job start --backtest`. Engine-free checks: `tests/test_backtest_spec.py` | C0, built |
+| `perf.py` | Cold/warm launches × `WEBKIT_DISABLE_DMABUF_RENDERER` unset/1 (cold = file pages evicted with `posix_fadvise`, residency recorded with `mincore`, WebKit cache cleared); blank check on the chart area of a read-only screenshot (`tests/test_blank.py`); first-chart time from the shell's report timestamp; benchmarks in the main and a detached window through the harness socket; GPU device nodes the WebKit processes hold open (Q3) | C0, built; real runs C2 |
+| `soak.py` | D27 two-hour two-window workload: main + one persistent detached window; each 10-minute cycle opens and closes a transient detached window, and repeats pan/zoom benchmarks, CLI symbol/timeframe switches (pages follow the workspace), `reconnect` of both pages' live connections (harness socket; renews the bearer), fixture backtests; `--paper` keeps a paper session up all run. Writes the events `memreport.py` reads; records WebKit processes left 10 s after the shell stops | C0, built; real run C4 |
+| `vdesk/` | Private Xvfb + xfwm4 desktop with its own D-Bus, runtime dir and service, for developing the harness; `xdrive.py` refuses any other display | C0, built |
+
+## Checks, pass criteria and evidence
+
+### Check 10: XWayland (`GDK_BACKEND=x11`), `WEBKIT_DISABLE_DMABUF_RENDERER` unset and `=1`
+
+Each sub-check runs in both renderer modes unless noted.
+
+| # | Sub-check | Pass | How |
+|---|---|---|---|
+| 10.1 | No blank window at startup | 10 cold + 10 warm launches: every main window reports `first_chart` within 30 s and its chart area is not uniform (pixel standard deviation ≥ 0.01) | `perf.py` |
+| 10.2 | Pan/zoom FPS | median ≥ 30 FPS sustained in every run, p5 reported; target 60 | `perf.py`, 5 runs × main and detached window |
+| 10.3 | First chart time, cold and warm | Recorded (no threshold in the spec) | `perf.py` |
+| 10.4 | Two windows on two monitors: detach, restore after relaunch | Detached window on DP-4 comes back on DP-4 at the same geometry after quit + relaunch | maintainer checklist; `chart_restored` event + window geometry |
+| 10.5 | Monitor unplugged | With DP-4 unplugged at launch, the window lands on the primary monitor, fully visible; `chart_restore_fallback` | maintainer checklist |
+| 10.6 | Resize and DPI change | Window resize and a COSMIC scale change (100% ↔ 125%) re-render without blank or stretched content; `devicePixelRatio` recorded | maintainer checklist + screenshots |
+| 10.7 | Tray on COSMIC | Tray icon present; Open Clipper / Stop service / Quit shell work; closing the main window hides it to the tray | maintainer checklist |
+| 10.8 | Memory soak (D27) | Each group plateaus after 15 min warm-up; growth < 5% of post-warm-up level; no rise across cycles | `soak.py` + `memreport.py` |
+| 10.9 | Release | Closing detached windows and finishing jobs: shell, webview and service within 10% of the pre-cycle baseline; no orphaned webview processes | `soak.py` + `memreport.py` |
+| 10.10 | Engine | 20 sequential fixture backtests in fresh workers, no rise in per-run peak; peak reported (Q2: real `BacktestEngine` worker) | `memsample.py` |
+| 10.11 | Reporting | Peak and steady-state PSS per group, NautilusTrader separately | `memreport.py` |
+
+Worker trial on the pinned engine (2.0.0rc9, scratch venv, 2026-12-14; not a result): SYNA 1m, 100 000 bars,
+3 869 signals matching the service's rule, 3 869 fills, about 0.27 s in `engine.run()`, 0.74 s in all, peak RSS
+219 MiB in three fresh processes (spread 0.1%). A run is far shorter than the 60 s sampling interval, so 10.10 uses
+each worker's own VmHWM (with the unit's cgroup `memory.peak` as a cross-check), not the sampler.
+Through the service the worker needs an installed runtime (`/opt/clipper/<v>/venv`), so the end-to-end job path is
+exercised with the 0.0.6 packages (C1).
+
+Harness trial on the vdesk (2026-12-14; mechanics only, no GPU, numbers do not count): 8 launches in both modes,
+none blank; benchmarks ran in the main and a detached window through the socket. Findings for the real runs:
+- WebKit masks the WebGL renderer string ("Apple GPU"), so Q3 is recorded from the device nodes the WebKit
+  processes hold open (`renderD129:nvidia`, `/dev/nvidia*`), not from the page.
+- A whole-window standard deviation cannot catch a blank chart: a window with only its toolbar drawn scores 0.17,
+  above a real chart's 0.10. The check measures the chart area.
+- The page's clock is coarsened to 1 ms, so frame times are whole milliseconds and FPS values come in steps
+  (58.8, 62.5); p99 frame time is recorded alongside.
+- Pages a running process has mapped cannot be evicted: with another WebKitGTK app open, the WebKit libraries stay
+  resident, so a "cold" launch is only shell-cold. Residency after eviction is recorded per launch.
+
+D27 also names a 2-hour replay-fed paper session that must plateau: `soak.py --paper` keeps one up all run and
+`memreport.py` applies the 10.8 growth and trend tests to its unit's cgroup memory (verdict `10.10_paper`).
+
+Soak trial on the vdesk (2026-12-14; compressed 12-minute run, no GPU and no installed runtime, numbers do not
+count): 46 benchmarks, 44 switches, 40 reconnects, 6 transient windows, no orphaned WebKit process. Findings:
+- **The service's caches grow per symbol and timeframe.** `fixtures.series`, `indicators.full` and two more are
+  bounded `lru_cache`s; each new combination the workload reaches adds about 60 MiB (127 → 482 MiB over the trial,
+  in steps). That is a plateau at all 20 combinations, not a leak, but a random walk that reaches a combination late
+  reads as growth and as a failed release. **Harness choice, for review:** the soak's first switches visit every
+  combination once (seeded order), so the caches fill inside D27's warm-up. The cache ceiling itself is reported.
+- The CLI wraps replies as `{"http_status", "body"}`; the first driver missed it and lost a started paper session
+  (fixed; a session whose worker does not come up is now ended).
+- A switch to the series a window already shows re-renders nothing; the driver now always changes series.
+
+### Check 11: native Wayland (diagnostic only)
+
+The same matrix with `CLIPPER_GDK_BACKEND=wayland`. Results are recorded, never a fallback, and do not change a
+check 10 verdict.
+
+### Check 12: if XWayland fails
+
+Stop and escalate to the maintainer (D17). Nothing in this plan works around a check 10 failure.
+
+### Check 13: webview least privilege
+
+| # | Sub-check | How |
+|---|---|---|
+| 13.1 | Commands declared through `AppManifest::commands` | `build.rs` and the generated ACL in the build |
+| 13.2 | A detached chart window is denied the main window's commands (`bootstrap`, `rebootstrap`, `report`, `detach_chart`) | page-side probe in a chart window; denial recorded by the shell |
+| 13.3 | `on_navigation` and `on_new_window` deny | probe navigations and `window.open`; `denied` list |
+| 13.4 | No token in arguments, logs, URLs or the bundle | scan `/proc/*/cmdline`, logs, window URLs, the installed package |
+| 13.5 | `xdotool` under XWayland vs Wayland (threat-model evidence) | consent-gated (see Rules). Preliminary, 2026-12-14: an XTEST pointer move + click sent from an X client on `DISPLAY=:1` was ignored by COSMIC's XWayland (pointer did not move). On a private Xvfb display XTEST drives the shell fully. |
+| 13.6 | The harness channel is absent from a normal launch | launch without the harness flag; channel not present |
+
+Static results on the 0.0.6 build (2026-12-14; preliminary, before the Codex review):
+- **13.1:** `build.rs` declares all seven commands through `AppManifest::commands`; the generated ACL
+  (`gen/schemas/capabilities.json`) grants `chart-*` windows only `chart_bootstrap`, `chart_report` and `chart_state`,
+  and `main` all seven.
+- **13.4 (package part):** both 0.0.6 packages extracted: no token-, secret- or key-named file outside third-party
+  libraries, no literal token assignment in the service, app or page, no `/home/` path in the shell binary. Bearers
+  are minted at run time (`secrets`), so the run-time part (`/proc/*/cmdline`, logs, URLs) still has to be checked.
+- **13.2 / 13.3:** `hctl.py probe chart-<n>` makes a detached chart window try `bootstrap`, `rebootstrap`, `report`,
+  `detach_chart`, `window.open` and a navigation, and report each result (`privilege_probe`); `hctl.py denied` returns
+  the shell's refused list. The 0B probe page covers an uncapable window, not a `chart-*` one. Vdesk, 2026-12-14:
+  all four commands "not allowed by ACL", `window.open` refused, the navigation stayed, and the shell's denied list
+  holds both URLs; `probe main` is refused (the main window is allowed those commands and would act).
+- **13.4 (run-time part, vdesk):** no bearer-shaped string (43-character URL-safe, as `auth.issue_bearer` mints) in
+  the command lines of the shell, the service or the WebKit processes, nor in the shell and service logs,
+  `chart-reports.jsonl`, `shell-events.jsonl` or `layout.json`.
+
+0.0.6 job path in the clipper-0b VM (2026-12-14): `apt-get install` over 0.0.5; the running service activated 0.0.6
+in about 4 s. A bad spec is refused before launch (400 `bad_backtest_spec`). 20 sequential backtests through the
+installed service, each a `clipper-job-*` user unit: all finished, 3,869 signals and fills each, signals matching,
+peak RSS 209.3-209.6 MiB, 0.9-1.6 s. A paper session started as a `clipper-session-*` unit, ran, and ended
+`drained` with no unresolved receipts and no unit left.
+
+## Overnight rehearsal findings (2026-12-14/15, real desktop, from source; not official results)
+
+Run dir `~/vms/clipper-0b/build-0c-runs/20261214-2341/`. The workstation carried other work (load average 7-22).
+- **10.1:** no blank window in 40 launches (20 per DMABUF mode); all rendered on the RTX 4090 (`renderD129`).
+- **10.3:** first chart median 1.76 s cold / 1.35 s warm (DMABUF unset), 1.90 / 1.23 s (DMABUF=1).
+- **10.2:** DMABUF unset: 56-60 FPS average, p5 45-56 (PASS). DMABUF=1: the main window 24-39 FPS while the load
+  average was 20-22, rising as it fell; the detached window 54-62 (FAIL as measured; to rerun when quiet).
+  WebKit paces frames at 60 Hz even on the 165 Hz monitor.
+- **Crash 1 (user-visible): the shell segfaulted in `libatk-bridge-2.0` (the AT-SPI accessibility bridge) while
+  creating a detached window** (`clipper-shell[...]: segfault ... in libatk-bridge-2.0.so`, kernel log), 11 minutes
+  into the DMABUF-unset soak; once in about five detaches that night. The vdesk never hit it: it runs with
+  `NO_AT_BRIDGE=1`. Disabling the bridge would cost screen-reader users; for the maintainer (D17 escalation).
+  Not reproduced on the vdesk with the bridge on, an AT-SPI bus and registry running: 40 detach/close rounds, no
+  crash. So it needs something only the real session has (COSMIC's accessibility clients, XWayland, timing).
+- **Crash 2 (on teardown): WebKit's `SkiaGPUWorker` thread segfaults in `libnvidia-eglcore.so.580.159.03`** when a
+  web process shuts down (window closed, shell stopped): 58 kernel records, all during Clipper runs (perf
+  launches, vdesk trials, soak window closes). No visible effect seen (the process is exiting), but every closed
+  window ends in a crash; check 12 evidence.
+- **Soak 2 (`WEBKIT_DISABLE_DMABUF_RENDERER=1`, 2 h, 12 cycles, no crash).** Stability PASS, 10.10 backtests PASS
+  (24 runs, peak RSS 196–205 MiB, projected rise 0.16%), 10.11 PASS (no orphan webviews), 10.10_paper NOT RUN (the
+  dev service cannot start session workers). 10.8 FAIL and 10.9 FAIL:
+  - **Shell** rose every cycle: whole-cycle medians 92 → 104 MiB after the first cycle, then +0.4–0.5 MiB per cycle
+    to 108 MiB (Mann-Kendall z 3.9; growth 16.8% against the first cycle, 3.4% from cycle 2). Each release pair's
+    shell ratio is 1.004–1.006, i.e. a closed transient window leaves about 0.4 MiB behind.
+  - **Webviews** fell overall (-11%), but two of ten judged release pairs exceeded 1.10× (1.115, 1.149).
+  - **Service** rose 1.05 → 1.13 GiB in steps (+42 MiB at cycle 4, +20 MiB at cycle 7). This was the maintainer's
+    long-running dev service (old code, also serving the browser preview and MCP), not a fresh one; its growth
+    is not a clean measurement. The official soak uses a freshly started installed service.
+- **Where the shell's rise comes from (vdesk, software rendering, 60 rounds each).** Idle and `reconnect` rounds: flat.
+  Detach/close rounds: +28 KiB per round after the first 20, flat again when idle. So window churn is the cause,
+  but on the vdesk it costs a fifteenth of what it costs on the real desktop (see the next soak for where it goes). One unbounded list in the shell (`served`, one entry with
+  the full CSP per asset load, about 2 KiB per window) is now capped at 256 entries.
+- **Soak 3 (DMABUF unset, 2 h, fixed driver): rendering stopped after 52 minutes.** Cycles 1–5 ran normally
+  (58.8 FPS median in both windows). At 02:57–02:59 the NVIDIA DRM driver logged `Attempt to wait on invalid sync
+  FD: -24` (-24 is EMFILE, "too many open files") and `Failed to create sync file from fence`, four minutes after a
+  `SkiaGPUWorker` teardown segfault. From then on no page in the shell reported again: every benchmark returned no
+  report, switches applied but never rendered, reconnects failed, and new transient windows did not report either.
+  The shell did not crash (stability PASS) and backtests kept running. Six of ten cycles therefore did not count:
+  10.8 NOT RUN, 10.10 NOT RUN (fewer than 20 backtests), 10.11 PASS. The process that hit EMFILE was found the
+  next morning (below); the harness now records open file descriptors per group in every sample. In practice this is a frozen chart after under an hour of use with
+  the default renderer: check 12 / D17 evidence alongside the teardown segfault.
+- **Which process ran out of file descriptors (found 2026-12-15, vdesk with the NVIDIA GPU, not software
+  rendering).** The WebKit web process, with DMABUF unset. It keeps every `anon_inode:sync_file` (GPU fence) it
+  creates: the main window's web process went from 149 to 34,372 open files over twelve rounds of a 20-second
+  pan/zoom benchmark plus a detach/close (about 2,900 per round, ~150 a second while animating, ~2.5 per frame);
+  a detached window's process gained 16 per round just loading. The shell, network process and service stayed
+  flat. With `WEBKIT_DISABLE_DMABUF_RENDERER=1` there are no `sync_file`s and counts stay flat. The maintainer's
+  own shell, idle for five hours on the real desktop with DMABUF unset, held 252 and 154 `sync_file`s in its two
+  web processes, so the leak is on the real path too. The same pattern (thousands of `sync_file`s, then
+  exhaustion) is reported for other apps on NVIDIA explicit sync (KDE bug 497424, NVIDIA forum), so it may be
+  the driver rather than WebKit. Check 12 / D17 evidence: the default renderer cannot run for hours on this GPU.
+- **Real-desktop leak rate (2026-12-15 10:07–10:15, one soak cycle, DMABUF unset, per-process fd watch every
+  30 s; stopped after one cycle at the maintainer's request so windows stopped opening on their screen).** The two
+  long-lived web processes gained about 25,000–29,000 `sync_file`s a minute each while the soak alternated
+  benchmarks between them (to 155,758 and 168,323 after seven minutes): roughly 450 a second while animating,
+  three times the vdesk rate. The transient window's process stopped at 139 once idle. The shell (1), network
+  process (0), XWayland (2–3) and cosmic-comp (11–17) stayed flat. At this rate a web process reaches the
+  1,048,576 limit in about 40 minutes of soak load, which fits soak 3's stall at 52 minutes.
+- **What grows in the shell (real desktop, soak 3, 02:16 → 03:54).** Total PSS 85.6 → 103.2 MiB, of which attached
+  SysV shared memory (X11 MIT-SHM segments) 6.0 → 20.8 MiB and the heap 9.2 → 11.9 MiB; every library mapping was
+  flat. So the per-window cost is mostly shared-memory image buffers the shell keeps attached after a window
+  closes, not GPU driver memory. The harness now records SysV shared memory per group.
+- **Second benchmark pass (04:06–04:16, desktop idle, load average about 2).** DMABUF unset: 60.0 FPS average in
+  both windows, p5 55.6. DMABUF=1: the detached window 62.3, but the main window 42.9–43.6 in all five runs (p5 40,
+  p99 frame 26 ms) with the machine idle, so the earlier 24–39 FPS was not only load. Both modes pass the 30 FPS
+  floor; DMABUF=1 misses the 60 FPS target in the main (larger) window. (This build predates the per-second floor,
+  so `min_1s_fps` is absent.)
+- The soak driver now records a crash (`workload_aborted`, the shell's exit) and still cleans up and reports;
+  memreport's `stability` verdict fails a run that crashed.
+
+| Milestone | Content | Who |
+|---|---|---|
+| C0 | Plan; `env.sh`, `memsample.py`, `memreport.py`, vdesk; harness channel (Q1); backtest worker (Q2) | Claude |
+| C1 | 0.0.6 packages (0C service, shell and page, harness channel); install on the workstation | Claude builds, maintainer installs |
+| C2 | Check 10.1–10.3 matrix on the real desktop (windows open on the maintainer's screen; announced before each run) | Claude, maintainer present |
+| C3 | Check 10.4–10.7 checklist | maintainer, harness records |
+| C4 | Soak (10.8–10.11): two hours, maintainer's desktop otherwise idle | Claude |
+| C5 | Check 11 diagnostic; check 13 | Claude; 13.5 with consent |
+| C6 | Codex review of harness and raw evidence; results written here; report on #6 | Codex, Claude |
+
+## Maintainer answers (2026-12-14)
+
+- **Q1. Harness channel: socket.** When started with `CLIPPER_HARNESS=1`, the shell listens on
+  `$XDG_RUNTIME_DIR/clipper/harness.sock` (0600, same-UID peer check) for `detach`, `close <chart>`,
+  `bench <seconds>` and `windows`. Off by default; check 13.6 verifies it is absent otherwise. The measured binary is
+  the shipped binary.
+- **Q2. Backtest workload: real.** A fixture backtest worker runs a NautilusTrader `BacktestEngine` over the synthetic
+  bars with the SMA-cross strategy, so 10.10's per-run peak is engine memory.
+- **Q3. Renderer GPU: default, recorded.** Runs use whatever GPU the desktop renders XWayland on by default; the GPU
+  actually used is recorded per run. Nothing is forced.

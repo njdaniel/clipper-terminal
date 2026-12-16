@@ -1,0 +1,527 @@
+// Proof 0C chart workspace (ADR-009, overview §10). Synthetic bars from the service (D25), rendered with
+// Lightweight Charts 5.3. The main window and every detached chart window run this page; each window gets its
+// own webview bearer from the shell (`chart_bootstrap`, a per-window attach key) and renews it on 401.
+// Measurements (first chart, pan/zoom FPS) go to the shell through `chart_report`. No secrets are reported.
+// Prototype features (throwaway, informs Epic 07): chart types, service-computed indicators in panes, scale modes,
+// range presets, go-to date, crosshair legend, trade markers, keyboard timeframe entry, screenshot.
+"use strict";
+const LWC = window.LightweightCharts;
+const inv = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args || {});
+const q = new URLSearchParams(location.search);
+const chartId = q.get("chart");            // null in the main window
+const $ = (id) => document.getElementById(id);
+const status = (s) => { $("status").textContent = s; };
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+const UP = "#26a69a", DOWN = "#ef5350";
+const esc = (x) => String(x).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
+let sess = null;
+let renewSession = false;                   // set by a harness reconnect: the next call gets a fresh bearer
+async function session(force) {
+  if (!sess || force || renewSession) { renewSession = false; sess = await inv("chart_bootstrap"); }
+  return sess;
+}
+async function api(path, body, okStatuses, signal) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const s = await session(attempt > 0);
+    const init = { headers: { Authorization: "Bearer " + s.bearer }, signal };
+    if (body !== undefined) {
+      init.method = "POST"; init.body = JSON.stringify(body); init.headers["Content-Type"] = "application/json";
+    }
+    const x = await fetch(`http://127.0.0.1:${s.port}${path}`, init);
+    if (x.status === 401 && attempt === 0) continue;   // bearer expired or rotated: ask the shell for a new one
+    if (x.status !== 200 && !(okStatuses || []).includes(x.status)) throw new Error(`${path}: HTTP ${x.status}`);
+    const j = await x.json();
+    return okStatuses ? { status: x.status, body: j } : j;
+  }
+}
+const report = (payload) => inv("chart_report", { payload: { chart: chartId, at: Date.now(), ...payload } })
+  .catch((e) => console.warn("chart_report failed", e));
+
+// ---------------------------------------------------------------- state
+const st = {
+  symbol: q.get("symbol") || "SYNA", timeframe: q.get("timeframe") || "1m", count: +(q.get("count") || 5000),
+  ctype: q.get("ctype") || "candles", trades: q.get("trades") === "1",
+  inds: new Set(q.has("inds") ? q.get("inds").split(",").filter(Boolean) : ["ema:20", "rsi:14"]),
+};   // query params let a view be reopened or shared, e.g. ?ctype=ha&inds=bb:20:2,macd:12:26:9&trades=1
+let bars = null;          // last /v1/bars response
+let indData = null;       // last /v1/indicators response
+let tradeData = null;     // last /v1/trades response
+let loadedBars = 0;
+
+// ---------------------------------------------------------------- chart
+const chart = LWC.createChart($("chart"), {
+  autoSize: true,
+  layout: { background: { type: "solid", color: "#0f1117" }, textColor: "#d1d4dc", attributionLogo: false,
+            panes: { separatorColor: "#2a2e39", separatorHoverColor: "#2962ff55", enableResize: true } },
+  grid: { vertLines: { color: "#1e222d" }, horzLines: { color: "#1e222d" } },
+  timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#2a2e39", rightOffset: 8 },
+  rightPriceScale: { borderColor: "#2a2e39" },
+  crosshair: { mode: LWC.CrosshairMode.Normal },
+});
+const volume = chart.addSeries(LWC.HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" },
+                                                      lastValueVisible: false, priceLineVisible: false });
+chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+
+let main = null, markers = null;
+function makeMain() {
+  if (markers) { markers.detach(); markers = null; }
+  if (main) chart.removeSeries(main);
+  const t = st.ctype;
+  if (t === "bars") main = chart.addSeries(LWC.BarSeries, { upColor: UP, downColor: DOWN, thinBars: false });
+  else if (t === "line") main = chart.addSeries(LWC.LineSeries, { color: "#2962ff", lineWidth: 2 });
+  else if (t === "area") main = chart.addSeries(LWC.AreaSeries, { lineColor: "#2962ff", topColor: "#2962ff55",
+                                                                   bottomColor: "#2962ff05", lineWidth: 2 });
+  else if (t === "hollow") main = chart.addSeries(LWC.CandlestickSeries, { upColor: "rgba(0,0,0,0)", downColor: DOWN,
+    borderVisible: true, borderUpColor: UP, borderDownColor: DOWN, wickUpColor: UP, wickDownColor: DOWN });
+  else main = chart.addSeries(LWC.CandlestickSeries, { upColor: UP, downColor: DOWN, borderVisible: false,
+                                                       wickUpColor: UP, wickDownColor: DOWN });
+  main.applyOptions({ priceScaleId: "right" });
+}
+const isOhlc = () => !["line", "area"].includes(st.ctype);
+
+function setMainData() {
+  const d = bars, n = d.t.length, out = new Array(n);
+  if (isOhlc()) for (let i = 0; i < n; i++) out[i] = { time: d.t[i], open: d.o[i], high: d.h[i], low: d.l[i], close: d.c[i] };
+  else for (let i = 0; i < n; i++) out[i] = { time: d.t[i], value: d.c[i] };
+  main.setData(out);
+  const vs = new Array(n);
+  for (let i = 0; i < n; i++) vs[i] = { time: d.t[i], value: d.v[i], color: d.c[i] >= d.o[i] ? UP + "55" : DOWN + "55" };
+  volume.setData(vs);
+  applyTrades();
+}
+
+// ---------------------------------------------------------------- indicators (service-computed, overview §3)
+const IND_STYLE = {
+  "ema:20": ["#f0b90b"], "ema:50": ["#ab47bc"], "sma:200": ["#42a5f5"],
+  "bb:20:2": ["#5c6bc0", "#787b86", "#5c6bc0"], "rsi:14": ["#ab47bc"], "macd:12:26:9": ["#2962ff", "#ff6d00"],
+  "atr:14": ["#26c6da"],
+};
+let indSeries = [];       // [{id, line, series}]
+function clearIndicators() {
+  for (const s of indSeries) chart.removeSeries(s.series);
+  indSeries = [];
+  while (chart.panes().length > 1) chart.removePane(chart.panes().length - 1);
+}
+function drawIndicators() {
+  clearIndicators();
+  if (!indData) return;
+  const t = indData.t;
+  let pane = 0;
+  for (const ind of indData.indicators) {
+    const colors = IND_STYLE[ind.id] || ["#d1d4dc", "#ff6d00", "#26a69a"];
+    const p = ind.pane === "price" ? 0 : ++pane;
+    Object.entries(ind.lines).forEach(([name, vals], k) => {
+      const pts = [];
+      for (let i = 0; i < vals.length; i++) if (vals[i] !== null) pts.push({ time: t[i], value: vals[i] });
+      let s;
+      if (name === "hist") {
+        s = chart.addSeries(LWC.HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, p);
+        s.setData(pts.map((x) => ({ ...x, color: x.value >= 0 ? UP + "99" : DOWN + "99" })));
+      } else {
+        s = chart.addSeries(LWC.LineSeries, { color: colors[k % colors.length], lineWidth: name === "middle" ? 1 : 1.5,
+          lineStyle: name === "middle" ? LWC.LineStyle.Dashed : LWC.LineStyle.Solid,
+          priceLineVisible: false, lastValueVisible: p > 0, crosshairMarkerVisible: false,
+          title: p > 0 && k === 0 ? `${ind.kind.toUpperCase()} ${ind.params.join(", ")}` : "" }, p);
+        s.setData(pts);
+      }
+      if (ind.kind === "rsi") for (const lvl of [70, 30])
+        s.createPriceLine({ price: lvl, color: "#787b86", lineStyle: LWC.LineStyle.Dotted, lineWidth: 1,
+                            axisLabelVisible: false });
+      indSeries.push({ id: ind.id, kind: ind.kind, line: name, series: s });
+    });
+  }
+  const panes = chart.panes();
+  panes[0].setStretchFactor(Math.max(2, 3 * (panes.length - 1)));
+  for (let i = 1; i < panes.length; i++) panes[i].setStretchFactor(1);
+}
+
+// ---------------------------------------------------------------- trades (synthetic backtest)
+function applyTrades() {
+  if (markers) { markers.detach(); markers = null; }
+  $("summary").textContent = "";
+  if (!st.trades || !tradeData) return;
+  const labels = tradeData.trades.length <= 40;     // text only when it stays readable
+  const ms = tradeData.trades.map((x) => x.side === "buy"
+    ? { time: x.time, position: "belowBar", color: "#2962ff", shape: "arrowUp", text: labels ? "Buy" : "" }
+    : { time: x.time, position: "aboveBar", color: x.pnl >= 0 ? UP : DOWN, shape: "arrowDown",
+        text: labels ? `${x.pnl >= 0 ? "+" : ""}${x.pnl_pct.toFixed(2)}%` : "" });
+  markers = LWC.createSeriesMarkers(main, ms);
+  const s = tradeData.summary;
+  $("summary").textContent = `${tradeData.strategy}: ${s.closed_trades} trades, win rate ` +
+    `${s.win_rate === null ? "–" : (100 * s.win_rate).toFixed(0) + "%"}, net ${s.net_pnl >= 0 ? "+" : ""}${s.net_pnl}`;
+}
+
+// ---------------------------------------------------------------- loading
+const qs = () => `symbol=${encodeURIComponent(st.symbol)}&timeframe=${encodeURIComponent(st.timeframe)}&count=${st.count}`;
+async function fetchIndicators() {
+  indData = st.inds.size ? await api(`/v1/indicators?${qs()}&spec=${encodeURIComponent([...st.inds].join(","))}`) : null;
+}
+async function fetchTrades() {
+  tradeData = st.trades ? await api(`/v1/trades?${qs()}`) : null;
+}
+
+async function load() {
+  const t0 = performance.now();
+  status(`loading ${st.symbol} ${st.timeframe} × ${st.count}…`);
+  const tf = st.ctype === "ha" ? "&transform=heikin_ashi" : "";
+  const [b] = await Promise.all([api(`/v1/bars?${qs()}${tf}`), fetchIndicators(), fetchTrades()]);
+  const t1 = performance.now();
+  bars = b;
+  setMainData();
+  drawIndicators();
+  chart.timeScale().fitContent();
+  await frame(); await frame();                       // rendered: two frames after setData
+  const t2 = performance.now();
+  loadedBars = b.t.length;
+  updateLegend(null);
+  status(`${b.t.length} bars in ${(t2 - t0).toFixed(0)} ms`);
+  inv("chart_state", { symbol: st.symbol, timeframe: st.timeframe }).catch(() => {});
+  return { symbol: st.symbol, timeframe: st.timeframe, bars: b.t.length, chart_type: st.ctype,
+           indicators: [...st.inds], fetch_ms: t1 - t0, total_ms: t2 - t0 };
+}
+// Which GPU WebKit renders with (proof 0C, Q3: recorded, not forced). The chart draws with canvas 2D; this asks a
+// throwaway WebGL context for the driver's renderer string, then releases it.
+const glInfo = (() => {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl");
+    if (!gl) return { gl: "unavailable" };
+    const x = gl.getExtension("WEBGL_debug_renderer_info");
+    const out = { gl_vendor: gl.getParameter(x ? x.UNMASKED_VENDOR_WEBGL : gl.VENDOR),
+                  gl_renderer: gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) };
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return out;
+  } catch (e) { return { gl: "error: " + e }; }
+})();
+const reload = () => load().then((r) => report({ kind: "first_chart", ...r, ...glInfo, device_pixel_ratio: devicePixelRatio,
+                                                 viewport: [innerWidth, innerHeight] }))
+  .catch((e) => status("error: " + e));
+
+// ---------------------------------------------------------------- legend
+const fmt = (x) => (x === undefined || x === null ? "–" : Math.abs(x) >= 1000 ? x.toFixed(2) : x.toPrecision(5).replace(/\.?0+$/, ""));
+const fmtVol = (v) => (v >= 1e6 ? (v / 1e6).toFixed(2) + "M" : v >= 1e3 ? (v / 1e3).toFixed(1) + "K" : String(v));
+function updateLegend(param) {
+  if (!bars) return;
+  let i = bars.t.length - 1;
+  if (param && param.time !== undefined) {
+    const j = bisect(bars.t, param.time);
+    if (j >= 0) i = j;
+  }
+  const o = bars.o[i], h = bars.h[i], l = bars.l[i], c = bars.c[i], prev = i > 0 ? bars.c[i - 1] : o;
+  const chg = c - prev, pct = (100 * chg) / prev, cls = chg >= 0 ? "up" : "down";
+  const ind = indSeries.filter((s) => s.line !== "hist").map((s) => {
+    const iv = indData && indData.indicators.find((x) => x.id === s.id);
+    const v = iv ? iv.lines[s.line][i] : null;
+    const [kind, ...params] = s.id.split(":");
+    const label = s.line === kind ? `${kind.toUpperCase()} ${params.join(",")}` : `${kind.toUpperCase()} ${s.line}`;
+    return `<span class="k">${esc(label)}</span><span class="ind">${fmt(v)}</span>`;
+  }).join("");
+  const ha = st.ctype === "ha" ? " · HA" : "";
+  $("legend").innerHTML =
+    `<span class="sym">${esc(st.symbol)} · ${esc(st.timeframe)}${ha}</span>` +
+    `<span class="k">O</span><span class="${cls}">${fmt(o)}</span><span class="k">H</span><span class="${cls}">${fmt(h)}</span>` +
+    `<span class="k">L</span><span class="${cls}">${fmt(l)}</span><span class="k">C</span><span class="${cls}">${fmt(c)}</span>` +
+    `<span class="${cls}"> ${chg >= 0 ? "+" : ""}${fmt(chg)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)</span>` +
+    `<span class="k">Vol</span><span>${fmtVol(bars.v[i])}</span><br>${ind}`;
+}
+function bisect(ts, t) {
+  let lo = 0, hi = ts.length - 1;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    if (ts[m] === t) return m;
+    if (ts[m] < t) lo = m + 1; else hi = m - 1;
+  }
+  return -1;
+}
+chart.subscribeCrosshairMove(updateLegend);
+
+// ---------------------------------------------------------------- view: scale, ranges, go-to date
+function setAuto(on) {
+  chart.priceScale("right").applyOptions({ autoScale: on });
+  $("auto").setAttribute("aria-pressed", String(on));
+}
+function showDays(days) {
+  if (!bars) return;
+  const last = bars.t[bars.t.length - 1], first = bars.t[0];
+  if (!days) { chart.timeScale().fitContent(); return; }
+  const from = last - days * 86400;
+  if (from < first) status(`only ${((last - first) / 86400).toFixed(1)} days loaded; load more bars for ${days}D`);
+  chart.timeScale().setVisibleRange({ from: Math.max(first, from), to: last });
+  setAuto(true);
+}
+function gotoDate(iso) {
+  if (!bars || !iso) return;
+  const t = Date.parse(iso + "T00:00:00Z") / 1000, first = bars.t[0], last = bars.t[bars.t.length - 1];
+  if (t < first || t > last) {
+    status(`${iso} is outside the loaded range (${new Date(first * 1000).toISOString().slice(0, 10)} – ` +
+           `${new Date(last * 1000).toISOString().slice(0, 10)})`);
+    return;
+  }
+  const r = chart.timeScale().getVisibleRange();
+  const half = r ? (r.to - r.from) / 2 : 43200;
+  chart.timeScale().setVisibleRange({ from: Math.max(first, t - half), to: Math.min(last, t + half) });
+}
+
+// ---------------------------------------------------------------- screenshot
+function screenshot() {
+  const canvas = chart.takeScreenshot();
+  canvas.toBlob((blob) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `clipper-${st.symbol}-${st.timeframe}-${new Date().toISOString().replace(/[:.]/g, "-")}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    status("screenshot saved");
+  });
+}
+
+// ---------------------------------------------------------------- FPS meter (always on)
+let frames = 0, last = performance.now();
+(function meter(now) {
+  frames++;
+  if (now - last >= 500) { $("fps").textContent = `${Math.round(frames * 1000 / (now - last))} FPS`; frames = 0; last = now; }
+  requestAnimationFrame(meter);
+})(performance.now());
+
+// ---------------------------------------------------------------- scripted pan/zoom (overview §10: 30 s gesture)
+function quantile(sorted, p) { return sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(p * (sorted.length - 1))))]; }
+
+async function panZoomBenchmark(seconds, visible) {
+  const ts = chart.timeScale();
+  const total = loadedBars;
+  const dts = [];
+  const start = performance.now();
+  let prev = start;
+  for (;;) {
+    const now = await frame();
+    const el = (now - start) / 1000;
+    if (el >= seconds) break;
+    dts.push(now - prev); prev = now;
+    const width = visible * (1 + 0.2 * Math.sin(2 * Math.PI * el / 6));            // zoom ±20% around `visible`
+    const centre = visible / 2 + (total - visible) * (0.5 - 0.5 * Math.cos(2 * Math.PI * el / 15)); // pan across
+    ts.setVisibleLogicalRange({ from: centre - width / 2, to: centre + width / 2 });
+  }
+  const elapsed = prev - start;
+  // worst 1 s window (frames whose end falls in it): "sustained" means no second drops below the floor
+  let t = 0, w = 0, worst = Infinity;
+  const ends = []; for (const dt of dts) { t += dt; ends.push(t); }
+  for (let lo = 0; lo + 1000 <= elapsed; lo += 250) {
+    while (w < ends.length && ends[w] < lo) w++;
+    let n = 0; for (let j = w; j < ends.length && ends[j] < lo + 1000; j++) n++;
+    worst = Math.min(worst, n);
+  }
+  const fps = dts.slice(1).map((dt) => 1000 / dt).sort((a, b) => a - b);
+  const ms = dts.slice(1).sort((a, b) => a - b);
+  ts.fitContent();
+  return { kind: "pan_zoom", seconds, elapsed_ms: elapsed, min_1s_fps: Number.isFinite(worst) ? worst : null,
+           visible_bars: visible, loaded_bars: total, frames: fps.length,
+           median_fps: quantile(fps, 0.5), p5_fps: quantile(fps, 0.05), p1_fps: quantile(fps, 0.01),
+           max_frame_ms: ms[ms.length - 1], p99_frame_ms: quantile(ms, 0.99), chart_type: st.ctype,
+           indicators: [...st.inds], device_pixel_ratio: window.devicePixelRatio, viewport: [innerWidth, innerHeight] };
+}
+
+// ---------------------------------------------------------------- keyboard
+// Type a timeframe (1, 5, 15, 60 or 1h, D) then Enter; Esc resets the view; A toggles auto-scale; Alt+S screenshot.
+const TF_KEYS = { "1": "1m", "1m": "1m", "5": "5m", "5m": "5m", "15": "15m", "15m": "15m", "60": "1h", "1h": "1h",
+                  "h": "1h", "d": "1d", "1d": "1d" };
+let typed = "";
+function prompt(text) { const p = $("tfprompt"); p.hidden = !text; p.textContent = text; }
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("select, input, summary") && e.key !== "Escape") return;
+  if (e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); screenshot(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Escape") {
+    if (typed) { typed = ""; prompt(""); return; }
+    $("indmenu").open = false; chart.timeScale().fitContent(); setAuto(true); return;
+  }
+  if (e.key === "Enter" && typed) {
+    const tf = TF_KEYS[typed.toLowerCase()];
+    typed = ""; prompt("");
+    if (tf) setTimeframe(tf); else status("unknown timeframe");
+    return;
+  }
+  if (e.key === "Backspace" && typed) { typed = typed.slice(0, -1); prompt(typed); return; }
+  if (/^[0-9hmdHMD]$/.test(e.key) && (typed || /[0-9dD]/.test(e.key))) { typed += e.key; prompt(typed); return; }
+  if (!typed && (e.key === "a" || e.key === "A")) setAuto($("auto").getAttribute("aria-pressed") !== "true");
+});
+
+// ---------------------------------------------------------------- workspace (0D prototype)
+// The service holds this chart's state of record (symbol, timeframe, chart type, indicators) with a revision.
+// The page loads it, sends its own changes with the revision it expects, and follows the change log from its
+// snapshot cursor, so changes made elsewhere (CLI, an agent over MCP, another window) show up here.
+const cid = chartId ? `chart-${chartId}` : "main";   // the shell's window label; the service accepts main|chart-N|bN
+let rev = 0, cursor = 0;
+const wsPath = `/v1/workspace/charts/${encodeURIComponent(cid)}`;
+
+function syncControls() {
+  $("symbol").value = st.symbol;
+  for (const b of $("tfs").children) b.classList.toggle("on", b.dataset.tf === st.timeframe);
+  for (const cb of $("inds").querySelectorAll("input[value]")) cb.checked = st.inds.has(cb.value);
+  $("ctype").value = st.ctype;
+}
+function sameSet(a, b) { return a.size === b.size && [...a].every((x) => b.has(x)); }
+
+// Apply a state from the service; redraw only what changed.
+async function applyState(w, quiet) {
+  const inds = new Set(w.indicators);
+  const needBars = w.symbol !== st.symbol || w.timeframe !== st.timeframe || (w.chart_type === "ha") !== (st.ctype === "ha");
+  const typeChanged = w.chart_type !== st.ctype;
+  const indsChanged = !sameSet(inds, st.inds);
+  st.symbol = w.symbol; st.timeframe = w.timeframe; st.ctype = w.chart_type; st.inds = inds; rev = w.revision;
+  syncControls();
+  if (typeChanged) makeMain();
+  if (needBars) await reload();
+  else {
+    if (typeChanged) { setMainData(); }
+    if (indsChanged) { await fetchIndicators(); drawIndicators(); }
+    updateLegend(null);
+  }
+  if (!quiet) status(`${w.symbol} ${w.timeframe} · ${w.chart_type} · set by ${w.updated_by}`);
+}
+
+// Send a change made in this window; on a conflict the service's state wins and is applied here.
+let pushChain = Promise.resolve();
+function push(fields) {                 // one at a time, so this window's quick changes never conflict with each other
+  pushChain = pushChain.then(async () => {
+    try {
+      const r = await api(wsPath, { expected_revision: rev, ...fields }, [409]);
+      if (r.status === 409) { status("changed elsewhere; showing the latest"); await applyState(r.body.current); return; }
+      rev = r.body.revision;
+      const canon = new Set(r.body.indicators);           // the service's canonical ids, e.g. macd -> macd:12:26:9
+      if (!sameSet(canon, st.inds)) { st.inds = canon; syncControls(); }
+    } catch (e) { status("workspace: " + e); }
+  });
+  return pushChain;
+}
+
+let followAbort = null;
+async function follow() {
+  for (;;) {
+    try {
+      followAbort = new AbortController();
+      const r = await api(`/v1/workspace/changes?after=${cursor}&chart=${encodeURIComponent(cid)}&wait=25`,
+                          undefined, undefined, followAbort.signal);
+      cursor = r.cursor;
+      if (r.changes.some((c) => c.revision > rev)) {
+        const snap = await api(wsPath);
+        cursor = Math.max(cursor, snap.cursor);
+        if (snap.state.revision > rev) await applyState(snap.state);
+      }
+    } catch (e) {
+      if (e.name === "AbortError") continue;          // a deliberate reconnect: poll again at once from the cursor
+      status("following paused: " + e);
+      await new Promise((res) => setTimeout(res, 2000));
+    }
+  }
+}
+
+// ---------------------------------------------------------------- UI wiring
+function setTimeframe(tf) {
+  if (tf === st.timeframe) return;
+  st.timeframe = tf;
+  syncControls();
+  reload();
+  push({ timeframe: tf });
+}
+async function main_() {
+  const cat = await api("/v1/fixtures");
+  for (const s of cat.symbols) $("symbol").add(new Option(s, s));
+  for (const t of cat.timeframes) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = t; b.dataset.tf = t;
+    b.addEventListener("click", () => setTimeframe(t));
+    $("tfs").append(b);
+  }
+  $("count").value = String(st.count); $("trades").checked = st.trades;
+  if (q.get("scale")) { $("scale").value = q.get("scale"); chart.priceScale("right").applyOptions({ mode: +q.get("scale") }); }
+  if (chartId) { $("detach").hidden = true; document.title = `Clipper chart ${chartId}`; }
+
+  $("symbol").addEventListener("change", () => { st.symbol = $("symbol").value; reload(); push({ symbol: st.symbol }); });
+  $("count").addEventListener("change", () => { st.count = +$("count").value; reload(); });
+  $("ctype").addEventListener("change", async () => {
+    const wasHa = st.ctype === "ha";
+    st.ctype = $("ctype").value;
+    push({ chart_type: st.ctype });
+    makeMain();
+    if (wasHa || st.ctype === "ha") return reload();    // HA bars come from the service
+    setMainData(); updateLegend(null);
+  });
+  $("inds").addEventListener("change", async (e) => {
+    try {
+      if (e.target.id === "trades") { st.trades = e.target.checked; await fetchTrades(); applyTrades(); return; }
+      if (e.target.checked) st.inds.add(e.target.value); else st.inds.delete(e.target.value);
+      push({ indicators: [...st.inds] });
+      await fetchIndicators(); drawIndicators(); updateLegend(null);
+    } catch (err) { status("indicators: " + err); }
+  });
+  $("scale").addEventListener("change", () => chart.priceScale("right").applyOptions({ mode: +$("scale").value }));
+  $("auto").addEventListener("click", () => setAuto($("auto").getAttribute("aria-pressed") !== "true"));
+  for (const b of $("ranges").children) b.addEventListener("click", () => showDays(+b.dataset.days));
+  $("goto").addEventListener("change", () => gotoDate($("goto").value));
+  $("shot").addEventListener("click", screenshot);
+  document.addEventListener("click", (e) => { if (!e.target.closest("#indmenu")) $("indmenu").open = false; });
+  $("detach").addEventListener("click", () =>
+    inv("detach_chart", { symbol: st.symbol, timeframe: st.timeframe }).catch((e) => status("detach: " + e)));
+  async function runBench(seconds, visible, trigger) {
+    if ($("bench").disabled) return false;                       // one benchmark at a time
+    $("bench").disabled = true;
+    try {
+      if (loadedBars < 20000) { st.count = 50000; $("count").value = "50000"; await load(); }
+      status(`benchmark running (${seconds} s)…`);
+      const r = await panZoomBenchmark(seconds, visible);
+      status(`pan/zoom: median ${r.median_fps.toFixed(0)} FPS, p5 ${r.p5_fps.toFixed(0)} FPS over ${r.frames} frames`);
+      report({ ...r, trigger });
+    } catch (e) { status("benchmark: " + e); report({ kind: "pan_zoom_error", error: String(e), trigger }); }
+    finally { $("bench").disabled = false; }
+    return true;
+  }
+  $("bench").addEventListener("click", () => runBench(30, 10000, "button"));
+  // Proof 0C harness (no synthetic input): the shell's CLIPPER_HARNESS socket calls this through webview eval.
+  // It only runs the page's own benchmark, which any user can start from the button.
+  window.__clipperHarness = Object.freeze({
+    bench: (seconds, visible) => { runBench(Math.min(Math.max(+seconds || 30, 1), 600), +visible || 10000, "harness"); return true; },
+    // D27 "reconnects streams": drop the live workspace connection and renew the bearer, as after a network drop
+    reconnect: () => { renewSession = true; followAbort?.abort(); report({ kind: "reconnect", trigger: "harness" }); return true; },
+    // checks 13.2/13.3 (the shell runs it in chart-* windows only)
+    probe: () => { privilegeProbe().catch((e) => report({ kind: "privilege_probe", error: String(e) })); return true; },
+  });
+  async function privilegeProbe() {
+    const res = { kind: "privilege_probe", commands: {} };
+    const tries = { bootstrap: {}, rebootstrap: {}, report: { payload: { kind: "probe_must_be_denied" } },
+                    detach_chart: { symbol: "SYNA", timeframe: "1m" } };
+    for (const [cmd, args] of Object.entries(tries)) {
+      try { await inv(cmd, args); res.commands[cmd] = "ALLOWED"; }
+      catch (e) {
+        const m = String(e);
+        res.commands[cmd] = /not allowed|denied|forbidden/i.test(m) ? "denied" : "ALLOWED (failed later: " + m.slice(0, 100) + ")";
+        res.commands[cmd + "_error"] = m.slice(0, 160);
+      }
+    }
+    let w = null;
+    try { w = window.open("https://example.com/probe-new-window", "_blank"); } catch (e) { res.new_window_error = String(e); }
+    res.new_window = w ? "OPENED" : "refused";
+    const before = location.href;
+    try { location.assign("https://example.com/probe-navigation"); } catch (e) { res.navigation_error = String(e); }
+    await new Promise((r) => setTimeout(r, 1500));
+    res.navigation = location.href === before ? "stayed" : "NAVIGATED: " + location.href;
+    res.pass = Object.keys(tries).every((c) => res.commands[c] === "denied") && !w && location.href === before;
+    report(res);
+  }
+
+  // State of record from the service. URL parameters (a shared view, or a new detached window's symbol and
+  // timeframe) are sent as a change on top of it, so the service and every follower agree.
+  const snap = await api(wsPath);
+  cursor = snap.cursor;
+  st.symbol = snap.state.symbol; st.timeframe = snap.state.timeframe; st.ctype = snap.state.chart_type;
+  st.inds = new Set(snap.state.indicators); rev = snap.state.revision;
+  const fromUrl = {};
+  for (const [k, f] of [["symbol", "symbol"], ["timeframe", "timeframe"], ["ctype", "chart_type"]])
+    if (q.get(k) && q.get(k) !== snap.state[f]) { fromUrl[f] = q.get(k); st[k] = q.get(k); }
+  if (q.has("inds")) { fromUrl.indicators = q.get("inds").split(",").filter(Boolean); st.inds = new Set(fromUrl.indicators); }
+  syncControls();
+  makeMain();
+  await reload();
+  if (Object.keys(fromUrl).length) await push(fromUrl);
+  follow();
+}
+main_().catch((e) => status("error: " + e));

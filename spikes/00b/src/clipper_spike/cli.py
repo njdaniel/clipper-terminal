@@ -1,7 +1,7 @@
 """`clipper` CLI for the proof 0B spike. Talks to the service only over the Unix socket (never TCP), checks
 the server's UID and the protocol version on every call.
 
-  clipper status | jobs | job start [--seconds N] | service start | service stop [--yes] | hello
+  clipper status | jobs | job start [--seconds N] [--backtest [--symbol S] [--timeframe T] [--bars N]] | service start | service stop [--yes] | hello
   clipper sessions | session start [--seconds N] [--fault F] [--no-launch] | session launch ID [--fault F]
   clipper session end ID | stop ID | control ID | state ID
   clipper session order ID [--side S --qty Q --price P --delay D --fill-after S]
@@ -11,6 +11,10 @@ the server's UID and the protocol version on every call.
   clipper whoami                         (the login the service attributes this process to)
   clipper --as-mcp CLIENT ...            (send the MCP grant in CLIENT's token file: an MCP principal)
   clipper runtime info | list | prune [--yes]
+  clipper market catalog | bars SYM TF [--count N] [--ha] | indicators SYM TF SPEC [--count N]
+  clipper market trades SYM TF [--count N] [--fast F --slow S]    (add --json for JSON; default is a table)
+  clipper chart list | show [ID] | set [ID] [--symbol S] [--timeframe T] [--type C] [--indicators a,b] [--rev N]
+                                         (ID defaults to main; without --rev, set uses the current revision)
   clipper mcp grant --client NAME --scopes a,b | rotate --client NAME [--grace S] | revoke --client NAME | grants
 """
 
@@ -22,7 +26,7 @@ import os
 import subprocess
 import sys
 
-from . import __version__, paths
+from . import __version__, market, paths
 from .peer import PROTOCOL_VERSION, NativeError, native_request
 
 
@@ -82,7 +86,12 @@ def main() -> int:
     for name in ("status", "jobs", "hello", "whoami"):
         sub.add_parser(name)
     job = sub.add_parser("job").add_subparsers(dest="sub", required=True)
-    job.add_parser("start").add_argument("--seconds", type=float, default=60)
+    js = job.add_parser("start")
+    js.add_argument("--seconds", type=float, default=60)
+    js.add_argument("--backtest", action="store_true", help="NautilusTrader fixture backtest (proof 0C) instead of 0B's sleep worker")
+    js.add_argument("--symbol")
+    js.add_argument("--timeframe")
+    js.add_argument("--bars", type=int)
     svc = sub.add_parser("service").add_subparsers(dest="sub", required=True)
     svc.add_parser("start")
     svc.add_parser("stop").add_argument("--yes", action="store_true")
@@ -130,6 +139,34 @@ def main() -> int:
     rt.add_parser("info")
     rt.add_parser("list")
     rt.add_parser("prune").add_argument("--yes", action="store_true")
+    mk = sub.add_parser("market", help="synthetic market data, bars, indicators, backtest trades (read-only)")
+    mks = mk.add_subparsers(dest="sub", required=True)
+    mks.add_parser("catalog")
+    for name in ("bars", "indicators", "trades"):
+        p = mks.add_parser(name)
+        p.add_argument("symbol")
+        p.add_argument("timeframe")
+        if name == "indicators":
+            p.add_argument("spec", help="e.g. ema:20,rsi:14,macd:12:26:9,bb:20:2")
+        p.add_argument("--count", type=int, default=5000 if name == "trades" else 20)
+        p.add_argument("--end", type=int, default=None, help="bar index to end before (default: latest)")
+        p.add_argument("--json", action="store_true")
+        if name == "bars":
+            p.add_argument("--ha", action="store_true", help="Heikin Ashi")
+        if name == "trades":
+            p.add_argument("--fast", type=int, default=10)
+            p.add_argument("--slow", type=int, default=30)
+    ch = sub.add_parser("chart", help="read or change what a chart window shows (workspace)")
+    chs = ch.add_subparsers(dest="sub", required=True)
+    chs.add_parser("list")
+    chs.add_parser("show").add_argument("chart_id", nargs="?", default="main")
+    cs = chs.add_parser("set")
+    cs.add_argument("chart_id", nargs="?", default="main")
+    cs.add_argument("--symbol")
+    cs.add_argument("--timeframe")
+    cs.add_argument("--type", dest="chart_type")
+    cs.add_argument("--indicators", help="comma-separated, e.g. ema:20,rsi:14 (replaces the list; '' clears it)")
+    cs.add_argument("--rev", type=int, default=None, help="expected revision (default: read it first)")
     mcp = sub.add_parser("mcp").add_subparsers(dest="sub", required=True)
     g = mcp.add_parser("grant")
     g.add_argument("--client", required=True)
@@ -156,7 +193,11 @@ def main() -> int:
         elif a.cmd == "jobs":
             code, body = native_request("GET", "/v1/jobs")
         elif a.cmd == "job":
-            code, body = native_request("POST", "/v1/jobs", {"seconds": a.seconds})
+            if a.backtest:
+                spec = {k: v for k, v in (("symbol", a.symbol), ("timeframe", a.timeframe), ("bars", a.bars)) if v is not None}
+                code, body = native_request("POST", "/v1/jobs", {"kind": "backtest", "spec": spec})
+            else:
+                code, body = native_request("POST", "/v1/jobs", {"seconds": a.seconds})
         elif a.cmd == "service" and a.sub == "start":
             return subprocess.run(["systemctl", "--user", "start", "clipper.service"]).returncode
         elif a.cmd == "service":
@@ -208,6 +249,51 @@ def main() -> int:
                 code, body = call("POST", f"{base}/control/take", {"confirm": True, "reason": a.reason})
             else:
                 code, body = call("POST", f"{base}/control/release", {"to_login": a.to, "reason": a.reason})
+        elif a.cmd == "chart":
+            if a.sub == "list":
+                code, body = call("GET", "/v1/workspace/charts")
+            elif a.sub == "show":
+                code, body = call("GET", f"/v1/workspace/charts/{a.chart_id}")
+            else:
+                rev = a.rev
+                if rev is None:
+                    code, cur = call("GET", f"/v1/workspace/charts/{a.chart_id}")
+                    if code != 200:
+                        out({"http_status": code, "body": cur})
+                        return 1
+                    rev = cur["revision"]
+                change = {"expected_revision": rev}
+                for k in ("symbol", "timeframe", "chart_type"):
+                    if getattr(a, k) is not None:
+                        change[k] = getattr(a, k)
+                if a.indicators is not None:
+                    change["indicators"] = [x for x in a.indicators.split(",") if x]
+                code, body = call("POST", f"/v1/workspace/charts/{a.chart_id}", change)
+        elif a.cmd == "market":
+            if a.sub == "catalog":
+                code, body = call("GET", "/v1/market/catalog")
+            else:
+                q = dict(symbol=a.symbol, timeframe=a.timeframe, count=a.count, end=a.end)
+                if a.sub == "bars":
+                    code, body = call("GET", market.path("bars", **q, transform="heikin_ashi" if a.ha else ""))
+                    view, key = market.bar_rows, "bars"
+                elif a.sub == "indicators":
+                    code, body = call("GET", market.path("indicators", **q, spec=a.spec))
+                    view, key = market.indicator_rows, "rows"
+                else:
+                    code, body = call("GET", market.path("trades", **q, fast=a.fast, slow=a.slow))
+                    view, key = market.trade_rows, "trades"
+                if code == 200:
+                    v = view(body)
+                    if a.json:
+                        out(v)
+                    else:
+                        head = {k: x for k, x in v.items() if k != key}
+                        if "indicators" in head:
+                            head["indicators"] = ",".join(i["id"] for i in head["indicators"])
+                        print(" ".join(f"{k}={x}" for k, x in head.items() if x is not None))
+                        print(market.table(v[key]))
+                    return 0
         elif a.cmd == "runtime":
             if a.sub == "info":
                 out(runtime_info())

@@ -22,7 +22,7 @@ import sys
 import threading
 import time
 
-from . import paths
+from . import market, paths
 from .peer import NativeConnection, NativeError, native_request
 
 
@@ -145,6 +145,82 @@ def main() -> int:
         target = f"/v1/sessions/{session_id}/halt"
         code, body = session.call("POST", target, {"reason": reason})
         return body if code == 200 else {**body, "http_status": code}
+
+    # ---- 0C/0D prototype: read-only market data. Same service code as the chart, so the numbers match it.
+    # Needs the market:read scope on the grant. All data is synthetic (D25).
+    def market_call(kind: str, view, **params) -> dict:
+        code, body = session.call("GET", market.path(kind, **params))
+        return view(body) if code == 200 else {**body, "http_status": code}
+
+    @server.tool()
+    def market_catalog() -> dict:
+        """List the symbols, timeframes and indicator kinds available (synthetic data only)."""
+        code, body = session.call("GET", "/v1/market/catalog")
+        return body if code == 200 else {**body, "http_status": code}
+
+    @server.tool()
+    def get_bars(symbol: str, timeframe: str, count: int = 50, end_index: int | None = None,
+                 heikin_ashi: bool = False) -> dict:
+        """OHLCV bars for a symbol and timeframe (1m, 5m, 15m, 1h, 1d), newest last; at most 2000.
+        end_index: bar index to end before (default: the latest bar). heikin_ashi: return Heikin Ashi candles."""
+        return market_call("bars", market.bar_rows, symbol=symbol, timeframe=timeframe, count=count, end=end_index,
+                           transform="heikin_ashi" if heikin_ashi else "")
+
+    @server.tool()
+    def get_indicators(symbol: str, timeframe: str, spec: str, count: int = 50, end_index: int | None = None) -> dict:
+        """Indicator values computed by the Clipper service, exactly as the chart draws them; newest last.
+        spec: comma-separated kind[:params], e.g. "ema:20,sma:200,bb:20:2,rsi:14,macd:12:26:9,atr:14".
+        Values are null during an indicator's warm-up. At most 2000 rows."""
+        return market_call("indicators", market.indicator_rows, symbol=symbol, timeframe=timeframe, spec=spec,
+                           count=count, end=end_index)
+
+    @server.tool()
+    def get_backtest_trades(symbol: str, timeframe: str, bars: int = 5000, fast: int = 10, slow: int = 30) -> dict:
+        """Trades and summary of a long-only SMA(fast)/SMA(slow) crossover backtest over the last `bars` bars,
+        the same trades the chart marks. Synthetic prototype strategy, not a real backtest engine run."""
+        return market_call("trades", market.trade_rows, symbol=symbol, timeframe=timeframe, count=bars,
+                           fast=fast, slow=slow)
+
+    # ---- 0D prototype: chart workspace. Needs workspace:read to read and workspace:write to change a chart.
+    # Every change carries the revision the agent last saw; a stale one returns conflict with the current state.
+    def ws_call(method: str, path: str, body: dict | None = None) -> dict:
+        code, b = session.call(method, path, body)
+        return b if code == 200 else {**b, "http_status": code}
+
+    @server.tool()
+    def list_charts() -> dict:
+        """The chart windows' state of record: symbol, timeframe, chart type, indicators and revision.
+        presentation is "delivered" when a window is showing the chart now, "pending" when none is."""
+        return ws_call("GET", "/v1/workspace/charts")
+
+    @server.tool()
+    def get_chart_state(chart_id: str = "main") -> dict:
+        """One chart's state and revision. Read this before changing a chart: changes need the revision."""
+        return ws_call("GET", f"/v1/workspace/charts/{chart_id}")
+
+    def change(chart_id: str, expected_revision: int, **fields) -> dict:
+        return ws_call("POST", f"/v1/workspace/charts/{chart_id}", {"expected_revision": expected_revision, **fields})
+
+    @server.tool()
+    def set_chart_symbol(symbol: str, expected_revision: int, chart_id: str = "main") -> dict:
+        """Change a chart's symbol (see market_catalog). Open windows follow the change."""
+        return change(chart_id, expected_revision, symbol=symbol)
+
+    @server.tool()
+    def set_chart_timeframe(timeframe: str, expected_revision: int, chart_id: str = "main") -> dict:
+        """Change a chart's timeframe: 1m, 5m, 15m, 1h or 1d. Open windows follow the change."""
+        return change(chart_id, expected_revision, timeframe=timeframe)
+
+    @server.tool()
+    def set_chart_indicators(indicators: list[str], expected_revision: int, chart_id: str = "main") -> dict:
+        """Replace a chart's indicators, e.g. ["ema:20", "bb:20:2", "rsi:14", "macd:12:26:9"]; [] clears them.
+        Values are computed by the service; get_indicators returns the same numbers the chart draws."""
+        return change(chart_id, expected_revision, indicators=indicators)
+
+    @server.tool()
+    def set_chart_type(chart_type: str, expected_revision: int, chart_id: str = "main") -> dict:
+        """Change how prices are drawn: candles, hollow, ha (Heikin Ashi), bars, line or area."""
+        return change(chart_id, expected_revision, chart_type=chart_type)
 
     server.run("stdio")
     return 0
