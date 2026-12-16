@@ -2,12 +2,20 @@
 # Proof 0C harness development: a private virtual desktop (Xvfb + xfwm4) with its own D-Bus session and runtime dir,
 # so the shell can be driven with synthetic input without touching the maintainer's session. No GPU: its numbers
 # never count as results.
-#   dbus-run-session -- spikes/00c/harness/vdesk/vdesk.sh <build_dir> [display, default :90]   (runs until killed)
-#   Stop it by killing this script's own pid (its trap stops Xvfb and xfwm4); killing dbus-run-session leaves them.
+#   spikes/00c/harness/vdesk/vdesk.sh <build_dir> [display, default :90]   (runs until killed; starts its own bus)
+#   Stop it with: kill -- -<pgid of this script> (Xvfb, xfwm4, the private bus and anything it activated).
 #   spikes/00c/harness/vdesk/vrun.sh <build_dir> <command...>                                 (run inside it)
 # <build_dir> needs shell/clipper-shell and dev-venv like spikes/00c/dev-run.sh; its sandbox/ and run/ are private.
 set -uo pipefail
 B=$(realpath "$1"); DISP=${2:-:90}
+# Start our own session bus with DISPLAY and XDG_RUNTIME_DIR already private, so services it activates (the
+# accessibility bus launcher in particular) bind sockets under $B/run, never the maintainer's /run/user/<uid>/at-spi
+# (an earlier version let a vdesk a11y bus take over the session's at-spi/bus_1 socket).
+if [ -z "${VDESK_INNER:-}" ]; then
+  mkdir -p "$B/run" && chmod 700 "$B/run"
+  export DISPLAY=$DISP XDG_RUNTIME_DIR=$B/run VDESK_INNER=1; unset WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS
+  exec dbus-run-session -- "$0" "$@"
+fi
 if [ -e "/tmp/.X${DISP#:}-lock" ]; then echo "display $DISP is already in use (a vdesk left running?)" >&2; exit 1; fi
 mkdir -p "$B/run" && chmod 700 "$B/run"
 export DISPLAY=$DISP XDG_RUNTIME_DIR=$B/run
