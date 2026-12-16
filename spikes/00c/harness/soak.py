@@ -233,7 +233,7 @@ class Soak:
             layout.unlink()
         sampler = proc = shell_pid = paper = None
         try:
-            proc = self.run.spawn("unset" if a.dmabuf == "unset" else a.dmabuf, harness=True)
+            proc = self.run.spawn(a.dmabuf, harness=True)
             rec = self.wait_report("main", ("first_chart",), 60)
             if not rec:
                 raise RuntimeError("main window: no first_chart")
@@ -335,7 +335,8 @@ def main() -> int:
     ap.add_argument("--idle", type=float, default=150, help="seconds after release_after before the next cycle")
     ap.add_argument("--backtests-per-cycle", type=int, default=2)
     ap.add_argument("--bench-seconds", type=float, default=30)
-    ap.add_argument("--dmabuf", default="unset", choices=["unset", "1"])
+    ap.add_argument("--dmabuf", default="unset", choices=["unset", "0", "1"],
+                    help="WEBKIT_DISABLE_DMABUF_RENDERER; unset = the shell's default (1 since 2026-12-15)")
     ap.add_argument("--paper", action=argparse.BooleanOptionalAction, default=True,
                     help="keep a paper session up all run (D27; default on)")
     ap.add_argument("--direct-backtest", metavar="PYTHON", help="run backtest workers as user units with PYTHON")

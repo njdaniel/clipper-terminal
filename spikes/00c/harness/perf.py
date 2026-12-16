@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Proof 0C checks 10.1-10.3: launch matrix and pan/zoom benchmark, with no synthetic input.
 
-  python3 -I spikes/00c/harness/perf.py <build_dir> --out <run_dir> [--modes unset,1] [--launches 10]
+  python3 -I spikes/00c/harness/perf.py <build_dir> --out <run_dir> [--modes 0,1] [--launches 10]
          [--bench-runs 5] [--bench-seconds 30] [--launch-cmd CMD] [--timeout 30]
 
-For each WEBKIT_DISABLE_DMABUF_RENDERER mode ("unset" or "1"), GDK_BACKEND=x11 (D7):
+For each WEBKIT_DISABLE_DMABUF_RENDERER mode ("0": DMABUF renderer; "1": not; "unset": the shell's own default,
+which is "1" since 2026-12-15 and was the DMABUF renderer before), GDK_BACKEND=x11 (D7):
   launches   <launches> cold + <launches> warm launches, interleaved (cold i, then warm i). Cold: the shell binary's
              and WebKitGTK's file pages are evicted with posix_fadvise(DONTNEED) and the shell's WebKit cache is
              cleared first (no reboot, no root; pages another process has mapped stay resident, so residency after
@@ -359,7 +360,7 @@ def main() -> int:
     ap.add_argument("build_dir", nargs="?")
     ap.add_argument("--summarize-only", action="store_true", help="recompute summary.json from <out>'s jsonl files")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--modes", default="unset,1")
+    ap.add_argument("--modes", default="0,1")
     ap.add_argument("--launches", type=int, default=10)
     ap.add_argument("--bench-runs", type=int, default=5)
     ap.add_argument("--bench-seconds", type=float, default=30)
@@ -367,8 +368,8 @@ def main() -> int:
     ap.add_argument("--launch-cmd")
     a = ap.parse_args()
     modes = [m.strip() for m in a.modes.split(",") if m.strip()]
-    if any(m not in ("unset", "1") for m in modes):
-        sys.exit("modes: unset and/or 1")
+    if any(m not in ("unset", "0", "1") for m in modes):
+        sys.exit("modes: 0, 1 and/or unset")
     if a.summarize_only:
         out = Path(a.out)
         rd = lambda n: [json.loads(l) for l in open(out / n) if l.strip()] if (out / n).exists() else []

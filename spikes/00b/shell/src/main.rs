@@ -634,7 +634,25 @@ fn harness_call(app: &tauri::AppHandle, req: &serde_json::Value) -> serde_json::
     }
 }
 
+/// Default to WebKitGTK's non-DMABUF renderer. With the DMABUF renderer on the NVIDIA driver, every web process keeps
+/// each GPU fence (`anon_inode:sync_file`) it creates, about 450 a second while a chart animates, and stops rendering
+/// when it reaches the open-files limit (0C soak 3: frozen charts after 52 minutes). An explicit value in the
+/// environment wins, so `WEBKIT_DISABLE_DMABUF_RENDERER=0` still selects the DMABUF renderer for comparison runs.
+/// Returns the value in effect and whether the shell chose it. Must run before any thread starts.
+fn default_dmabuf_renderer() -> (String, bool) {
+    match std::env::var("WEBKIT_DISABLE_DMABUF_RENDERER") {
+        Ok(v) => (v, false),
+        Err(_) => {
+            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+            ("1".into(), true)
+        }
+    }
+}
+
 fn main() {
+    let (dmabuf, dmabuf_defaulted) = default_dmabuf_renderer();
+    shell_event("renderer", serde_json::json!({
+        "WEBKIT_DISABLE_DMABUF_RENDERER": dmabuf, "set_by_shell": dmabuf_defaulted }));
     tauri::Builder::default()
         .manage(AppState::default())
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
