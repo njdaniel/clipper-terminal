@@ -1,0 +1,132 @@
+small_bytes	big_bytes	delta_bytes	delta_blocks	allocation_site
+405317	3006421	2601104	42295	KeyBindingTranslator constructor
+1841967	2302834	460867	6137	No WebKit frame
+0	196608	196608	2	Other WebKit: webkitWebViewUpdateSettings(_WebKitWebView*)
+11728	116848	105120	540	Other WebKit: _WebKitWebViewBasePrivate::_WebKitWebViewBasePrivate()
+12968	63368	50400	720	Other WebKit: webkitWebViewBaseConstructed(_GObject*)
+0	48	48	1	Other WebKit: webkitWebViewBaseContainerForall(_GtkContainer*, int, void (*)(_GtkWidget*, void*), void*)
+113723	113723	0	0	GLDisplay::create
+1120	1120	0	0	Other WebKit: IPC::Connection::Connection(IPC::Connection::Identifier&&, bool, WTF::Thread::QOS)
+400	400	0	0	Other WebKit: IPC::Connection::platformInitialize(IPC::Connection::Identifier&&)
+40	40	0	0	Other WebKit: IPC::Connection::platformOpen()
+1004	1004	0	0	Other WebKit: IPC::Connection::readyReadHandler()
+144	144	0	0	Other WebKit: SkColorSpaceSingletonFactory::Make(skcms_TransferFunction const&, skcms_Matrix3x3 const&)
+472	472	0	0	Other WebKit: WTF::Detail::CallableWrapper<WebKit::MemoryPressureMonitor::start()::$_0, void>::call()
+396464	396464	0	0	Other WebKit: WebKit::BackingStore::paint(_cairo*, WebCore::IntRect const&)
+1416	1416	0	0	Other WebKit: WebKit::CGroupMemoryController::setMemoryControllerPath(WTF::CString)
+186206	186206	0	0	Other WebKit: WebKit::Display::initializeGLDisplayX11() const
+128	128	0	0	Other WebKit: WebKit::Display::singleton()
+560	560	0	0	Other WebKit: WebKit::DisplayVBlankMonitorThreaded::startThreadIfNeeded()
+806	806	0	0	Other WebKit: WebKit::InitializeWebKit2()
+512	512	0	0	Other WebKit: WebKit::MemoryPressureMonitor::start()
+1835	1835	0	0	Other WebKit: WebKit::ProcessLauncher::launchProcess()
+192	192	0	0	Other WebKit: WebKit::ResponsivenessTimer::~ResponsivenessTimer()
+392	392	0	0	Other WebKit: WebKit::ScreenManager::ScreenManager()
+245	245	0	0	Other WebKit: WebKit::ScreenManager::collectScreenProperties() const
+1664	1664	0	0	Other WebKit: WebKit::SystemSettingsManagerProxy::SystemSettingsManagerProxy()
+208	208	0	0	Other WebKit: WebKit::ToplevelWindow::isInMonitor() const
+72	72	0	0	Other WebKit: WebKit::WebProcessPool::WebProcessPool(API::ProcessPoolConfiguration&)
+512	512	0	0	Other WebKit: WebKit::WebsiteDataStore::WebsiteDataStore(WTF::Ref<WebKit::WebsiteDataStoreConfiguration, WTF::RawPtrTraits<WebKit::WebsiteDataStoreConfiguration>, WTF::DefaultRefDerefTraits<WebKit::WebsiteDataStoreConfiguration> >&&, PAL::SessionID)
+782	782	0	0	Other WebKit: WebKit::WebsiteDataStore::resolveDirectoriesAsynchronously()
+260	260	0	0	Other WebKit: WebKit::installMemoryPressureHandler()
+312	312	0	0	Other WebKit: WebKit::widgetIsOnscreenToplevelWindow(_GtkWidget*)
+224	224	0	0	Other WebKit: createContextMenuSignal(_WebKitWebViewClass*)
+200	200	0	0	Other WebKit: createDefaultWebContext(void*)
+224	224	0	0	Other WebKit: createShowOptionMenuSignal(_WebKitWebViewClass*)
+944	944	0	0	Other WebKit: operator()
+16	16	0	0	Other WebKit: skcpu::Context::makeRecorder() const
+1	1	0	0	Other WebKit: skcpu::ContextImpl::TODO()
+937	937	0	0	Other WebKit: std::once_flag::_Prepare_execution::_Prepare_execution<std::call_once<WebKit::drmMainDevice()::$_0>(std::once_flag&, WebKit::drmMainDevice()::$_0&&)::{lambda()#1}>(WebKit::drmMainDevice()::$_0&)::{lambda()#1}::__invoke()
+168	168	0	0	Other WebKit: webkitBackForwardListCreate(WebKit::WebBackForwardList*)
+168	168	0	0	Other WebKit: webkitGeolocationManagerCreate(WebKit::WebGeolocationManagerProxy*)
+168	168	0	0	Other WebKit: webkitHitTestResultCreate(WebKit::WebHitTestResultData const&)
+368	368	0	0	Other WebKit: webkitNavigationPolicyDecisionCreate(WTF::Ref<API::NavigationAction, WTF::RawPtrTraits<API::NavigationAction>, WTF::DefaultRefDerefTraits<API::NavigationAction> >&&, WTF::Ref<WebKit::WebFramePolicyListenerProxy, WTF::RawPtrTraits<WebKit::WebFramePolicyListenerProxy>, WTF::DefaultRefDerefTraits<WebKit::WebFramePolicyListenerProxy> >&&)
+168	168	0	0	Other WebKit: webkitSecurityManagerCreate(_WebKitWebContext*)
+180	180	0	0	Other WebKit: webkitURIRequestCreateForResourceRequest(WebCore::ResourceRequest const&)
+168	168	0	0	Other WebKit: webkitURIResponseCreateForResourceResponse(WebCore::ResourceResponse const&)
+168	168	0	0	Other WebKit: webkitWebResourceCreate(WebKit::WebFrameProxy&, WebCore::ResourceRequest const&)
+1024	1024	0	0	Other WebKit: webkitWebViewAccessibleNew
+344	344	0	0	Other WebKit: webkitWebViewBaseDispose(_GObject*)
+31883	31883	0	0	Other WebKit: webkitWebViewBaseRealize(_GtkWidget*)
+1347	1347	0	0	Other WebKit: webkitWebViewConstructed(_GObject*)
+208	208	0	0	Other WebKit: webkit_authentication_request_get_type_once()
+192	192	0	0	Other WebKit: webkit_automation_browsing_context_presentation_get_type
+208	208	0	0	Other WebKit: webkit_automation_session_get_type_once()
+192	192	0	0	Other WebKit: webkit_autoplay_policy_get_type
+112	112	0	0	Other WebKit: webkit_back_forward_list_class_init
+208	208	0	0	Other WebKit: webkit_back_forward_list_get_type_once()
+216	216	0	0	Other WebKit: webkit_back_forward_list_item_get_type_once()
+208	208	0	0	Other WebKit: webkit_color_chooser_request_get_type_once()
+208	208	0	0	Other WebKit: webkit_context_menu_get_type_once()
+208	208	0	0	Other WebKit: webkit_download_get_type_once()
+112	112	0	0	Other WebKit: webkit_favicon_database_class_intern_init(void*, void*)
+208	208	0	0	Other WebKit: webkit_favicon_database_get_type_once()
+208	208	0	0	Other WebKit: webkit_file_chooser_request_get_type_once()
+208	208	0	0	Other WebKit: webkit_form_submission_request_get_type_once()
+224	224	0	0	Other WebKit: webkit_geolocation_manager_class_init
+112	112	0	0	Other WebKit: webkit_geolocation_manager_class_intern_init(void*, void*)
+208	208	0	0	Other WebKit: webkit_geolocation_manager_get_type_once()
+192	192	0	0	Other WebKit: webkit_hardware_acceleration_policy_get_type
+776	776	0	0	Other WebKit: webkit_hit_test_result_class_init
+120	120	0	0	Other WebKit: webkit_hit_test_result_class_intern_init(void*, void*)
+208	208	0	0	Other WebKit: webkit_hit_test_result_get_type_once()
+280	280	0	0	Other WebKit: webkit_input_hints_get_type
+1272	1272	0	0	Other WebKit: webkit_input_method_context_class_init
+208	208	0	0	Other WebKit: webkit_input_method_context_get_type_once()
+224	224	0	0	Other WebKit: webkit_input_method_context_impl_gtk_get_type_once()
+192	192	0	0	Other WebKit: webkit_input_purpose_get_type
+192	192	0	0	Other WebKit: webkit_insecure_content_event_get_type
+220	220	0	0	Other WebKit: webkit_javascript_result_get_type
+192	192	0	0	Other WebKit: webkit_load_event_get_type
+192	192	0	0	Other WebKit: webkit_media_capture_state_get_type
+220	220	0	0	Other WebKit: webkit_memory_pressure_settings_get_type
+220	220	0	0	Other WebKit: webkit_navigation_action_get_type
+632	632	0	0	Other WebKit: webkit_navigation_policy_decision_class_init
+104	104	0	0	Other WebKit: webkit_navigation_policy_decision_class_intern_init(void*, void*)
+224	224	0	0	Other WebKit: webkit_navigation_policy_decision_get_type_once()
+736	736	0	0	Other WebKit: webkit_navigation_type_get_type
+208	208	0	0	Other WebKit: webkit_notification_get_type_once()
+208	208	0	0	Other WebKit: webkit_option_menu_get_type_once()
+200	200	0	0	Other WebKit: webkit_permission_request_get_type
+220	220	0	0	Other WebKit: webkit_permission_state_query_get_type
+208	208	0	0	Other WebKit: webkit_policy_decision_get_type_once()
+192	192	0	0	Other WebKit: webkit_policy_decision_type_get_type
+208	208	0	0	Other WebKit: webkit_print_operation_get_type_once()
+220	220	0	0	Other WebKit: webkit_script_dialog_get_type
+208	208	0	0	Other WebKit: webkit_security_manager_get_type_once()
+21811	21811	0	0	Other WebKit: webkit_settings_class_init
+112	112	0	0	Other WebKit: webkit_settings_class_intern_init(void*, void*)
+208	208	0	0	Other WebKit: webkit_settings_get_type_once()
+32	32	0	0	Other WebKit: webkit_uri_request_class_init
+148	148	0	0	Other WebKit: webkit_uri_request_class_intern_init(void*, void*)
+208	208	0	0	Other WebKit: webkit_uri_request_get_type_once()
+1140	1140	0	0	Other WebKit: webkit_uri_response_class_init
+136	136	0	0	Other WebKit: webkit_uri_response_class_intern_init(void*, void*)
+1232	1232	0	0	Other WebKit: webkit_uri_response_get_type_once()
+440	440	0	0	Other WebKit: webkit_user_content_manager_class_init
+220	220	0	0	Other WebKit: webkit_user_content_manager_class_intern_init(void*, void*)
+208	208	0	0	Other WebKit: webkit_user_content_manager_get_type_once()
+216	216	0	0	Other WebKit: webkit_user_message_get_type_once()
+1862	1862	0	0	Other WebKit: webkit_web_context_class_init
+38	38	0	0	Other WebKit: webkit_web_context_class_intern_init(void*, void*)
+168	168	0	0	Other WebKit: webkit_web_context_get_favicon_database
+208	208	0	0	Other WebKit: webkit_web_context_get_type_once()
+192	192	0	0	Other WebKit: webkit_web_extension_mode_get_type
+192	192	0	0	Other WebKit: webkit_web_process_termination_reason_get_type
+3120	3120	0	0	Other WebKit: webkit_web_resource_class_init
+136	136	0	0	Other WebKit: webkit_web_resource_class_intern_init(void*, void*)
+208	208	0	0	Other WebKit: webkit_web_resource_get_type_once()
+544	544	0	0	Other WebKit: webkit_web_view_accessible_get_type_once()
+296	296	0	0	Other WebKit: webkit_web_view_base_get_type_once()
+9160	9160	0	0	Other WebKit: webkit_web_view_class_init
+312	312	0	0	Other WebKit: webkit_web_view_get_type_once()
+1968	1968	0	0	Other WebKit: webkit_website_data_manager_class_init
+136	136	0	0	Other WebKit: webkit_website_data_manager_class_intern_init(void*, void*)
+208	208	0	0	Other WebKit: webkit_website_data_manager_get_type_once()
+168	168	0	0	Other WebKit: webkit_website_data_manager_new
+168	168	0	0	Other WebKit: webkit_website_policies_class_init
+208	208	0	0	Other WebKit: webkit_website_policies_get_type_once()
+1040	1040	0	0	Other WebKit: webkit_window_properties_class_init
+104	104	0	0	Other WebKit: webkit_window_properties_class_intern_init(void*, void*)
+208	208	0	0	Other WebKit: webkit_window_properties_get_type_once()
+3078420	6492567	3414147	49695	TOTAL

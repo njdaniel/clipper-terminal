@@ -1,0 +1,27 @@
+ht-20
+total runtime: 17.50s.
+calls to allocation functions: 247413 (14134/s)
+temporary memory allocations: 19949 (1139/s)
+peak heap memory consumption: 3.39M
+peak RSS (including heaptrack overhead): 153.21M
+total memory leaked: 3.08M
+suppressed leaks: 1.70K
+
+ht-200
+total runtime: 168.10s.
+calls to allocation functions: 714072 (4247/s)
+temporary memory allocations: 86220 (512/s)
+peak heap memory consumption: 6.80M
+peak RSS (including heaptrack overhead): 156.81M
+total memory leaked: 6.49M
+suppressed leaks: 2.10K
+
+diff
+total runtime: 150.60s.
+calls to allocation functions: 466659 (3098/s)
+temporary memory allocations: 66271 (440/s)
+peak heap memory consumption: 3.41M
+peak RSS (including heaptrack overhead): 0B
+total memory leaked: 3.41M
+suppressed leaks: 408B
+

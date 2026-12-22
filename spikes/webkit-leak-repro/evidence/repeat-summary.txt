@@ -1,0 +1,27 @@
+Full verification repeat with final run.sh (.work/run.6Mv3oP)
+Unprofiled N=200, cycle 20 and cycle 200:
+cycle,heap_rss_kib,anonymous_kib,views_freed,windows_freed
+20,2848,21552,20,20
+200,6860,25548,200,200
+Profiled N=200, cycle 20 and cycle 200:
+cycle,heap_rss_kib,anonymous_kib,views_freed,windows_freed
+20,11540,33332,20,20
+200,15608,37452,200,200
+Exact attribution (selected categories plus total):
+small_bytes	big_bytes	delta_bytes	delta_blocks	allocation_site
+395077	3006421	2611344	42298	KeyBindingTranslator constructor
+113723	113723	0	0	GLDisplay::create
+3078420	6493375	3414955	49713	TOTAL
+All four lifecycle summaries:
+.work/run.6Mv3oP/ht-20.log:After final settle: views 20/20, windows 20/20
+.work/run.6Mv3oP/plain-200.log:After final settle: views 200/200, windows 200/200
+.work/run.6Mv3oP/ht-200.log:After final settle: views 200/200, windows 200/200
+.work/run.6Mv3oP/plain-20.log:After final settle: views 20/20, windows 20/20
+heaptrack_print differential:
+total runtime: 188.64s.
+calls to allocation functions: 467751 (2479/s)
+temporary memory allocations: 65964 (349/s)
+peak heap memory consumption: 3.42M
+peak RSS (including heaptrack overhead): 0B
+total memory leaked: 3.41M
+suppressed leaks: 456B

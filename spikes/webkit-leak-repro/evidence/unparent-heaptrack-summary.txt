@@ -1,0 +1,27 @@
+unparent-ht-20
+total runtime: 21.51s.
+calls to allocation functions: 249114 (11582/s)
+temporary memory allocations: 20010 (930/s)
+peak heap memory consumption: 3.02M
+peak RSS (including heaptrack overhead): 152.58M
+total memory leaked: 2.69M
+suppressed leaks: 2.15K
+
+unparent-ht-200
+total runtime: 158.91s.
+calls to allocation functions: 730359 (4595/s)
+temporary memory allocations: 86781 (546/s)
+peak heap memory consumption: 3.02M
+peak RSS (including heaptrack overhead): 153.71M
+total memory leaked: 2.69M
+suppressed leaks: 1.70K
+
+unparent-diff
+total runtime: 137.41s.
+calls to allocation functions: 481245 (3502/s)
+temporary memory allocations: 66771 (485/s)
+peak heap memory consumption: 1.26K
+peak RSS (including heaptrack overhead): 0B
+total memory leaked: -454B
+suppressed leaks: -456B
+

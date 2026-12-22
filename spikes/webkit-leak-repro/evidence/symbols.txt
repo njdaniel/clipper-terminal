@@ -1,0 +1,38 @@
+Installed library build ID
+    Build ID: 7e3b2f005c987eea7abf5c2dbd6e2c997ad9057e
+Debug file build ID
+    Build ID: 7e3b2f005c987eea7abf5c2dbd6e2c997ad9057e
+WebKit mappings from in-process maps during profiled runs
+N=20
+7fe608400000-7fe608af5000 r--p 00000000 fc:01 8914225                    /usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.21.10
+7fe608af5000-7fe60c698000 r-xp 006f5000 fc:01 8914225                    /usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.21.10
+7fe60c698000-7fe60db6c000 r--p 04298000 fc:01 8914225                    /usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.21.10
+7fe60db6c000-7fe60de48000 r--p 0576c000 fc:01 8914225                    /usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.21.10
+7fe60de48000-7fe60de81000 rw-p 05a48000 fc:01 8914225                    /usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.21.10
+N=200
+7ba581e00000-7ba5824f5000 r--p 00000000 fc:01 8914225                    /usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.21.10
+7ba5824f5000-7ba586098000 r-xp 006f5000 fc:01 8914225                    /usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.21.10
+7ba586098000-7ba58756c000 r--p 04298000 fc:01 8914225                    /usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.21.10
+7ba58756c000-7ba587848000 r--p 0576c000 fc:01 8914225                    /usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.21.10
+7ba587848000-7ba587881000 rw-p 05a48000 fc:01 8914225                    /usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.21.10
+Representative symbols (absolute IP minus N=200 offset-zero mapping 0x7ba581e00000)
+absolute IP: 0x7ba582df2f92
+0x0000000000ff2f92
+WebKit::KeyBindingTranslator::KeyBindingTranslator()
+/usr/src/webkit2gtk-2.52.6-0ubuntu0.24.04.2/build-soup3/DerivedSources/WebKit/unified-sources/UnifiedSource-88d1702b-38.cpp:161
+absolute IP: 0x7ba582df3047
+0x0000000000ff3047
+WebKit::KeyBindingTranslator::KeyBindingTranslator()
+/usr/src/webkit2gtk-2.52.6-0ubuntu0.24.04.2/Source/WebKit/UIProcess/gtk/KeyBindingTranslator.cpp:170
+absolute IP: 0x7ba582df30e2
+0x0000000000ff30e2
+WebKit::KeyBindingTranslator::KeyBindingTranslator()
+/usr/src/webkit2gtk-2.52.6-0ubuntu0.24.04.2/Source/WebKit/UIProcess/gtk/KeyBindingTranslator.cpp:176
+absolute IP: 0x7ba582d46396
+0x0000000000f46396
+_WebKitWebViewBasePrivate::_WebKitWebViewBasePrivate()
+/usr/src/webkit2gtk-2.52.6-0ubuntu0.24.04.2/Source/WebKit/UIProcess/API/gtk/WebKitWebViewBase.cpp:279
+Release call observed in separate LD_PRELOAD test (IP offset directly from dladdr)
+0x0000000000f43dc4
+webkitWebViewBaseDispose(_GObject*)
+/usr/src/webkit2gtk-2.52.6-0ubuntu0.24.04.2/Source/WebKit/UIProcess/API/gtk/WebKitWebViewBase.cpp:879

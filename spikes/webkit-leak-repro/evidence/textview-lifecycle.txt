@@ -1,0 +1,20 @@
+GTK-only control:
+GtkTextView: unref 20/20, destroy+unref 20/20
+
+repro-final (five cycles):
+textview 0x641a2f233690 unref ref_count=2 /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0+f43dc4
+textview 0x641a2f2e57d0 unref ref_count=2 /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0+f43dc4
+textview 0x641a2f31eea0 unref ref_count=2 /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0+f43dc4
+textview 0x641a2f3497c0 unref ref_count=2 /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0+f43dc4
+textview 0x641a2f34d020 unref ref_count=2 /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0+f43dc4
+After final settle: views 5/5, windows 5/5
+PID 78 textview weak notifications 0/5
+
+repro-unparent (five cycles):
+textview 0x5829439282e0 unref ref_count=1 /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0+f43dc4
+textview 0x582943a5aad0 unref ref_count=1 /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0+f43dc4
+textview 0x5829439fc510 unref ref_count=1 /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0+f43dc4
+textview 0x5829439fc510 unref ref_count=1 /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0+f43dc4
+textview 0x5829438f89f0 unref ref_count=1 /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0+f43dc4
+After final settle: views 5/5, windows 5/5
+PID 174 textview weak notifications 5/5
