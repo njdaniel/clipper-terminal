@@ -752,3 +752,43 @@ trendlines) available in alpha, after the side-by-side comparison of 12-22.
 examples include a trend line), and the volume-delta data source. Phase 0
 proofs are unchanged; 0C's chart benchmarks should add an indicator load
 closer to this set before results are final.
+
+### D38. Tick-level data (trades and quotes) through NautilusTrader; Databento first
+
+**Decision (2026-12-22):** this amends ADR-012 (data) and D5.
+- **NautilusTrader for all of it.** The engine, backtests, sandbox paper
+  sessions and the data catalog stay on NautilusTrader (D1, D13). Paper trading
+  is Nautilus's sandbox simulating fills inside Clipper, not a broker's paper
+  account; providers only supply market data.
+- **Tick-level data is the standard** for paper sessions and short-horizon
+  backtests: trades and top-of-book quotes, stored as Nautilus `TradeTick` and
+  `QuoteTick` in the catalog. Fills then match real quote updates (ADR-013's
+  `after_watermark` rule), and volume delta comes from classified trades (D37).
+- **Bars stay** for charts and long backtests. Where ticks exist, bars are
+  aggregated from them so a chart and the ticks agree; daily and minute bars
+  from a provider remain valid on their own where no ticks are held.
+- **First source: Databento**, through the existing Nautilus adapter. Its
+  trades-with-best-bid-and-offer schema is the input the classification needs,
+  and the new-account credit covers development on a few symbols. Interactive
+  Brokers (Nautilus adapter) is the candidate for live data later. Sources
+  without a Nautilus adapter (Alpaca) come in only through import.
+- **Order-book depth (L2/L3) is not required.** D30 stands: fill quantities on
+  top-of-book data are indicative only, and say so.
+
+**Why:** the maintainer wants Nautilus throughout and tick-level data. The
+provider check (`docs/architecture/data-provider-check.md`, 2026-12-22) found
+Databento the best fit for trades with quotes per dollar, with a Nautilus
+adapter.
+
+**Consequences:**
+- Size and cost grow: ticks are far larger than bars (Databento bills per GB;
+  disk and backtest time grow too). The D5 budget decision still comes after
+  real costs are measured.
+- Licences: each dataset records its provider and licence, so exports are
+  filtered (D25) and data is purged when a licence ends.
+- Phase 0 is unchanged: synthetic fixtures (bars plus quotes, D25) remain the
+  Phase 0 data. Real ticks start with Epic 03.
+
+**Spec change:** ADR-012 is updated in the same change as this decision (at the
+maintainer's request), rather than waiting for Epic 00E.
+

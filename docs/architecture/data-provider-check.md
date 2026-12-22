@@ -4,6 +4,10 @@ Checked 2026-12-22 against the providers' own pages where they could be read; th
 noted. Prices and terms change: recheck before paying or signing anything. This is a reading of published terms,
 not legal advice.
 
+**Decided (D38, 2026-12-22):** the maintainer chose NautilusTrader throughout and tick-level trades and quotes as
+the standard, with **Databento first** (it has a Nautilus adapter). The recommendation below put Alpaca first on
+cost; under D38, Alpaca is an import-only source because Nautilus has no Alpaca adapter.
+
 ## What Clipper needs from a source
 
 1. **US equities bars** (1m and daily) with history, for charts and backtests (D5, ADR-012).
