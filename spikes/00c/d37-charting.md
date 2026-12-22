@@ -26,6 +26,7 @@ same files (`drawings.js` is embedded like `chart.js`).
 | Indicator parameters | Indicators menu: kind + parameters + Add | Any kind from the service catalog with its own parameters (e.g. EMA 21, RMI 10 → `rmi:10:5`); the service validates first, so a bad one is refused before it is saved, and each added indicator gets its own checkbox to turn it off. Fixed with it: a reply to a quick earlier indicator change no longer undoes a later one (the race was already in the 0C page). |
 | Drawings list | toolbar "Drawings (n)" | Every drawing as a button (select and bring into view) with its own delete button, for keyboard and screen-reader users; the canvas alone is neither. A click on the chart takes focus back from toolbar controls so Delete and Esc work. |
 | Agent access (MCP) | `mcp_stub.py` | `list_drawings`, `create_drawing`, `change_drawing` (workspace:read/write); `get_indicators` documents the new kinds and passes the `estimate` and `anchor` fields through. |
+| CLI | `cli.py`, `drawings.get` | `clipper drawing list SYM \| create SYM KIND T:P [T:P] \| move ID T:P [T:P] \| style ID \| delete ID`, each change with `--rev` or the current revision read first (native `GET /v1/workspace/drawings/{id}`). Checked against the dev service: create, move, style, stale-revision 409, delete, 404 after delete, bad points 400. |
 | Dev browser proxy | `spikes/00c/dev-browser.py` | Forwards `/v1/workspace/drawings[/<id>]` (GET and same-origin POST). |
 
 ## Tests

@@ -44,7 +44,11 @@ check("change bumps revision", u["revision"] == 2 and u["points"][0]["p"] == 99.
 check("stale revision is a conflict", err(lambda: drawings.change(c, d["id"], 1, P2, None, False, "x")) == (409, "conflict"))
 check("style merge keeps color", drawings.change(c, d["id"], 2, None, {"width": 4}, False, "x")["style"]
       == {"color": "#ff9800", "width": 4})
+check("get returns the live drawing", drawings.get(c, d["id"])["revision"] == 3)
+check("get of an unknown id is 404", err(lambda: drawings.get(c, "d" + "0" * 12)) == (404, "unknown_drawing"))
+check("get of a malformed id is 400", err(lambda: drawings.get(c, "x1")) == (400, "bad_drawing_id"))
 x = drawings.change(c, d["id"], 3, None, None, True, "webview:a")
+check("get after delete is 404", err(lambda: drawings.get(c, d["id"])) == (404, "unknown_drawing"))
 check("delete", x["deleted"] and drawings.snapshot(c, "SYNA")["drawings"] == [])
 check("deleted is gone", err(lambda: drawings.change(c, d["id"], 4, P2, None, False, "x")) == (404, "unknown_drawing"))
 

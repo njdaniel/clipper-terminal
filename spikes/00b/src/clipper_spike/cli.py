@@ -14,6 +14,8 @@ the server's UID and the protocol version on every call.
   clipper market catalog | bars SYM TF [--count N] [--ha] | indicators SYM TF SPEC [--count N]
   clipper market trades SYM TF [--count N] [--fast F --slow S]    (add --json for JSON; default is a table)
   clipper chart list | show [ID] | set [ID] [--symbol S] [--timeframe T] [--type C] [--indicators a,b] [--rev N]
+  clipper drawing list SYM | create SYM KIND T:P [T:P] [--color #rrggbb] [--width N]
+                 | move ID T:P [T:P] | style ID [--color] [--width] | delete ID   [--rev N]
                                          (ID defaults to main; without --rev, set uses the current revision)
   clipper mcp grant --client NAME --scopes a,b | rotate --client NAME [--grace S] | revoke --client NAME | grants
 """
@@ -167,6 +169,24 @@ def main() -> int:
     cs.add_argument("--type", dest="chart_type")
     cs.add_argument("--indicators", help="comma-separated, e.g. ema:20,rsi:14 (replaces the list; '' clears it)")
     cs.add_argument("--rev", type=int, default=None, help="expected revision (default: read it first)")
+    dr = sub.add_parser("drawing", help="chart drawings per symbol (workspace, D37)")
+    drs = dr.add_subparsers(dest="sub", required=True)
+    drs.add_parser("list").add_argument("symbol")
+    dc = drs.add_parser("create", help="points as TIME:PRICE (unix seconds), e.g. 1795000000:101.5")
+    dc.add_argument("symbol")
+    dc.add_argument("kind", choices=["trend", "ray", "hline", "rect"])
+    dc.add_argument("points", nargs="+")
+    dc.add_argument("--color")
+    dc.add_argument("--width", type=int)
+    for name in ("move", "style", "delete"):
+        dm = drs.add_parser(name)
+        dm.add_argument("drawing_id")
+        dm.add_argument("--rev", type=int, default=None, help="expected revision (default: read it first)")
+        if name == "move":
+            dm.add_argument("points", nargs="+")
+        if name == "style":
+            dm.add_argument("--color")
+            dm.add_argument("--width", type=int)
     mcp = sub.add_parser("mcp").add_subparsers(dest="sub", required=True)
     g = mcp.add_parser("grant")
     g.add_argument("--client", required=True)
@@ -269,6 +289,37 @@ def main() -> int:
                 if a.indicators is not None:
                     change["indicators"] = [x for x in a.indicators.split(",") if x]
                 code, body = call("POST", f"/v1/workspace/charts/{a.chart_id}", change)
+        elif a.cmd == "drawing":
+            def pts(items):
+                try:
+                    return [{"t": int(t), "p": float(p)} for t, p in (x.split(":", 1) for x in items)]
+                except ValueError:
+                    raise SystemExit(f"points must be TIME:PRICE, got {items}")
+
+            def style():
+                st = {k: v for k, v in (("color", a.color), ("width", a.width)) if v is not None}
+                return st or None
+            if a.sub == "list":
+                code, body = call("GET", f"/v1/workspace/drawings?symbol={a.symbol}")
+            elif a.sub == "create":
+                code, body = call("POST", "/v1/workspace/drawings",
+                                  {"symbol": a.symbol, "kind": a.kind, "points": pts(a.points), "style": style()})
+            else:
+                rev = a.rev
+                if rev is None:
+                    code, cur = call("GET", f"/v1/workspace/drawings/{a.drawing_id}")
+                    if code != 200:
+                        out({"http_status": code, "body": cur, "hint": "pass --rev"})
+                        return 1
+                    rev = cur["revision"]
+                change = {"expected_revision": rev}
+                if a.sub == "move":
+                    change["points"] = pts(a.points)
+                elif a.sub == "style":
+                    change["style"] = style() or {}
+                else:
+                    change["delete"] = True
+                code, body = call("POST", f"/v1/workspace/drawings/{a.drawing_id}", change)
         elif a.cmd == "market":
             if a.sub == "catalog":
                 code, body = call("GET", "/v1/market/catalog")

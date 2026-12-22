@@ -122,6 +122,16 @@ def create(c, symbol: str, kind, points, style, actor: str) -> dict:
     return _tx(c, go)
 
 
+def get(c, drawing_id: str) -> dict:
+    """One live drawing (404 once deleted or never made)."""
+    if not isinstance(drawing_id, str) or not DRAWING_ID.fullmatch(drawing_id):
+        raise WorkspaceError(400, "bad_drawing_id")
+    r = c.execute("SELECT * FROM ws_drawings WHERE id=?", (drawing_id,)).fetchone()
+    if r is None or r[8]:
+        raise WorkspaceError(404, "unknown_drawing")
+    return _row(r)
+
+
 def change(c, drawing_id: str, expected_revision, points, style, delete: bool, actor: str) -> dict:
     if not isinstance(drawing_id, str) or not DRAWING_ID.fullmatch(drawing_id):
         raise WorkspaceError(400, "bad_drawing_id")

@@ -713,6 +713,11 @@ def ws_drawing_new(req: DrawingNew, request: Request):
                                          _ws_scope(request, "workspace:write")))
 
 
+@native.get("/v1/workspace/drawings/{drawing_id}")
+def ws_drawing_get(drawing_id: str, request: Request):
+    return _ws(lambda c: (_ws_scope(request, "workspace:read"), drawings.get(c, drawing_id))[1])
+
+
 @native.post("/v1/workspace/drawings/{drawing_id}")
 def ws_drawing_change(drawing_id: str, req: DrawingChange, request: Request):
     return _ws(lambda c: drawings.change(c, drawing_id, req.expected_revision, req.points, req.style, req.delete,
