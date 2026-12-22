@@ -16,6 +16,7 @@ $VR env -u NO_AT_BRIDGE ${A11Y_EXTRA:-} CLIPPER_HARNESS=1 "$REPO/spikes/00c/dev-
 for _ in $(seq 120); do $VR python3 -I "$H/hctl.py" windows > /dev/null 2>&1 && break; sleep 1; done
 $VR env -u NO_AT_BRIDGE /usr/bin/python3 -I "$SP_DIR/atspi-listen.py" > "$OUT/listener.log" 2>&1 & LIS=$!
 sleep 5
+grep -h '"renderer"' "$B/sandbox/state/clipper/shell-events.jsonl" 2>/dev/null | tail -1 > "$OUT/renderer-event.txt"
 SP=$(pgrep -f "^$B/shell/clipper-shell" | head -1); echo "shell $SP vdesk-pgid $VPG listener $LIS" > "$OUT/pids.txt"
 grep -c atk-bridge /proc/$SP/maps >> "$OUT/pids.txt"
 for i in $(seq "$N"); do
@@ -24,7 +25,9 @@ for i in $(seq "$N"); do
   [ -n "$L" ] && $VR python3 -I "$H/hctl.py" close "$L" > /dev/null 2>&1
   sleep 1
   if ! kill -0 "$SP" 2>/dev/null; then echo "SHELL DIED at round $i $(date +%T)" | tee -a "$OUT/pids.txt"; break; fi
-  [ $((i % 25)) = 0 ] && echo "round $i ok $(date +%T)" >> "$OUT/progress.txt"
+  if [ $((i % 25)) = 0 ]; then echo "round $i ok $(date +%T)" >> "$OUT/progress.txt"
+    for w in $(pgrep -f WebKitWebProcess); do tr '\0' '\n' < /proc/$w/environ 2>/dev/null | grep -qx "XDG_RUNTIME_DIR=$B/run" || continue; echo "round $i web $w $(tr '\0' '\n' < /proc/$w/environ | grep -E '^(WEBKIT_DISABLE_DMABUF|LIBGL_ALWAYS)' | tr '\n' ' ') $(ls -l /proc/$w/fd 2>/dev/null | grep -oE '/dev/(dri/[a-zA-Z0-9]+|nvidia[a-z0-9-]*)' | sort | uniq -c | tr '\n' ' ') nvlibs=$(grep -c libnvidia /proc/$w/maps)" >> "$OUT/gpu-fds.txt"; done
+  fi
 done
 echo "finished $i rounds" >> "$OUT/progress.txt"
 cp "$B/sandbox/shell.log" "$OUT/" 2>/dev/null

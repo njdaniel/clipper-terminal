@@ -37,7 +37,8 @@ checks 10–13. It is authoritative. Later accepted changes that bear on 0C are 
 | WebKitGTK | libwebkit2gtk-4.1-0 2.52.6 (the shell links the system library) |
 | CPU / RAM | Ryzen 7 7700X, 61 GiB |
 
-Measured runs use the **0.0.6 packages installed on the workstation** (the maintainer runs `sudo apt install`).
+Measured runs use the **0.0.7 packages installed on the workstation** (0.0.6 until 2026-12-21; 0.0.7 adds the
+DMABUF renderer default) (the maintainer runs `sudo apt install`).
 Development runs use the from-source tools in this directory (`dev-run.sh`, `dev-browser.py`).
 
 ## The test load
@@ -161,7 +162,7 @@ engine wheel and scripts (`build-shell22.sh`, `build-packages22.sh <out> 0.0.7`)
 bit-identical to the vdesk build of the same commit (`5709560b…`). Evidence in `evidence/pkg-0.0.7/`. In the
 clipper-0b VM, `apt-get install` over 0.0.6 activated 0.0.7 (`clipper status`: code and runtime 0.0.7, three
 runtimes installed), and 20 sequential backtests through the installed service all finished with signals
-matching, peak RSS 209.3-209.7 MiB (flat, as 0.0.6), 0.9-1.0 s each, no `clipper-job-*` unit left. A paper session ran as `clipper-session-*` and ended `drained`, sealed, no unit left.
+matching, peak RSS 209.25-209.73 MiB (flat, as 0.0.6), 0.9-1.4 s each (median 1.0), no `clipper-job-*` unit left. A paper session ran as `clipper-session-*` and ended `drained`, sealed, no unit left.
 
 **vdesk portal stub (#13).** `vdesk.sh` now starts `vdesk/portal-stub.py`, which owns
 `org.freedesktop.portal.Desktop` on the vdesk's private bus and answers GTK's Settings reads with "no settings".
@@ -189,11 +190,16 @@ as allocations land on new parts of a pool, then stops. Evidence in `evidence/is
 No cairo setting turns XShm off for one client. The ceiling scales with the largest window: a maximized window
 on the reference machine's 3440×1440 primary monitor is a 19.8 MB image, i.e. a 256 MiB pool, so on the real
 desktop the plateau can sit well above the 21 MiB soak 3 reached, and a two-hour soak can end before it is
-reached. This is the decision for the maintainer: treat it as a bounded allocator cache (report the measured
-ceiling, warm the pools during D27's warm-up by sizing windows to their maximum first) or count it as growth.
-It is also a WebKitGTK/X11 property the CEF comparison (#10) should measure.
+reached. These are short vdesk mechanism probes (3.5 and 16 minutes on Xvfb), not D27 evidence: they explain
+where the growth comes from, they do not show it is bounded in the real workload or that the pool count stays
+small. Options for the maintainer (Codex review 2026-12-21): (a) keep D27 as written: run the official two-hour
+soak with a realistic, predeclared warm-up (windows at their real sizes on the 3440×1440 and 1920×1200 monitors)
+and count all memory; it passes only if plateau, trend and release pass; (b) amend D27 to tolerate measured
+retained allocator capacity, which needs evidence of an aggregate bound first (repeated clean plateaus, realistic
+sizes and DPI, concurrent windows, release); (c) count it as growth and treat it as a WebKitGTK/X11 cost. Option
+(a) needs no amendment. A CEF comparison of the same metric belongs to #10 (maintainer-directed under D17).
 
-**Heap: a small per-window leak inside WebKitGTK, not Clipper code.** Detach/close only, 300 cycles: the shell's
+**Heap: a small per-window accumulation allocated inside WebKitGTK's view construction.** Detach/close only, 300 cycles: the shell's
 `[heap]` grew 3.6 → 7.8 MiB over the first 160 cycles, about 26 KiB per window, linear (after cycle ~163 the host
 swapped the shell's pages out, so later resident samples do not count). heaptrack (1.5, run from a user-local
 copy) over 20 and 120 cycles: leaked at exit 5.17 → 7.28 MiB, **21.6 KiB per window**. Each window's
@@ -210,29 +216,39 @@ alive. What leaks is allocated inside WebKit's own construction of each view (fr
 
 At this rate the leak is about 0.3 MiB over a two-hour soak's 12 cycles (under 0.3% of the shell), so it does not
 explain soak 3's heap rise of 2.7 MiB; that comes from the rest of each cycle (switches, benchmarks,
-reconnects), not yet profiled. Upstream report material for WebKitGTK; not something the shell can fix.
+reconnects), not yet profiled. That the allocations originate in an upstream library does not exempt them from
+D27: it is upstream report material (a standalone WebKitGTK reproducer is the next step) and a cost the product
+pays either way.
 
-### Shell and GPU-process crashes (#12, 2026-12-21, vdesk; diagnostic)
+### Shell and GPU-process crashes (#12, 2026-12-21, vdesk with the GPU; diagnostic)
 
-Neither crash reproduced. Same NVIDIA driver (580.159.03), WebKitGTK 2.52.6 and shell as on 12-14/15; the
-machine was rebooted on 12-20. Kernel records for 12-14/15 have rotated out of the journal, and core dumps are
-off (`core_pattern` "core", limit 0), so the old crashes cannot be re-examined. Evidence in `evidence/issue-12/`.
-- **AT-SPI bridge (crash 1).** The 12-15 attempt had a bus and registry but no assistive client listening, so the
-  bridge had little to do. Now with `NO_AT_BRIDGE` unset, the bridge loaded in the shell (`libatk-bridge` mapped),
-  a registry, and a client (`atspi-listen.py`) registered for every object/window/focus/document event and walking
-  each new window's tree, like a screen reader: 400 detach/close rounds with software rendering (497,047 events,
-  22,286 tree walks) and 300 rounds on the GPU with DMABUF unset, the crash night's mode (367,024 events). No
-  crash. 740 rounds in total on the vdesk, with and without a client. What the real session adds (COSMIC's own
-  AT-SPI clients, XWayland, its timing) is still unknown; a reproduction needs the real desktop with core dumps on.
-- **SkiaGPUWorker teardown (crash 2).** On the vdesk with the GPU (software GL off; each web process held
-  `renderD129` and the NVIDIA device files, 45 NVIDIA libraries mapped): 0 segfaults in the kernel log across
-  ~340 web-process teardowns (window closes and shell stops) with DMABUF=1 and with DMABUF unset. On 12-14/15 the
-  same teardowns crashed every time. Not fixed, just not reproduced.
+**Correction (Codex review, 2026-12-21).** A first round of these tests is withdrawn: its "DMABUF unset" arm ran
+with the renderer disabled, because since c58a632 the shell turns an unset `WEBKIT_DISABLE_DMABUF_RENDERER` into
+`1` (the crash night's builds predate that and ran with it effectively `0`). Those runs are kept under
+`evidence/issue-12/superseded/`. The runs below set the value explicitly after `vrun.sh` and record the shell's
+`renderer` event and each web process's environment and GPU device files (`renderD129`, NVIDIA device files,
+45 NVIDIA libraries mapped). Same NVIDIA driver (580.159.03), WebKitGTK 2.52.6 and shell binary as 12-14/15.
 
-**For the maintainer.** `NO_AT_BRIDGE=1` would remove crash 1's code path but also screen-reader access; with no
+- **SkiaGPUWorker teardown (crash 2): reproduced, and specific to the DMABUF renderer.** 25 detach/close rounds
+  each, one run at a time, counting only segfaults whose PID/TID belongs to that run's own web processes:
+  `WEBKIT_DISABLE_DMABUF_RENDERER=0`: **25 of 25** teardowns segfault in `libnvidia-eglcore.so.580.159.03` (18 on
+  the `SkiaGPUWorker` thread, the rest on the web process's main thread, the same two code offsets every time);
+  `=1`: **0 of 25**. So the shell's renderer default (c58a632) avoids this crash as well as the `sync_file` leak.
+  Not a fix of the driver or WebKit: any configuration that selects the DMABUF renderer on this driver crashes
+  on every web-process exit.
+- **AT-SPI bridge (crash 1): not reproduced.** With `NO_AT_BRIDGE` unset, the bridge loaded in the shell, a
+  registry, and a client (`atspi-listen.py`) registered for every object/window/focus/document event and walking
+  each new window's tree: 400 rounds with software rendering (497,047 events) and 300 rounds on the GPU with
+  `WEBKIT_DISABLE_DMABUF_RENDERER=0`, the crash night's mode (376,761 events, web processes crashing on every
+  teardown as above): the shell never crashed. Whether the listener resembles COSMIC's own clients, and what else
+  the real session adds (XWayland, timing), is unknown; a reproduction needs the real desktop with core dumps on.
+  Kernel records for 12-14/15 have rotated out and core dumps are off (`core_pattern` "core", limit 0).
+
+**For the maintainer.** Crash 2 is check 12 / D17 evidence against the DMABUF renderer on this driver, and support
+for keeping the default. `NO_AT_BRIDGE=1` would remove crash 1's code path but also screen-reader access; with no
 reproduction there is no evidence that the trade is needed. Suggest leaving the bridge on, enabling core dumps
-for the official runs (#14) so any recurrence is caught with a backtrace, and keeping both as check 12 / D17
-evidence.
+for the official runs (#14), and keeping both as check 12 / D17 evidence. A web-process segfault is a stability
+finding even when no window shows it.
 
 ## Overnight rehearsal findings (2026-12-14/15, real desktop, from source; not official results)
 
@@ -307,7 +323,7 @@ Run dir `~/vms/clipper-0b/build-0c-runs/20261214-2341/`. The workstation carried
 | Milestone | Content | Who |
 |---|---|---|
 | C0 | Plan; `env.sh`, `memsample.py`, `memreport.py`, vdesk; harness channel (Q1); backtest worker (Q2) | Claude |
-| C1 | 0.0.6 packages (0C service, shell and page, harness channel); install on the workstation | Claude builds, maintainer installs |
+| C1 | 0.0.7 packages (0C service, shell and page, harness channel, DMABUF renderer default); install on the workstation | Claude builds, maintainer installs |
 | C2 | Check 10.1–10.3 matrix on the real desktop (windows open on the maintainer's screen; announced before each run) | Claude, maintainer present |
 | C3 | Check 10.4–10.7 checklist | maintainer, harness records |
 | C4 | Soak (10.8–10.11): two hours, maintainer's desktop otherwise idle | Claude |
