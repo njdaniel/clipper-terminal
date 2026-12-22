@@ -1,0 +1,19 @@
+--- a/src/platform_impl/linux/event_loop.rs
++++ b/src/platform_impl/linux/event_loop.rs
+@@ -1169,7 +1169,15 @@
+                 break code;
+               }
+               _ => {
+-                if let Ok(id) = draws.try_recv() {
++                // Clipper 0C spike patch: drain every pending draw request, one RedrawRequested per window.
++                // Taking only one per cycle let the unbounded channel grow without limit while windows animate.
++                let mut pending: Vec<WindowId> = Vec::new();
++                for id in draws.try_iter() {
++                  if !pending.contains(&id) {
++                    pending.push(id);
++                  }
++                }
++                for id in pending {
+                   callback(
+                     Event::RedrawRequested(RootWindowId(id)),
+                     window_target,
