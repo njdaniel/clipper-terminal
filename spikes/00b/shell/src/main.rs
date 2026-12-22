@@ -377,6 +377,27 @@ fn open_chart_window(app: &tauri::AppHandle, rec: &ChartRec) -> tauri::Result<ta
     Ok(w)
 }
 
+// WebKitGTK 2.52.6 on GTK3 leaves its KeyBindingTranslator's hidden GtkTextView
+// parented on dispose (issue #11). Release the parent reference just before close.
+#[cfg(target_os = "linux")]
+fn unparent_webkit_text_view(window: &tauri::WebviewWindow) {
+    use gtk::prelude::*;
+
+    if std::env::var("CLIPPER_WEBKIT_UNPARENT_WORKAROUND").as_deref() != Ok("1") {
+        return;
+    }
+    if let Err(e) = window.with_webview(|platform| {
+        let view = platform.inner();
+        view.forall(|child| {
+            if child.is::<gtk::TextView>() && child.parent().as_ref() == Some(view.upcast_ref::<gtk::Widget>()) {
+                child.unparent();
+            }
+        });
+    }) {
+        eprintln!("clipper-shell: WebKitGTK unparent workaround failed: {e}");
+    }
+}
+
 /// Restore a saved placement when its monitor exists and the saved rectangle still intersects it; otherwise fall
 /// back to the primary (or first) monitor. Positions are physical pixels on the X11 (XWayland) root.
 fn place_chart_window(app: &tauri::AppHandle, w: &tauri::WebviewWindow, rec: &ChartRec) {
@@ -769,6 +790,12 @@ fn main() {
                         }
                     }
                     WindowEvent::CloseRequested { .. } => {
+                        // Both native close and harness close arrive here on the UI thread,
+                        // before Tauri destroys the chart window. Main/probe windows are hidden.
+                        #[cfg(target_os = "linux")]
+                        if let Some(w) = window.app_handle().get_webview_window(&label) {
+                            unparent_webkit_text_view(&w);
+                        }
                         // a closed chart window is gone from the layout (it is not restored at relaunch)
                         let state = window.app_handle().state::<AppState>();
                         let mut l = state.layout.lock().unwrap();

@@ -1,0 +1,209 @@
+{
+  "off": {
+    "binary_sha256": "6595ac3c6f4b2b770bc176808785e752e400f0662a7326d33e860976d09d99d6",
+    "shell_env": [
+      "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json",
+      "WEBKIT_DISABLE_DMABUF_RENDERER=1",
+      "DISPLAY=:97"
+    ],
+    "shell_pid": 95,
+    "samples": 101,
+    "harness_detach_close_successes": 100,
+    "distinct_chart_closed_events": 101,
+    "detached_charts_loaded": 101,
+    "native_close_label": "chart-101",
+    "native_before": [
+      "Xlib.xauth: warning, no xauthority details available",
+      "0x600003 'Clipper (0C spike)' (5, 29, 1280, 800)",
+      "0x603a95 'Clipper chart 101 (0C spike)' (800, 432, 960, 600)"
+    ],
+    "native_after": [
+      "Xlib.xauth: warning, no xauthority details available",
+      "0x600003 'Clipper (0C spike)' (5, 29, 1280, 800)"
+    ],
+    "windows": {
+      "after-churn": [
+        {
+          "label": "main",
+          "monitor": "screen",
+          "position": [
+            0,
+            0
+          ],
+          "scale_factor": 1.0,
+          "size": [
+            1280,
+            800
+          ],
+          "visible": true
+        }
+      ],
+      "after-native-close": [
+        {
+          "label": "main",
+          "monitor": "screen",
+          "position": [
+            0,
+            0
+          ],
+          "scale_factor": 1.0,
+          "size": [
+            1280,
+            800
+          ],
+          "visible": true
+        }
+      ],
+      "after-bench": [
+        {
+          "label": "main",
+          "monitor": "screen",
+          "position": [
+            0,
+            0
+          ],
+          "scale_factor": 1.0,
+          "size": [
+            1280,
+            800
+          ],
+          "visible": true
+        }
+      ]
+    },
+    "main_bench": {
+      "at": 1797917121549,
+      "chart": null,
+      "chart_type": "candles",
+      "device_pixel_ratio": 1,
+      "elapsed_ms": 3996,
+      "frames": 235,
+      "indicators": [
+        "ema:20",
+        "rsi:14"
+      ],
+      "kind": "pan_zoom",
+      "loaded_bars": 50000,
+      "max_frame_ms": 63,
+      "median_fps": 62.5,
+      "min_1s_fps": 57,
+      "p1_fps": 40,
+      "p5_fps": 52.63157894736842,
+      "p99_frame_ms": 24,
+      "seconds": 4,
+      "trigger": "harness",
+      "viewport": [
+        1280,
+        800
+      ],
+      "visible_bars": 10000
+    },
+    "shell_diagnostic_lines": [],
+    "min_swap_kib": 0,
+    "max_swap_kib": 0
+  },
+  "on": {
+    "binary_sha256": "6595ac3c6f4b2b770bc176808785e752e400f0662a7326d33e860976d09d99d6",
+    "shell_env": [
+      "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json",
+      "WEBKIT_DISABLE_DMABUF_RENDERER=1",
+      "CLIPPER_WEBKIT_UNPARENT_WORKAROUND=1",
+      "DISPLAY=:97"
+    ],
+    "shell_pid": 9073,
+    "samples": 101,
+    "harness_detach_close_successes": 100,
+    "distinct_chart_closed_events": 101,
+    "detached_charts_loaded": 101,
+    "native_close_label": "chart-101",
+    "native_before": [
+      "Xlib.xauth: warning, no xauthority details available",
+      "0x600003 'Clipper (0C spike)' (5, 29, 1280, 800)",
+      "0x603b14 'Clipper chart 101 (0C spike)' (800, 432, 960, 600)"
+    ],
+    "native_after": [
+      "Xlib.xauth: warning, no xauthority details available",
+      "0x600003 'Clipper (0C spike)' (5, 29, 1280, 800)"
+    ],
+    "windows": {
+      "after-churn": [
+        {
+          "label": "main",
+          "monitor": "screen",
+          "position": [
+            0,
+            0
+          ],
+          "scale_factor": 1.0,
+          "size": [
+            1280,
+            800
+          ],
+          "visible": true
+        }
+      ],
+      "after-native-close": [
+        {
+          "label": "main",
+          "monitor": "screen",
+          "position": [
+            0,
+            0
+          ],
+          "scale_factor": 1.0,
+          "size": [
+            1280,
+            800
+          ],
+          "visible": true
+        }
+      ],
+      "after-bench": [
+        {
+          "label": "main",
+          "monitor": "screen",
+          "position": [
+            0,
+            0
+          ],
+          "scale_factor": 1.0,
+          "size": [
+            1280,
+            800
+          ],
+          "visible": true
+        }
+      ]
+    },
+    "main_bench": {
+      "at": 1797917965458,
+      "chart": null,
+      "chart_type": "candles",
+      "device_pixel_ratio": 1,
+      "elapsed_ms": 3995,
+      "frames": 239,
+      "indicators": [
+        "ema:20",
+        "rsi:14"
+      ],
+      "kind": "pan_zoom",
+      "loaded_bars": 50000,
+      "max_frame_ms": 43,
+      "median_fps": 62.5,
+      "min_1s_fps": 59,
+      "p1_fps": 32.25806451612903,
+      "p5_fps": 55.55555555555556,
+      "p99_frame_ms": 26,
+      "seconds": 4,
+      "trigger": "harness",
+      "viewport": [
+        1280,
+        800
+      ],
+      "visible_bars": 10000
+    },
+    "shell_diagnostic_lines": [],
+    "min_swap_kib": 0,
+    "max_swap_kib": 0
+  }
+}
