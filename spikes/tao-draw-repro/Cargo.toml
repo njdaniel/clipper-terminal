@@ -1,0 +1,9 @@
+[package]
+name = "tao-draw-repro"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+tao = "=0.37.3"
+gtk = "0.18" # Same GTK3 binding used by Tao (Tao does not re-export it).

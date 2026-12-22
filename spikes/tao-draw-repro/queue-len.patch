@@ -1,0 +1,23 @@
+--- a/src/platform_impl/linux/event_loop.rs
++++ b/src/platform_impl/linux/event_loop.rs
+@@ -1089,6 +1089,8 @@
+         }
+ 
+         let mut state = EventState::NewStart;
++        let diagnostic_start = Instant::now();
++        let mut last_diagnostic = None;
+         let exit_code = loop {
+           let mut blocking = false;
+           match state {
+@@ -1176,6 +1178,11 @@
+                     &mut control_flow,
+                   );
+                 }
++                let elapsed = diagnostic_start.elapsed();
++                if last_diagnostic.map_or(true, |last| elapsed - last >= std::time::Duration::from_secs(5)) {
++                  eprintln!("draw_queue_len,{:.3},{}", elapsed.as_secs_f64(), draws.len());
++                  last_diagnostic = Some(elapsed);
++                }
+                 callback(Event::RedrawEventsCleared, window_target, &mut control_flow);
+                 state = EventState::NewStart;
+               }
