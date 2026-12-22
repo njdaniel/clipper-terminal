@@ -30,6 +30,9 @@ APIs and MCP, and never depends on one (D21).
 
 - **Alpha-R (research).** MCP comes first.
   - An agent imports data, checks coverage and registers strategies.
+  - Strategies may consume bars, trade ticks or quote ticks (D38), through
+    NautilusTrader's own handlers; backtests replay whichever the strategy
+    subscribes to from the catalog.
   - A human acknowledges each strategy through the CLI.
   - The agent runs deterministic backtests and reads the results and trade
     logs over MCP.
@@ -48,7 +51,6 @@ APIs and MCP, and never depends on one (D21).
 - resuming a paper session after it ends (D1);
 - strong authorization against a same-user agent (D2);
 - Pine compatibility, options, shorting and margin;
-- tick-level strategies;
 - advanced drawing tools;
 - an in-app editor (D9);
 - distributed compute;
@@ -807,7 +809,7 @@ These are guardrails, not a security boundary.
 
 | Grant | Tools / operations | Phase |
 |---|---|---|
-| `research:read` | `search_instruments`, `get_data_coverage`, `get_bars`, `list_strategies`, `get_job_status`, `get_backtest_results`, `get_trade_log` | Alpha-R |
+| `research:read` | `search_instruments`, `get_data_coverage`, `get_bars`, `get_ticks`, `list_strategies`, `get_job_status`, `get_backtest_results`, `get_trade_log` | Alpha-R |
 | `research:import` | `import_dataset` (staged roots only, size and schema limits), `register_strategy` (snapshot only) | Alpha-R |
 | `research:execute` | `validate_strategy` (structural only), `run_backtest` (acknowledged snapshots, compute limits), `cancel_job` (the principal's own jobs) | Alpha-R |
 | `workspace:read` | `get_workspace`, `list_charts`, `get_chart_state`, `get_layout` | Alpha-R |
