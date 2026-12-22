@@ -725,3 +725,30 @@ Asking upstream for a Python setter stays open as a later improvement.
 - §7, "The latch" becomes *"commands receipted but still in Clipper's dispatch
   queue (in front of the engine, whose own sandbox latency is zero), which are not
   yet working orders, are withdrawn"*.
+
+### D37. Alpha charting adds RMI, VWAP, volume delta and basic drawings
+
+**Decision (2026-12-22):** this amends the alpha chart scope (overview §"Charts",
+Epic 07) and moves part of Epic 10 into alpha.
+- **Indicators in alpha:** EMA and RSI (already in scope), plus **RMI** and
+  **VWAP**. All are service-computed, so the chart and the agent see identical
+  values. VWAP resets at a declared session anchor (regular-hours open by
+  default), which depends on the Epic 03 calendar.
+- **Volume delta in alpha.** True delta needs trade-level data (aggressor side,
+  or trades classified against the bid/ask). Where only bars are available, the
+  series is a bar-based estimate and is labelled as one; it never presents an
+  estimate as measured delta. This commits alpha to at least one data path with
+  trades or quotes (D5 provider check; D25 still governs Phase 0 fixtures).
+- **Basic drawings in alpha:** trend line, horizontal line, ray and rectangle.
+  They are stored in the service's workspace state, so they survive restarts
+  and stay in step across docked and detached windows. This replaces "No
+  drawing tools or editor in alpha"; the editor stays out of alpha.
+- **Epic 10 keeps** further indicator families and further drawing tools.
+
+**Why:** the maintainer wants the everyday TradingView set (indicators and
+trendlines) available in alpha, after the side-by-side comparison of 12-22.
+
+**Open:** which drawing plugin base to use (Lightweight Charts' plugin
+examples include a trend line), and the volume-delta data source. Phase 0
+proofs are unchanged; 0C's chart benchmarks should add an indicator load
+closer to this set before results are final.
