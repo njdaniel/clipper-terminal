@@ -47,6 +47,20 @@ cost; under D38, Alpaca is an import-only source because Nautilus has no Alpaca 
 4. **Exclude** Tiingo's free plan, yfinance and TradingView data. **Hold** Massive until its "develop an
    application for other users" clause is checked against how Clipper is built and shared.
 
+## Free sources (checked 2026-12-22, second pass)
+
+- **Alpaca free plan** (above): the free US-equity option with an official API and history (bars since 2016,
+  trades and quotes). Needs a free account (paper is enough); import only, as Nautilus has no Alpaca adapter.
+- **IEX historical data (HIST):** IEX's own tick files would be free real US trades and quotes, but its page says
+  "Historical PCAP data is not currently available for direct download" (contact Market Operations). Not usable now.
+- **Binance public data** (`data.binance.vision`): free bulk trades, aggregated trades and klines (1s to 1mo), no
+  account or key; Nautilus has a Binance adapter (live too). Licence CC BY-NC-SA 4.0 with Binance's terms:
+  personal trading on your own account only, no commercial products, attribution to Binance Vision. **Crypto, not
+  US equities:** outside ADR-012's alpha scope, but the only free, no-account, adapter-backed source of real ticks.
+  Possible use: development and testing of tick handling and volume delta while equity data waits on an account.
+- **Nautilus data integrations** (2026-12-22): Databento, Tardis, CoinAPI, FinFeed, Aperiodic; venues include
+  Interactive Brokers, Binance, Coinbase, Kraken and others. No Polygon/Massive or Alpaca adapter.
+
 ## Terms that shape the design
 
 - **Personal-use licences everywhere at the free and low tiers.** Clipper must keep each user's data as that
