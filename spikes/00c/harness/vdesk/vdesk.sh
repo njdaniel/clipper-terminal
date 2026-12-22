@@ -38,7 +38,8 @@ for _ in $(seq 50); do [ -e "/tmp/.X11-unix/X${DISP#:}" ] && break; sleep 0.1; d
 xfwm4 --compositor=off > "$B/xfwm4.log" 2>&1 & WP=$!
 # Own the desktop portal name so GtkApplication startup does not block ~25 s on portal activation.
 /usr/bin/python3 -I "$(dirname "$(realpath "$0")")/portal-stub.py" > "$B/portal-stub.log" 2>&1 & PP=$!
-for _ in $(seq 50); do grep -q 'owns' "$B/portal-stub.log" 2>/dev/null && break; kill -0 $PP 2>/dev/null || break; sleep 0.1; done
+# up to 30 s: under host load (VM boot, container builds) the stub took over 5 s to claim its name (12-22)
+for _ in $(seq 300); do grep -q 'owns' "$B/portal-stub.log" 2>/dev/null && break; kill -0 $PP 2>/dev/null || break; sleep 0.1; done
 grep -q 'owns' "$B/portal-stub.log" || { echo "vdesk: portal stub failed: $(cat "$B/portal-stub.log")" >&2; exit 1; }
 echo "vdesk ready on $DISP"
 wait $XP

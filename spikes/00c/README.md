@@ -37,8 +37,9 @@ checks 10–13. It is authoritative. Later accepted changes that bear on 0C are 
 | WebKitGTK | libwebkit2gtk-4.1-0 2.52.6 (the shell links the system library) |
 | CPU / RAM | Ryzen 7 7700X, 61 GiB |
 
-Measured runs use the **0.0.8 packages installed on the workstation** (0.0.6 until 2026-12-21; 0.0.7 adds the
-DMABUF renderer default; 0.0.8 adds the vendored tao redraw-queue patch) (the maintainer runs `sudo apt install`).
+Measured runs use the **0.0.9 packages installed on the workstation** (0.0.6 until 2026-12-21; 0.0.7 adds the
+DMABUF renderer default; 0.0.8 adds the vendored tao redraw-queue patch; 0.0.9 adds the WebKitGTK unparent
+workaround, on by default) (the maintainer runs `sudo apt install`).
 Development runs use the from-source tools in this directory (`dev-run.sh`, `dev-browser.py`).
 
 ## The test load
@@ -156,7 +157,19 @@ installed service, each a `clipper-job-*` user unit: all finished, 3,869 signals
 peak RSS 209.3-209.6 MiB, 0.9-1.6 s. A paper session started as a `clipper-session-*` unit, ran, and ended
 `drained` with no unresolved receipts and no unit left.
 
-**0.0.8 packages (2026-12-22, #11), for the official runs (#14); supersede 0.0.7.** The maintainer decided to vendor
+**0.0.9 packages (2026-12-22, #11), for the official runs (#14); supersede 0.0.8.** The maintainer adopted the
+WebKitGTK unparent workaround (branch `spike/00c-webview-unparent`, now in this branch): on chart-window close the
+shell unparents the WebKitWebView's internal `GtkTextView`, which WebKitGTK 2.52.6 leaves parented on GTK3
+dispose (about 22 KiB per closed window). It is **on by default**; `CLIPPER_WEBKIT_UNPARENT_WORKAROUND=0` turns it
+off for A/B runs. Evidence and review: `evidence/issue-11/unparent/`. Built with the same scripts and image; the
+shell is `670f45fb…`, Cargo.lock unchanged (gtk 0.18.2 was already resolved). In the clipper-0b VM, `apt-get
+install` over 0.0.8 activated 0.0.9 (`clipper status`: code and runtime 0.0.9) and the installed
+`/usr/bin/clipper-shell` matches the build hash. 20 sequential fixture backtests all finished with signals
+matching, median 1.40 s, no `clipper-job-*` unit left; peak RSS 209.1-209.6 MiB in 19 runs and 197.7 MiB in one
+(run 3; the engine and wheel are the same as 0.0.8's, so read as run-to-run variation). Evidence in
+`evidence/pkg-0.0.9/`.
+
+**0.0.8 packages (2026-12-22, #11); superseded by 0.0.9.** The maintainer decided to vendor
 the tao redraw-queue patch (`spikes/00b/shell/vendor/`, see its README; crates.io tao 0.37.3 with its checksum
 verified, plus one hunk). Built with the same scripts, `build-packages22.sh <out> 0.0.8`. The shell is `84c4f159…`. In
 the clipper-0b VM, `apt-get install` over 0.0.7 activated 0.0.8 (`clipper status`: code and runtime 0.0.8), and
@@ -387,7 +400,7 @@ Run dir `~/vms/clipper-0b/build-0c-runs/20261214-2341/`. The workstation carried
 | Milestone | Content | Who |
 |---|---|---|
 | C0 | Plan; `env.sh`, `memsample.py`, `memreport.py`, vdesk; harness channel (Q1); backtest worker (Q2) | Claude |
-| C1 | 0.0.8 packages (0C service, shell and page, harness channel, DMABUF renderer default, vendored tao patch); install on the workstation | Claude builds, maintainer installs |
+| C1 | 0.0.9 packages (0C service, shell and page, harness channel, DMABUF renderer default, vendored tao patch, WebKit unparent workaround); install on the workstation | Claude builds, maintainer installs |
 | C2 | Check 10.1–10.3 matrix on the real desktop (windows open on the maintainer's screen; announced before each run) | Claude, maintainer present |
 | C3 | Check 10.4–10.7 checklist | maintainer, harness records |
 | C4 | Soak (10.8–10.11): two hours, maintainer's desktop otherwise idle | Claude |
