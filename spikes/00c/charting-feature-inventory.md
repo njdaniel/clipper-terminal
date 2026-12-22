@@ -1,4 +1,4 @@
-# Charting feature inventory: TradingView vs Clipper (0C spike), 2026-12-14
+# Charting feature inventory: TradingView vs Clipper (0C spike and D37), refreshed 2026-12-22
 
 Purpose: list what a mature charting product offers, what Clipper's chart has today, what Lightweight Charts
 5.3 (ADR-009) gives us, and where each feature lands in the plan. TradingView is the reference point because it
@@ -7,7 +7,11 @@ is what the maintainer uses; this is a feature survey, not a look-and-feel targe
 
 Sources: the TradingView feature set as known at mid-2026 (not re-verified feature by feature against
 their site); Lightweight Charts 5.3.0 API and the official plugin catalog; overview §10, implementation plan
-Epics 07 and 10.
+Epics 07 and 10; decisions D37 (alpha charting scope) and D38 (tick-level data).
+
+**"Clipper today" is the prototype** in `spikes/00b/shell/ui` and `spikes/00b/src/clipper_spike` (branch
+`spike/d37-charting`): throwaway code that informs Epic 07, on synthetic data, checked in a browser and, for D37,
+in the native shell on a virtual desktop (2026-12-22). Product code starts after Phase 0 acceptance.
 
 Legend for **LWC 5.3**: *native* = built in; *plugin* = official plugin package; *primitive* = we draw it
 with the series/pane primitives API; *service* = computed in the Clipper service (overview §3: indicators are
@@ -15,57 +19,64 @@ service-computed so the agent and the chart agree); *none* = needs our own UI ar
 
 Legend for **Plan**: **0C** = in the spike now; **E07** = Epic 07, Phase 3 alpha; **E10** = Epic 10, later
 (advanced indicators and drawing tools); **later** = named in the plan's Later row; **out** = not planned.
+**D37** marks items D37 moved into alpha.
+
+Changes since 2026-12-14: chart-type switcher, scale modes, date presets and go-to date, crosshair legend,
+indicator panes with a picker and custom parameters, trade markers, keyboard interval entry, screenshots, and (D37)
+RMI, VWAP, volume delta, CVD and four drawing tools with cross-window sync, MCP and CLI access.
 
 ## 1. Chart types
 
 | Feature | Clipper today | LWC 5.3 | Plan |
 |---|---|---|---|
-| Candles, OHLC bars, line, area, baseline, histogram/columns | candles + volume columns | native | E07 |
-| Hollow candles, high-low, step line, line with markers | – | native options / custom series | E07 (cheap) |
-| Heikin Ashi | – | data transform (service) | E07 (cheap) |
+| Candles, OHLC bars, line, area, baseline, histogram/columns | candles, hollow, bars, line, area; volume columns | native | E07 |
+| Hollow candles, high-low, step line, line with markers | hollow candles | native options / custom series | E07 (cheap) |
+| Heikin Ashi | yes (service transform; `clipper market bars --ha`) | data transform (service) | E07 |
 | Renko, Kagi, Point & Figure, Line break, range bars | – | custom series + service bricks | E10 |
-| Volume footprint, TPO / market profile | – | custom series; needs tick/L2 data | out for alpha |
+| Volume footprint, TPO / market profile | – | custom series; needs tick data | E10 (was out; revisit, D38 makes ticks standard) |
 
 ## 2. Price and time scales
 
 | Feature | Clipper today | LWC 5.3 | Plan |
 |---|---|---|---|
-| Linear / log / percent / indexed-to-100 scale | linear | native (4 modes) | E07 (cheap) |
-| Auto-scale, lock scale, invert scale | auto | native (invert, autoScale) | E07 |
+| Linear / log / percent / indexed-to-100 scale | all four | native (4 modes) | E07 (cheap) |
+| Auto-scale, lock scale, invert scale | auto toggle | native (invert, autoScale) | E07 |
 | Left + right scales, overlay scales | right + overlay (volume) | native | E07 |
 | Countdown to bar close, last-price line | last-price line | primitive (countdown) | E07 |
-| Session breaks, extended-hours shading | – | plugin (session-highlighting) | E07 (named in ADR-009) |
+| Session breaks, extended-hours shading | – (fixtures are 24/7) | plugin (session-highlighting) | E07 (named in ADR-009) |
 | Time zone selection | UTC | our formatter | E07 |
-| Go-to date, date-range presets (1D, 5D, 1M, YTD…) | – | none (setVisibleRange) | E07 |
+| Go-to date, date-range presets (1D, 5D, 1M, YTD…) | 1D/5D/1M/3M/All, go-to date | none (setVisibleRange) | E07 |
 
 ## 3. Panes, layouts and windows
 
 | Feature | Clipper today | LWC 5.3 | Plan |
 |---|---|---|---|
-| Separate indicator panes (RSI, MACD below price) | – | native (panes, new in v5) | E07 |
+| Separate indicator panes (RSI, MACD below price) | yes, resizable; cramped with 3+ panes (to fix) | native (panes, new in v5) | E07 |
 | Multi-chart grid layouts (2–16 charts per tab) | – | several chart instances | E07 docked, later grids |
 | Detached windows on other monitors | yes (0C) | n/a (shell) | E07 |
-| Sync symbol / interval / crosshair / time across charts | – | API events | E07 (workspace, 0D) |
-| Saved layouts, chart templates | window positions only | none | E07 (workspace state) |
+| Sync symbol / interval / crosshair / time across charts | each chart follows the workspace; no crosshair/time sync | API events | E07 (workspace, 0D) |
+| Saved layouts, chart templates | window positions and chart state in the workspace | none | E07 (workspace state) |
 
 ## 4. Data, legend and inspection
 
 | Feature | Clipper today | LWC 5.3 | Plan |
 |---|---|---|---|
-| Symbol search with exchange/type filters | fixed list | none | E07 (catalog-backed) |
-| OHLC + change legend at crosshair, data window | – | crosshair events | E07 (cheap) |
+| Symbol search with exchange/type filters | fixed synthetic list (SYNA–SYND, SYNM) | none | E07 (catalog-backed) |
+| OHLC + change legend at crosshair, data window | OHLC, change, volume and indicator values | crosshair events | E07 (cheap) |
 | Compare / overlay another symbol (percent) | – | native (2nd series, percent scale) | E07 |
 | Spread / ratio symbols (A/B, A-B) | – | service | later |
-| Seconds, ticks, ranges, custom timeframes | 1m–1d | data only | E07 for custom minutes; ticks later |
+| Seconds, ticks, ranges, custom timeframes | 1m–1d; SYNM timeframes aggregate from 1m | data only | E07 custom minutes; tick and range bars after real ticks (D38) |
+| Real market data | none (synthetic only) | n/a | D38; free and paid sources in `docs/architecture/data-provider-check.md` |
 | Watchlist, screener, news, calendar, fundamentals | – | none | out for alpha |
 
 ## 5. Indicators
 
 | Feature | Clipper today | LWC 5.3 | Plan |
 |---|---|---|---|
-| Built-in basics: SMA/EMA/WMA, VWAP, Bollinger, RSI, MACD, ATR, Stochastic, volume MA | SMA 20 (service) | service + line/histogram series | E07 (service-computed basics) |
+| Built-in basics: SMA/EMA/WMA, VWAP, Bollinger, RSI, MACD, ATR, Stochastic, volume MA | SMA, EMA, Bollinger, RSI, MACD, ATR, VWAP with parameters (service); no WMA, Stochastic, volume MA | service + line/histogram series | E07 (service-computed basics) |
 | 100+ built-ins (Ichimoku, Supertrend, Keltner, Donchian, ADX, OBV…) | – | service | E10 |
-| Indicator settings dialog, visibility, styles | – | none | E07 basics |
+| RMI; volume delta and CVD (D37) | RMI; delta and CVD by Lee–Ready on a synthetic trade tape, bar estimate labelled apart | service | E07 (D37); real trades with D38 |
+| Indicator settings dialog, visibility, styles | picker and custom parameters; no style editing | none | E07 basics |
 | Indicator-on-indicator, multi-timeframe inputs | – | service | E10 |
 | Visible-range / session volume profile | – | custom primitive | E10 |
 | Scripting language (Pine) + community scripts | – | n/a | out; Clipper's equivalent is Python strategies/indicators via the service and MCP |
@@ -74,18 +85,19 @@ Legend for **Plan**: **0C** = in the spike now; **E07** = Epic 07, Phase 3 alpha
 
 | Feature | Clipper today | LWC 5.3 | Plan |
 |---|---|---|---|
-| Horizontal price line (user-set) | – | plugin (user-price-lines) | E07 (named in ADR-009) |
-| Trend line, ray, horizontal/vertical line, rectangle, text | – | primitive (official plugin examples exist) | E10 |
+| Trend line, ray, horizontal line, rectangle (D37) | place, select, drag, delete, colour, width; keyboard list; synced across windows; MCP and `clipper drawing` | primitive | E07 (D37) |
+| Horizontal price line (user-set) | covered by the D37 horizontal line | plugin (user-price-lines) | E07 (named in ADR-009) |
+| Vertical line, text labels, extended lines | – | primitive | E10 |
 | Fibonacci retracement/extension, channels, pitchfork, Gann | – | primitive | E10 |
 | Measure / price-range / date-range, long/short position tool | – | primitive | E10 |
 | Patterns (XABCD, H&S, Elliott), brushes, icons | – | primitive | out for alpha |
-| Object tree, magnet snap, drawing sync across charts | – | none | E10 |
+| Object tree, magnet snap | drawings list only | none | E10 |
 
 ## 7. Backtesting, trading and alerts
 
 | Feature | Clipper today | LWC 5.3 | Plan |
 |---|---|---|---|
-| Trade markers (entries/exits) on the chart | – | native (createSeriesMarkers) | E07 |
+| Trade markers (entries/exits) on the chart | from a synthetic SMA 10/30 backtest | native (createSeriesMarkers) | E07 |
 | Strategy report: equity, drawdown, trade list, metrics | – | line/area series + our tables | E07 (Phase 3 core) |
 | Bar replay (step through history) | – | data feed control | later (good fit for research) |
 | Price / indicator alerts | – | service | later |
@@ -97,11 +109,11 @@ Legend for **Plan**: **0C** = in the spike now; **E07** = Epic 07, Phase 3 alpha
 | Feature | Clipper today | LWC 5.3 | Plan |
 |---|---|---|---|
 | Dark/light themes | dark | native options | E07 |
-| Keyboard shortcuts (interval by typing, Alt+R reset…) | – | none | E07 |
-| Screenshot / export image | – | native (takeScreenshot) | E07 (cheap) |
+| Keyboard shortcuts (interval by typing, Alt+R reset…) | type an interval; Alt+T/R/H/G tools; Delete, Esc | none | E07 |
+| Screenshot / export image | yes | native (takeScreenshot) | E07 (cheap) |
 | Undo/redo, right-click menus | – | none | E07 basics |
-| Accessibility (keyboard, screen reader) | – | plugin (accessibility) | E07 (named in ADR-009) |
-| AI control of the chart | – | n/a | E07 via MCP (Clipper's differentiator, 0D) |
+| Accessibility (keyboard, screen reader) | keyboard paths for drawings; no screen-reader plugin yet | plugin (accessibility) | E07 (named in ADR-009) |
+| AI control of the chart | symbol, timeframe, indicators, drawings over MCP and CLI | n/a | E07 via MCP (Clipper's differentiator, 0D) |
 
 ## Where Clipper differs on purpose
 
@@ -110,12 +122,13 @@ Legend for **Plan**: **0C** = in the spike now; **E07** = Epic 07, Phase 3 alpha
 - No scripting language in the chart; strategies and custom indicators are Python, run by the service.
 - Research first: backtest results, markers and reports are core; live trading and social features are not.
 
-## Suggested first batch for the spike (cheap with LWC, no plan conflict)
+## Measured so far (native shell, virtual desktop, software rendering, 2026-12-22)
 
-1. Crosshair OHLC legend (symbol, O/H/L/C, change %, volume).
-2. Chart-type switcher: candles / hollow / bars / line / area / Heikin Ashi.
-3. Scale modes: linear / log / percent / indexed-to-100, plus auto-scale toggle.
-4. Indicator panes: service-computed EMA, Bollinger, RSI and MACD in their own panes, with a simple picker.
-5. Date-range presets and go-to date.
-6. Trade markers from a synthetic backtest, ready for 0C's backtest runs.
-7. Keyboard: type an interval, Esc to reset, screenshot.
+Pan/zoom on SYNM 1m, 10,000 visible bars: plain chart median 58.8 FPS (p5 35.7); with EMA, VWAP, RMI, volume delta,
+CVD and four drawings, median 40 FPS (p5 30.3). D26's target is at least 30 FPS sustained. Splitting the cost
+between indicators and drawings is the next measurement.
+
+## Next
+
+The 2026-12-14 "first batch" is done in the spike. Proposed issues for the rest:
+[`feature-issues-draft.md`](feature-issues-draft.md) (draft, not filed).

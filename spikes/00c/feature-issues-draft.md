@@ -1,0 +1,136 @@
+# Draft feature issues (charting, real data), 2026-12-22
+
+**Status: draft for the maintainer, not filed.** The ADR review protocol creates the backlog after Phase 0
+acceptance; D37 is an approved overlap. These drafts turn the [feature inventory](charting-feature-inventory.md)
+into pickable issues so work can run in parallel once filed. Labels and epics follow the implementation plan
+(E07 = Epic 07 alpha charting; E10 = later; D37 = moved into alpha).
+
+**Common definition of done** for every chart issue:
+- Values come from the service (indicators) or workspace state (drawings, layouts), never only from the page.
+- Reachable by an agent through MCP and by the CLI when it changes chart state (one command path).
+- Tests: service unit tests; a browser test (Playwright, headless Chromium); a native-shell check on the virtual
+  desktop (`spikes/00c/harness/d37_native.sh` pattern) for anything drawn.
+- Pan/zoom stays at or above D26's 30 FPS sustained with the feature on (native shell, 10,000 visible bars).
+- Keyboard path, and nothing relies on colour alone.
+
+Parallel lanes: **A** data, **B** indicators, **C** drawings, **D** chart UI, **E** layouts/sync, **F** research
+views. Issues in different lanes can run at the same time; dependencies are listed per issue.
+
+---
+
+## Lane A: real data
+
+### A1. Free real US-equity bars and trades through an import adapter (Alpaca free plan)
+- **Why:** real data without paying (D5, D38). Alpaca's free plan has bars since 2016 and historical trades and
+  quotes; Nautilus has no Alpaca adapter, so this is an import into the Nautilus catalog.
+- **Scope:** `clipper data import alpaca SYMBOL --from --to --kind bars|trades|quotes`; writes `Bar`, `TradeTick`,
+  `QuoteTick` to the catalog with provider and licence recorded; the user's own key in a local config file.
+- **First check:** whether the free plan can read consolidated (SIP) history older than 15 minutes or only IEX; if
+  IEX only, every dataset and chart says "IEX only".
+- **Done when:** a symbol's minute bars and one day of trades and quotes round-trip through the catalog; the chart
+  and volume delta run on them; licence and provider show in the dataset's provenance.
+- **Depends on:** the maintainer's Alpaca account and key. **Lane:** A. **Plan:** E03 (data), D38.
+
+### A2. Databento trades and quotes through the Nautilus adapter
+- **Why:** D38's first source; consolidated trades with the BBO (`tbbo`), the exact Lee–Ready input.
+- **Scope:** pull a few symbols for a few days within the free credit; catalog round-trip; cost per GB recorded.
+- **Done when:** real `TradeTick`/`QuoteTick` in the catalog; measured size and cost per symbol-day in the D5 doc.
+- **Depends on:** the maintainer's Databento account and key. **Lane:** A. **Plan:** E03, D38.
+
+### A3. Bars aggregated from ticks, matching the chart
+- **Why:** ADR-012's acceptance evidence: bars built from ticks agree with what the chart shows.
+- **Scope:** service aggregation (1m and up) from catalog ticks; property tests against provider bars.
+- **Depends on:** A1 or A2. **Lane:** A. **Plan:** D38.
+
+### A4. Dataset licence and provenance in the catalog; export filter and purge on licence end
+- **Scope:** each dataset records provider, licence, plan and retrieval date; exports pass the D25 filter; a
+  command lists and purges datasets whose licence ended (Massive-style 30-day rule as the test case).
+- **Depends on:** none (can use fixtures). **Lane:** A. **Plan:** ADR-012, D25.
+
+## Lane B: indicators
+
+### B1. Volume delta and CVD on real trades
+- **Scope:** `vdelta`/`cvd` read classified real trades from the catalog when present; the synthetic tape stays
+  for fixtures; the pane title names the source ("IEX trades", "consolidated trades").
+- **Depends on:** A1 or A2. **Lane:** B. **Plan:** E07 (D37).
+
+### B2. Session-anchored VWAP on real trading sessions
+- **Scope:** VWAP resets at the instrument's session open from the exchange calendar (not the UTC day); regular vs
+  extended hours option.
+- **Depends on:** A1 (real sessions) and a calendar. **Lane:** B. **Plan:** E07 (D37).
+
+### B3. Remaining alpha basics: WMA, Stochastic, volume MA
+- **Depends on:** none. **Lane:** B. **Plan:** E07.
+
+### B4. Indicator style and visibility settings
+- **Scope:** colour, width, visibility per indicator line, stored in the chart's workspace state; MCP and CLI can
+  set them.
+- **Depends on:** none. **Lane:** B (with D). **Plan:** E07.
+
+## Lane C: drawings
+
+### C1. Productise the D37 basic drawings
+- **Scope:** port the spike (`drawings.js`, `drawings.py`) into the product UI and service with the Epic 07 code
+  structure; revisions and change log; MCP `list/create/change_drawing`; `clipper drawing`.
+- **Done when:** the D37 browser test (23 checks) and native check pass against product code.
+- **Depends on:** Phase 0 acceptance (product code). **Lane:** C. **Plan:** E07 (D37).
+
+### C2. Drawing usability: magnet snap to OHLC, extended lines, undo/redo
+- **Depends on:** C1. **Lane:** C. **Plan:** E07 basics (undo) / E10 (snap, extend) — maintainer to place.
+
+### C3. Advanced drawings: vertical line, text, Fibonacci, channels, measure, long/short tool
+- **Depends on:** C1. **Lane:** C. **Plan:** E10.
+
+## Lane D: chart UI
+
+### D1. Indicator pane sizing
+- **Why:** with three or more own-pane indicators the panes shrink to about 40 px (native check 2026-12-22).
+- **Scope:** minimum pane height, price pane share, user resizing persisted in the workspace.
+- **Depends on:** none. **Lane:** D. **Plan:** E07.
+
+### D2. Pan/zoom headroom with indicators and drawings
+- **Why:** median 40 FPS, p5 30.3 with five indicators and four drawings (software rendering); D26 floor is 30.
+- **Scope:** split the cost (indicators vs drawings vs panes); fix the larger; rerun on the reference machine.
+- **Depends on:** none. **Lane:** D. **Plan:** E07, D26.
+
+### D3. Symbol search backed by the catalog
+- **Depends on:** A1 or A2 for real symbols (works on fixtures meanwhile). **Lane:** D. **Plan:** E07.
+
+### D4. Compare / overlay a second symbol (percent scale)
+- **Depends on:** none. **Lane:** D. **Plan:** E07.
+
+### D5. Session breaks and extended-hours shading (session-highlighting plugin)
+- **Depends on:** real sessions (A1) and a calendar. **Lane:** D. **Plan:** E07 (ADR-009).
+
+### D6. Time zone selection, countdown to bar close, light theme
+- **Depends on:** none. **Lane:** D. **Plan:** E07.
+
+### D7. Accessibility plugin and screen-reader pass
+- **Depends on:** none. **Lane:** D. **Plan:** E07 (ADR-009); the a11y bridge decision (`NO_AT_BRIDGE`) is open.
+
+## Lane E: layouts and sync
+
+### E1. Crosshair and time sync across charts and windows
+- **Depends on:** none. **Lane:** E. **Plan:** E07 (0D workspace).
+
+### E2. Saved layouts and chart templates
+- **Scope:** named layouts (dock tree, detached windows, charts with indicators and styles); MCP `get/set_layout`.
+- **Depends on:** none. **Lane:** E. **Plan:** E07.
+
+### E3. Multi-chart grid in one window
+- **Depends on:** E2. **Lane:** E. **Plan:** E07 docked; grids later.
+
+## Lane F: research views
+
+### F1. Backtest trade markers and strategy report on the chart
+- **Scope:** markers from a real Nautilus backtest (not the spike's SMA cross); equity, drawdown, trade list.
+- **Depends on:** Epic 02/03 backtests. **Lane:** F. **Plan:** E07 (Phase 3 core).
+
+### F2. Tick replay for research (bar replay with ticks)
+- **Depends on:** A1 or A2 (ticks), D38. **Lane:** F. **Plan:** later — maintainer to place.
+
+---
+
+**Can start now, without accounts or Phase 0 acceptance (spike level):** A4, B3, B4, D1, D2, D4, D6, E1.
+**Need an account:** A1 (Alpaca), A2 (Databento), then A3, B1, B2, D3, D5, F2.
+**Need Phase 0 acceptance (product code):** C1 and everything productised.
