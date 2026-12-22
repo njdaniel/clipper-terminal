@@ -43,16 +43,19 @@ check("delta hand values", ind._delta_estimate(dh, dl, dc, dv) == [50.0, -40.0, 
 check("cvd resets per session", ind._session_cumsum([0, 60, 86400], [5.0, -2.0, 7.0]) == [5.0, 3.0, 7.0])
 
 # Through the service function, on the synthetic fixtures.
-r = ind.indicators("SYNA", "1m", 3000, None, "rmi,vwap,vdelta,cvd")
+r = ind.indicators("SYNA", "1m", 3000, None, "rmi,vwap,vdelta_est,cvd_est,vdelta,cvd")
 by = {x["kind"]: x for x in r["indicators"]}
-check("ids canonical", [x["id"] for x in r["indicators"]] == ["rmi:14:5", "vwap", "vdelta", "cvd"],
+check("ids canonical", [x["id"] for x in r["indicators"]] == ["rmi:14:5", "vwap", "vdelta_est", "cvd_est", "vdelta", "cvd"],
       [x["id"] for x in r["indicators"]])
 check("panes", (by["vwap"]["pane"], by["rmi"]["pane"], by["vdelta"]["pane"]) == ("price", "own", "own"))
 check("delta drawn as histogram", by["vdelta"]["line_types"] == {"delta": "histogram"}
-      and by["cvd"]["line_types"] == {"cvd": "line"})
-check("delta labelled estimate", by["vdelta"]["estimate"]["measured"] is False
-      and by["cvd"]["estimate"]["measured"] is False and "vwap" not in [k for k in by if "estimate" in by[k]])
-check("vwap and cvd declare the anchor", by["vwap"]["anchor"] == by["cvd"]["anchor"] == "utc_day")
+      and by["vdelta_est"]["line_types"] == {"delta": "histogram"} and by["cvd"]["line_types"] == {"cvd": "line"})
+check("bar delta labelled estimate", by["vdelta_est"]["estimate"]["measured"] is False
+      and by["cvd_est"]["estimate"]["measured"] is False
+      and sorted(k for k in by if "estimate" in by[k]) == ["cvd_est", "vdelta_est"])
+check("trade delta labelled measured from trades", by["vdelta"]["source"]["measured"] is True
+      and by["vdelta"]["source"]["from"] == "trades" and by["vdelta"]["source"]["tape"]["real_market_data"] is False)
+check("vwap and cvd declare the anchor", by["vwap"]["anchor"] == by["cvd"]["anchor"] == by["cvd_est"]["anchor"] == "utc_day")
 check("rmi in [0, 100]", all(0 <= x <= 100 for x in by["rmi"]["lines"]["rmi"] if x is not None))
 
 from clipper_spike import fixtures  # noqa: E402
@@ -73,14 +76,20 @@ for i in range(i0, e):
     if i >= s:
         ok &= lo - 0.01 <= vw[i - s] <= hi + 0.01   # session VWAP stays inside the session's range so far
 check("vwap inside session range", ok)
-cvd = by["cvd"]["lines"]["cvd"]
-d = by["vdelta"]["lines"]["delta"]
+cvd = by["cvd_est"]["lines"]["cvd"]
+d = by["vdelta_est"]["lines"]["delta"]
 first_new_day = next(k for k, i in enumerate(range(s, e)) if k and T[i] // 86400 != T[i - 1] // 86400)
 check("cvd restarts at a new day", math.isclose(cvd[first_new_day], d[first_new_day], abs_tol=0.01))
+td, tc = by["vdelta"]["lines"]["delta"], by["cvd"]["lines"]["cvd"]
+check("trade cvd restarts at a new day and adds up", tc[first_new_day] == td[first_new_day]
+      and tc[first_new_day + 1] == td[first_new_day] + td[first_new_day + 1])
+# a request starting mid-session still sums the session from its first bar
+r2 = ind.indicators("SYNA", "1m", 10, None, "cvd")
+check("trade cvd mid-session matches the long request", r2["indicators"][0]["lines"]["cvd"] == tc[-10:])
 
 # The workspace accepts the new ids and canonicalises defaults.
-check("workspace canonical ids", workspace.validate({"indicators": ["rmi", "vwap", "vdelta", "cvd"]})["indicators"]
-      == ["rmi:14:5", "vwap", "vdelta", "cvd"])
+check("workspace canonical ids", workspace.validate({"indicators": ["rmi", "vwap", "vdelta", "cvd_est"]})["indicators"]
+      == ["rmi:14:5", "vwap", "vdelta", "cvd_est"])
 try:
     ind.parse_specs("vwap:5")
     check("vwap takes no parameters", False)

@@ -10,7 +10,7 @@ const { chromium } = require(process.env.PLAYWRIGHT);
 const BASE = process.argv[2] || "http://127.0.0.1:5174";
 const OUT = process.argv[3] || ".";
 const SYM = "SYND";
-const url = `${BASE}/?chart=900&symbol=${SYM}&timeframe=5m&inds=ema:20,vwap,rmi:14:5,vdelta,cvd`;
+const url = `${BASE}/?chart=900&symbol=${SYM}&timeframe=5m&inds=ema:20,vwap,rmi:14:5,vdelta,cvd_est`;
 const results = [];
 const check = (name, ok, detail = "") => { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"} ${name}${ok ? "" : "  " + detail}`); };
 const api = async (path, body) => {
@@ -37,9 +37,11 @@ const a = await open();
 const panes = await a.evaluate(() => chart.panes().length);
 check("indicator panes: price + RMI + delta + CVD", panes === 4, panes);
 const legend = await a.textContent("#legend");
-check("legend shows VWAP, RMI and delta estimate", /VWAP/.test(legend) && /RMI 14,5/.test(legend) && /Δ est\./.test(legend), legend);
+check("legend shows VWAP, RMI, delta and CVD estimate", /VWAP/.test(legend) && /RMI 14,5/.test(legend) && /Δ\s*-?\d/.test(legend)
+      && /CVD est\./.test(legend), legend);
 const titles = await a.evaluate(() => indSeries.map((s) => s.series.options().title).filter(Boolean));
-check("delta panes say estimate", titles.filter((t) => /estimate/.test(t)).length === 2, JSON.stringify(titles));
+check("panes say where delta comes from", titles.some((t) => /^Δ \(synthetic trades\)$/.test(t))
+      && titles.some((t) => /^CVD est\. \(estimate from bars\)$/.test(t)), JSON.stringify(titles));
 
 // add an indicator with its own parameters (EMA 21, RMI 10 -> canonical rmi:10:5), then remove it again
 await a.click("#indmenu summary");

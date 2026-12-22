@@ -19,7 +19,8 @@ same files (`drawings.js` is embedded like `chart.js`).
 |---|---|---|
 | RMI (default 14, 5) | `indicators.py` `_rmi` | RSI with the one-bar change replaced by the change over m bars, Wilder-smoothed over n. Own pane, 70/30 guides. |
 | VWAP (session) | `indicators.py` `_vwap` | Typical price × volume, reset at each session start. The synthetic fixtures trade 24/7, so the session is the UTC day (`anchor: "utc_day"` in every response). Real data anchors at its calendar's regular-hours open (Epic 03). |
-| Volume delta (`vdelta`) and cumulative delta (`cvd`) | `indicators.py` | **Estimates from bars**: `volume × ((close − low) − (high − close)) / (high − low)`. Every response carries `estimate: {measured: false, method, formula, note}`; the chart titles the panes "(estimate)" and the legend shows "Δ est.". CVD resets per session. True delta needs trades classified by aggressor side (D37 open item). |
+| Volume delta (`vdelta`) and cumulative delta (`cvd`) from trades | `tape.py`, `indicators.py` | Buy-initiated minus sell-initiated volume per bar. Trades are classified with the **Lee–Ready** rule (above the prevailing quote midpoint: buy; below: sell; at the midpoint: tick rule); volume that cannot be classified is counted apart (`unclassified_volume`), never guessed. Until a provider is chosen the trades and quotes are a **deterministic synthetic tape** made from each fixture bar (opens at the open, touches the high and low, closes at the close, sizes sum to the bar's volume), with its own seed so the bars are unchanged. Responses carry `source: {measured: true, from: "trades", classification, unclassified_volume, tape: {..., real_market_data: false}}`; the chart titles the pane "Δ (synthetic trades)". About 2% of volume comes out unclassified (midpoint trades before any price change in the bar). Real trades and quotes go through the same `classify()` and `aggregate()`. |
+| Bar-estimated delta (`vdelta_est`, `cvd_est`) | `indicators.py` | For data without trades: `volume × ((close − low) − (high − close)) / (high − low)`, with `estimate: {measured: false, method, formula, note}`; panes titled "(estimate from bars)", legend "Δ est." / "CVD est.". On the synthetic tape the two correlate weakly (r ≈ 0.26 over 5,000 1m bars), which is the reason to prefer trades. |
 | Drawings: trend line, ray, horizontal line, rectangle | `drawings.py` (service), `shell/ui/drawings.js` (page) | Stored per symbol in the workspace database, anchored at (unix time, price), so they show on every timeframe and in every window on that symbol. Each drawing has a revision; a stale write is a `conflict` and the page shows the latest. Changes go on the workspace change log under `drawings:<symbol>`, which every window follows next to its chart (same durable cursor). |
 | Drawing tools in the page | toolbar: Trend, Ray, H-line, Rect, colour, Delete | Click a tool, click the points (Esc cancels). Click a drawing to select it; drag its body or a handle to move it; Delete removes it. Alt+T/R/H/G pick a tool. Placing points uses the page's own pointer events: the chart reports no click for a quick second click (it counts as a double-click). |
 | Indicator parameters | Indicators menu: kind + parameters + Add | Any kind from the service catalog with its own parameters (e.g. EMA 21, RMI 10 → `rmi:10:5`); the service validates first, so a bad one is refused before it is saved, and each added indicator gets its own checkbox to turn it off. Fixed with it: a reply to a quick earlier indicator change no longer undoes a later one (the race was already in the 0C page). |
@@ -31,7 +32,8 @@ same files (`drawings.js` is embedded like `chart.js`).
 
 | Test | Result |
 |---|---|
-| `python3 -I spikes/00b/tests/test_d37_indicators.py`: hand-calculated RMI, VWAP, delta and CVD values; ids, panes, labels; VWAP inside the session's range; workspace accepts the ids | 15/15 |
+| `python3 -I spikes/00b/tests/test_d37_indicators.py`: hand-calculated RMI, VWAP, delta and CVD values; ids, panes, labels; VWAP inside the session's range; trade CVD per session and mid-session requests; workspace accepts the ids | 18/18 |
+| `python3 -I spikes/00b/tests/test_d37_tape.py`: Lee–Ready hand cases (quote rule, prevailing quote strictly before, tick rule, zero tick, unclassified), per-bar aggregation, the tape matches its bar, determinism, every bar's volume accounted for, range independence across a cache chunk | 9/9 |
 | `python3 -I spikes/00b/tests/test_d37_drawings.py`: create, revisions, conflict, style merge, delete, change log, 12 refusals | 26/26 |
 | `spikes/00c/harness/browser/d37_e2e.mjs` (headless Chromium through dev-browser, its own chart `chart-900` and symbol SYND): panes and legend, each tool creates a stored drawing, a second window sees it through the change feed, drag moves it without panning, Delete removes it in both windows, the drawings list names and selects them, custom indicator parameters (added, canonical, refused out of range, removed), stale write refused, drawings survive a timeframe change, no unexpected page errors | 23/23 |
 
@@ -40,8 +42,11 @@ spikes/00c/harness/browser/d37_e2e.mjs http://127.0.0.1:5174 <out dir>`; it dele
 
 ## Not yet
 
-- **Measured volume delta**: needs a trade or quote source (D5 provider check). Until then the delta series are
-  estimates and say so.
+- **Real trades and quotes**: needs a provider (D5 check). The classification and aggregation are ready for them;
+  until then `vdelta`/`cvd` run on the synthetic tape and say so.
+- **Synthetic timeframes are not one market**: each fixture timeframe is its own random walk (SYND is about 0.75 on
+  5m and about 7.5 on 15m), so a drawing made on one timeframe lands off-price on another. Drawings keep their
+  (time, price) anchors correctly; real data will line up.
 - **Native shell run**: the files are embedded in the shell, but the drawings have only been exercised in a
   browser (Chromium). WebKitGTK and frame-rate checks with drawings on screen come with the next shell build.
 - **Spec text**: overview §10 still says "No drawing tools or editor in alpha"; D37 amends it, to be applied

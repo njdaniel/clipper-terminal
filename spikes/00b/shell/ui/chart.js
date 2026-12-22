@@ -96,7 +96,7 @@ function setMainData() {
 const IND_STYLE = {
   "ema:20": ["#f0b90b"], "ema:50": ["#ab47bc"], "sma:200": ["#42a5f5"],
   "bb:20:2": ["#5c6bc0", "#787b86", "#5c6bc0"], "rsi:14": ["#ab47bc"], "macd:12:26:9": ["#2962ff", "#ff6d00"],
-  "atr:14": ["#26c6da"], "rmi:14:5": ["#ff9800"], "vwap": ["#e91e63"], "cvd": ["#26c6da"],
+  "atr:14": ["#26c6da"], "rmi:14:5": ["#ff9800"], "vwap": ["#e91e63"], "cvd": ["#26c6da"], "cvd_est": ["#78909c"],
 };
 let indSeries = [];       // [{id, line, series}]
 function clearIndicators() {
@@ -105,8 +105,11 @@ function clearIndicators() {
   while (chart.panes().length > 1) chart.removePane(chart.panes().length - 1);
 }
 // D37: estimates say so in the pane title (volume delta from bars is not measured delta).
-const indTitle = (ind) => `${ind.kind.toUpperCase()}${ind.params.length ? " " + ind.params.join(", ") : ""}` +
-  (ind.estimate && ind.estimate.measured === false ? " (estimate)" : "");
+const IND_NAMES = { vdelta: "Δ", vdelta_est: "Δ est.", cvd: "CVD", cvd_est: "CVD est." };
+const indTitle = (ind) => `${(IND_NAMES[ind.kind] || ind.kind.toUpperCase())}${ind.params.length ? " " + ind.params.join(", ") : ""}` +
+  (ind.estimate && ind.estimate.measured === false ? " (estimate from bars)"
+   : ind.source && ind.source.from === "trades" ? (ind.source.tape && ind.source.tape.real_market_data === false
+     ? " (synthetic trades)" : " (trades)") : "");
 function drawIndicators() {
   clearIndicators();
   if (!indData) return;
@@ -220,8 +223,8 @@ function updateLegend(param) {
     const iv = indData && indData.indicators.find((x) => x.id === s.id);
     const v = iv ? iv.lines[s.line][i] : null;
     const [kind, ...params] = s.id.split(":");
-    const label = s.line === kind ? `${kind.toUpperCase()} ${params.join(",")}`.trim()
-      : kind === "vdelta" ? "Δ est." : `${kind.toUpperCase()} ${s.line}`;
+    const label = IND_NAMES[kind] || (s.line === kind ? `${kind.toUpperCase()} ${params.join(",")}`.trim()
+      : `${kind.toUpperCase()} ${s.line}`);
     return `<span class="k">${esc(label)}</span><span class="ind">${fmt(v)}</span>`;
   }).join("");
   const ha = st.ctype === "ha" ? " · HA" : "";

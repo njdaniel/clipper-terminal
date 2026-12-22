@@ -8,7 +8,7 @@ D37 adds RMI, session VWAP, and bar-estimated volume delta and cumulative delta 
 import functools
 import math
 
-from . import fixtures
+from . import fixtures, tape
 
 MAX_PERIOD = 500
 MAX_SPECS = 8
@@ -23,11 +23,14 @@ KINDS = {
     # D37 (alpha charting): RMI, VWAP, volume delta and cumulative volume delta
     "rmi": ((14, 5), "own", ("rmi",)),
     "vwap": ((), "price", ("vwap",)),
-    "vdelta": ((), "own", ("delta",)),
+    "vdelta": ((), "own", ("delta",)),                # from classified trades (the synthetic tape here)
     "cvd": ((), "own", ("cvd",)),
+    "vdelta_est": ((), "own", ("delta",)),            # estimate from bars alone, for when there are no trades
+    "cvd_est": ((), "own", ("cvd",)),
 }
+TRADE_KINDS = ("vdelta", "cvd")                       # computed over the request's range, not cached whole
 # Lines drawn as histograms instead of lines (the chart reads this from each response).
-HISTOGRAM_LINES = {("macd", "hist"), ("vdelta", "delta")}
+HISTOGRAM_LINES = {("macd", "hist"), ("vdelta", "delta"), ("vdelta_est", "delta")}
 # VWAP and CVD reset at each session start. The fixtures trade 24/7 (fixtures.provenance "session"), so the
 # session here is the UTC calendar day; real data will anchor at its calendar's regular-hours open (D37, Epic 03).
 SESSION_ANCHOR = "utc_day"
@@ -146,11 +149,28 @@ def full(symbol: str, timeframe: str, kind: str, params: tuple) -> dict:
         return {"rmi": _rmi(c, int(params[0]), int(params[1]))}
     if kind == "vwap":
         return {"vwap": _vwap(t, h, l, c, v)}
-    if kind == "vdelta":
+    if kind == "vdelta_est":
         return {"delta": _delta_estimate(h, l, c, v)}
-    if kind == "cvd":
+    if kind == "cvd_est":
         return {"cvd": _session_cumsum(t, _delta_estimate(h, l, c, v))}
     raise SpecError(kind)
+
+
+def _trade_lines(symbol: str, timeframe: str, kind: str, start: int, end: int) -> tuple[dict, dict]:
+    """vdelta / cvd over [start, end) from classified trades. CVD starts at its session's first bar."""
+    t = fixtures.series(symbol, timeframe)[0]
+    s0 = start
+    if kind == "cvd":
+        while s0 > 0 and t[s0 - 1] // 86400 == t[start] // 86400:
+            s0 -= 1
+    sides = tape.bar_sides(symbol, timeframe, s0, end)
+    delta = [b - s for b, s in zip(sides["buy"], sides["sell"])]
+    unk = sum(sides["unclassified"][start - s0:])
+    source = {"measured": True, "from": "trades", "classification": "lee_ready",
+              "unclassified_volume": unk, "tape": tape.provenance(symbol, timeframe)}
+    if kind == "vdelta":
+        return {"delta": [float(x) for x in delta[start - s0:]]}, source
+    return {"cvd": _session_cumsum(t[s0:end], [float(x) for x in delta])[start - s0:]}, source
 
 
 def _rmi(c: list, n: int, m: int) -> list:
@@ -210,14 +230,20 @@ def indicators(symbol: str, timeframe: str, count: int, end: int | None, spec_te
     start = max(0, end - max(0, count))
     out = []
     for kind, params in specs:
-        lines = full(symbol, timeframe, kind, params)
+        source = None
+        if kind in TRADE_KINDS:                       # already just [start, end)
+            lines, source = _trade_lines(symbol, timeframe, kind, start, end)
+        else:
+            lines = {k: vs[start:end] for k, vs in full(symbol, timeframe, kind, params).items()}
         item = {"id": ":".join([kind, *map(str, params)]), "kind": kind, "params": list(params),
-                "pane": KINDS[kind][1], "lines": {k: [_r(x) for x in vs[start:end]] for k, vs in lines.items()},
+                "pane": KINDS[kind][1], "lines": {k: [_r(x) for x in vs] for k, vs in lines.items()},
                 "line_types": {k: "histogram" if (kind, k) in HISTOGRAM_LINES else "line" for k in lines}}
-        if kind in ("vwap", "cvd"):
+        if kind in ("vwap", "cvd", "cvd_est"):
             item["anchor"] = SESSION_ANCHOR
-        if kind in ("vdelta", "cvd"):
+        if kind in ("vdelta_est", "cvd_est"):
             item["estimate"] = DELTA_ESTIMATE
+        if source:
+            item["source"] = source
         out.append(item)
     return {"symbol": symbol, "timeframe": timeframe, "start_index": start, "end_index": end,
             "t": fixtures.series(symbol, timeframe)[0][start:end], "indicators": out,
