@@ -193,6 +193,25 @@ reached. This is the decision for the maintainer: treat it as a bounded allocato
 ceiling, warm the pools during D27's warm-up by sizing windows to their maximum first) or count it as growth.
 It is also a WebKitGTK/X11 property the CEF comparison (#10) should measure.
 
+**Heap: a small per-window leak inside WebKitGTK, not Clipper code.** Detach/close only, 300 cycles: the shell's
+`[heap]` grew 3.6 → 7.8 MiB over the first 160 cycles, about 26 KiB per window, linear (after cycle ~163 the host
+swapped the shell's pages out, so later resident samples do not count). heaptrack (1.5, run from a user-local
+copy) over 20 and 120 cycles: leaked at exit 5.17 → 7.28 MiB, **21.6 KiB per window**. Each window's
+`WebKitWebView` and `GtkWindow` are created, destroyed and finalized one-for-one (an `LD_PRELOAD` counter on
+`g_object_new_with_properties` with weak refs, `heap/gcount.c`), so neither Clipper, Tauri nor wry keeps a webview
+alive. What leaks is allocated inside WebKit's own construction of each view (frames resolved with the Ubuntu
+`libwebkit2gtk-4.1-0-dbgsym` 2.52.6 symbols, `heap/heaptrack-60-per-window-resolved.txt`):
+- `KeyBindingTranslator::KeyBindingTranslator()` in `_WebKitWebViewBasePrivate`: the hidden `GtkTextView` WebKit
+  uses to translate key bindings, its buffer and its ten signal connections are never finalized, although
+  `webkitWebViewBaseDispose` calls `invalidate()` (a GTK3 path; upstream fixed a leak of this widget in 2022,
+  WebKit bug 245384, so this may be a regression);
+- `PageClientImpl::accentColor()` from `WebPageProxy::creationParameters`: GTK style objects per page;
+- `WebCore::GLDisplay::create` via `WebProcessPool::initializeNewWebProcess`: an EGL display per web process.
+
+At this rate the leak is about 0.3 MiB over a two-hour soak's 12 cycles (under 0.3% of the shell), so it does not
+explain soak 3's heap rise of 2.7 MiB; that comes from the rest of each cycle (switches, benchmarks,
+reconnects), not yet profiled. Upstream report material for WebKitGTK; not something the shell can fix.
+
 ### Shell and GPU-process crashes (#12, 2026-12-21, vdesk; diagnostic)
 
 Neither crash reproduced. Same NVIDIA driver (580.159.03), WebKitGTK 2.52.6 and shell as on 12-14/15; the

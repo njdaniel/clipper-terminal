@@ -1,0 +1,281 @@
+base 0x74318c400000 blocks 464 per-window 69 KiB 568.3
+
+   43.2 KiB    60 calls (~1/window):
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      gtk_style_context_get_property
+      gtk_style_context_get_valist
+      gtk_style_context_get
+      ? libgtk-3.so.0
+
+   43.2 KiB    60 calls (~1/window):
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+
+   43.2 KiB    60 calls (~1/window):
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      WK WebKit::PageClientImpl::accentColor() @PageClientImpl.cpp:625
+      WK WebKit::WebPageProxy::creationParameters(WebKit::WebProcessProxy&, WebKit::DrawingAreaProxy&, WTF::O @WebPageProxy.cpp:12624
+      WK WebKit::WebPageProxy::initializeWebPage(WebCore::Site const&, WTF::OptionSet<WebCore::SandboxFlag, ( @WebPageProxy.cpp:1810
+
+   41.3 KiB    60 calls (~1/window):
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      WK WebKit::KeyBindingTranslator::KeyBindingTranslator() @UnifiedSource-88d1702b-38.cpp:161
+      WK _WebKitWebViewBasePrivate::_WebKitWebViewBasePrivate() @WebKitWebViewBase.cpp:279
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      rust f35dlVL4_4glib6objectNtB5_6Object12new_internal
+      rust _NtNtCslyNSdW0eHv3_10webkit2gtk4auto8web_viewNtB5_14WebViewBuilder5build
+      rust _NtCs3BD42JghIzV_3wry9webkitgtkNtB5_12InnerWebView14create_webview
+
+   27.4 KiB    60 calls (~1/window):
+      ? libgobject-2.0.so.0
+      ? libgobject-2.0.so.0
+      g_signal_connect_data
+      WK _WebKitWebViewBasePrivate::_WebKitWebViewBasePrivate() @WebKitWebViewBase.cpp:279
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      rust f35dlVL4_4glib6objectNtB5_6Object12new_internal
+      rust _NtNtCslyNSdW0eHv3_10webkit2gtk4auto8web_viewNtB5_14WebViewBuilder5build
+      rust _NtCs3BD42JghIzV_3wry9webkitgtkNtB5_12InnerWebView14create_webview
+      rust R8mn8RFX1o_17tauri_runtime_wry14create_webviewNtCs6fc7xuDoSbU_5tauri16EventLoopM
+      rust R8mn8RFX1o_17tauri_runtime_wry13create_windowNtCs6fc7xuDoSbU_5tauri16EventLoopMe
+
+   12.0 KiB    60 calls (~1/window):
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_valist
+      g_object_new
+      ? libgtk-3.so.0
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      WK WebKit::KeyBindingTranslator::KeyBindingTranslator() @UnifiedSource-88d1702b-38.cpp:161
+      WK _WebKitWebViewBasePrivate::_WebKitWebViewBasePrivate() @WebKitWebViewBase.cpp:279
+      g_type_create_instance
+
+   12.0 KiB    60 calls (~1/window):
+      ? libgobject-2.0.so.0
+      ? libgobject-2.0.so.0
+      g_signal_connect_data
+      gtk_text_view_set_buffer
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgobject-2.0.so.0
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      WK WebKit::KeyBindingTranslator::KeyBindingTranslator() @UnifiedSource-88d1702b-38.cpp:161
+
+   11.5 KiB    60 calls (~1/window):
+      ? libEGL_mesa.so.0
+      ? libEGL_mesa.so.0
+      ? libEGL_mesa.so.0
+      ? libEGL_mesa.so.0
+      WK WebCore::GLDisplay::create(void*) @GLDisplay.cpp:67
+      WK WebKit::Display::initializeGLDisplayX11() const @DisplayX11.cpp:68
+      WK WebKit::Display::glDisplay() const @Display.cpp:88
+      WK std::once_flag::_Prepare_execution::_Prepare_execution<std::call_once<WebKit::drmMainDevice()::$_0>( @DRMMainDevice.cpp:149
+      ? libc.so.6
+      WK WebKit::drmMainDevice() @gthr-default.h:700
+      WK WebKit::WebProcessPool::platformInitializeWebProcess(WebKit::WebProcessProxy const&, WebKit::WebProc @WebProcessPoolGLib.cpp:194
+      WK WebKit::WebProcessPool::initializeNewWebProcess(WebKit::WebProcessProxy&, WebKit::WebsiteDataStore*, @WebProcessPool.cpp:1078
+
+   10.1 KiB    60 calls (~1/window):
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_valist
+      g_object_new
+      ? libgtk-3.so.0
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      WK WebKit::KeyBindingTranslator::KeyBindingTranslator() @UnifiedSource-88d1702b-38.cpp:161
+      WK _WebKitWebViewBasePrivate::_WebKitWebViewBasePrivate() @WebKitWebViewBase.cpp:279
+      g_type_create_instance
+
+   10.1 KiB    60 calls (~1/window):
+      gtk_text_attributes_new
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgobject-2.0.so.0
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      WK WebKit::KeyBindingTranslator::KeyBindingTranslator() @UnifiedSource-88d1702b-38.cpp:161
+      WK _WebKitWebViewBasePrivate::_WebKitWebViewBasePrivate() @WebKitWebViewBase.cpp:279
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+
+   10.1 KiB   420 calls (~7/window):
+      g_list_append
+      gtk_target_list_add
+      ? libgtk-3.so.0
+      gtk_text_view_set_buffer
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgobject-2.0.so.0
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      WK WebKit::KeyBindingTranslator::KeyBindingTranslator() @UnifiedSource-88d1702b-38.cpp:161
+
+    9.1 KiB    60 calls (~1/window):
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgobject-2.0.so.0
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      WK WebKit::KeyBindingTranslator::KeyBindingTranslator() @UnifiedSource-88d1702b-38.cpp:161
+
+    8.6 KiB    60 calls (~1/window):
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_valist
+      g_object_new
+      gtk_adjustment_new
+      ? libgtk-3.so.0
+      ? libgobject-2.0.so.0
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      WK WebKit::KeyBindingTranslator::KeyBindingTranslator() @UnifiedSource-88d1702b-38.cpp:161
+      WK _WebKitWebViewBasePrivate::_WebKitWebViewBasePrivate() @WebKitWebViewBase.cpp:279
+
+    8.6 KiB    60 calls (~1/window):
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_valist
+      g_object_new
+      gtk_adjustment_new
+      ? libgtk-3.so.0
+      ? libgobject-2.0.so.0
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      WK WebKit::KeyBindingTranslator::KeyBindingTranslator() @UnifiedSource-88d1702b-38.cpp:161
+      WK _WebKitWebViewBasePrivate::_WebKitWebViewBasePrivate() @WebKitWebViewBase.cpp:279
+
+    8.6 KiB    60 calls (~1/window):
+      ? libgtk-3.so.0
+      gtk_text_layout_set_buffer
+      gtk_text_view_set_buffer
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgobject-2.0.so.0
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      WK WebKit::KeyBindingTranslator::KeyBindingTranslator() @UnifiedSource-88d1702b-38.cpp:161
+      WK _WebKitWebViewBasePrivate::_WebKitWebViewBasePrivate() @WebKitWebViewBase.cpp:279
+
+    8.2 KiB    60 calls (~1/window):
+      ? libgobject-2.0.so.0
+      ? libgobject-2.0.so.0
+      g_signal_connect_data
+      ? libgtk-3.so.0
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      WK WebKit::KeyBindingTranslator::KeyBindingTranslator() @UnifiedSource-88d1702b-38.cpp:161
+      WK _WebKitWebViewBasePrivate::_WebKitWebViewBasePrivate() @WebKitWebViewBase.cpp:279
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+
+    7.7 KiB    60 calls (~1/window):
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      ? libgtk-3.so.0
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      WK WebKit::KeyBindingTranslator::KeyBindingTranslator() @UnifiedSource-88d1702b-38.cpp:161
+      WK _WebKitWebViewBasePrivate::_WebKitWebViewBasePrivate() @WebKitWebViewBase.cpp:279
+      g_type_create_instance
+
+    7.7 KiB    60 calls (~1/window):
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      ? libgtk-3.so.0
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      rust f35dlVL4_4glib6objectNtB5_6Object12new_internal
+      rust _NtNtCslyNSdW0eHv3_10webkit2gtk4auto8web_viewNtB5_14WebViewBuilder5build
+      rust _NtCs3BD42JghIzV_3wry9webkitgtkNtB5_12InnerWebView14create_webview
+      rust R8mn8RFX1o_17tauri_runtime_wry14create_webviewNtCs6fc7xuDoSbU_5tauri16EventLoopM
+
+    7.7 KiB    60 calls (~1/window):
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_valist
+      g_object_new
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgtk-3.so.0
+      ? libgobject-2.0.so.0
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      WK WebKit::KeyBindingTranslator::KeyBindingTranslator() @UnifiedSource-88d1702b-38.cpp:161
+
+    6.7 KiB    60 calls (~1/window):
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      gtk_widget_get_style_context
+      ? libgtk-3.so.0
+      g_type_create_instance
+      ? libgobject-2.0.so.0
+      g_object_new_with_properties
+      g_object_new
+      WK WebKit::KeyBindingTranslator::KeyBindingTranslator() @UnifiedSource-88d1702b-38.cpp:161
+      WK _WebKitWebViewBasePrivate::_WebKitWebViewBasePrivate() @WebKitWebViewBase.cpp:279
