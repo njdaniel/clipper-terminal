@@ -1,0 +1,48 @@
+# D37 charting prototype (browser first)
+
+Maintainer decision D37 (2026-12-22, `docs/architecture/maintainer-decisions.md`) moves RMI, VWAP, volume delta
+and basic drawings into alpha. This is the prototype, built on the 0C chart page and the 0C/0D prototype service
+in `spikes/00b`, on branch `spike/d37-charting`. It is throwaway code that informs Epic 07, like the rest of 0C.
+It was started before the Phase 0 gate on the maintainer's instruction ("start D37 in the browser").
+
+## Run it
+
+    CLIPPER_NO_SHELL=1 spikes/00c/dev-run.sh ~/vms/clipper-0b/build-0c-view   # the dev service, from this checkout
+    python3 -I spikes/00c/dev-browser.py --port 5174                          # then open http://127.0.0.1:5174/
+
+The page loads from disk on every reload; service changes need a service restart. The native shell serves the
+same files (`drawings.js` is embedded like `chart.js`).
+
+## What is in
+
+| Item | Where | Notes |
+|---|---|---|
+| RMI (default 14, 5) | `indicators.py` `_rmi` | RSI with the one-bar change replaced by the change over m bars, Wilder-smoothed over n. Own pane, 70/30 guides. |
+| VWAP (session) | `indicators.py` `_vwap` | Typical price × volume, reset at each session start. The synthetic fixtures trade 24/7, so the session is the UTC day (`anchor: "utc_day"` in every response). Real data anchors at its calendar's regular-hours open (Epic 03). |
+| Volume delta (`vdelta`) and cumulative delta (`cvd`) | `indicators.py` | **Estimates from bars**: `volume × ((close − low) − (high − close)) / (high − low)`. Every response carries `estimate: {measured: false, method, formula, note}`; the chart titles the panes "(estimate)" and the legend shows "Δ est.". CVD resets per session. True delta needs trades classified by aggressor side (D37 open item). |
+| Drawings: trend line, ray, horizontal line, rectangle | `drawings.py` (service), `shell/ui/drawings.js` (page) | Stored per symbol in the workspace database, anchored at (unix time, price), so they show on every timeframe and in every window on that symbol. Each drawing has a revision; a stale write is a `conflict` and the page shows the latest. Changes go on the workspace change log under `drawings:<symbol>`, which every window follows next to its chart (same durable cursor). |
+| Drawing tools in the page | toolbar: Trend, Ray, H-line, Rect, colour, Delete | Click a tool, click the points (Esc cancels). Click a drawing to select it; drag its body or a handle to move it; Delete removes it. Alt+T/R/H/G pick a tool. Placing points uses the page's own pointer events: the chart reports no click for a quick second click (it counts as a double-click). |
+| Drawings list | toolbar "Drawings (n)" | Every drawing as a button (select and bring into view) with its own delete button, for keyboard and screen-reader users; the canvas alone is neither. A click on the chart takes focus back from toolbar controls so Delete and Esc work. |
+| Agent access (MCP) | `mcp_stub.py` | `list_drawings`, `create_drawing`, `change_drawing` (workspace:read/write); `get_indicators` documents the new kinds and passes the `estimate` and `anchor` fields through. |
+| Dev browser proxy | `spikes/00c/dev-browser.py` | Forwards `/v1/workspace/drawings[/<id>]` (GET and same-origin POST). |
+
+## Tests
+
+| Test | Result |
+|---|---|
+| `python3 -I spikes/00b/tests/test_d37_indicators.py`: hand-calculated RMI, VWAP, delta and CVD values; ids, panes, labels; VWAP inside the session's range; workspace accepts the ids | 15/15 |
+| `python3 -I spikes/00b/tests/test_d37_drawings.py`: create, revisions, conflict, style merge, delete, change log, 12 refusals | 26/26 |
+| `spikes/00c/harness/browser/d37_e2e.mjs` (headless Chromium through dev-browser, its own chart `chart-900` and symbol SYND): panes and legend, each tool creates a stored drawing, a second window sees it through the change feed, drag moves it without panning, Delete removes it in both windows, the drawings list names and selects them, stale write refused, drawings survive a timeframe change, no page errors | 18/18 |
+
+Run the browser test with `PLAYWRIGHT=<playwright package dir> CHROME=<chromium binary> node
+spikes/00c/harness/browser/d37_e2e.mjs http://127.0.0.1:5174 <out dir>`; it deletes every drawing it made.
+
+## Not yet
+
+- **Measured volume delta**: needs a trade or quote source (D5 provider check). Until then the delta series are
+  estimates and say so.
+- **Native shell run**: the files are embedded in the shell, but the drawings have only been exercised in a
+  browser (Chromium). WebKitGTK and frame-rate checks with drawings on screen come with the next shell build.
+- **Spec text**: overview §10 still says "No drawing tools or editor in alpha"; D37 amends it, to be applied
+  with the other ADR amendments in Epic 00E.
+- Magnet snap to OHLC, text labels, extended lines: not in D37's basic set.

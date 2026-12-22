@@ -163,7 +163,39 @@ const DRAW = (() => {
     $("chart").classList.toggle("drawing", t !== "cursor");
     redraw(); syncButtons();
   }
-  function syncButtons() { $("drawdel").disabled = !selected; }
+  // The drawings list: the canvas is not readable by a screen reader or reachable by keyboard, so every drawing is
+  // also a button here (select it and bring it into view) with its own delete button.
+  const NAMES = { trend: "Trend line", ray: "Ray", hline: "Horizontal line", rect: "Rectangle" };
+  const when = (t) => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ");
+  function describe(d) {
+    const [a, b] = d.points;
+    return d.kind === "hline" ? `${NAMES.hline} at ${a.p.toFixed(2)}`
+      : `${NAMES[d.kind]} ${a.p.toFixed(2)} (${when(a.t)}) to ${b.p.toFixed(2)} (${when(b.t)})`;
+  }
+  function show(d) {                                 // centre the drawing's first point in the visible range
+    const l = logicalOf(d.points[0].t), r = chart.timeScale().getVisibleLogicalRange();
+    if (l === null || !r) return;
+    const half = (r.to - r.from) / 2;
+    chart.timeScale().setVisibleLogicalRange({ from: l - half, to: l + half });
+  }
+  function syncButtons() {
+    $("drawdel").disabled = !selected;
+    const list = $("drawlist"); if (!list) return;
+    $("drawcount").textContent = String(items.size);
+    list.replaceChildren(...[...items.values()].map((d) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = describe(d); b.setAttribute("aria-pressed", String(d.id === selected));
+      b.style.borderLeft = `4px solid ${d.style.color}`;
+      b.addEventListener("click", () => { selected = d.id; show(d); redraw(); syncButtons(); });
+      const x = document.createElement("button");
+      x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "Delete " + describe(d));
+      x.addEventListener("click", () => change(d, { delete: true }).catch((e) => status("drawing: " + e)));
+      li.append(b, x);
+      return li;
+    }));
+    if (!items.size) { const li = document.createElement("li"); li.textContent = "No drawings on this symbol."; list.append(li); }
+  }
 
   function onClick(param) {                         // cursor mode: select the nearest drawing under the click
     if (!param.point || !bars || tool !== "cursor") return;
@@ -255,8 +287,11 @@ const DRAW = (() => {
     el.addEventListener("pointermove", onPointerMove, true);
     el.addEventListener("pointerup", onPointerUp, true);
     el.addEventListener("pointercancel", onPointerUp, true);
+    // A click on the chart takes focus off any toolbar control, so Delete and Esc reach the chart again.
+    el.addEventListener("pointerdown", () => { if (document.activeElement && document.activeElement !== document.body)
+      document.activeElement.blur(); }, true);
     document.addEventListener("keydown", (e) => {
-      if (e.target.closest("select, input, summary")) return;
+      if (e.target.closest("select, input, textarea")) return;
       if (e.key === "Escape" && (tool !== "cursor" || selected)) { setTool("cursor"); selected = null; redraw(); syncButtons(); }
       if ((e.key === "Delete" || e.key === "Backspace") && selected) { e.preventDefault(); deleteSelected(); }
       const keys = { t: "trend", r: "ray", h: "hline", g: "rect" };           // Alt+T / R / H / G pick a tool

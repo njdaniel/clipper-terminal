@@ -87,6 +87,16 @@ check("Delete removed the rectangle", ds.length === 3 && !ds.some((d) => d.kind 
 await b.waitForFunction(() => DRAW.count() === 3, null, { timeout: 30000 }).then(() => check("second window drops it", true),
   () => check("second window drops it", false));
 
+// the drawings list names the three left, and its buttons select (and bring into view) without the canvas
+await a.click("#drawmenu summary");
+const names = await a.$$eval("#drawlist li button:first-child", (bs) => bs.map((b) => b.textContent));
+check("drawings list names the three left", names.length === 3 && names.some((n) => /^Horizontal line at /.test(n))
+      && names.some((n) => /^Ray /.test(n)) && !names.some((n) => /^Rectangle /.test(n)), JSON.stringify(names));
+await a.click('#drawlist li:has-text("Ray") button:first-child');
+check("list selects a drawing", await a.isEnabled("#drawdel") &&
+      (await a.getAttribute('#drawlist li:has-text("Ray") button:first-child', "aria-pressed")) === "true");
+await a.click("#drawmenu summary");
+
 // a stale revision from one window is a conflict; the page shows the latest instead of overwriting
 const t0 = ds.find((d) => d.kind === "trend");
 await api(`/v1/workspace/drawings/${t0.id}`, { expected_revision: t0.revision, style: { width: 4 } });

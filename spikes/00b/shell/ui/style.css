@@ -44,3 +44,9 @@ footer .credit { margin-left: auto; }
 #drawtools button[aria-pressed="true"] { background: #2962ff; color: #fff; }
 #drawcolor { width: 28px; height: 22px; padding: 0; border: 1px solid #2a2e39; background: none; }
 #drawdel:disabled { opacity: 0.4; }
+#drawmenu { position: relative; }
+#drawlist { position: absolute; z-index: 20; right: 0; margin: 4px 0 0; padding: 6px; list-style: none; min-width: 360px;
+            max-height: 50vh; overflow: auto; background: #131722; border: 1px solid #2a2e39; border-radius: 4px; }
+#drawlist li { display: flex; gap: 4px; margin: 2px 0; }
+#drawlist li button:first-child { flex: 1; text-align: left; }
+#drawlist button[aria-pressed="true"] { outline: 1px solid #2962ff; }
