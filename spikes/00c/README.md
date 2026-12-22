@@ -201,9 +201,15 @@ The service is flat too (+0.34%). SysV stayed at 7 MiB (the window sizes the wor
 significant), but the Theil-Sen projection is 6.28%, over the 5% bound that fails regardless of significance. The
 whole-cycle median mixes in the transient window's web process; the two persistent web processes alone have
 per-cycle medians 536-696 MiB with no trend. 10.9 fails on one webview pair (1.345, cycle 6; the others
-0.69-1.08). Whether the webview group should be judged on the persistent processes only, or the projection
-bound should need significance, is a method decision for the maintainer (with the trend-rule sign-off already
-pending); the rules are unchanged here. Evidence: `evidence/pkg-0.0.8/soak-2h/`.
+0.69-1.08). **Maintainer decision (2026-12-22): judge webviews on the persistent processes only** (the WebKit processes alive
+at the first judged release baseline: the persistent windows' web processes and the network process). The
+transient window's process is excluded from 10.8 growth and trend; 10.9 and 10.11 still use the whole group (10.9's
+windows already fall outside the transient's life), and the projection bound is unchanged. `memsample.py` now
+records PSS + SwapPss per web process (`per_pid_kib`); `memreport.py` reports which series it judged
+(`judged_on`) and falls back to the whole group, saying so, for older traces. Three new tests, 35/35. Re-judged
+from this trace's samples in which only the persistent processes were alive (24 of 361, about two per cycle, so
+a weak check): webviews 10.8 PASS (growth −34%, Mann-Kendall z −1.4). The 0.0.9 soak, which has per-process
+samples, is the real check. Evidence: `evidence/pkg-0.0.8/soak-2h/`.
 
 **0.0.7 packages (2026-12-21, #13), for the official runs (#14).** 0.0.6 predates c58a632, so its shell still
 ran with the DMABUF renderer unset (the `sync_file` leak). 0.0.7 is built from `b8984b3` with the same 22.04 image,

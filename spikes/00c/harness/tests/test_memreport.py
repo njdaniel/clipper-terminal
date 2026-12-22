@@ -171,5 +171,29 @@ for smp in s15:                                   # resident flat, swap rising 1
     smp["groups"]["shell"]["swap_pss_kib"] = int((smp["t"] - 1_000_000) / 60 * MIB)
 results.append(check("growth that lands in swap fails 10.8", verdicts(s15, cycles()), {"10.8": "FAIL"}))
 
+# webviews on the persistent processes only: a transient process that is noisy (or larger late in the run) is
+# not growth; growth in a persistent process still fails
+def wv(persistent_slope_mib_per_min=0.0, transient_mib=lambda k: 200):
+    smp = trace()
+    for x in smp:
+        m = (x["t"] - 1_000_000) // 60; k = m // 10
+        w = x["groups"]["webviews"]
+        per = {"200": int((300 + persistent_slope_mib_per_min * m) * MIB)}
+        if 1 <= m % 10 <= 6:                       # the transient window's process, alive inside each cycle
+            per["201"] = int(transient_mib(k) * MIB)
+        w["per_pid_kib"] = per; w["pids"] = sorted(int(p) for p in per); w["n"] = len(per)
+        w["pss_kib"] = sum(per.values())
+    return smp
+r16 = mr.report(wv(transient_mib=lambda k: 200 + 15 * k), cycles(), A)
+results.append(check("a growing transient process does not fail webviews 10.8",
+                     {"g": r16["groups"]["webviews"]["growth"], "on": r16["groups"]["webviews"]["judged_on"]},
+                     {"g": "PASS", "on": "persistent processes [200]"}))
+r17 = mr.report(wv(persistent_slope_mib_per_min=0.5), cycles(), A)
+results.append(check("growth in a persistent web process fails webviews 10.8",
+                     {"g": r17["groups"]["webviews"]["growth"]}, {"g": "FAIL"}))
+r18 = mr.report(trace(), cycles(), A)
+results.append(check("a trace without per-process samples falls back to the whole group",
+                     {"on": r18["groups"]["webviews"]["judged_on"]}, {"on": "whole group (trace has no per-process samples)"}))
+
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

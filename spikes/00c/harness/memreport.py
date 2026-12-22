@@ -23,6 +23,9 @@ How D27's words are made testable (harness interpretation, for review; revised a
   cycles      per-cycle medians (cycle_start events to the next, the last up to workload_done); cycles after
               warm-up only. Whole-cycle medians compare like with like (every cycle has the same phases).
   10.8 growth (median of the last cycle - median of the first) / first < 5%           (needs 4 cycles)
+              webviews are judged on the persistent processes only (those alive at the first judged release
+              baseline; maintainer decision 2026-12-22): the transient window's process is excluded. Peak and steady
+              (10.11) and 10.9 still use the whole group. The measure everywhere is PSS + SwapPss.
   10.8 trend  rising across cycles fails: Mann-Kendall one-sided p < 0.05 with a Theil-Sen projection of at
               least 1% of the level over the run, or a projection >= 5%, or the last 4 cycle medians each above
               the previous by more than 0.5%.
@@ -70,6 +73,22 @@ def footprint(grp: dict) -> int:
 
 def series(samples, g):
     return [(s["t"], footprint(s["groups"][g])) for s in samples if s["groups"].get(g, {}).get("n")]
+
+
+def persistent_series(samples, persistent, t_end, fallback):
+    """Webviews for 10.8 (maintainer decision 2026-12-22): only the WebKit processes alive at the first judged release
+    baseline (the persistent windows' web processes and the network process). The transient window's process comes
+    and goes inside every cycle, so whole-group cycle medians move with how long it was alive, not with growth.
+    Traces without per-process samples (before 2026-12-22) fall back to the whole group, and say so."""
+    if not persistent:
+        return fallback, "whole group (no persistent processes identified)"
+    keys = [str(p) for p in persistent]
+    rows = [s for s in samples if s["t"] <= t_end and "per_pid_kib" in s["groups"]["webviews"]]
+    if not rows:
+        return fallback, "whole group (trace has no per-process samples)"
+    ser = [(s["t"], sum(s["groups"]["webviews"]["per_pid_kib"].get(k, 0) for k in keys)) for s in rows
+           if any(k in s["groups"]["webviews"]["per_pid_kib"] for k in keys)]
+    return ser, f"persistent processes {sorted(persistent)}"
 
 
 def mann_kendall_z(ys: list[float]) -> float:
@@ -245,8 +264,12 @@ def report(samples, events, a):
         post = [v for t, v in ser if t_judge <= t <= t_end]
         info = {"peak_kib": max(v for _, v in ser), "steady_kib": med(post)}
         if g != "workers":                      # workers come and go per job: judged by 10.10, reported by 10.11
-            info.update(growth_and_trend([(t, v) for t, v in ser if t <= t_end], spans))
-            info.update(presence(samples, g, t_judge, t_end, events))
+            pres = presence(samples, g, t_judge, t_end, events)
+            judged = [(t, v) for t, v in ser if t <= t_end]
+            if g == "webviews":
+                judged, info["judged_on"] = persistent_series(samples, pres.get("persistent_pids"), t_end, judged)
+            info.update(growth_and_trend(judged, spans))
+            info.update(pres)
         out["groups"][g] = info
     orphans = sorted({p for s in samples for p in s.get("orphan_webviews", [])} |
                      {p for e in events if e["event"] == "shell_stopped" for p in e.get("webkit_left", [])})

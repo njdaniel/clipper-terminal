@@ -158,13 +158,15 @@ class Sampler:
             groups["service"] |= {s["pid"]} | {d for d in descendants(s["pid"], table) if d not in worker_pids}
         rec: dict = {"t": round(t, 3), "groups": {}}
         for g, pids in groups.items():
-            pss = rss = swp = 0; alive = []
+            pss = rss = swp = 0; alive = []; per_pid = {}
             for pid in sorted(pids):
                 m = mem(pid)
                 if m:
-                    pss += m[0]; rss += m[1]; swp += m[2]; alive.append(pid)
+                    pss += m[0]; rss += m[1]; swp += m[2]; alive.append(pid); per_pid[str(pid)] = m[0] + m[2]
             rec["groups"][g] = {"pss_kib": pss, "rss_kib": rss, "swap_pss_kib": swp, "n": len(alive), "pids": alive,
                                 "fds": sum(nfds(p) for p in alive), "sysv_shm_kib": sum(sysv_kib(p) for p in alive)}
+            if g == "webviews":           # PSS + SwapPss per process: 10.8 judges the persistent processes only
+                rec["groups"][g]["per_pid_kib"] = per_pid
         kinds: dict[str, dict] = {}
         for pid in rec["groups"]["webviews"]["pids"]:
             m = mem(pid) or (0, 0, 0)
