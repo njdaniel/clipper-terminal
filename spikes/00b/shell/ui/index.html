@@ -26,6 +26,10 @@
       <label><input type="checkbox" value="vwap"> VWAP (session)</label>
       <label><input type="checkbox" value="vdelta"> Volume delta (est.)</label>
       <label><input type="checkbox" value="cvd"> Cumulative delta (est.)</label>
+      <div id="custominds"></div>
+      <div class="sep addind"><select id="addkind" aria-label="Indicator to add"></select>
+        <input id="addparams" aria-label="Parameters, separated by colons" placeholder="params, e.g. 21">
+        <button type="button" id="addind">Add</button></div>
       <label class="sep"><input type="checkbox" id="trades"> Trades (SMA 10/30 cross)</label>
     </fieldset>
   </details>

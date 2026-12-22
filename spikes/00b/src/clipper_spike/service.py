@@ -853,7 +853,9 @@ def web_fixtures(request: Request):
     rec, err = _web_auth(request)
     if err:
         return err
-    return fixtures.catalog()
+    return {**fixtures.catalog(), "indicators": {k: {"defaults": list(v[0]), "pane": v[1], "lines": list(v[2])}
+                                                 for k, v in indicators.KINDS.items()},
+            "max_indicators": indicators.MAX_SPECS, "max_period": indicators.MAX_PERIOD}
 
 
 @web.get("/v1/bars")

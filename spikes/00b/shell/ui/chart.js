@@ -361,9 +361,25 @@ const cid = chartId ? `chart-${chartId}` : "main";   // the shell's window label
 let rev = 0, cursor = 0;
 const wsPath = `/v1/workspace/charts/${encodeURIComponent(cid)}`;
 
+// D37: indicators with any parameters. An id without a preset checkbox gets one in #custominds, so every active
+// indicator can be turned off from the menu; the service validates and canonicalises ids (e.g. rmi -> rmi:14:5).
+function syncCustomIndicators() {
+  const preset = new Set([...$("inds").querySelectorAll("input[value]")].filter((cb) => !cb.closest("#custominds")).map((cb) => cb.value));
+  const box = $("custominds");
+  for (const lb of [...box.children]) if (!st.inds.has(lb.dataset.id)) lb.remove();
+  for (const id of st.inds) {
+    if (preset.has(id) || box.querySelector(`label[data-id="${CSS.escape(id)}"]`)) continue;
+    const lb = document.createElement("label"); lb.dataset.id = id;
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.value = id; cb.checked = true;
+    const [kind, ...params] = id.split(":");
+    lb.append(cb, ` ${kind.toUpperCase()} ${params.join(", ")}`);
+    box.append(lb);
+  }
+}
 function syncControls() {
   $("symbol").value = st.symbol;
   for (const b of $("tfs").children) b.classList.toggle("on", b.dataset.tf === st.timeframe);
+  syncCustomIndicators();
   for (const cb of $("inds").querySelectorAll("input[value]")) cb.checked = st.inds.has(cb.value);
   $("ctype").value = st.ctype;
 }
@@ -395,8 +411,12 @@ function push(fields) {                 // one at a time, so this window's quick
       const r = await api(wsPath, { expected_revision: rev, ...fields }, [409]);
       if (r.status === 409) { status("changed elsewhere; showing the latest"); await applyState(r.body.current); return; }
       rev = r.body.revision;
-      const canon = new Set(r.body.indicators);           // the service's canonical ids, e.g. macd -> macd:12:26:9
-      if (!sameSet(canon, st.inds)) { st.inds = canon; syncControls(); }
+      // The service's canonical ids (e.g. macd -> macd:12:26:9) replace ours only if the set is still the one this
+      // change sent: after a quicker second change, adopting this reply would undo it (D37 browser test).
+      const canon = new Set(r.body.indicators);
+      if (fields.indicators && sameSet(new Set(fields.indicators), st.inds) && !sameSet(canon, st.inds)) {
+        st.inds = canon; syncControls();
+      }
     } catch (e) { status("workspace: " + e); }
   });
   return pushChain;
@@ -437,6 +457,25 @@ async function main_() {
   DRAW.init();
   const cat = await api("/v1/fixtures");
   for (const s of cat.symbols) $("symbol").add(new Option(s, s));
+  for (const [k, v] of Object.entries(cat.indicators || {}))
+    $("addkind").add(new Option(`${k.toUpperCase()}${v.defaults.length ? " (" + v.defaults.join(", ") + ")" : ""}`, k));
+  $("addkind").addEventListener("change", () => {
+    const d = (cat.indicators[$("addkind").value] || {}).defaults || [];
+    $("addparams").value = d.join(":"); $("addparams").disabled = !d.length;
+  });
+  $("addkind").dispatchEvent(new Event("change"));
+  $("addind").addEventListener("click", async () => {
+    const kind = $("addkind").value, raw = $("addparams").value.trim().replace(/[ ,]+/g, ":");
+    const id = raw && !$("addparams").disabled ? `${kind}:${raw}` : kind;
+    if (st.inds.size >= (cat.max_indicators || 8)) { status(`at most ${cat.max_indicators || 8} indicators`); return; }
+    const before = new Set(st.inds);
+    st.inds.add(id);
+    try {
+      await fetchIndicators();                      // the service refuses a bad spec before it is saved
+    } catch (e) { st.inds = before; status(`indicator ${id}: ${String(e).includes("400") ? "not valid" : e}`); return; }
+    await push({ indicators: [...st.inds] });       // the service's canonical ids replace ours (syncControls)
+    syncControls(); drawIndicators(); updateLegend(null);
+  });
   for (const t of cat.timeframes) {
     const b = document.createElement("button");
     b.type = "button"; b.textContent = t; b.dataset.tf = t;
@@ -459,6 +498,7 @@ async function main_() {
     setMainData(); updateLegend(null);
   });
   $("inds").addEventListener("change", async (e) => {
+    if (e.target.type !== "checkbox") return;          // the add-indicator select and parameter box are in here too
     try {
       if (e.target.id === "trades") { st.trades = e.target.checked; await fetchTrades(); applyTrades(); return; }
       if (e.target.checked) st.inds.add(e.target.value); else st.inds.delete(e.target.value);

@@ -41,6 +41,27 @@ check("legend shows VWAP, RMI and delta estimate", /VWAP/.test(legend) && /RMI 1
 const titles = await a.evaluate(() => indSeries.map((s) => s.series.options().title).filter(Boolean));
 check("delta panes say estimate", titles.filter((t) => /estimate/.test(t)).length === 2, JSON.stringify(titles));
 
+// add an indicator with its own parameters (EMA 21, RMI 10 -> canonical rmi:10:5), then remove it again
+await a.click("#indmenu summary");
+await a.selectOption("#addkind", "ema"); await a.fill("#addparams", "21"); await a.click("#addind");
+await a.selectOption("#addkind", "rmi"); await a.fill("#addparams", "10"); await a.click("#addind");
+await a.waitForTimeout(800);
+let ids = await a.evaluate(() => [...st.inds]);
+const ws = await api("/v1/workspace/charts/chart-900");
+check("custom indicators added and canonical", ids.includes("ema:21") && ids.includes("rmi:10:5")
+      && ws.state.indicators.includes("rmi:10:5"), JSON.stringify(ids));
+check("custom indicators get menu checkboxes", await a.isChecked('#custominds input[value="rmi:10:5"]'));
+const badBefore = await a.evaluate(() => st.inds.size);
+await a.selectOption("#addkind", "ema"); await a.fill("#addparams", "9999"); await a.click("#addind");
+await a.waitForTimeout(500);
+check("out-of-range parameter refused", (await a.evaluate(() => st.inds.size)) === badBefore
+      && /not valid/.test(await a.textContent("#status")), await a.textContent("#status"));
+await a.uncheck('#custominds input[value="ema:21"]'); await a.uncheck('#custominds input[value="rmi:10:5"]');
+await a.waitForTimeout(800);
+ids = await a.evaluate(() => [...st.inds]);
+check("custom indicators removed", !ids.includes("ema:21") && !ids.includes("rmi:10:5"), JSON.stringify(ids));
+await a.click("#indmenu summary");
+
 const b = await open();
 const box = await a.locator("#chart").boundingBox();
 const at = (fx, fy) => ({ x: box.x + box.width * fx, y: box.y + box.height * fy });
@@ -112,7 +133,10 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
 
 for (const d of await drawings()) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
 check("cleanup", (await drawings()).length === 0);
-const real = errors.filter((e) => !/favicon/.test(e));
+// one 400 is expected: the deliberate out-of-range indicator parameter (the browser logs the refused request)
+const n400 = errors.filter((e) => /status of 400/.test(e)).length;
+const real = errors.filter((e) => !/favicon/.test(e) && !/status of 400/.test(e));
+check("exactly the one expected 400", n400 === 1, n400);
 check("no page errors", real.length === 0, real.join(" | ").slice(0, 400));
 await browser.close();
 console.log(`${results.filter(Boolean).length}/${results.length} passed`);
