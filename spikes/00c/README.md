@@ -161,12 +161,59 @@ engine wheel and scripts (`build-shell22.sh`, `build-packages22.sh <out> 0.0.7`)
 bit-identical to the vdesk build of the same commit (`5709560b…`). Evidence in `evidence/pkg-0.0.7/`. In the
 clipper-0b VM, `apt-get install` over 0.0.6 activated 0.0.7 (`clipper status`: code and runtime 0.0.7, three
 runtimes installed), and 20 sequential backtests through the installed service all finished with signals
-matching, peak RSS 209.3-209.7 MiB (flat, as 0.0.6), 0.9-1.0 s each, no `clipper-job-*` unit left.
+matching, peak RSS 209.3-209.7 MiB (flat, as 0.0.6), 0.9-1.0 s each, no `clipper-job-*` unit left. A paper session ran as `clipper-session-*` and ended `drained`, sealed, no unit left.
 
 **vdesk portal stub (#13).** `vdesk.sh` now starts `vdesk/portal-stub.py`, which owns
 `org.freedesktop.portal.Desktop` on the vdesk's private bus and answers GTK's Settings reads with "no settings".
 Shell startup on the vdesk (launch to harness socket answering): 0.63 s, from about 30 s (GtkApplication blocking
 on portal activation, traced 2026-12-16). The stub refuses to run on any bus but the vdesk's own.
+
+### Shell memory growth with window churn (#11, 2026-12-21, vdesk; diagnostic, not check 10 results)
+
+Soak 2 and the DMABUF=1 soak both failed 10.8/10.9 on the shell: about +0.4-0.5 MiB per cycle after warm-up
+(DMABUF=1 medians 104.1 → 107.7 MiB, Mann-Kendall z 3.9), so the growth is not specific to the old renderer
+default. Soak 3's breakdown put most of it in attached SysV shared memory (6.0 → 20.8 MiB) and some in the heap
+(9.2 → 11.9 MiB). These are two separate mechanisms.
+
+**SysV shared memory: cairo's XShm pools, bounded but large.** The shell's segments are created by the shell and
+last used by the X server (`ipcs -m -p`); they are cairo-xlib's shared-memory upload pools (cairo 1.18.0,
+`cairo-xlib-surface-shm.c`, `_cairo_xlib_shm_pool_create`). Each pool is the next power of two above the
+requested image, **times 8**, managed by a buddy allocator; a pool is destroyed only when completely empty, and
+pages it has touched stay resident until then. So the shell's SysV resident size is a high-water mark that climbs
+as allocations land on new parts of a pool, then stops. Evidence in `evidence/issue-11/`:
+- fixed 960×600 detached window, 15 cycles: 8 → 12 MiB on the first detach, then flat (one 32 MiB pool, one
+  512 KiB);
+- detached window resized to a random size up to 2559×1399 each cycle, 60 cycles: 12 → 39.7 MiB by cycle 11, flat
+  to cycle 41, a step to 53.1 MiB at cycle 42, then flat to 60. Pools at the end: 128 MiB and 32 MiB.
+
+No cairo setting turns XShm off for one client. The ceiling scales with the largest window: a maximized window
+on the reference machine's 3440×1440 primary monitor is a 19.8 MB image, i.e. a 256 MiB pool, so on the real
+desktop the plateau can sit well above the 21 MiB soak 3 reached, and a two-hour soak can end before it is
+reached. This is the decision for the maintainer: treat it as a bounded allocator cache (report the measured
+ceiling, warm the pools during D27's warm-up by sizing windows to their maximum first) or count it as growth.
+It is also a WebKitGTK/X11 property the CEF comparison (#10) should measure.
+
+### Shell and GPU-process crashes (#12, 2026-12-21, vdesk; diagnostic)
+
+Neither crash reproduced. Same NVIDIA driver (580.159.03), WebKitGTK 2.52.6 and shell as on 12-14/15; the
+machine was rebooted on 12-20. Kernel records for 12-14/15 have rotated out of the journal, and core dumps are
+off (`core_pattern` "core", limit 0), so the old crashes cannot be re-examined. Evidence in `evidence/issue-12/`.
+- **AT-SPI bridge (crash 1).** The 12-15 attempt had a bus and registry but no assistive client listening, so the
+  bridge had little to do. Now with `NO_AT_BRIDGE` unset, the bridge loaded in the shell (`libatk-bridge` mapped),
+  a registry, and a client (`atspi-listen.py`) registered for every object/window/focus/document event and walking
+  each new window's tree, like a screen reader: 400 detach/close rounds with software rendering (497,047 events,
+  22,286 tree walks) and 300 rounds on the GPU with DMABUF unset, the crash night's mode (367,024 events). No
+  crash. 740 rounds in total on the vdesk, with and without a client. What the real session adds (COSMIC's own
+  AT-SPI clients, XWayland, its timing) is still unknown; a reproduction needs the real desktop with core dumps on.
+- **SkiaGPUWorker teardown (crash 2).** On the vdesk with the GPU (software GL off; each web process held
+  `renderD129` and the NVIDIA device files, 45 NVIDIA libraries mapped): 0 segfaults in the kernel log across
+  ~340 web-process teardowns (window closes and shell stops) with DMABUF=1 and with DMABUF unset. On 12-14/15 the
+  same teardowns crashed every time. Not fixed, just not reproduced.
+
+**For the maintainer.** `NO_AT_BRIDGE=1` would remove crash 1's code path but also screen-reader access; with no
+reproduction there is no evidence that the trade is needed. Suggest leaving the bridge on, enabling core dumps
+for the official runs (#14) so any recurrence is caught with a backtrace, and keeping both as check 12 / D17
+evidence.
 
 ## Overnight rehearsal findings (2026-12-14/15, real desktop, from source; not official results)
 
