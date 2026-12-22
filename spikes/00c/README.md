@@ -176,6 +176,22 @@ now records `SwapPss` per group (`swap_pss_kib`), and `memreport.py` judges PSS 
 tests (swap-out is not shrinkage; growth that lands in swap fails 10.8), 32/32. For the official runs (#14) the
 footprint is the measure; `env.sh` now records swappiness and swap devices and use. Evidence: `evidence/pkg-0.0.8/soak-2h-pss-only/`.
 
+**Two-hour vdesk soak of the 0.0.8 shell, swap-aware (2026-12-22, diagnostic: vdesk, software rendering).** Same
+workload and settings, 12 cycles, 50 switches rendered per cycle, stability PASS, no orphans; nothing of the
+three groups was in swap this time. **The shell is flat:** cycle medians 70.9 → 71.1 MiB (growth +0.29%,
+Theil-Sen projection +0.3%; Mann-Kendall z 2.88 is significant but under the 1% floor), so 10.8 PASS for the shell,
+and every judged shell release pair is 0.998-1.016. The remaining +0.2 MiB over 11 cycles (about 18 KiB a cycle,
+one transient window each) matches the WebKit per-window leak; with the tao patch the soak-cycle heap rise is gone.
+The service is flat too (+0.34%). SysV stayed at 7 MiB (the window sizes the workload uses).
+**Webviews FAIL 10.8 and 10.9 under the current rules, and the trace reads as noise, not growth:** cycle medians
+729-813 MiB with no monotone rise (744, 764, 730, 774, 749, 755, 779, 756, 813, 747, 806), Mann-Kendall z 1.56 (not
+significant), but the Theil-Sen projection is 6.28%, over the 5% bound that fails regardless of significance. The
+whole-cycle median mixes in the transient window's web process; the two persistent web processes alone have
+per-cycle medians 536-696 MiB with no trend. 10.9 fails on one webview pair (1.345, cycle 6; the others
+0.69-1.08). Whether the webview group should be judged on the persistent processes only, or the projection
+bound should need significance, is a method decision for the maintainer (with the trend-rule sign-off already
+pending); the rules are unchanged here. Evidence: `evidence/pkg-0.0.8/soak-2h/`.
+
 **0.0.7 packages (2026-12-21, #13), for the official runs (#14).** 0.0.6 predates c58a632, so its shell still
 ran with the DMABUF renderer unset (the `sync_file` leak). 0.0.7 is built from `b8984b3` with the same 22.04 image,
 engine wheel and scripts (`build-shell22.sh`, `build-packages22.sh <out> 0.0.7`); its shell binary is
