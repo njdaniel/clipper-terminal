@@ -358,7 +358,7 @@ window operations. UI automation is not a supported path.
 **Authoritative state:**
 - The workspace lives in the service, in `app.db`. It holds layouts (the dock
   tree and detached-window assignments) and charts (instrument, resolution,
-  session, indicator specs, overlays).
+  session, indicator specs, overlays) and drawings per instrument (D37).
 - Every entity has a revision, and each change is appended to the change log
   (§8).
 - Native window IDs are transient; chart IDs are stable.
@@ -366,7 +366,8 @@ window operations. UI automation is not a supported path.
 **Workspace tools:**
 - `get_workspace`, `list_charts`, `get_chart_state`, `open_chart`,
   `set_chart_symbol`, `set_chart_timeframe`, `set_chart_indicators`,
-  `get_layout`, `set_layout` and `show_backtest`.
+  `get_layout`, `set_layout`, `show_backtest`, and `list_drawings`,
+  `create_drawing` and `change_drawing` (D37).
 - Each mutation carries the expected revision. A stale one returns `conflict`.
 - With no window open, a mutation returns `presentation: "pending"`.
 - The viewport is a best-effort, throttled hint, not state of record.
@@ -916,8 +917,15 @@ traces.
 3. Restore under XWayland, with a visible-display fallback.
 
 **Charts.** Lightweight Charts 5.3 with the official `session-highlighting`,
-`user-price-lines` and `accessibility` plugins. No drawing tools or editor in
-alpha.
+`user-price-lines` and `accessibility` plugins.
+- **Indicators (D37),** computed in the service: EMA, RSI, RMI and
+  session-anchored VWAP. **Volume delta** and cumulative delta come from
+  classified trades (D38's tick data); a bar-only estimate is offered only
+  under its own label.
+- **Basic drawings (D37):** trend line, ray, horizontal line and rectangle.
+  They are workspace state (revisions, change log), shared by every window on
+  the same instrument, and agents reach them through the workspace tools.
+- No other drawing tools, and no editor, in alpha (Epic 10).
 
 **Targets.** Initial targets (D26, D27), measured inside the webview under
 XWayland on the reference machine, using fixture data. There is **no fixed

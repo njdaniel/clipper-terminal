@@ -8,6 +8,13 @@ the hook now runs unless `CLIPPER_WEBKIT_UNPARENT_WORKAROUND=0`. The measurement
 opt-in build (unset meant off); `run-ab.sh` now sets `=0` for the off arm and leaves the on arm unset, so it
 tests the default (`OPTIN=1` replays the opt-in arms). `summarize.py <raw> [out_dir]` takes an output directory.
 
+**Default-on A/B rerun, 0.0.9 shell (`670f45fb`), 2026-12-22, `default-on-2/`: PASS, no swap.** 100 chart
+window open/close cycles per arm, heap swap recorded (0 throughout in both arms). Off (`=0`): heap RSS 24.9 KiB per
+window (OLS 24.87), SysV RSS +39.9 KiB per window. Default (workaround on, no variable set): heap 3.2 KiB per window
+(OLS; endpoint 3.0), SysV flat (0). Anonymous memory 25.9 vs 4.0 KiB per window. The workaround removes about 87% of
+the per-window heap growth with its default setting. Caveat: browser tests on the D37 branch ran on the same machine
+during part of this run; neither arm swapped.
+
 **Default-on A/B, 0.0.9 shell (`670f45fb`), 2026-12-22, `default-on/`: confounded by swap.** Off (`=0`): heap RSS
 24.6 KiB/window over cycles 20-100 (OLS 24.7), no swap, matching the opt-in run's 25.3. On (unset): the host's
 zram swap (swappiness 180) took 18.7 MiB of the shell from cycle 32, so its endpoint slopes are not usable; over
