@@ -792,3 +792,10 @@ adapter.
 **Spec change:** ADR-012 is updated in the same change as this decision (at the
 maintainer's request), rather than waiting for Epic 00E.
 
+**Amendment (2026-12-22): strategies may use ticks too.** Strategies can
+subscribe to trade and quote ticks as well as bars, through NautilusTrader's
+own handlers, in backtests and paper sessions. This removes "tick-level
+strategies" from the overview's out-of-scope list. ADR-013's matching rule is
+unchanged: an order still fills only on a new feed event after the decision
+watermark. Read tools gain tick access (`get_ticks`, `research:read`).
+
