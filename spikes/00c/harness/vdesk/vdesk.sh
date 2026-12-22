@@ -24,6 +24,8 @@ echo "$DBUS_SESSION_BUS_ADDRESS" > "$B/run/dbus.addr"; echo "$DISP" > "$B/run/di
 Xvfb "$DISP" -screen 0 2560x1440x24 +extension RANDR -nolisten tcp > "$B/xvfb.log" 2>&1 & XP=$!
 for _ in $(seq 50); do [ -e "/tmp/.X11-unix/X${DISP#:}" ] && break; sleep 0.1; done
 xfwm4 --compositor=off > "$B/xfwm4.log" 2>&1 & WP=$!
-trap 'kill $WP $XP 2>/dev/null' EXIT TERM INT
+# Own the desktop portal name so GtkApplication startup does not block ~25 s on portal activation.
+/usr/bin/python3 -I "$(dirname "$(realpath "$0")")/portal-stub.py" > "$B/portal-stub.log" 2>&1 & PP=$!
+trap 'kill $PP $WP $XP 2>/dev/null' EXIT TERM INT
 echo "vdesk ready on $DISP"
 wait $XP

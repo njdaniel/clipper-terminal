@@ -155,6 +155,19 @@ installed service, each a `clipper-job-*` user unit: all finished, 3,869 signals
 peak RSS 209.3-209.6 MiB, 0.9-1.6 s. A paper session started as a `clipper-session-*` unit, ran, and ended
 `drained` with no unresolved receipts and no unit left.
 
+**0.0.7 packages (2026-12-21, #13), for the official runs (#14).** 0.0.6 predates c58a632, so its shell still
+ran with the DMABUF renderer unset (the `sync_file` leak). 0.0.7 is built from `b8984b3` with the same 22.04 image,
+engine wheel and scripts (`build-shell22.sh`, `build-packages22.sh <out> 0.0.7`); its shell binary is
+bit-identical to the vdesk build of the same commit (`5709560b…`). Evidence in `evidence/pkg-0.0.7/`. In the
+clipper-0b VM, `apt-get install` over 0.0.6 activated 0.0.7 (`clipper status`: code and runtime 0.0.7, three
+runtimes installed), and 20 sequential backtests through the installed service all finished with signals
+matching, peak RSS 209.3-209.7 MiB (flat, as 0.0.6), 0.9-1.0 s each, no `clipper-job-*` unit left.
+
+**vdesk portal stub (#13).** `vdesk.sh` now starts `vdesk/portal-stub.py`, which owns
+`org.freedesktop.portal.Desktop` on the vdesk's private bus and answers GTK's Settings reads with "no settings".
+Shell startup on the vdesk (launch to harness socket answering): 0.63 s, from about 30 s (GtkApplication blocking
+on portal activation, traced 2026-12-16). The stub refuses to run on any bus but the vdesk's own.
+
 ## Overnight rehearsal findings (2026-12-14/15, real desktop, from source; not official results)
 
 Run dir `~/vms/clipper-0b/build-0c-runs/20261214-2341/`. The workstation carried other work (load average 7-22).
