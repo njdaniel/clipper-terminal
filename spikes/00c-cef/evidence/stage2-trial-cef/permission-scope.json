@@ -1,0 +1,23 @@
+[
+  {
+    "profile": "Default",
+    "exceptions": {
+      "local_network": {},
+      "local_network_access": {},
+      "loopback_network": {}
+    }
+  },
+  {
+    "profile": "Profile-bfMySwDAFi1IJABnh_dQTQ",
+    "exceptions": {
+      "local_network": {},
+      "local_network_access": {},
+      "loopback_network": {
+        "http://clipper.localhost:80,*": {
+          "last_modified": "13442372926168348",
+          "setting": 1
+        }
+      }
+    }
+  }
+]

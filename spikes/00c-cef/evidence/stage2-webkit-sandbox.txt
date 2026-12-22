@@ -1,0 +1,7 @@
+vdesk software rendering, not a check 10 result
+TARGET   SOURCE FSTYPE OPTIONS
+/dev/shm tmpfs  tmpfs  ro,nosuid,nodev,inode64
+No /dev/dri node in this execution sandbox:
+ls: cannot access '/dev/dri': No such file or directory
+An attempted bind of owned writable scratch in a new private unshare mount namespace was refused by mount (status 32); outer /dev/shm remained read-only.
+A standalone Canvas2D fill and pixel readback succeeded under the same mount restrictions. The subsequent Lightweight Charts probe identified the invalid locale as the cause of blank charts.

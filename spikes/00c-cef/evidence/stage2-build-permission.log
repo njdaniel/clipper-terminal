@@ -1,0 +1,11 @@
+   Compiling clipper-cef-spike v0.0.0 (/home/nick/code/github.com/njdaniel/clipper-terminal-wt/cef/spikes/00c-cef)
+warning: unused import: `Manager`
+ --> src/main.rs:8:13
+  |
+8 | use tauri::{Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+  |             ^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `clipper-cef-spike` (bin "clipper-cef-spike") generated 1 warning
+    Finished `release` profile [optimized] target(s) in 16.75s

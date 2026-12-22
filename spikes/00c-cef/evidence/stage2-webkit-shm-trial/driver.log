@@ -1,0 +1,24 @@
+20:10:51 shell_started {"shell_pid": 123, "service_pid": 37, "dmabuf": "0"}
+20:10:52 persistent_opened {"label": "chart-1"}
+20:10:53 vdesk_placement {"window": "main", "geometry": "now (10, 40, 1280, 800)"}
+20:10:53 vdesk_placement {"window": "chart-1", "geometry": "now (1320, 40, 960, 600)"}
+20:10:53 cycle_start {"cycle": 1}
+20:10:53 release_baseline {"cycle": 1}
+20:10:54 transient_opened {"label": "chart-2", "ok": true}
+20:10:55 vdesk_placement {"window": "chart-2", "geometry": "now (1320, 680, 960, 600)"}
+20:11:15 bench {"window": "main", "median_fps": 62.5, "p5_fps": 58.8235294117647, "p99_frame_ms": 17, "loadavg": [5.82, 8.91, 11.04], "error": null}
+20:11:36 bench {"window": "chart-1", "median_fps": 62.5, "p5_fps": 58.8235294117647, "p99_frame_ms": 17, "loadavg": [5.5, 8.63, 10.9], "error": null}
+20:11:36 reconnect {"window": "main", "ok": true, "dispatched": true}
+20:11:36 reconnect {"window": "chart-1", "ok": true, "dispatched": true}
+20:11:36 transient_closed {"label": "chart-2", "ok": true}
+20:11:56 release_after {"cycle": 1}
+20:12:54 workload_done {"cycles": 1}
+20:12:55 shell_stopped {"webkit_left": [], "exit": -15, "zombie_children_after_10s": []}
+vdesk software rendering, not a check 10 result
+shell     peak    74 MiB  steady         -  growth NOT RUN           trend NOT RUN  presence PASS
+webviews  peak   848 MiB  steady         -  growth NOT RUN           trend NOT RUN  presence NOT RUN
+service   peak   164 MiB  steady         -  growth NOT RUN           trend NOT RUN  presence PASS
+workers   peak         -  steady         -  growth -                 trend -        presence -
+workload: NOT RUN {'cycles': 0, 'cycles_not_counted': 0, 'late_priming': False}
+Measured workload: {"cycle_start": 1, "transient_opened": 1, "transient_closed": 1, "bench": 2, "reconnect": 2, "release_after": 1}
+Stability: PASS live orphans: []

@@ -1,0 +1,15 @@
+clipper-shell: renderer {"WEBKIT_DISABLE_DMABUF_RENDERER":"1","set_by_shell":false}
+clipper-shell: bootstrap ok (port 58639, epoch d5dba4750791921e, bearer id 979fcbd69e2c)
+clipper-shell: shell_started {"tray":"clipper"}
+clipper-shell: harness_listening {"socket":"/tmp/cef2.APIhkf/run/clipper/harness.sock"}
+clipper-shell: harness_command {"cmd":"detach","label":"main"}
+clipper-shell: chart_detached {"id":"1","symbol":"SYNB","timeframe":"5m"}
+clipper-shell: harness_command {"cmd":"windows","label":"main"}
+clipper-shell: harness_command {"cmd":"detach","label":"main"}
+clipper-shell: chart_detached {"id":"2","symbol":"SYNB","timeframe":"1m"}
+clipper-shell: harness_command {"cmd":"bench","label":"main"}
+clipper-shell: harness_command {"cmd":"bench","label":"chart-1"}
+clipper-shell: harness_command {"cmd":"reconnect","label":"main"}
+clipper-shell: harness_command {"cmd":"reconnect","label":"chart-1"}
+clipper-shell: harness_command {"cmd":"close","label":"chart-2"}
+clipper-shell: chart_closed {"label":"chart-2"}

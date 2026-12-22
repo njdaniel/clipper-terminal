@@ -1,0 +1,2008 @@
+{
+ "samples": 181,
+ "duration_s": 1800,
+ "groups": {
+  "shell": {
+   "peak_kib": 420821,
+   "steady_kib": 415693,
+   "cycle_medians_kib": [
+    413583.0,
+    408323.0,
+    415530.5,
+    416090.0,
+    415754.0,
+    416894.0,
+    419252.5,
+    419395.0,
+    419588.0,
+    419784.0,
+    420587,
+    418654
+   ],
+   "level_kib": 413583.0,
+   "final_kib": 418654,
+   "growth_pct": 1.23,
+   "growth": "PASS",
+   "trend_projected_pct": 1.85,
+   "mann_kendall_z": 3.5,
+   "last4_stepping_up": false,
+   "trend": "FAIL",
+   "presence": "PASS",
+   "anchor_pid": 556
+  },
+  "webviews": {
+   "peak_kib": 709500,
+   "steady_kib": 579478,
+   "cycle_medians_kib": [
+    586550.0,
+    598033.5,
+    571756.5,
+    558988.0,
+    577862.0,
+    576980.5,
+    576788.0,
+    576231.5,
+    552302.0,
+    552552.5,
+    555980,
+    591677
+   ],
+   "level_kib": 586550.0,
+   "final_kib": 591677,
+   "growth_pct": 0.87,
+   "growth": "PASS",
+   "trend_projected_pct": -2.91,
+   "mann_kendall_z": -1.44,
+   "last4_stepping_up": false,
+   "trend": "PASS",
+   "presence": "FAIL",
+   "persistent_pids": [
+    629,
+    630,
+    632,
+    665,
+    668,
+    674,
+    773,
+    831,
+    1352
+   ],
+   "presence_reason": "persistent CEF child processes gone or replaced: [1352]"
+  },
+  "service": {
+   "peak_kib": 321938,
+   "steady_kib": 264089,
+   "cycle_medians_kib": [
+    193179.0,
+    193242.5,
+    228723.0,
+    228726.5,
+    228720.0,
+    264081.0,
+    293539.0,
+    293540.0,
+    293540.0,
+    293524.0,
+    293548,
+    321933
+   ],
+   "level_kib": 193179.0,
+   "final_kib": 321933,
+   "growth_pct": 66.65,
+   "growth": "FAIL",
+   "trend_projected_pct": 66.5,
+   "mann_kendall_z": 3.7,
+   "last4_stepping_up": false,
+   "trend": "FAIL",
+   "presence": "PASS",
+   "anchor_pid": 470
+  },
+  "workers": {
+   "verdict": "NOT RUN",
+   "reason": "group never present"
+  }
+ },
+ "workload": {
+  "verdict": "NOT RUN",
+  "cycles": 12,
+  "cycles_not_counted": 12,
+  "late_priming": false,
+  "per_cycle": [
+   {
+    "from_t": 1797905048.535,
+    "transient": true,
+    "switch_rendered": 0,
+    "switch_failed": 0,
+    "bench_ok": 2,
+    "reconnect_ok": 2,
+    "backtests": 0,
+    "priming": false,
+    "counts": 0
+   },
+   {
+    "from_t": 1797905168.395,
+    "transient": true,
+    "switch_rendered": 0,
+    "switch_failed": 0,
+    "bench_ok": 2,
+    "reconnect_ok": 2,
+    "backtests": 0,
+    "priming": false,
+    "counts": 0
+   },
+   {
+    "from_t": 1797905288.669,
+    "transient": true,
+    "switch_rendered": 0,
+    "switch_failed": 0,
+    "bench_ok": 2,
+    "reconnect_ok": 2,
+    "backtests": 0,
+    "priming": false,
+    "counts": 0
+   },
+   {
+    "from_t": 1797905408.638,
+    "transient": true,
+    "switch_rendered": 0,
+    "switch_failed": 0,
+    "bench_ok": 2,
+    "reconnect_ok": 2,
+    "backtests": 0,
+    "priming": false,
+    "counts": 0
+   },
+   {
+    "from_t": 1797905528.897,
+    "transient": true,
+    "switch_rendered": 0,
+    "switch_failed": 0,
+    "bench_ok": 2,
+    "reconnect_ok": 2,
+    "backtests": 0,
+    "priming": false,
+    "counts": 0
+   },
+   {
+    "from_t": 1797905648.238,
+    "transient": true,
+    "switch_rendered": 0,
+    "switch_failed": 0,
+    "bench_ok": 2,
+    "reconnect_ok": 2,
+    "backtests": 0,
+    "priming": false,
+    "counts": 0
+   },
+   {
+    "from_t": 1797905768.189,
+    "transient": true,
+    "switch_rendered": 0,
+    "switch_failed": 0,
+    "bench_ok": 2,
+    "reconnect_ok": 2,
+    "backtests": 0,
+    "priming": false,
+    "counts": 0
+   },
+   {
+    "from_t": 1797905889.102,
+    "transient": true,
+    "switch_rendered": 0,
+    "switch_failed": 0,
+    "bench_ok": 2,
+    "reconnect_ok": 2,
+    "backtests": 0,
+    "priming": false,
+    "counts": 0
+   },
+   {
+    "from_t": 1797906008.253,
+    "transient": true,
+    "switch_rendered": 0,
+    "switch_failed": 0,
+    "bench_ok": 2,
+    "reconnect_ok": 2,
+    "backtests": 0,
+    "priming": false,
+    "counts": 0
+   },
+   {
+    "from_t": 1797906128.522,
+    "transient": true,
+    "switch_rendered": 0,
+    "switch_failed": 0,
+    "bench_ok": 2,
+    "reconnect_ok": 2,
+    "backtests": 0,
+    "priming": false,
+    "counts": 0
+   },
+   {
+    "from_t": 1797906249.019,
+    "transient": true,
+    "switch_rendered": 0,
+    "switch_failed": 0,
+    "bench_ok": 2,
+    "reconnect_ok": 2,
+    "backtests": 0,
+    "priming": false,
+    "counts": 0
+   },
+   {
+    "from_t": 1797906368.169,
+    "transient": true,
+    "switch_rendered": 0,
+    "switch_failed": 0,
+    "bench_ok": 2,
+    "reconnect_ok": 2,
+    "backtests": 0,
+    "priming": false,
+    "counts": 0
+   }
+  ]
+ },
+ "orphans": {
+  "verdict": "PASS",
+  "pids": []
+ },
+ "stability": {
+  "verdict": "PASS",
+  "workload_aborted": [],
+  "shell_exit": null
+ },
+ "release": {
+  "verdict": "FAIL",
+  "judged_pairs": 12,
+  "pairs": [
+   {
+    "baseline_t": 1797904688.156,
+    "after_t": 1797904751.11,
+    "exercised": true,
+    "judged": false,
+    "shell": "NOT RUN",
+    "webviews": "NOT RUN",
+    "service": "NOT RUN"
+   },
+   {
+    "baseline_t": 1797904809.115,
+    "after_t": 1797904870.368,
+    "exercised": true,
+    "judged": false,
+    "shell": {
+     "before_kib": 401846.5,
+     "after_kib": 411368.0,
+     "ratio": 1.024,
+     "pass": true
+    },
+    "webviews": {
+     "before_kib": 537647.5,
+     "after_kib": 588411.0,
+     "ratio": 1.094,
+     "pass": true,
+     "n_before": 9,
+     "n_after": 9
+    },
+    "service": {
+     "before_kib": 159705.0,
+     "after_kib": 159752.0,
+     "ratio": 1.0,
+     "pass": true
+    }
+   },
+   {
+    "baseline_t": 1797904928.372,
+    "after_t": 1797904989.531,
+    "exercised": true,
+    "judged": false,
+    "shell": {
+     "before_kib": 411368.0,
+     "after_kib": 406727.5,
+     "ratio": 0.989,
+     "pass": true
+    },
+    "webviews": {
+     "before_kib": 588411.0,
+     "after_kib": 581219.0,
+     "ratio": 0.988,
+     "pass": true,
+     "n_before": 9,
+     "n_after": 9
+    },
+    "service": {
+     "before_kib": 159752.0,
+     "after_kib": 159829.5,
+     "ratio": 1.0,
+     "pass": true
+    }
+   },
+   {
+    "baseline_t": 1797905048.535,
+    "after_t": 1797905110.391,
+    "exercised": true,
+    "judged": true,
+    "shell": {
+     "before_kib": 406727.5,
+     "after_kib": 414364.5,
+     "ratio": 1.019,
+     "pass": true
+    },
+    "webviews": {
+     "before_kib": 581219.0,
+     "after_kib": 586488.0,
+     "ratio": 1.009,
+     "pass": true,
+     "n_before": 9,
+     "n_after": 9
+    },
+    "service": {
+     "before_kib": 159829.5,
+     "after_kib": 193179.0,
+     "ratio": 1.209,
+     "pass": false
+    }
+   },
+   {
+    "baseline_t": 1797905168.395,
+    "after_t": 1797905229.665,
+    "exercised": true,
+    "judged": true,
+    "shell": {
+     "before_kib": 414364.5,
+     "after_kib": 407246.5,
+     "ratio": 0.983,
+     "pass": true
+    },
+    "webviews": {
+     "before_kib": 586488.0,
+     "after_kib": 588840.0,
+     "ratio": 1.004,
+     "pass": true,
+     "n_before": 9,
+     "n_after": 9
+    },
+    "service": {
+     "before_kib": 193179.0,
+     "after_kib": 193247.5,
+     "ratio": 1.0,
+     "pass": true
+    }
+   },
+   {
+    "baseline_t": 1797905288.669,
+    "after_t": 1797905350.633,
+    "exercised": true,
+    "judged": true,
+    "shell": {
+     "before_kib": 407246.5,
+     "after_kib": 415883.0,
+     "ratio": 1.021,
+     "pass": true
+    },
+    "webviews": {
+     "before_kib": 588840.0,
+     "after_kib": 558460.0,
+     "ratio": 0.948,
+     "pass": true,
+     "n_before": 9,
+     "n_after": 9
+    },
+    "service": {
+     "before_kib": 193247.5,
+     "after_kib": 228726.0,
+     "ratio": 1.184,
+     "pass": false
+    }
+   },
+   {
+    "baseline_t": 1797905408.639,
+    "after_t": 1797905469.892,
+    "exercised": true,
+    "judged": true,
+    "shell": {
+     "before_kib": 415883.0,
+     "after_kib": 416278.5,
+     "ratio": 1.001,
+     "pass": true
+    },
+    "webviews": {
+     "before_kib": 558460.0,
+     "after_kib": 545581.5,
+     "ratio": 0.977,
+     "pass": true,
+     "n_before": 9,
+     "n_after": 9
+    },
+    "service": {
+     "before_kib": 228726.0,
+     "after_kib": 228725.0,
+     "ratio": 1.0,
+     "pass": true
+    }
+   },
+   {
+    "baseline_t": 1797905528.897,
+    "after_t": 1797905590.233,
+    "exercised": true,
+    "judged": true,
+    "shell": {
+     "before_kib": 416278.5,
+     "after_kib": 415795.5,
+     "ratio": 0.999,
+     "pass": true
+    },
+    "webviews": {
+     "before_kib": 545581.5,
+     "after_kib": 577831.5,
+     "ratio": 1.059,
+     "pass": true,
+     "n_before": 9,
+     "n_after": 9
+    },
+    "service": {
+     "before_kib": 228725.0,
+     "after_kib": 228719.5,
+     "ratio": 1.0,
+     "pass": true
+    }
+   },
+   {
+    "baseline_t": 1797905648.238,
+    "after_t": 1797905710.184,
+    "exercised": true,
+    "judged": true,
+    "shell": {
+     "before_kib": 415795.5,
+     "after_kib": 416939.0,
+     "ratio": 1.003,
+     "pass": true
+    },
+    "webviews": {
+     "before_kib": 577831.5,
+     "after_kib": 576004.5,
+     "ratio": 0.997,
+     "pass": false,
+     "n_before": 8,
+     "n_after": 9
+    },
+    "service": {
+     "before_kib": 228719.5,
+     "after_kib": 264075.0,
+     "ratio": 1.155,
+     "pass": false
+    }
+   },
+   {
+    "baseline_t": 1797905768.19,
+    "after_t": 1797905830.098,
+    "exercised": true,
+    "judged": true,
+    "shell": {
+     "before_kib": 416939.0,
+     "after_kib": 419289.0,
+     "ratio": 1.006,
+     "pass": true
+    },
+    "webviews": {
+     "before_kib": 576004.5,
+     "after_kib": 569097.5,
+     "ratio": 0.988,
+     "pass": false,
+     "n_before": 8,
+     "n_after": 9
+    },
+    "service": {
+     "before_kib": 264075.0,
+     "after_kib": 293539.0,
+     "ratio": 1.112,
+     "pass": false
+    }
+   },
+   {
+    "baseline_t": 1797905889.102,
+    "after_t": 1797905950.249,
+    "exercised": true,
+    "judged": true,
+    "shell": {
+     "before_kib": 419289.0,
+     "after_kib": 419395.0,
+     "ratio": 1.0,
+     "pass": true
+    },
+    "webviews": {
+     "before_kib": 569097.5,
+     "after_kib": 576207.0,
+     "ratio": 1.012,
+     "pass": true,
+     "n_before": 9,
+     "n_after": 9
+    },
+    "service": {
+     "before_kib": 293539.0,
+     "after_kib": 293539.5,
+     "ratio": 1.0,
+     "pass": true
+    }
+   },
+   {
+    "baseline_t": 1797906008.253,
+    "after_t": 1797906069.518,
+    "exercised": true,
+    "judged": true,
+    "shell": {
+     "before_kib": 419395.0,
+     "after_kib": 419592.0,
+     "ratio": 1.0,
+     "pass": true
+    },
+    "webviews": {
+     "before_kib": 576207.0,
+     "after_kib": 552290.0,
+     "ratio": 0.958,
+     "pass": false,
+     "n_before": 8,
+     "n_after": 9
+    },
+    "service": {
+     "before_kib": 293539.5,
+     "after_kib": 293532.0,
+     "ratio": 1.0,
+     "pass": true
+    }
+   },
+   {
+    "baseline_t": 1797906128.522,
+    "after_t": 1797906190.012,
+    "exercised": true,
+    "judged": true,
+    "shell": {
+     "before_kib": 419592.0,
+     "after_kib": 419784.0,
+     "ratio": 1.0,
+     "pass": true
+    },
+    "webviews": {
+     "before_kib": 552290.0,
+     "after_kib": 552540.0,
+     "ratio": 1.0,
+     "pass": true,
+     "n_before": 9,
+     "n_after": 9
+    },
+    "service": {
+     "before_kib": 293532.0,
+     "after_kib": 293523.0,
+     "ratio": 1.0,
+     "pass": true
+    }
+   },
+   {
+    "baseline_t": 1797906249.02,
+    "after_t": 1797906310.163,
+    "exercised": true,
+    "judged": true,
+    "shell": {
+     "before_kib": 419784.0,
+     "after_kib": 420588,
+     "ratio": 1.002,
+     "pass": true
+    },
+    "webviews": {
+     "before_kib": 552540.0,
+     "after_kib": 555890,
+     "ratio": 1.006,
+     "pass": true,
+     "n_before": 9,
+     "n_after": 9
+    },
+    "service": {
+     "before_kib": 293523.0,
+     "after_kib": 293551,
+     "ratio": 1.0,
+     "pass": true
+    }
+   },
+   {
+    "baseline_t": 1797906368.17,
+    "after_t": 1797906430.176,
+    "exercised": true,
+    "judged": true,
+    "shell": {
+     "before_kib": 420704.5,
+     "after_kib": 418740.0,
+     "ratio": 0.995,
+     "pass": true
+    },
+    "webviews": {
+     "before_kib": 555932.0,
+     "after_kib": 591669.0,
+     "ratio": 1.064,
+     "pass": true,
+     "n_before": 9,
+     "n_after": 9
+    },
+    "service": {
+     "before_kib": 293551.0,
+     "after_kib": 321931.5,
+     "ratio": 1.097,
+     "pass": true
+    }
+   }
+  ]
+ },
+ "backtests": {
+  "verdict": "NOT RUN",
+  "runs": 0,
+  "reason": "need 20 backtests",
+  "peaks_kib": []
+ },
+ "paper_session": {
+  "verdict": "NOT RUN",
+  "reason": "no clipper-session-* unit in the samples"
+ },
+ "diagnostic": "vdesk software rendering, not a check 10 result",
+ "diagnostic_metrics": {
+  "roles": {
+   "shell": {
+    "samples_present": 181,
+    "pss_kib": {
+     "first": 352627,
+     "last": 418737,
+     "median": 414325,
+     "peak": 420821
+    },
+    "fds": {
+     "first": 241,
+     "last": 236,
+     "median": 236,
+     "peak": 249
+    },
+    "sync_file_fds": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "sysv_shm_kib": {
+     "first": 6404,
+     "last": 8652,
+     "median": 8652,
+     "peak": 8656
+    },
+    "n": {
+     "first": 1,
+     "last": 1,
+     "median": 1,
+     "peak": 1
+    },
+    "samples_with_unreadable_memory": 0,
+    "samples_with_unreadable_sync_files": 0
+   },
+   "webviews": {
+    "samples_present": 181,
+    "pss_kib": {
+     "first": 400356,
+     "last": 591692,
+     "median": 586526,
+     "peak": 709500
+    },
+    "fds": {
+     "first": 298,
+     "last": 268,
+     "median": 268,
+     "peak": 328
+    },
+    "sync_file_fds": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "sysv_shm_kib": {
+     "first": 6252,
+     "last": 6252,
+     "median": 6252,
+     "peak": 8504
+    },
+    "n": {
+     "first": 9,
+     "last": 9,
+     "median": 9,
+     "peak": 10
+    },
+    "samples_with_unreadable_memory": 5,
+    "samples_with_unreadable_sync_files": 0
+   },
+   "service": {
+    "samples_present": 181,
+    "pss_kib": {
+     "first": 124138,
+     "last": 321933,
+     "median": 228730,
+     "peak": 321938
+    },
+    "fds": {
+     "first": 13,
+     "last": 12,
+     "median": 12,
+     "peak": 16
+    },
+    "sync_file_fds": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "sysv_shm_kib": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "n": {
+     "first": 1,
+     "last": 1,
+     "median": 1,
+     "peak": 1
+    },
+    "samples_with_unreadable_memory": 0,
+    "samples_with_unreadable_sync_files": 0
+   },
+   "webviews/zygote": {
+    "samples_present": 181,
+    "pss_kib": {
+     "first": 37337,
+     "last": 21912,
+     "median": 21996,
+     "peak": 38805
+    },
+    "fds": {
+     "first": 40,
+     "last": 40,
+     "median": 40,
+     "peak": 40
+    },
+    "sync_file_fds": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "sysv_shm_kib": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "n": {
+     "first": 3,
+     "last": 3,
+     "median": 3,
+     "peak": 3
+    },
+    "samples_with_unreadable_memory": 0,
+    "samples_with_unreadable_sync_files": 0
+   },
+   "webviews/gpu": {
+    "samples_present": 181,
+    "pss_kib": {
+     "first": 70818,
+     "last": 78508,
+     "median": 78477,
+     "peak": 87052
+    },
+    "fds": {
+     "first": 48,
+     "last": 44,
+     "median": 44,
+     "peak": 48
+    },
+    "sync_file_fds": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "sysv_shm_kib": {
+     "first": 6252,
+     "last": 6252,
+     "median": 6252,
+     "peak": 8504
+    },
+    "n": {
+     "first": 1,
+     "last": 1,
+     "median": 1,
+     "peak": 1
+    },
+    "samples_with_unreadable_memory": 0,
+    "samples_with_unreadable_sync_files": 0
+   },
+   "webviews/utility": {
+    "samples_present": 181,
+    "pss_kib": {
+     "first": 41465,
+     "last": 33793,
+     "median": 31168,
+     "peak": 43652
+    },
+    "fds": {
+     "first": 56,
+     "last": 40,
+     "median": 40,
+     "peak": 59
+    },
+    "sync_file_fds": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "sysv_shm_kib": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "n": {
+     "first": 1,
+     "last": 1,
+     "median": 1,
+     "peak": 1
+    },
+    "samples_with_unreadable_memory": 0,
+    "samples_with_unreadable_sync_files": 0
+   },
+   "webviews/unknown": {
+    "samples_present": 181,
+    "pss_kib": {
+     "first": 63205,
+     "last": 7541,
+     "median": 7527,
+     "peak": 63205
+    },
+    "fds": {
+     "first": 73,
+     "last": 32,
+     "median": 32,
+     "peak": 73
+    },
+    "sync_file_fds": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "sysv_shm_kib": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "n": {
+     "first": 2,
+     "last": 1,
+     "median": 1,
+     "peak": 2
+    },
+    "samples_with_unreadable_memory": 1,
+    "samples_with_unreadable_sync_files": 1
+   },
+   "webviews/renderer": {
+    "samples_present": 181,
+    "pss_kib": {
+     "first": 187531,
+     "last": 449938,
+     "median": 438808,
+     "peak": 537490
+    },
+    "fds": {
+     "first": 81,
+     "last": 112,
+     "median": 112,
+     "peak": 155
+    },
+    "sync_file_fds": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "sysv_shm_kib": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "n": {
+     "first": 2,
+     "last": 3,
+     "median": 3,
+     "peak": 4
+    },
+    "samples_with_unreadable_memory": 5,
+    "samples_with_unreadable_sync_files": 5
+   },
+   "application_total": {
+    "samples_present": 181,
+    "pss_kib": {
+     "first": 752983,
+     "last": 1010429,
+     "median": 997284,
+     "peak": 1102499
+    },
+    "fds": {
+     "first": 539,
+     "last": 504,
+     "median": 504,
+     "peak": 567
+    },
+    "sync_file_fds": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "sysv_shm_kib": {
+     "first": 12656,
+     "last": 14904,
+     "median": 14904,
+     "peak": 17160
+    },
+    "n": {
+     "first": 10,
+     "last": 10,
+     "median": 10,
+     "peak": 11
+    },
+    "samples_with_unreadable_memory": 5,
+    "samples_with_unreadable_sync_files": 0
+   }
+  },
+  "successful_events": {
+   "cycle_start": 15,
+   "transient_opened": 15,
+   "transient_closed": 15,
+   "bench": 30,
+   "reconnect": 30,
+   "release_after": 15
+  },
+  "release_cycles": [
+   {
+    "cycle": 1,
+    "samples": 6,
+    "roles": {
+     "application_total": {
+      "pss_kib": 939510.0,
+      "fds": 505.5,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 14904.0,
+      "n": 10.0
+     },
+     "service": {
+      "pss_kib": 159705.0,
+      "fds": 12.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "shell": {
+      "pss_kib": 401846.5,
+      "fds": 236.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 8652.0,
+      "n": 1.0
+     },
+     "webviews": {
+      "pss_kib": 537647.5,
+      "fds": 269.5,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 9.0
+     },
+     "webviews/gpu": {
+      "pss_kib": 78061.0,
+      "fds": 44.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 1.0
+     },
+     "webviews/renderer": {
+      "pss_kib": 366838.5,
+      "fds": 112.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     },
+     "webviews/unknown": {
+      "pss_kib": 10495.0,
+      "fds": 32.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/utility": {
+      "pss_kib": 43534.0,
+      "fds": 41.5,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/zygote": {
+      "pss_kib": 38728.5,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     }
+    }
+   },
+   {
+    "cycle": 2,
+    "samples": 6,
+    "roles": {
+     "application_total": {
+      "pss_kib": 999774.0,
+      "fds": 505.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 14904.0,
+      "n": 10.0
+     },
+     "service": {
+      "pss_kib": 159752.0,
+      "fds": 12.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "shell": {
+      "pss_kib": 411368.0,
+      "fds": 236.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 8652.0,
+      "n": 1.0
+     },
+     "webviews": {
+      "pss_kib": 588411.0,
+      "fds": 269.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 9.0
+     },
+     "webviews/gpu": {
+      "pss_kib": 80325.0,
+      "fds": 44.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 1.0
+     },
+     "webviews/renderer": {
+      "pss_kib": 415746.5,
+      "fds": 112.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     },
+     "webviews/unknown": {
+      "pss_kib": 10496.5,
+      "fds": 32.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/utility": {
+      "pss_kib": 43420.0,
+      "fds": 41.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/zygote": {
+      "pss_kib": 38423.5,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     }
+    }
+   },
+   {
+    "cycle": 3,
+    "samples": 6,
+    "roles": {
+     "application_total": {
+      "pss_kib": 988290.0,
+      "fds": 505.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 14904.0,
+      "n": 10.0
+     },
+     "service": {
+      "pss_kib": 159829.5,
+      "fds": 12.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "shell": {
+      "pss_kib": 406727.5,
+      "fds": 236.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 8652.0,
+      "n": 1.0
+     },
+     "webviews": {
+      "pss_kib": 581219.0,
+      "fds": 269.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 9.0
+     },
+     "webviews/gpu": {
+      "pss_kib": 79997.5,
+      "fds": 44.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 1.0
+     },
+     "webviews/renderer": {
+      "pss_kib": 412646.5,
+      "fds": 112.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     },
+     "webviews/unknown": {
+      "pss_kib": 9546.0,
+      "fds": 32.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/utility": {
+      "pss_kib": 41773.5,
+      "fds": 41.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/zygote": {
+      "pss_kib": 36751.5,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     }
+    }
+   },
+   {
+    "cycle": 4,
+    "samples": 6,
+    "roles": {
+     "application_total": {
+      "pss_kib": 1000852.5,
+      "fds": 504.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 14904.0,
+      "n": 10.0
+     },
+     "service": {
+      "pss_kib": 193179.0,
+      "fds": 12.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "shell": {
+      "pss_kib": 414364.5,
+      "fds": 236.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 8652.0,
+      "n": 1.0
+     },
+     "webviews": {
+      "pss_kib": 586488.0,
+      "fds": 268.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 9.0
+     },
+     "webviews/gpu": {
+      "pss_kib": 79494.5,
+      "fds": 44.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 1.0
+     },
+     "webviews/renderer": {
+      "pss_kib": 418292.0,
+      "fds": 112.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     },
+     "webviews/unknown": {
+      "pss_kib": 9895.0,
+      "fds": 32.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/utility": {
+      "pss_kib": 42047.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/zygote": {
+      "pss_kib": 36758.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     }
+    }
+   },
+   {
+    "cycle": 5,
+    "samples": 6,
+    "roles": {
+     "application_total": {
+      "pss_kib": 996086.5,
+      "fds": 504.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 14904.0,
+      "n": 10.0
+     },
+     "service": {
+      "pss_kib": 193247.5,
+      "fds": 12.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "shell": {
+      "pss_kib": 407246.5,
+      "fds": 236.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 8652.0,
+      "n": 1.0
+     },
+     "webviews": {
+      "pss_kib": 588840.0,
+      "fds": 268.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 9.0
+     },
+     "webviews/gpu": {
+      "pss_kib": 77806.5,
+      "fds": 44.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 1.0
+     },
+     "webviews/renderer": {
+      "pss_kib": 439396.5,
+      "fds": 112.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     },
+     "webviews/unknown": {
+      "pss_kib": 8438.0,
+      "fds": 32.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/utility": {
+      "pss_kib": 35615.5,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/zygote": {
+      "pss_kib": 27510.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     }
+    }
+   },
+   {
+    "cycle": 6,
+    "samples": 6,
+    "roles": {
+     "application_total": {
+      "pss_kib": 974728.0,
+      "fds": 504.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 14904.0,
+      "n": 10.0
+     },
+     "service": {
+      "pss_kib": 228726.0,
+      "fds": 12.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "shell": {
+      "pss_kib": 415883.0,
+      "fds": 236.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 8652.0,
+      "n": 1.0
+     },
+     "webviews": {
+      "pss_kib": 558460.0,
+      "fds": 268.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 9.0
+     },
+     "webviews/gpu": {
+      "pss_kib": 77217.5,
+      "fds": 44.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 1.0
+     },
+     "webviews/renderer": {
+      "pss_kib": 421271.0,
+      "fds": 112.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     },
+     "webviews/unknown": {
+      "pss_kib": 6955.0,
+      "fds": 32.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/utility": {
+      "pss_kib": 30927.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/zygote": {
+      "pss_kib": 22076.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     }
+    }
+   },
+   {
+    "cycle": 7,
+    "samples": 6,
+    "roles": {
+     "application_total": {
+      "pss_kib": 961841.0,
+      "fds": 504.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 14904.0,
+      "n": 10.0
+     },
+     "service": {
+      "pss_kib": 228725.0,
+      "fds": 12.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "shell": {
+      "pss_kib": 416278.5,
+      "fds": 236.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 8652.0,
+      "n": 1.0
+     },
+     "webviews": {
+      "pss_kib": 545581.5,
+      "fds": 268.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 9.0
+     },
+     "webviews/gpu": {
+      "pss_kib": 77341.5,
+      "fds": 44.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 1.0
+     },
+     "webviews/renderer": {
+      "pss_kib": 408363.0,
+      "fds": 112.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     },
+     "webviews/unknown": {
+      "pss_kib": 6941.0,
+      "fds": 32.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/utility": {
+      "pss_kib": 30921.5,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/zygote": {
+      "pss_kib": 22016.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     }
+    }
+   },
+   {
+    "cycle": 8,
+    "samples": 6,
+    "roles": {
+     "application_total": {
+      "pss_kib": 993611.5,
+      "fds": 504.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 14904.0,
+      "n": 10.0
+     },
+     "service": {
+      "pss_kib": 228719.5,
+      "fds": 12.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "shell": {
+      "pss_kib": 415795.5,
+      "fds": 236.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 8652.0,
+      "n": 1.0
+     },
+     "webviews": {
+      "pss_kib": 577831.5,
+      "fds": 268.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 9.0
+     },
+     "webviews/gpu": {
+      "pss_kib": 77322.0,
+      "fds": 44.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 1.0
+     },
+     "webviews/renderer": {
+      "pss_kib": 440704.0,
+      "fds": 112.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     },
+     "webviews/unknown": {
+      "pss_kib": 6941.0,
+      "fds": 32.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/utility": {
+      "pss_kib": 30931.5,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/zygote": {
+      "pss_kib": 21966.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     }
+    }
+   },
+   {
+    "cycle": 9,
+    "samples": 6,
+    "roles": {
+     "application_total": {
+      "pss_kib": 992943.5,
+      "fds": 504.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 14904.0,
+      "n": 10.0
+     },
+     "service": {
+      "pss_kib": 264075.0,
+      "fds": 12.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "shell": {
+      "pss_kib": 416939.0,
+      "fds": 236.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 8652.0,
+      "n": 1.0
+     },
+     "webviews": {
+      "pss_kib": 576004.5,
+      "fds": 268.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 9.0
+     },
+     "webviews/gpu": {
+      "pss_kib": 77322.0,
+      "fds": 44.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 1.0
+     },
+     "webviews/renderer": {
+      "pss_kib": 438781.5,
+      "fds": 112.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     },
+     "webviews/unknown": {
+      "pss_kib": 6941.0,
+      "fds": 32.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/utility": {
+      "pss_kib": 30961.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/zygote": {
+      "pss_kib": 21996.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     }
+    }
+   },
+   {
+    "cycle": 10,
+    "samples": 6,
+    "roles": {
+     "application_total": {
+      "pss_kib": 988396.5,
+      "fds": 504.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 14904.0,
+      "n": 10.0
+     },
+     "service": {
+      "pss_kib": 293539.0,
+      "fds": 12.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "shell": {
+      "pss_kib": 419289.0,
+      "fds": 236.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 8652.0,
+      "n": 1.0
+     },
+     "webviews": {
+      "pss_kib": 569097.5,
+      "fds": 268.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 9.0
+     },
+     "webviews/gpu": {
+      "pss_kib": 77992.0,
+      "fds": 44.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 1.0
+     },
+     "webviews/renderer": {
+      "pss_kib": 430433.0,
+      "fds": 112.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     },
+     "webviews/unknown": {
+      "pss_kib": 7523.0,
+      "fds": 32.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/utility": {
+      "pss_kib": 31163.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/zygote": {
+      "pss_kib": 21985.5,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     }
+    }
+   },
+   {
+    "cycle": 11,
+    "samples": 6,
+    "roles": {
+     "application_total": {
+      "pss_kib": 995602.0,
+      "fds": 504.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 14904.0,
+      "n": 10.0
+     },
+     "service": {
+      "pss_kib": 293539.5,
+      "fds": 12.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "shell": {
+      "pss_kib": 419395.0,
+      "fds": 236.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 8652.0,
+      "n": 1.0
+     },
+     "webviews": {
+      "pss_kib": 576207.0,
+      "fds": 268.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 9.0
+     },
+     "webviews/gpu": {
+      "pss_kib": 78008.0,
+      "fds": 44.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 1.0
+     },
+     "webviews/renderer": {
+      "pss_kib": 437515.0,
+      "fds": 112.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     },
+     "webviews/unknown": {
+      "pss_kib": 7527.0,
+      "fds": 32.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/utility": {
+      "pss_kib": 31168.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/zygote": {
+      "pss_kib": 21989.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     }
+    }
+   },
+   {
+    "cycle": 12,
+    "samples": 6,
+    "roles": {
+     "application_total": {
+      "pss_kib": 971882.0,
+      "fds": 504.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 14904.0,
+      "n": 10.0
+     },
+     "service": {
+      "pss_kib": 293532.0,
+      "fds": 12.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "shell": {
+      "pss_kib": 419592.0,
+      "fds": 236.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 8652.0,
+      "n": 1.0
+     },
+     "webviews": {
+      "pss_kib": 552290.0,
+      "fds": 268.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 9.0
+     },
+     "webviews/gpu": {
+      "pss_kib": 78005.0,
+      "fds": 44.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 1.0
+     },
+     "webviews/renderer": {
+      "pss_kib": 413601.0,
+      "fds": 112.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     },
+     "webviews/unknown": {
+      "pss_kib": 7527.0,
+      "fds": 32.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/utility": {
+      "pss_kib": 31168.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/zygote": {
+      "pss_kib": 21989.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     }
+    }
+   },
+   {
+    "cycle": 13,
+    "samples": 6,
+    "roles": {
+     "application_total": {
+      "pss_kib": 972324.0,
+      "fds": 504.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 14904.0,
+      "n": 10.0
+     },
+     "service": {
+      "pss_kib": 293523.0,
+      "fds": 12.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "shell": {
+      "pss_kib": 419784.0,
+      "fds": 236.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 8652.0,
+      "n": 1.0
+     },
+     "webviews": {
+      "pss_kib": 552540.0,
+      "fds": 268.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 9.0
+     },
+     "webviews/gpu": {
+      "pss_kib": 78434.0,
+      "fds": 44.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 1.0
+     },
+     "webviews/renderer": {
+      "pss_kib": 413399.0,
+      "fds": 112.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     },
+     "webviews/unknown": {
+      "pss_kib": 7562.0,
+      "fds": 32.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/utility": {
+      "pss_kib": 31159.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/zygote": {
+      "pss_kib": 21987.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     }
+    }
+   },
+   {
+    "cycle": 14,
+    "samples": 5,
+    "roles": {
+     "application_total": {
+      "pss_kib": 976478,
+      "fds": 504,
+      "sync_file_fds": 0,
+      "sysv_shm_kib": 14904,
+      "n": 10
+     },
+     "service": {
+      "pss_kib": 293551,
+      "fds": 12,
+      "sync_file_fds": 0,
+      "sysv_shm_kib": 0,
+      "n": 1
+     },
+     "shell": {
+      "pss_kib": 420588,
+      "fds": 236,
+      "sync_file_fds": 0,
+      "sysv_shm_kib": 8652,
+      "n": 1
+     },
+     "webviews": {
+      "pss_kib": 555890,
+      "fds": 268,
+      "sync_file_fds": 0,
+      "sysv_shm_kib": 6252,
+      "n": 9
+     },
+     "webviews/gpu": {
+      "pss_kib": 78477,
+      "fds": 44,
+      "sync_file_fds": 0,
+      "sysv_shm_kib": 6252,
+      "n": 1
+     },
+     "webviews/renderer": {
+      "pss_kib": 413849,
+      "fds": 112,
+      "sync_file_fds": 0,
+      "sysv_shm_kib": 0,
+      "n": 3
+     },
+     "webviews/unknown": {
+      "pss_kib": 7548,
+      "fds": 32,
+      "sync_file_fds": 0,
+      "sysv_shm_kib": 0,
+      "n": 1
+     },
+     "webviews/utility": {
+      "pss_kib": 33974,
+      "fds": 40,
+      "sync_file_fds": 0,
+      "sysv_shm_kib": 0,
+      "n": 1
+     },
+     "webviews/zygote": {
+      "pss_kib": 22041,
+      "fds": 40,
+      "sync_file_fds": 0,
+      "sysv_shm_kib": 0,
+      "n": 3
+     }
+    }
+   },
+   {
+    "cycle": 15,
+    "samples": 6,
+    "roles": {
+     "application_total": {
+      "pss_kib": 1010415.0,
+      "fds": 504.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 14904.0,
+      "n": 10.0
+     },
+     "service": {
+      "pss_kib": 321931.5,
+      "fds": 12.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "shell": {
+      "pss_kib": 418740.0,
+      "fds": 236.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 8652.0,
+      "n": 1.0
+     },
+     "webviews": {
+      "pss_kib": 591669.0,
+      "fds": 268.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 9.0
+     },
+     "webviews/gpu": {
+      "pss_kib": 78484.0,
+      "fds": 44.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6252.0,
+      "n": 1.0
+     },
+     "webviews/renderer": {
+      "pss_kib": 449927.5,
+      "fds": 112.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     },
+     "webviews/unknown": {
+      "pss_kib": 7544.0,
+      "fds": 32.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/utility": {
+      "pss_kib": 33796.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/zygote": {
+      "pss_kib": 21911.0,
+      "fds": 40.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     }
+    }
+   }
+  ]
+ }
+}

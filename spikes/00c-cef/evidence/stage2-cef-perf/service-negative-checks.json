@@ -1,0 +1,48 @@
+{
+  "diagnostic": "vdesk software rendering, not a check 10 result",
+  "host": "127.0.0.1:50081",
+  "checks": [
+    {
+      "case": "app origin preflight",
+      "status": 204,
+      "expected": 204,
+      "allow_origin": "http://clipper.localhost",
+      "ok": true
+    },
+    {
+      "case": "foreign origin preflight",
+      "status": 403,
+      "expected": 403,
+      "allow_origin": null,
+      "ok": true
+    },
+    {
+      "case": "app origin with bearer",
+      "status": 200,
+      "expected": 200,
+      "allow_origin": "http://clipper.localhost",
+      "ok": true
+    },
+    {
+      "case": "app origin without bearer",
+      "status": 401,
+      "expected": 401,
+      "allow_origin": "http://clipper.localhost",
+      "ok": true
+    },
+    {
+      "case": "foreign origin even with bearer",
+      "status": 403,
+      "expected": 403,
+      "allow_origin": null,
+      "ok": true
+    },
+    {
+      "case": "wrong Host even with bearer",
+      "status": 421,
+      "expected": 421,
+      "allow_origin": null,
+      "ok": true
+    }
+  ]
+}

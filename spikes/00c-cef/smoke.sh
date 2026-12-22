@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One chart render only, on an authenticated private :90–:99 Xvfb display.
+# One unattended chart render, on an authenticated private :90–:99 Xvfb display.
 set -euo pipefail
 cd "$(dirname "$0")"
 root=$PWD
@@ -36,7 +36,7 @@ out=$CEF_SPIKE_EVIDENCE
 xp= wp= sp= bp=
 cleanup() {
   if [[ -n $bp ]]; then
-    kill -TERM -- "-$bp" 2>/dev/null || true
+    kill -TERM "$bp" 2>/dev/null || true
     wait "$bp" 2>/dev/null || true
   fi
   for pid in "$sp" "$wp" "$xp"; do
@@ -76,24 +76,9 @@ LD_LIBRARY_PATH="$(dirname "$binary")" setsid "$binary" > "$out/shell.log" 2>&1 
 printf 'Xvfb PID=%s\nWM PID=%s\nservice PID=%s\nshell PID=%s\n' "$xp" "$wp" "$sp" "$bp" >> "$out/environment.txt"
 reports=$XDG_STATE_HOME/clipper/chart-reports.jsonl
 rendered=0
-prompt_seen=0
 for _ in $(seq 120); do
   kill -0 "$bp" 2>/dev/null || break
   if [[ -f $reports ]] && grep -q '"kind":"first_chart"' "$reports"; then rendered=1; break; fi
-  # Capture the initial prompt for inspection. A reviewer may acknowledge only
-  # the CEF origin's own loopback prompt by creating the marker in this evidence directory.
-  if [[ $prompt_seen == 0 ]] && (( _ >= 8 )); then
-    if xwininfo -root -tree | grep -F 'Clipper (0C CEF viability)' > /dev/null; then
-      import -window root "$out/before-loopback-permission.png" 2>/dev/null || true
-      prompt_seen=1
-    fi
-  fi
-  if [[ $prompt_seen == 1 && -f $out/allow-loopback-prompt ]]; then
-    # Coordinates are relative to the identified Clipper window. Only use the
-    # marker after inspecting before-loopback-permission.png for the actual prompt.
-    "$root/.work/service-venv/bin/python" -B "$root/../00c/harness/vdesk/xdrive.py" click 'Clipper (0C CEF viability)' 311 162 > "$out/prompt-action.txt" 2>&1
-    prompt_seen=2
-  fi
   sleep .5
 done
 # Read only this Xvfb and the app's own descendants.
@@ -104,7 +89,9 @@ if [[ -f $XDG_CACHE_HOME/com.whalesback.clipper.cefviability/cef/cef.log ]]; the
   cp "$XDG_CACHE_HOME/com.whalesback.clipper.cefviability/cef/cef.log" "$out/cef.log"
 fi
 if [[ $rendered == 1 ]]; then
-  echo 'first_chart received; inspect screenshot and sandbox process evidence' > "$out/result.txt"
+  echo 'first_chart received without input; inspect screenshot and sandbox process evidence' > "$out/result.txt"
+  [[ ! -S $XDG_RUNTIME_DIR/clipper/harness.sock ]] || { echo 'FAIL: normal launch exposed harness socket' >> "$out/result.txt"; exit 1; }
+  echo 'normal launch: no harness socket' >> "$out/result.txt"
 else
   echo 'FAIL: first_chart not received within smoke window' > "$out/result.txt"
   exit 1

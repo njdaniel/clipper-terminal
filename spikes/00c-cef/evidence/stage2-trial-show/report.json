@@ -1,0 +1,82 @@
+{
+ "samples": 13,
+ "duration_s": 120,
+ "groups": {
+  "shell": {
+   "peak_kib": 407828,
+   "steady_kib": null,
+   "cycle_medians_kib": [],
+   "growth": "NOT RUN",
+   "trend": "NOT RUN",
+   "reason": "0 cycles after warm-up (need 4)",
+   "presence": "PASS",
+   "anchor_pid": 96
+  },
+  "webviews": {
+   "peak_kib": 719062,
+   "steady_kib": null,
+   "cycle_medians_kib": [],
+   "growth": "NOT RUN",
+   "trend": "NOT RUN",
+   "reason": "0 cycles after warm-up (need 4)",
+   "presence": "NOT RUN",
+   "presence_reason": "no release baseline after warm-up"
+  },
+  "service": {
+   "peak_kib": 161564,
+   "steady_kib": null,
+   "cycle_medians_kib": [],
+   "growth": "NOT RUN",
+   "trend": "NOT RUN",
+   "reason": "0 cycles after warm-up (need 4)",
+   "presence": "PASS",
+   "anchor_pid": 43
+  },
+  "workers": {
+   "verdict": "NOT RUN",
+   "reason": "group never present"
+  }
+ },
+ "workload": {
+  "verdict": "NOT RUN",
+  "cycles": 0,
+  "cycles_not_counted": 0,
+  "late_priming": false,
+  "per_cycle": []
+ },
+ "orphans": {
+  "verdict": "PASS",
+  "pids": []
+ },
+ "stability": {
+  "verdict": "PASS",
+  "workload_aborted": [],
+  "shell_exit": null
+ },
+ "release": {
+  "verdict": "NOT RUN",
+  "reason": "no exercised release pair after warm-up",
+  "pairs": [
+   {
+    "baseline_t": 1797899448.004,
+    "after_t": 1797899510.449,
+    "exercised": true,
+    "judged": false,
+    "shell": "NOT RUN",
+    "webviews": "NOT RUN",
+    "service": "NOT RUN"
+   }
+  ]
+ },
+ "backtests": {
+  "verdict": "NOT RUN",
+  "runs": 0,
+  "reason": "need 20 backtests",
+  "peaks_kib": []
+ },
+ "paper_session": {
+  "verdict": "NOT RUN",
+  "reason": "no clipper-session-* unit in the samples"
+ },
+ "diagnostic": "vdesk software rendering, not a check 10 result"
+}

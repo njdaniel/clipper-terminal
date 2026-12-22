@@ -1,6 +1,13 @@
 {
   "identifier": "main",
-  "description": "Single chart window for CEF viability smoke test",
-  "windows": ["main"],
-  "permissions": ["allow-chart-bootstrap", "allow-chart-report", "allow-chart-state"]
+  "description": "Main chart window for CEF comparison",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-chart-bootstrap",
+    "allow-chart-report",
+    "allow-chart-state",
+    "allow-detach-chart"
+  ]
 }

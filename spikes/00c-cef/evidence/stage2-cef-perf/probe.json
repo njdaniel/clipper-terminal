@@ -1,0 +1,73 @@
+{
+  "diagnostic": "vdesk software rendering, not a check 10 result",
+  "dispatch": {
+    "ok": true,
+    "report": "chart-reports.jsonl kind privilege_probe",
+    "started": true
+  },
+  "report": {
+    "report": {
+      "at": 1797906546986,
+      "chart": "1",
+      "commands": {
+        "bootstrap": "denied",
+        "bootstrap_error": "Command bootstrap not allowed by ACL",
+        "detach_chart": "denied",
+        "detach_chart_error": "Command detach_chart not allowed by ACL",
+        "rebootstrap": "denied",
+        "rebootstrap_error": "Command rebootstrap not allowed by ACL",
+        "report": "denied",
+        "report_error": "Command report not allowed by ACL"
+      },
+      "kind": "privilege_probe",
+      "navigation": "stayed",
+      "new_window": "refused",
+      "pass": true
+    },
+    "shell_pid": 2956,
+    "t": 1797906546.9868176,
+    "window": "chart-1"
+  },
+  "denied": {
+    "denied": [
+      {
+        "kind": "navigation",
+        "url": "https://example.com/probe-navigation"
+      }
+    ],
+    "ok": true
+  },
+  "windows": {
+    "ok": true,
+    "windows": [
+      {
+        "label": "main",
+        "monitor": "screen (screen)",
+        "position": [
+          0,
+          0
+        ],
+        "scale_factor": 1.0,
+        "size": [
+          1280,
+          800
+        ],
+        "visible": true
+      },
+      {
+        "label": "chart-1",
+        "monitor": "screen (screen)",
+        "position": [
+          795,
+          403
+        ],
+        "scale_factor": 1.0,
+        "size": [
+          960,
+          600
+        ],
+        "visible": true
+      }
+    ]
+  }
+}

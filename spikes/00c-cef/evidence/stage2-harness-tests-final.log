@@ -1,0 +1,80 @@
+Final 0C harness regression tests after both matched vdesk runs (synthetic test verdicts only)
+==== spikes/00c/harness/tests/test_backtest_spec.py ====
+ok   SYNA 1m: 3869 signals vs service 3869
+ok   SYNA 1h: 3419 signals vs service 3419
+ok   SYNB 1m: 3991 signals vs service 3991
+ok   SYNB 1h: 3392 signals vs service 3392
+ok   SYNC 1m: 3915 signals vs service 3915
+ok   SYNC 1h: 3438 signals vs service 3438
+ok   SYND 1m: 3912 signals vs service 3912
+ok   SYND 1h: 3434 signals vs service 3434
+ok   rejects {"symbol": "NOPE"}
+ok   rejects {"timeframe": "2m"}
+ok   rejects {"fast": 30, "slow": 10}
+ok   rejects {"qty": 0}
+ok   rejects {"slow": 501, "fast": 2}
+ok   bars clamped to the series length
+exit=0
+==== spikes/00c/harness/tests/test_blank.py ====
+ok   uniform: 0.0000 -> blank
+ok   toolbar only: 0.0000 -> blank
+ok   toolbar + footer: 0.0000 -> blank
+exit=0
+==== spikes/00c/harness/tests/test_memreport.py ====
+ok   flat trace passes everything {'10.8': 'PASS', '10.9': 'PASS', '10.10': 'PASS', '10.11': 'PASS'}
+ok   12%/2h webview leak fails 10.8 {'10.8': 'FAIL'}
+ok   0.8%/cycle service step-up fails 10.8 (trend) {'10.8': 'FAIL'}
+     service: {'growth': 'FAIL', 'growth_pct': 6.62, 'trend': 'FAIL', 'trend_projected_pct': 6.55}
+ok   growth confined to warm-up passes {'10.8': 'PASS'}
+ok   release at +15% fails 10.9 {'10.9': 'FAIL'}
+ok   release at +8% passes 10.9 {'10.9': 'PASS'}
+ok   an orphaned webview fails 10.9 {'10.9': 'FAIL'}
+ok   1%/run backtest peak rise fails 10.10 {'10.10': 'FAIL'}
+ok   19 backtests is NOT RUN {'10.10': 'NOT RUN'}
+ok   20-minute run is NOT RUN for 10.8 {'10.8': 'NOT RUN'}
+ok   flat paper session passes {'10.10_paper': 'PASS'}
+ok   10%/2h paper session rise fails {'10.10_paper': 'FAIL'}
+ok   no paper session is NOT RUN {'10.10_paper': 'NOT RUN'}
+ok   a release pair inside the warm-up is not judged {'10.9': 'NOT RUN'}
+ok   service dying mid-run fails 10.8 (presence) {'10.8': 'FAIL'}
+ok   service restarted mid-run fails 10.8 (presence) {'10.8': 'FAIL'}
+ok   persistent web process replaced fails 10.8 {'10.8': 'FAIL'}
+ok   CEF child turnover is retained with runtime-specific attribution {'presence': 'FAIL', 'presence_reason': 'persistent CEF child processes gone or replaced: [200]'}
+ok   0.45%/cycle monotonic leak fails 10.8 (Mann-Kendall) {'10.8': 'FAIL'}
+     service: {'growth_pct': 3.56, 'trend_projected_pct': 3.49, 'mann_kendall_z': 3.58}
+ok   workload without a working switch is NOT RUN for 10.8 {'10.8': 'NOT RUN'}
+ok   workload without a working bench is NOT RUN for 10.8 {'10.8': 'NOT RUN'}
+ok   workload without a working reconnect is NOT RUN for 10.8 {'10.8': 'NOT RUN'}
+ok   workload without a working transient is NOT RUN for 10.8 {'10.8': 'NOT RUN'}
+ok   no shell_stopped is NOT RUN for 10.9 {'10.9': 'NOT RUN'}
+ok   a web process left after close fails 10.9 {'10.9': 'FAIL'}
+ok   a release pair whose transient never opened is not judged {'10.9': 'NOT RUN'}
+ok   a failed backtest fails 10.10 {'10.10': 'FAIL'}
+ok   priming after warm-up is NOT RUN for 10.8 {'10.8': 'NOT RUN'}
+ok   no driver events is NOT RUN for 10.8 {'10.8': 'NOT RUN'}
+ok   a shell crash (SIGSEGV) fails stability {'stability': 'FAIL'}
+ok   a clean stop passes stability {'stability': 'PASS'}
+31/31 passed
+exit=0
+==== spikes/00c/harness/tests/test_memsample_runtime.py ====
+ok  CEF exact executable, all descendants, per-role totals and service scope
+ok  default WebKit process selection, field shape and sampling cost
+ok  WebKit diagnostic uses the same detailed sampler as CEF
+ok  zygote descendants classified by distinctive native thread names
+exit=0
+==== spikes/00c/harness/tests/test_perf_rules.py ====
+ok   steady 60 FPS passes PASS
+ok   median 60 with stalls fails (avg ~24) FAIL
+ok   good average with a slow tail fails (p5 25) FAIL
+ok   a stalled second fails (worst 1 s window 12) FAIL
+ok   elapsed_ms is preferred over seconds PASS
+ok   any errored run fails FAIL
+ok   no runs is NOT RUN NOT RUN
+7/7 passed
+exit=0
+==== blank measure on actual CEF normal cold launch screenshot (vdesk software rendering, not a check 10 result) ====
+ok   uniform: 0.0000 -> blank
+ok   toolbar only: 0.0000 -> blank
+ok   toolbar + footer: 0.0000 -> blank
+ok   real chart unset-cold-1.png: 0.0850 -> not blank
+exit=0

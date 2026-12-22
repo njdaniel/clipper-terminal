@@ -2,11 +2,14 @@
 """Proof 0C (check 10, D27): sample memory per process group to JSONL.
 
   python3 -I memsample.py --out mem.jsonl [--interval 60] [--duration S] [--shell-exe PATH]
-                          [--service-match TEXT | --service-pid PID]
+                          [--service-match TEXT | --service-pid PID] [--runtime webkit|cef] [--vdesk-diagnostic]
 
 Groups, by the current user's processes only:
   shell     clipper-shell processes (optionally only those whose /proc/<pid>/exe is --shell-exe)
-  webviews  WebKit*Process descendants of those shells, by kind (web, network, gpu)
+  webviews  WebKit*Process descendants of those shells, by kind (web, network, gpu).
+            With --runtime cef, the shell is the browser process and all of its descendants
+            are sampled by kind. CEF requires an exact --shell-exe.
+            CEF and --vdesk-diagnostic samples include per-kind fd, sync_file and SysV PSS counts.
   service   the Python service (cmdline contains clipper_spike.service, and --service-match if given) and its
             descendants that are not workers
   workers   every process in a clipper-job-*.service or clipper-session-*.service cgroup (NautilusTrader workers),
@@ -14,7 +17,7 @@ Groups, by the current user's processes only:
 
 Per group: PSS and RSS (KiB, from /proc/<pid>/smaps_rollup), process count, pids. Total GPU memory in use
 (nvidia-smi) is recorded per sample; per-process GPU memory is not available for graphics clients.
-Orphans: a WebKit process once seen under a sampled shell that is alive while none of its recorded shells is.
+Orphans: a webview process once seen under a sampled shell that is alive while none of its recorded shells is.
 Reads /proc and /sys only; changes nothing. Stop with SIGINT/SIGTERM (the last sample is flushed).
 """
 from __future__ import annotations
@@ -27,6 +30,7 @@ import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 UID = os.getuid()
 WORKER_UNIT = re.compile(r"/(clipper-(?:job|session)-[^/]+\.service)(?:/|$)")
@@ -83,6 +87,43 @@ def nfds(pid: int) -> int:
         return 0
 
 
+def sync_files(pid: int) -> int | None:
+    """Count GPU fence descriptors, or None if the process's fd table is inaccessible."""
+    try:
+        entries = list(Path(f"/proc/{pid}/fd").iterdir())
+    except OSError:
+        return None
+    count = 0
+    for entry in entries:
+        try:
+            count += os.readlink(entry) == "anon_inode:sync_file"
+        except FileNotFoundError:
+            continue                       # fd closed since listdir
+        except OSError:
+            return None
+    return count
+
+
+def cef_kind(p: dict) -> str:
+    """Linux zygote children can retain the zygote argv. Identify their Chromium threads."""
+    match = re.search(r"(?:^| )--type=([^ ]+)", p["cmd"])
+    kind = match[1] if match else ""
+    if kind in ("renderer", "gpu-process", "utility"):
+        return {"renderer": "renderer", "gpu-process": "gpu", "utility": "utility"}[kind]
+    if kind == "zygote":
+        names = {read(str(task / "comm")) or "" for task in Path(f"/proc/{p['pid']}/task").glob("*")}
+        names = {name.strip() for name in names}
+        if "CrRendererMain" in names or "Compositor" in names:
+            return "renderer"
+        if "CrGpuMain" in names or "VizCompositorTh" in names:
+            return "gpu"
+        if "CrUtilityMain" in names:
+            return "utility"
+        # Zygotes themselves have very few threads. Leave uncertain children explicit.
+        return "zygote" if len(names) <= 2 else "unknown"
+    return kind or "unknown"
+
+
 def sysv_kib(pid: int) -> int:
     """PSS of attached SysV shared memory (X11 MIT-SHM): where the shell's per-window growth showed up overnight."""
     total, shm = 0, False
@@ -131,51 +172,89 @@ def unit_mem(cgroup: str) -> dict:
 class Sampler:
     def __init__(self, a):
         self.a = a
+        self.runtime = getattr(a, "runtime", "webkit")
+        self.diagnostic = getattr(a, "vdesk_diagnostic", False)
         self.webkit_shells: dict[int, set[int]] = {}   # webkit pid -> shell pids it was seen under
 
     def sample(self) -> dict:
         t = time.time()
         table = procs()
-        shells = [p for p in table.values() if p["comm"] == "clipper-shell"
+        shells = [p for p in table.values()
+                  if (p["comm"] == "clipper-shell" if self.runtime == "webkit" else
+                      p["exe"] == self.a.shell_exe and "--type=" not in p["cmd"])
                   and (not self.a.shell_exe or p["exe"] == self.a.shell_exe)]
         if self.a.service_pid:
             services = [table[self.a.service_pid]] if self.a.service_pid in table else []
         else:
             services = [p for p in table.values() if "clipper_spike.service" in p["cmd"] and p["comm"].startswith("python")
                         and (not self.a.service_match or self.a.service_match in p["cmd"])]
-        worker_pids = {p["pid"]: m.group(1) for p in table.values() if (m := WORKER_UNIT.search(p["cgroup"]))}
+        worker_pids = {} if self.diagnostic else {p["pid"]: m.group(1) for p in table.values() if (m := WORKER_UNIT.search(p["cgroup"]))}
         groups: dict[str, set[int]] = {"shell": {p["pid"] for p in shells}, "webviews": set(), "service": set(),
                                        "workers": set(worker_pids)}
         webkind: dict[int, str] = {}
         for s in shells:
             for d in descendants(s["pid"], table):
-                if table[d]["comm"] in WEBKIT_KIND:
-                    groups["webviews"].add(d); webkind[d] = WEBKIT_KIND[table[d]["comm"]]
+                if self.runtime == "cef" or table[d]["comm"] in WEBKIT_KIND:
+                    groups["webviews"].add(d)
+                    webkind[d] = cef_kind(table[d]) if self.runtime == "cef" else WEBKIT_KIND[table[d]["comm"]]
                     self.webkit_shells.setdefault(d, set()).add(s["pid"])
         for s in services:
             groups["service"] |= {s["pid"]} | {d for d in descendants(s["pid"], table) if d not in worker_pids}
         rec: dict = {"t": round(t, 3), "groups": {}}
+        if self.diagnostic:
+            rec["diagnostic"] = "vdesk software rendering, not a check 10 result"
+        if self.runtime == "cef":
+            rec["runtime"] = "cef"
+        detailed = self.diagnostic or self.runtime == "cef"
+        metrics = {}
         for g, pids in groups.items():
-            pss = rss = 0; alive = []
             for pid in sorted(pids):
                 m = mem(pid)
-                if m:
-                    pss += m[0]; rss += m[1]; alive.append(pid)
-            rec["groups"][g] = {"pss_kib": pss, "rss_kib": rss, "n": len(alive), "pids": alive,
-                                "fds": sum(nfds(p) for p in alive), "sysv_shm_kib": sum(sysv_kib(p) for p in alive)}
+                metrics[pid] = {"pss_kib": m[0] if m else None, "rss_kib": m[1] if m else None,
+                                "fds": nfds(pid) if m or detailed else 0,
+                                "sysv_shm_kib": sysv_kib(pid) if m or detailed else 0}
+                if detailed:
+                    metrics[pid]["sync_file_fds"] = sync_files(pid)
+            alive = [pid for pid in sorted(pids) if metrics[pid]["pss_kib"] is not None]
+            rec["groups"][g] = {"pss_kib": sum(metrics[p]["pss_kib"] for p in alive),
+                                "rss_kib": sum(metrics[p]["rss_kib"] for p in alive),
+                                "n": len(alive), "pids": alive,
+                                "fds": sum(metrics[p]["fds"] for p in alive),
+                                "sysv_shm_kib": sum(metrics[p]["sysv_shm_kib"] for p in alive)}
+            if detailed:
+                rec["groups"][g].update(
+                    sync_file_fds=sum(metrics[p]["sync_file_fds"] or 0 for p in alive),
+                    sync_file_unreadable=sum(metrics[p]["sync_file_fds"] is None for p in alive),
+                    memory_unreadable_pids=sorted(pids - set(alive)))
         kinds: dict[str, dict] = {}
-        for pid in rec["groups"]["webviews"]["pids"]:
-            m = mem(pid) or (0, 0)
-            k = kinds.setdefault(webkind[pid], {"pss_kib": 0, "n": 0})
-            k["pss_kib"] += m[0]; k["n"] += 1
+        kind_pids = sorted(groups["webviews"]) if detailed else rec["groups"]["webviews"]["pids"]
+        for pid in kind_pids:
+            if not detailed:
+                # Preserve the original WebKit-only report fields and sampling cost.
+                m = mem(pid) or (0, 0)
+                k = kinds.setdefault(webkind[pid], {"pss_kib": 0, "n": 0})
+                k["pss_kib"] += m[0]; k["n"] += 1
+                continue
+            m = metrics[pid]
+            k = kinds.setdefault(webkind[pid], {"pss_kib": 0, "n": 0, "fds": 0, "sync_file_fds": 0,
+                                                  "sysv_shm_kib": 0, "memory_unreadable": 0,
+                                                  "sync_file_unreadable": 0, "pids": []})
+            k["pids"].append(pid)
+            k["memory_unreadable"] += m["pss_kib"] is None
+            k["sync_file_unreadable"] += m["sync_file_fds"] is None
+            k["n"] += m["pss_kib"] is not None
+            for metric in ("pss_kib", "fds", "sync_file_fds", "sysv_shm_kib"):
+                k[metric] += m[metric] or 0
         rec["groups"]["webviews"]["by_kind"] = kinds
+        if self.runtime == "cef":
+            rec["groups"]["shell"]["role"] = "browser"
         units = {}
         for pid, unit in worker_pids.items():
             units.setdefault(unit, unit_mem(table[pid]["cgroup"].split(unit)[0] + unit))
         rec["groups"]["workers"]["units"] = units
         live_shells = {p["pid"] for p in shells}
         rec["orphan_webviews"] = sorted(pid for pid, sh in self.webkit_shells.items()
-                                        if pid in table and table[pid]["comm"] in WEBKIT_KIND and not (sh & live_shells))
+                                        if pid in table and (self.runtime == "cef" or table[pid]["comm"] in WEBKIT_KIND) and not (sh & live_shells))
         self.webkit_shells = {pid: sh for pid, sh in self.webkit_shells.items() if pid in table}
         rec["gpu_used_mib"] = gpu_used_mib()
         rec["loadavg"] = [round(x, 2) for x in os.getloadavg()]   # other work on the machine, for reading the run
@@ -191,7 +270,11 @@ def main() -> int:
     ap.add_argument("--shell-exe", help="only shells running this binary (absolute path)")
     ap.add_argument("--service-match", help="only services whose command line contains this text")
     ap.add_argument("--service-pid", type=int, help="exactly this service process (overrides --service-match)")
+    ap.add_argument("--runtime", choices=("webkit", "cef"), default="webkit")
+    ap.add_argument("--vdesk-diagnostic", action="store_true", help="label software-only samples; omit unrelated worker units")
     a = ap.parse_args()
+    if a.runtime == "cef" and not a.shell_exe:
+        ap.error("--runtime cef requires --shell-exe")
     stop = False
 
     def on_signal(*_):

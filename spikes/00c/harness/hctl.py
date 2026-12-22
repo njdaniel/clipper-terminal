@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Proof 0C: send one command to the shell's harness socket (shell started with CLIPPER_HARNESS=1).
+"""Proof 0C: send one command to the shell's harness socket (WebKit or CEF shell started with CLIPPER_HARNESS=1).
 
   python3 -I hctl.py windows
   python3 -I hctl.py detach [symbol] [timeframe]

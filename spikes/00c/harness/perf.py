@@ -31,6 +31,7 @@ import json
 import mmap
 import os
 import re
+import select
 import shlex
 import shutil
 import signal
@@ -98,12 +99,14 @@ def evict(paths: list[str]) -> dict:
     return out
 
 
-def shells_in_this_session() -> list[int]:
+def shells_in_this_session(runtime: str = "webkit") -> list[int]:
     me = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
     pids = []
     for d in glob.glob("/proc/[0-9]*"):
         try:
-            if Path(d, "comm").read_text().strip() != "clipper-shell":
+            if Path(d, "comm").read_text().strip() != ("clipper-shell" if runtime == "webkit" else "clipper-cef-spi"):
+                continue
+            if runtime == "cef" and b"--type=" in Path(d, "cmdline").read_bytes():
                 continue
             env = dict(kv.split("=", 1) for kv in Path(d, "environ").read_bytes().decode(errors="replace").split("\0")
                        if "=" in kv)
@@ -134,7 +137,7 @@ def descendants(pid: int) -> list[int]:
     return out
 
 
-def gpu_devices(pids: list[int]) -> dict:
+def gpu_devices(pids: list[int], runtime: str = "webkit") -> dict:
     """GPU device nodes each WebKit process holds open, with the render node's PCI vendor."""
     out = {}
     for pid in pids:
@@ -142,7 +145,7 @@ def gpu_devices(pids: list[int]) -> dict:
             comm = Path(f"/proc/{pid}/comm").read_text().strip()
         except OSError:
             continue
-        if not comm.startswith("WebKit"):
+        if runtime == "webkit" and not comm.startswith("WebKit"):
             continue
         devs = set()
         for fd in glob.glob(f"/proc/{pid}/fd/*"):
@@ -218,7 +221,10 @@ class Run:
         self.cache = self.build / "sandbox/cache"
         self.out = Path(a.out).resolve()
         (self.out / "shots").mkdir(parents=True, exist_ok=True)
-        self.shell_bin = str(self.build / "shell/clipper-shell")
+        self.runtime = getattr(a, "runtime", "webkit")
+        self.diagnostic = getattr(a, "vdesk_diagnostic", False)
+        self.shell_bin = getattr(a, "shell_exe", None) or str(self.build / "shell" /
+                         ("clipper-shell" if self.runtime == "webkit" else "clipper-cef-spike"))
         self.launch_cmd = shlex.split(a.launch_cmd) if a.launch_cmd else [str(REPO / "spikes/00c/dev-run.sh"), str(self.build)]
 
     def spawn(self, mode: str, harness: bool) -> subprocess.Popen:
@@ -236,7 +242,74 @@ class Run:
     def shell_pid(self, proc: subprocess.Popen, rec: dict | None) -> int | None:
         return rec.get("shell_pid") if rec else None
 
+    def stop_diagnostic(self, pid: int | None, proc: subprocess.Popen) -> dict:
+        # The vdesk launcher execs a private binary. Use Popen for that child and
+        # pidfds for its descendants, so PID reuse cannot signal another process.
+        if pid is not None and pid != proc.pid:
+            raise RuntimeError("diagnostic launcher must exec the measured shell")
+        handles = {}
+        try:
+            if proc.poll() is None:
+                for child in descendants(proc.pid):
+                    try:
+                        fd = os.pidfd_open(child)
+                    except ProcessLookupError:
+                        continue
+                    if child in descendants(proc.pid):
+                        handles[child] = fd
+                    else:
+                        os.close(fd)
+                proc.terminate()
+                try:
+                    proc.wait(timeout=15)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+            poller = select.poll()
+            for fd in handles.values():
+                poller.register(fd, select.POLLIN)
+            end = time.monotonic() + 10
+            running = set(handles.values())
+            while running and time.monotonic() < end:
+                for fd, _ in poller.poll(200):
+                    running.discard(fd)
+                    poller.unregister(fd)
+            live = [child for child, fd in handles.items() if fd in running]
+            zombies = []
+            for child, fd in handles.items():
+                if fd in running:
+                    try:
+                        signal.pidfd_send_signal(fd, signal.SIGTERM)
+                    except ProcessLookupError:
+                        pass
+                else:
+                    try:
+                        status = Path(f"/proc/{child}/stat").read_text()
+                        if status[status.rindex(")") + 2:].split()[0] == "Z":
+                            zombies.append(child)
+                    except OSError:
+                        pass
+            # Give only the observed live helpers a chance to exit, then reap
+            # the diagnostic process tree without signalling a reused PID.
+            end = time.monotonic() + 5
+            while running and time.monotonic() < end:
+                for fd, _ in poller.poll(200):
+                    running.discard(fd)
+                    poller.unregister(fd)
+            for fd in running:
+                try:
+                    signal.pidfd_send_signal(fd, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            return {"exit": proc.returncode, "webkit_left_after_10s": live,
+                    "zombie_children_after_10s": zombies}
+        finally:
+            for fd in handles.values():
+                os.close(fd)
+
     def stop(self, pid: int | None, proc: subprocess.Popen) -> dict:
+        if self.diagnostic:
+            return self.stop_diagnostic(pid, proc)
         pid = pid or proc.pid                         # the default launcher execs the shell, so this is the shell
         webkit = descendants(pid)
         try:
@@ -257,7 +330,8 @@ class Run:
         row = {"mode": mode, "kind": kind, "i": i, "loadavg": [round(x, 2) for x in os.getloadavg()]}
         if kind == "cold":
             shutil.rmtree(self.cache, ignore_errors=True)
-            row["resident_after_evict"] = evict([self.shell_bin, *WEBKIT_FILES])
+            runtime_files = WEBKIT_FILES if self.runtime == "webkit" else [str(Path(self.shell_bin).with_name("libcef.so"))]
+            row["resident_after_evict"] = evict([self.shell_bin, *runtime_files])
         reports = Reports(self.state / "chart-reports.jsonl")
         t0 = time.time()                              # compared with the shell's own report timestamp
         proc = self.spawn(mode, harness=False)
@@ -273,8 +347,11 @@ class Run:
             shot = self.out / "shots" / f"{mode}-{kind}-{i}.png"
             row["screenshot"] = shot.name
             row["stddev"] = screenshot("Clipper (0C spike)", shot)
-            row["gpu_devices"] = gpu_devices(descendants(pid)) if pid else {}
+            row["gpu_devices"] = gpu_devices(descendants(pid), self.runtime) if pid else {}
         # blank: no first chart, a screenshot with no structure in the chart area, or a chart with no data
+        if self.diagnostic:
+            row["diagnostic"] = "vdesk software rendering, not a check 10 result"
+            row["harness_socket_present"] = Path(os.environ["XDG_RUNTIME_DIR"], "clipper/harness.sock").exists()
         row["blank"] = rec is None or row.get("stddev") is None or row["stddev"] < BLANK_STDDEV or not row.get("bars")
         row.update(self.stop(pid, proc))
         return row
@@ -298,21 +375,36 @@ class Run:
                 row = {"mode": mode, "window": label, "run": k + 1, "monitor": got and got.get("monitor"),
                        "loadavg": [round(x, 2) for x in os.getloadavg()]}
                 row.update(got["report"] if got else {"error": "no report", "hctl": rep})
+                if self.diagnostic:
+                    row["diagnostic"] = "vdesk software rendering, not a check 10 result"
                 rows.append(row)
 
-        runs("main")
-        d = hctl.call({"cmd": "detach", "symbol": "SYNB", "timeframe": "5m"})
-        if d.get("ok"):
-            label = d["label"]
-            if reports.wait(lambda r: r.get("window") == label and r["report"].get("kind") == "first_chart", self.a.timeout):
-                runs(label)
+        try:
+            runs("main")
+            d = hctl.call({"cmd": "detach", "symbol": "SYNB", "timeframe": "5m"})
+            if d.get("ok"):
+                label = d["label"]
+                if reports.wait(lambda r: r.get("window") == label and r["report"].get("kind") == "first_chart", self.a.timeout):
+                    runs(label)
+                    if self.diagnostic and self.runtime == "cef":
+                        # Diagnostic security probe after measurement, before closing the chart.
+                        probe = hctl.call({"cmd": "probe", "label": label})
+                        got = reports.wait(lambda r: r.get("window") == label and
+                                           r["report"].get("kind") == "privilege_probe", self.a.timeout)
+                        denied = hctl.call({"cmd": "denied"})
+                        (self.out / "probe.json").write_text(json.dumps({
+                            "diagnostic": "vdesk software rendering, not a check 10 result",
+                            "dispatch": probe, "report": got, "denied": denied,
+                            "windows": hctl.call({"cmd": "windows"})}, indent=2))
+                else:
+                    rows.append({"mode": mode, "window": label, "error": "detached window: no first_chart"})
+                hctl.call({"cmd": "close", "label": label})
+                time.sleep(1)
             else:
-                rows.append({"mode": mode, "window": label, "error": "detached window: no first_chart"})
-            hctl.call({"cmd": "close", "label": label})
-            time.sleep(1)
-        else:
-            rows.append({"mode": mode, "error": "detach failed", "hctl": d})
-        self.stop(pid, proc)
+                rows.append({"mode": mode, "error": "detach failed", "hctl": d})
+
+        finally:
+            self.stop(pid, proc)
         return rows
 
 
@@ -355,25 +447,60 @@ def summarize(launches: list[dict], bench: list[dict], modes: list[str]) -> dict
     return out
 
 
+def write_summary(out: Path, summary: dict, diagnostic: bool) -> int:
+    if diagnostic:
+        label = "vdesk software rendering, not a check 10 result"
+        print(label)
+        failed = any(m["blank"] or m["bench_errors"] for m in summary.values())
+        for m in summary.values():
+            m["first_chart_ms"] = m.pop("10.3_first_chart_ms")
+            for key in list(m):
+                if key.startswith("10."):
+                    del m[key]
+            m["diagnostic"] = label
+        (out / "summary.json").write_text(json.dumps(summary, indent=1))
+        return int(failed)
+    (out / "summary.json").write_text(json.dumps(summary, indent=1))
+    for mode, m in summary.items():
+        print(f"DMABUF={mode}: 10.1 {m['10.1']} ({m['blank']}/{m['launches']} blank)  10.2 {m['10.2']}  "
+              f"10.3 {json.dumps(m['10.3_first_chart_ms'])}  gpu {m['gpu_devices']}  gl {m['gl_renderer']}")
+    return 1 if any("FAIL" in (m["10.1"], m["10.2"]) for m in summary.values()) else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("build_dir", nargs="?")
     ap.add_argument("--summarize-only", action="store_true", help="recompute summary.json from <out>'s jsonl files")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--modes", default="0,1")
+    ap.add_argument("--modes")
+    ap.add_argument("--runtime", choices=("webkit", "cef"), default="webkit")
+    ap.add_argument("--shell-exe")
+    ap.add_argument("--vdesk-diagnostic", action="store_true")
     ap.add_argument("--launches", type=int, default=10)
     ap.add_argument("--bench-runs", type=int, default=5)
     ap.add_argument("--bench-seconds", type=float, default=30)
     ap.add_argument("--timeout", type=float, default=30)
     ap.add_argument("--launch-cmd")
     a = ap.parse_args()
-    modes = [m.strip() for m in a.modes.split(",") if m.strip()]
+    modes = [m.strip() for m in (a.modes or ("0,1" if a.runtime == "webkit" else "unset")).split(",") if m.strip()]
+    if a.vdesk_diagnostic and not a.summarize_only:
+        runtime_dir = Path(os.environ.get("XDG_RUNTIME_DIR", "/nonexistent"))
+        display = os.environ.get("DISPLAY", "")
+        if (not re.fullmatch(r":9[0-9]", display) or os.environ.get("WAYLAND_DISPLAY") or
+                not (runtime_dir / "display").is_file() or (runtime_dir / "display").read_text().strip() != display):
+            ap.error("--vdesk-diagnostic requires a private :90–:99 vdesk")
+        if not a.launch_cmd:
+            ap.error("--vdesk-diagnostic requires a private --launch-cmd")
+    if a.runtime == "cef" and (modes != ["unset"] or not a.launch_cmd and not a.summarize_only):
+        ap.error("CEF uses --modes unset and requires a private --launch-cmd")
     if any(m not in ("unset", "0", "1") for m in modes):
         sys.exit("modes: 0, 1 and/or unset")
     if a.summarize_only:
         out = Path(a.out)
         rd = lambda n: [json.loads(l) for l in open(out / n) if l.strip()] if (out / n).exists() else []
         summary = summarize(rd("launches.jsonl"), rd("bench.jsonl"), modes)
+        if a.vdesk_diagnostic:
+            return write_summary(out, summary, True)
         (out / "summary.json").write_text(json.dumps(summary, indent=1))
         for mode, m in summary.items():
             print(f"DMABUF={mode}: 10.1 {m['10.1']} ({m['blank']}/{m['launches']} blank)  10.2 {m['10.2']}  "
@@ -381,7 +508,7 @@ def main() -> int:
         return 1 if any("FAIL" in (m["10.1"], m["10.2"]) for m in summary.values()) else 0
     if not a.build_dir:
         sys.exit("build_dir is required")
-    if (running := shells_in_this_session()):
+    if (running := shells_in_this_session(a.runtime)):
         sys.exit(f"perf: a clipper-shell already runs in this session (pids {running}); stop it first")
     run = Run(a)
     if not a.launch_cmd:   # start the service up front, so no measured launch includes service start-up
@@ -419,12 +546,7 @@ def main() -> int:
         elif layout.exists():
             layout.unlink()
     summary = summarize(launches, bench, modes)
-    (run.out / "summary.json").write_text(json.dumps(summary, indent=1))
-    for mode, m in summary.items():
-        print(f"DMABUF={mode}: 10.1 {m['10.1']} ({m['blank']}/{m['launches']} blank)  10.2 {m['10.2']}  "
-              f"10.3 {json.dumps(m['10.3_first_chart_ms'])}  gpu {m['gpu_devices']}  gl {m['gl_renderer']}")
-    return 1 if any("FAIL" in (m["10.1"], m["10.2"]) for m in summary.values()) else 0
-
+    return write_summary(run.out, summary, a.vdesk_diagnostic)
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -1,0 +1,19 @@
+19:30:46 shell_started {"shell_pid": 96, "service_pid": 43, "dmabuf": "unset"}
+19:30:48 persistent_opened {"label": "chart-1"}
+19:30:48 cycle_start {"cycle": 1}
+19:30:48 release_baseline {"cycle": 1}
+19:30:49 transient_opened {"label": "chart-2", "ok": true}
+19:31:09 bench {"window": "main", "median_fps": 59.880239520962, "p5_fps": 59.88023952095548, "p99_frame_ms": 16.800000000000182, "loadavg": [7.12, 14.17, 14.73], "error": null}
+19:31:30 bench {"window": "chart-1", "median_fps": 59.88023952096851, "p5_fps": 59.88023952094243, "p99_frame_ms": 16.80000000000291, "loadavg": [7.18, 13.62, 14.53], "error": null}
+19:31:30 reconnect {"window": "main", "ok": true, "dispatched": true}
+19:31:30 reconnect {"window": "chart-1", "ok": true, "dispatched": true}
+19:31:30 transient_closed {"label": "chart-2", "ok": true}
+19:31:50 release_after {"cycle": 1}
+19:32:48 workload_done {"cycles": 1}
+19:32:48 shell_stopped {"webkit_left": [], "exit": -15}
+vdesk software rendering, not a check 10 result
+shell     peak   398 MiB  steady         -  growth NOT RUN           trend NOT RUN  presence PASS
+webviews  peak   702 MiB  steady         -  growth NOT RUN           trend NOT RUN  presence NOT RUN
+service   peak   158 MiB  steady         -  growth NOT RUN           trend NOT RUN  presence PASS
+workers   peak         -  steady         -  growth -                 trend -        presence -
+workload: NOT RUN {'cycles': 0, 'cycles_not_counted': 0, 'late_priming': False}

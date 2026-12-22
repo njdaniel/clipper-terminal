@@ -21,7 +21,11 @@ mkdir -p "$B/run" && chmod 700 "$B/run"
 export DISPLAY=$DISP XDG_RUNTIME_DIR=$B/run
 unset WAYLAND_DISPLAY
 echo "$DBUS_SESSION_BUS_ADDRESS" > "$B/run/dbus.addr"; echo "$DISP" > "$B/run/display"
-Xvfb "$DISP" -screen 0 2560x1440x24 +extension RANDR -nolisten tcp > "$B/xvfb.log" 2>&1 & XP=$!
+xauth_args=()
+if [[ -n ${XAUTHORITY:-} && -f $XAUTHORITY && ${VDESK_USE_XAUTH:-0} == 1 ]]; then
+  xauth_args=(-auth "$XAUTHORITY")
+fi
+Xvfb "$DISP" "${xauth_args[@]}" -screen 0 2560x1440x24 +extension RANDR -nolisten tcp > "$B/xvfb.log" 2>&1 & XP=$!
 for _ in $(seq 50); do [ -e "/tmp/.X11-unix/X${DISP#:}" ] && break; sleep 0.1; done
 xfwm4 --compositor=off > "$B/xfwm4.log" 2>&1 & WP=$!
 trap 'kill $WP $XP 2>/dev/null' EXIT TERM INT

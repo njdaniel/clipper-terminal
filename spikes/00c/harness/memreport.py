@@ -123,8 +123,9 @@ def presence(samples, g, t_judge, t_end, events=()):
         persistent = set(ref["groups"][g].get("pids", []))
         last = set(run[-1]["groups"][g].get("pids", []))
         gone = sorted(persistent - last)
+        kind = "CEF child" if any(s.get("runtime") == "cef" for s in run) else "WebKit"
         return {"presence": "FAIL" if gone or not persistent else "PASS", "persistent_pids": sorted(persistent),
-                **({"presence_reason": f"persistent WebKit processes gone or replaced: {gone}"} if gone else {})}
+                **({"presence_reason": f"persistent {kind} processes gone or replaced: {gone}"} if gone else {})}
     return {"presence": "PASS"}
 
 
@@ -292,6 +293,53 @@ def report(samples, events, a):
     return out
 
 
+def diagnostic_metrics(samples: list[dict], events: list[dict]) -> dict:
+    """Descriptive totals and browser process roles for the matched virtual-display run."""
+    metrics = ("pss_kib", "fds", "sync_file_fds", "sysv_shm_kib", "n")
+    by_sample = []
+    series_by_role: dict[str, list[dict]] = {}
+    for sample in samples:
+        groups = sample["groups"]
+        roles = {group: value for group, value in groups.items() if group != "workers"}
+        roles.update({"webviews/" + role: value for role, value in groups["webviews"].get("by_kind", {}).items()})
+        app = [groups["shell"], groups["webviews"]]
+        roles["application_total"] = {metric: sum(row.get(metric, 0) for row in app) for metric in metrics}
+        roles["application_total"]["memory_unreadable_pids"] = [p for row in app for p in row.get("memory_unreadable_pids", [])]
+        roles["application_total"]["sync_file_unreadable"] = sum(row.get("sync_file_unreadable", 0) for row in app)
+        by_sample.append((sample["t"], roles))
+        for role, value in roles.items():
+            series_by_role.setdefault(role, []).append(value)
+    result = {}
+    for role, rows in series_by_role.items():
+        result[role] = {"samples_present": len(rows)}
+        for metric in metrics:
+            values = [r[metric] for r in rows if r.get(metric) is not None]
+            if values:
+                result[role][metric] = {"first": values[0], "last": values[-1],
+                                        "median": med(values), "peak": max(values)}
+        result[role]["samples_with_unreadable_memory"] = sum(bool(r.get("memory_unreadable_pids") or r.get("memory_unreadable")) for r in rows)
+        result[role]["samples_with_unreadable_sync_files"] = sum(bool(r.get("sync_file_unreadable")) for r in rows)
+    counts = {event: sum(e.get("event") == event and e.get("ok", True) and not e.get("error") for e in events)
+              for event in ("cycle_start", "transient_opened", "transient_closed", "bench", "reconnect", "release_after")}
+    # Idle samples after the settle period and before the next detach: compare
+    # the two-window release state independent of transient window peaks.
+    release_cycles = []
+    end = max(t for t, _ in by_sample) + 1
+    boundaries = sorted(e["t"] for e in events if e["event"] in ("cycle_start", "workload_done"))
+    for event in events:
+        if event["event"] != "release_after":
+            continue
+        start = event["t"]
+        stop = next((t for t in boundaries if t > start), end)
+        rows = [roles for t, roles in by_sample if start <= t < stop]
+        if rows:
+            roles = sorted({role for row in rows for role in row})
+            release_cycles.append({"cycle": event.get("cycle"), "samples": len(rows), "roles": {
+                role: {metric: med([row[role][metric] for row in rows if role in row and row[role].get(metric) is not None])
+                       for metric in metrics} for role in roles}})
+    return {"roles": result, "successful_events": counts, "release_cycles": release_cycles}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("mem")
@@ -301,12 +349,18 @@ def main() -> int:
     ap.add_argument("--level-window", type=float, default=300)
     ap.add_argument("--final-window", type=float, default=600)
     ap.add_argument("--cycle", type=float, default=600)
+    ap.add_argument("--vdesk-diagnostic", action="store_true")
     a = ap.parse_args()
     samples = [json.loads(l) for l in open(a.mem) if l.strip()]
     events = [json.loads(l) for l in open(a.events) if l.strip()] if a.events else []
     if not samples:
         print("no samples", file=sys.stderr); return 2
     out = report(samples, sorted(events, key=lambda e: e["t"]), a)
+    if a.vdesk_diagnostic:
+        out["diagnostic"] = "vdesk software rendering, not a check 10 result"
+        del out["verdicts"]
+        out["diagnostic_metrics"] = diagnostic_metrics(samples, events)
+        print(out["diagnostic"])
     if a.json:
         with open(a.json, "w") as f:
             json.dump(out, f, indent=1)
@@ -317,6 +371,10 @@ def main() -> int:
               f" {str(i.get('growth_pct', '')) + '%' if 'growth_pct' in i else '':>7}  trend {i.get('trend', '-'):8}"
               f" presence {i.get('presence', '-')}")
     print("workload:", out["workload"]["verdict"], {k: out["workload"].get(k) for k in ("cycles", "cycles_not_counted", "late_priming")})
+    if a.vdesk_diagnostic:
+        print("Measured workload:", json.dumps(out["diagnostic_metrics"]["successful_events"]))
+        print("Stability:", out["stability"]["verdict"], "live orphans:", out["orphans"]["pids"])
+        return 1 if "FAIL" in (out["stability"]["verdict"], out["orphans"]["verdict"]) else 0
     print("verdicts:", json.dumps(out["verdicts"]))
     v = out["verdicts"].values()
     return 1 if "FAIL" in v else (3 if "NOT RUN" in v else 0)

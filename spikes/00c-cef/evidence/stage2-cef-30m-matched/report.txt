@@ -1,0 +1,8 @@
+vdesk software rendering, not a check 10 result
+shell     peak   411 MiB  steady   406 MiB  growth PASS       1.23%  trend FAIL     presence PASS
+webviews  peak   693 MiB  steady   566 MiB  growth PASS       0.87%  trend PASS     presence FAIL
+service   peak   314 MiB  steady   258 MiB  growth FAIL      66.65%  trend FAIL     presence PASS
+workers   peak         -  steady         -  growth -                 trend -        presence -
+workload: NOT RUN {'cycles': 12, 'cycles_not_counted': 12, 'late_priming': False}
+Measured workload: {"cycle_start": 15, "transient_opened": 15, "transient_closed": 15, "bench": 30, "reconnect": 30, "release_after": 15}
+Stability: PASS live orphans: []

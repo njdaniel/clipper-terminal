@@ -4,6 +4,7 @@
   python3 -I spikes/00c/harness/soak.py <build_dir> --out <run_dir> [--duration 7200] [--cycle 600]
          [--interval 60] [--backtests-per-cycle 2] [--bench-seconds 30] [--paper] [--seed 20261214]
          [--cli CMD] [--launch-cmd CMD] [--shell-exe PATH] [--service-pid PID] [--report-args "..."]
+         [--runtime webkit|cef] [--vdesk-diagnostic --window-churn-only]
 
 The shell is started with CLIPPER_HARNESS=1 (Q1). Two windows stay open all run: the main window and one detached
 chart window. memsample.py samples every --interval seconds. Each --cycle seconds:
@@ -56,7 +57,7 @@ class Soak:
         self.cli = shlex.split(a.cli) if a.cli else [str(REPO / "spikes/00c/dev-clipper")]
         self.cli_env = dict(os.environ, CLIPPER_DEV_BUILD=str(self.build))
         self.run = perf.Run(argparse.Namespace(build_dir=str(self.build), out=str(self.out), launch_cmd=a.launch_cmd,
-                                               timeout=60))
+                                               timeout=60, runtime=a.runtime, shell_exe=a.shell_exe, vdesk_diagnostic=a.vdesk_diagnostic))
         self.reports = perf.Reports(self.state / "chart-reports.jsonl")
         self.backtests_ok = True
         self.bt_run = 0
@@ -70,6 +71,8 @@ class Soak:
     # -- records -------------------------------------------------------------------------------------------------
     def event(self, name: str, **kw) -> None:
         rec = {"t": round(time.time(), 3), "event": name, **kw}
+        if self.a.vdesk_diagnostic:
+            rec["diagnostic"] = "vdesk software rendering, not a check 10 result"
         with open(self.out / "events.jsonl", "a") as f:
             f.write(json.dumps(rec) + "\n")
         print(f"{time.strftime('%H:%M:%S')} {name} {json.dumps(kw) if kw else ''}", flush=True)
@@ -90,12 +93,16 @@ class Soak:
 
     # -- workload steps ------------------------------------------------------------------------------------------
     def bench(self, label: str) -> None:
-        hctl.call({"cmd": "bench", "label": label, "seconds": self.a.bench_seconds})
+        reply = hctl.call({"cmd": "bench", "label": label, "seconds": self.a.bench_seconds})
+        if self.a.vdesk_diagnostic and not reply.get("ok"):
+            raise RuntimeError(f"benchmark dispatch failed: {label}")
         got = self.wait_report(label, ("pan_zoom", "pan_zoom_error"), self.a.bench_seconds + 60, harness=True)
         r = got["report"] if got else {}
         self.event("bench", window=label, median_fps=r.get("median_fps"), p5_fps=r.get("p5_fps"),
                    p99_frame_ms=r.get("p99_frame_ms"), loadavg=[round(x, 2) for x in os.getloadavg()],
                    error=None if got else "no report")
+        if self.a.vdesk_diagnostic and (not got or r.get("kind") == "pan_zoom_error"):
+            raise RuntimeError(f"benchmark failed: {label}")
 
     def switch(self, label: str) -> None:
         chart_id = "main" if label == "main" else label
@@ -186,17 +193,37 @@ class Soak:
                    and (j.get("unit_state") or {}).get("ActiveState") in ("active", "activating") for j in rows)
 
     # -- the run -------------------------------------------------------------------------------------------------
+    def place_vdesk_window(self, label: str, x: int, y: int) -> None:
+        """Use the existing guarded vdesk WM move helper to avoid occlusion in the matched run."""
+        if not self.a.window_churn_only:
+            return
+        title = "Clipper (0C spike)" if label == "main" else f"Clipper chart {label.removeprefix('chart-')} (0C spike)"
+        result = subprocess.run([str(self.build / "dev-venv/bin/python"), "-I", str(HERE / "vdesk/xdrive.py"),
+                                 "move", title, str(x), str(y)], capture_output=True, text=True, check=True)
+        self.event("vdesk_placement", window=label, geometry=result.stdout.strip())
+
     def cycle(self, k: int, persistent: str, cycle_end: float) -> None:
         self.event("cycle_start", cycle=k)
         self.event("release_baseline", cycle=k)
         d = hctl.call({"cmd": "detach", "symbol": self.rng.choice(SYMBOLS), "timeframe": self.rng.choice(TIMEFRAMES)})
         transient = d.get("label")
+        if self.a.vdesk_diagnostic and not d.get("ok"):
+            raise RuntimeError("transient detach failed")
         if transient:
-            self.wait_report(transient, ("first_chart",), 60)
+            rendered = self.wait_report(transient, ("first_chart",), 60)
+            if self.a.vdesk_diagnostic and not rendered:
+                raise RuntimeError("transient window: no first_chart")
         self.event("transient_opened", label=transient, ok=d.get("ok"))
+        if transient:
+            self.place_vdesk_window(transient, 1320, 680)
         work_end = cycle_end - self.a.settle - self.a.idle
         left = self.a.backtests_per_cycle
-        while time.monotonic() < work_end:
+        if self.a.window_churn_only:
+            # A fixed sequence per cycle for a matched short software-rendering comparison.
+            self.bench("main")
+            self.bench(persistent)
+            self.reconnect(["main", persistent])
+        while not self.a.window_churn_only and time.monotonic() < work_end:
             for step in (lambda: self.bench("main"), lambda: self.switch("main"), lambda: self.switch(persistent),
                          lambda: self.bench(persistent), lambda: self.reconnect(["main", persistent])):
                 if time.monotonic() >= work_end:
@@ -207,8 +234,10 @@ class Soak:
         if transient:
             r = hctl.call({"cmd": "close", "label": transient})
             self.event("transient_closed", label=transient, ok=r.get("ok"))
+            if self.a.vdesk_diagnostic and not r.get("ok"):
+                raise RuntimeError("transient close failed")
         end = time.monotonic() + 300
-        while self.jobs_running() and time.monotonic() < end:
+        while not self.a.window_churn_only and self.jobs_running() and time.monotonic() < end:
             time.sleep(2)
         time.sleep(self.a.settle)
         self.event("release_after", cycle=k)
@@ -217,13 +246,13 @@ class Soak:
 
     def main(self) -> int:
         a = self.a
-        if (running := perf.shells_in_this_session()):
+        if (running := perf.shells_in_this_session(a.runtime)):
             sys.exit(f"soak: a clipper-shell already runs in this session (pids {running}); stop it first")
         if not a.launch_cmd:
             subprocess.run([str(REPO / "spikes/00c/dev-run.sh"), str(self.build)],
                            env=dict(os.environ, CLIPPER_NO_SHELL="1"), check=True, stdout=subprocess.DEVNULL)
         service_pid = a.service_pid or int((self.build / "sandbox/service.pid").read_text())
-        shell_exe = a.shell_exe or str(self.build / "shell/clipper-shell")
+        shell_exe = self.run.shell_bin
         (self.out / "env.json").write_text(subprocess.run([str(HERE / "env.sh"), shell_exe], capture_output=True,
                                                           text=True).stdout)
         (self.out / "args.json").write_text(json.dumps(vars(a), indent=1))
@@ -243,11 +272,17 @@ class Soak:
             persistent = d["label"]
             self.series["main"] = ("SYNA", "1m")              # what a fresh workspace shows; refined by the first set
             self.series[persistent] = ("SYNB", "5m")
-            self.wait_report(persistent, ("first_chart",), 60)
+            rendered = self.wait_report(persistent, ("first_chart",), 60)
+            if a.vdesk_diagnostic and not rendered:
+                self.event("workload_aborted", error="persistent window: no first_chart")
+                raise RuntimeError("persistent window: no first_chart")
             self.event("persistent_opened", label=persistent)
+            self.place_vdesk_window("main", 10, 40)
+            self.place_vdesk_window(persistent, 1320, 40)
             sampler = subprocess.Popen([sys.executable, "-I", str(HERE / "memsample.py"), "--out", str(self.out / "mem.jsonl"),
                                         "--interval", str(a.interval), "--shell-exe", shell_exe,
-                                        "--service-pid", str(service_pid)])
+                                        "--service-pid", str(service_pid), "--runtime", a.runtime,
+                                        *(["--vdesk-diagnostic"] if a.vdesk_diagnostic else [])])
             if a.paper:
                 code, body = self.clip("session", "start", "--seconds", str(int(a.duration + 600)))
                 paper = body.get("session") if code == 0 and isinstance(body, dict) else None
@@ -269,11 +304,13 @@ class Soak:
                 else:
                     self.event("paper_started" if paper else "paper_unavailable", session=paper,
                                error=None if paper else body)
-            self.prime_caches(persistent)
+            if not a.window_churn_only:
+                self.prime_caches(persistent)
             t_start = time.monotonic()
             k = 0
             try:
-                while time.monotonic() - t_start + a.cycle <= a.duration + 1:
+                while (k < int(a.duration // a.cycle) if a.window_churn_only else
+                       time.monotonic() - t_start + a.cycle <= a.duration + 1):
                     k += 1
                     self.cycle(k, persistent, t_start + k * a.cycle)
                 self.event("workload_done", cycles=k)
@@ -301,7 +338,8 @@ class Soak:
 
             def stop_shell():
                 stopped = self.run.stop(shell_pid, proc)
-                self.event("shell_stopped", webkit_left=stopped["webkit_left_after_10s"], exit=stopped["exit"])
+                self.event("shell_stopped", webkit_left=stopped["webkit_left_after_10s"], exit=stopped["exit"],
+                           **({"zombie_children_after_10s": stopped.get("zombie_children_after_10s", [])} if a.vdesk_diagnostic else {}))
 
             def restore_layout():
                 if saved is not None:
@@ -318,6 +356,7 @@ class Soak:
             step("layout", restore_layout)
         rep = subprocess.run([sys.executable, "-I", str(HERE / "memreport.py"), str(self.out / "mem.jsonl"),
                               "--events", str(self.out / "events.jsonl"), "--json", str(self.out / "report.json"),
+                              *(["--vdesk-diagnostic"] if a.vdesk_diagnostic else []),
                               *shlex.split(a.report_args or "")], capture_output=True, text=True)
         (self.out / "report.txt").write_text(rep.stdout + rep.stderr)
         print(rep.stdout + rep.stderr, end="")
@@ -344,9 +383,25 @@ def main() -> int:
     ap.add_argument("--cli")
     ap.add_argument("--launch-cmd")
     ap.add_argument("--shell-exe")
+    ap.add_argument("--runtime", choices=("webkit", "cef"), default="webkit")
+    ap.add_argument("--vdesk-diagnostic", action="store_true")
+    ap.add_argument("--window-churn-only", action="store_true",
+                    help="fixed detach, one benchmark per long-lived window, reconnect, close per cycle")
     ap.add_argument("--service-pid", type=int)
     ap.add_argument("--report-args", help='extra memreport.py options, e.g. "--warmup 60" for a short trial')
     a = ap.parse_args()
+    if a.runtime == "cef" and (not a.launch_cmd or a.dmabuf != "unset"):
+        ap.error("CEF requires a private --launch-cmd and --dmabuf unset")
+    if a.vdesk_diagnostic:
+        display_file = Path(os.environ.get("XDG_RUNTIME_DIR", "/nonexistent")) / "display"
+        display = os.environ.get("DISPLAY", "")
+        if (display not in tuple(f":{n}" for n in range(90, 100)) or os.environ.get("WAYLAND_DISPLAY") or
+                not display_file.is_file() or display_file.read_text().strip() != display):
+            ap.error("--vdesk-diagnostic requires a private :90–:99 vdesk")
+    if a.vdesk_diagnostic and (a.paper or a.backtests_per_cycle or a.direct_backtest or not a.service_pid or not a.launch_cmd):
+        ap.error("vdesk diagnostic requires own service/launcher, --no-paper and --backtests-per-cycle 0")
+    if a.window_churn_only and not a.vdesk_diagnostic:
+        ap.error("--window-churn-only is for the vdesk comparison")
     if a.cycle < a.settle + a.idle + 60:
         sys.exit("soak: --cycle must leave at least 60 s of work after --settle and --idle")
     return Soak(a).main()

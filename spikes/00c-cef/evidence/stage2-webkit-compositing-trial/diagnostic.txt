@@ -1,0 +1,15 @@
+vdesk software rendering, not a check 10 result
+runtime=webkit
+DISPLAY=:97
+build=/tmp/cef2.0jmPEk
+origin=clipper://localhost
+duration=120
+cycle=120
+LIBGL_ALWAYS_SOFTWARE=1
+__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+WEBKIT_SKIA_ENABLE_CPU_RENDERING=1
+WEBKIT_DISABLE_COMPOSITING_MODE=1
+WEBKIT_DMABUF_RENDERER_FORCE_SHM=unset
+Owned service and vdesk stopped. Private build retained at /tmp/cef2.0jmPEk
+Chart canvases stayed blank despite reported workload frames. Excluded from the final matched comparison; later locale correction restored rendering.

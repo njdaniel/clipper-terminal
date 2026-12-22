@@ -1,0 +1,55 @@
+dbus-daemon[21]: [session uid=1000 pid=21] Activating service name='org.gtk.vfs.Daemon' requested by ':1.0' (uid=1000 pid=37 comm="xfwm4 --compositor=off" label="unconfined")
+dbus-daemon[21]: [session uid=1000 pid=21] Successfully activated service 'org.gtk.vfs.Daemon'
+fuse: device not found, try 'modprobe fuse' first
+dbus-daemon[21]: [session uid=1000 pid=21] Activating service name='org.xfce.Xfconf' requested by ':1.0' (uid=1000 pid=37 comm="xfwm4 --compositor=off" label="unconfined")
+dbus-daemon[21]: [session uid=1000 pid=21] Successfully activated service 'org.xfce.Xfconf'
+dbus-daemon[21]: [session uid=1000 pid=21] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.4' (uid=1000 pid=92 comm="/tmp/cef2.U0UCde/shell/clipper-cef-spike" label="unconfined")
+dbus-daemon[21]: [session uid=1000 pid=21] Activating service name='org.freedesktop.portal.Documents' requested by ':1.5' (uid=1000 pid=133 comm="/usr/libexec/xdg-desktop-portal" label="unconfined")
+dbus-daemon[21]: [session uid=1000 pid=21] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.6' (uid=1000 pid=139 comm="/usr/libexec/xdg-document-portal" label="unconfined")
+dbus-daemon[21]: [session uid=1000 pid=21] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[21]: [session uid=1000 pid=21] Successfully activated service 'org.freedesktop.portal.Documents'
+fusermount3: fuse device not found, try 'modprobe fuse' first
+error: fuse init failed: Can't mount path /tmp/cef2.U0UCde/run/doc
+
+(/usr/libexec/xdg-desktop-portal:133): xdg-desktop-portal-WARNING **: 19:33:24.939: Choosing gtk.portal for org.freedesktop.impl.portal.Lockdown as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:133): xdg-desktop-portal-WARNING **: 19:33:24.939: The preferred method to match portal implementations to desktop environments is to use the portals.conf(5) configuration file
+dbus-daemon[21]: [session uid=1000 pid=21] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.5' (uid=1000 pid=133 comm="/usr/libexec/xdg-desktop-portal" label="unconfined")
+
+(xdg-desktop-portal-gtk:154): xdg-desktop-portal-gtk-WARNING **: 19:33:24.951: error: Could not connect: No such file or directory
+
+dbus-daemon[21]: [session uid=1000 pid=21] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+(/usr/libexec/xdg-desktop-portal:133): xdg-desktop-portal-WARNING **: 19:33:24.972: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:133): xdg-desktop-portal-WARNING **: 19:33:24.972: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:133): xdg-desktop-portal-WARNING **: 19:33:24.972: Choosing gtk.portal for org.freedesktop.impl.portal.FileChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:133): xdg-desktop-portal-WARNING **: 19:33:24.973: Choosing gtk.portal for org.freedesktop.impl.portal.AppChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:133): xdg-desktop-portal-WARNING **: 19:33:24.973: Choosing gtk.portal for org.freedesktop.impl.portal.Print as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:133): xdg-desktop-portal-WARNING **: 19:33:24.974: Choosing gtk.portal for org.freedesktop.impl.portal.Notification as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:133): xdg-desktop-portal-WARNING **: 19:33:24.974: Choosing gtk.portal for org.freedesktop.impl.portal.Inhibit as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:133): xdg-desktop-portal-WARNING **: 19:33:24.975: Choosing gtk.portal for org.freedesktop.impl.portal.Access as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:133): xdg-desktop-portal-WARNING **: 19:33:24.977: Failed connect to PipeWire: Couldn't connect to PipeWire
+
+(/usr/libexec/xdg-desktop-portal:133): xdg-desktop-portal-WARNING **: 19:33:24.977: Choosing gtk.portal for org.freedesktop.impl.portal.Account as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:133): xdg-desktop-portal-WARNING **: 19:33:24.978: Choosing gtk.portal for org.freedesktop.impl.portal.Email as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:133): xdg-desktop-portal-WARNING **: 19:33:24.978: Choosing gtk.portal for org.freedesktop.impl.portal.DynamicLauncher as a last-resort fallback
+dbus-daemon[21]: [session uid=1000 pid=21] Successfully activated service 'org.freedesktop.portal.Desktop'
+dbus-daemon[21]: [session uid=1000 pid=21] Activating service name='org.a11y.Bus' requested by ':1.4' (uid=1000 pid=92 comm="/tmp/cef2.U0UCde/shell/clipper-cef-spike" label="unconfined")
+dbus-daemon[21]: [session uid=1000 pid=21] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[21]: [session uid=1000 pid=21] Activating service name='org.freedesktop.Notifications' requested by ':1.11' (uid=1000 pid=92 comm="/tmp/cef2.U0UCde/shell/clipper-cef-spike" label="unconfined")
+dbus-daemon[188]: Activating service name='org.a11y.atspi.Registry' requested by ':1.1' (uid=1000 pid=92 comm="/tmp/cef2.U0UCde/shell/clipper-cef-spike" label="unconfined")
+dbus-daemon[188]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+dbus-daemon[21]: [session uid=1000 pid=21] Successfully activated service 'org.freedesktop.Notifications'
+X connection to :98 broken (explicit kill or server shutdown).
+A connection to the bus can't be made

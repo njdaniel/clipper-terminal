@@ -1,0 +1,354 @@
+{
+ "samples": 13,
+ "duration_s": 120,
+ "groups": {
+  "shell": {
+   "peak_kib": 75983,
+   "steady_kib": null,
+   "cycle_medians_kib": [],
+   "growth": "NOT RUN",
+   "trend": "NOT RUN",
+   "reason": "0 cycles after warm-up (need 4)",
+   "presence": "PASS",
+   "anchor_pid": 123
+  },
+  "webviews": {
+   "peak_kib": 868071,
+   "steady_kib": null,
+   "cycle_medians_kib": [],
+   "growth": "NOT RUN",
+   "trend": "NOT RUN",
+   "reason": "0 cycles after warm-up (need 4)",
+   "presence": "NOT RUN",
+   "presence_reason": "no release baseline after warm-up"
+  },
+  "service": {
+   "peak_kib": 168134,
+   "steady_kib": null,
+   "cycle_medians_kib": [],
+   "growth": "NOT RUN",
+   "trend": "NOT RUN",
+   "reason": "0 cycles after warm-up (need 4)",
+   "presence": "PASS",
+   "anchor_pid": 37
+  },
+  "workers": {
+   "verdict": "NOT RUN",
+   "reason": "group never present"
+  }
+ },
+ "workload": {
+  "verdict": "NOT RUN",
+  "cycles": 0,
+  "cycles_not_counted": 0,
+  "late_priming": false,
+  "per_cycle": []
+ },
+ "orphans": {
+  "verdict": "PASS",
+  "pids": []
+ },
+ "stability": {
+  "verdict": "PASS",
+  "workload_aborted": [],
+  "shell_exit": null
+ },
+ "release": {
+  "verdict": "NOT RUN",
+  "reason": "no exercised release pair after warm-up",
+  "pairs": [
+   {
+    "baseline_t": 1797901853.672,
+    "after_t": 1797901916.501,
+    "exercised": true,
+    "judged": false,
+    "shell": "NOT RUN",
+    "webviews": "NOT RUN",
+    "service": "NOT RUN"
+   }
+  ]
+ },
+ "backtests": {
+  "verdict": "NOT RUN",
+  "runs": 0,
+  "reason": "need 20 backtests",
+  "peaks_kib": []
+ },
+ "paper_session": {
+  "verdict": "NOT RUN",
+  "reason": "no clipper-session-* unit in the samples"
+ },
+ "diagnostic": "vdesk software rendering, not a check 10 result",
+ "diagnostic_metrics": {
+  "roles": {
+   "shell": {
+    "samples_present": 13,
+    "pss_kib": {
+     "first": 70173,
+     "last": 68550,
+     "median": 69889,
+     "peak": 75983
+    },
+    "fds": {
+     "first": 39,
+     "last": 44,
+     "median": 44,
+     "peak": 49
+    },
+    "sync_file_fds": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "sysv_shm_kib": {
+     "first": 4004,
+     "last": 6004,
+     "median": 6004,
+     "peak": 6004
+    },
+    "n": {
+     "first": 1,
+     "last": 1,
+     "median": 1,
+     "peak": 1
+    },
+    "samples_with_unreadable_memory": 0,
+    "samples_with_unreadable_sync_files": 0
+   },
+   "webviews": {
+    "samples_present": 13,
+    "pss_kib": {
+     "first": 545954,
+     "last": 658535,
+     "median": 664474,
+     "peak": 868071
+    },
+    "fds": {
+     "first": 111,
+     "last": 86,
+     "median": 86,
+     "peak": 120
+    },
+    "sync_file_fds": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "sysv_shm_kib": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "n": {
+     "first": 4,
+     "last": 3,
+     "median": 3,
+     "peak": 4
+    },
+    "samples_with_unreadable_memory": 0,
+    "samples_with_unreadable_sync_files": 0
+   },
+   "service": {
+    "samples_present": 13,
+    "pss_kib": {
+     "first": 130161,
+     "last": 164717,
+     "median": 164709,
+     "peak": 168134
+    },
+    "fds": {
+     "first": 12,
+     "last": 12,
+     "median": 12,
+     "peak": 13
+    },
+    "sync_file_fds": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "sysv_shm_kib": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "n": {
+     "first": 1,
+     "last": 1,
+     "median": 1,
+     "peak": 1
+    },
+    "samples_with_unreadable_memory": 0,
+    "samples_with_unreadable_sync_files": 0
+   },
+   "webviews/network": {
+    "samples_present": 13,
+    "pss_kib": {
+     "first": 12397,
+     "last": 11717,
+     "median": 12213,
+     "peak": 15490
+    },
+    "fds": {
+     "first": 30,
+     "last": 28,
+     "median": 28,
+     "peak": 33
+    },
+    "sync_file_fds": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "sysv_shm_kib": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "n": {
+     "first": 1,
+     "last": 1,
+     "median": 1,
+     "peak": 1
+    },
+    "samples_with_unreadable_memory": 0,
+    "samples_with_unreadable_sync_files": 0
+   },
+   "webviews/web": {
+    "samples_present": 13,
+    "pss_kib": {
+     "first": 533557,
+     "last": 646818,
+     "median": 652231,
+     "peak": 855465
+    },
+    "fds": {
+     "first": 81,
+     "last": 58,
+     "median": 58,
+     "peak": 87
+    },
+    "sync_file_fds": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "sysv_shm_kib": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "n": {
+     "first": 3,
+     "last": 2,
+     "median": 2,
+     "peak": 3
+    },
+    "samples_with_unreadable_memory": 0,
+    "samples_with_unreadable_sync_files": 0
+   },
+   "application_total": {
+    "samples_present": 13,
+    "pss_kib": {
+     "first": 616127,
+     "last": 727085,
+     "median": 734363,
+     "peak": 943390
+    },
+    "fds": {
+     "first": 150,
+     "last": 130,
+     "median": 130,
+     "peak": 168
+    },
+    "sync_file_fds": {
+     "first": 0,
+     "last": 0,
+     "median": 0,
+     "peak": 0
+    },
+    "sysv_shm_kib": {
+     "first": 4004,
+     "last": 6004,
+     "median": 6004,
+     "peak": 6004
+    },
+    "n": {
+     "first": 5,
+     "last": 4,
+     "median": 4,
+     "peak": 5
+    },
+    "samples_with_unreadable_memory": 0,
+    "samples_with_unreadable_sync_files": 0
+   }
+  },
+  "successful_events": {
+   "cycle_start": 1,
+   "transient_opened": 1,
+   "transient_closed": 1,
+   "bench": 2,
+   "reconnect": 2,
+   "release_after": 1
+  },
+  "release_cycles": [
+   {
+    "cycle": 1,
+    "samples": 6,
+    "roles": {
+     "application_total": {
+      "pss_kib": 732202.5,
+      "fds": 130.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6004.0,
+      "n": 4.0
+     },
+     "service": {
+      "pss_kib": 164719.0,
+      "fds": 12.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "shell": {
+      "pss_kib": 69540.5,
+      "fds": 44.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 6004.0,
+      "n": 1.0
+     },
+     "webviews": {
+      "pss_kib": 662662.0,
+      "fds": 86.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 3.0
+     },
+     "webviews/network": {
+      "pss_kib": 12088.5,
+      "fds": 28.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 1.0
+     },
+     "webviews/web": {
+      "pss_kib": 650573.5,
+      "fds": 58.0,
+      "sync_file_fds": 0.0,
+      "sysv_shm_kib": 0.0,
+      "n": 2.0
+     }
+    }
+   }
+  ]
+ }
+}

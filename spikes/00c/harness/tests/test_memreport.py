@@ -123,6 +123,12 @@ for smp in s8:                                    # a persistent web process res
     if smp["t"] >= 1_000_000 + 80 * 60:
         smp["groups"]["webviews"]["pids"] = [201]
 results.append(check("persistent web process replaced fails 10.8", verdicts(s8, cycles()), {"10.8": "FAIL"}))
+for smp in s8:
+    smp["runtime"] = "cef"
+cef_presence = mr.report(s8, cycles(), A)["groups"]["webviews"]
+results.append(check("CEF child turnover is retained with runtime-specific attribution", cef_presence,
+                     {"presence": "FAIL", "presence_reason": "persistent CEF child processes gone or replaced: [200]"}))
+
 
 slow = trace(lambda g, t: 300 * MIB * (1 + (0.0045 * (t // 600) if g == "service" else 0)))
 r = mr.report(slow, cycles(), A)
