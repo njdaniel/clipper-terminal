@@ -67,12 +67,14 @@ def procs() -> dict[int, dict]:
     return out
 
 
-def mem(pid: int) -> tuple[int, int] | None:
+def mem(pid: int) -> tuple[int, int, int] | None:
+    """(Pss, Rss, SwapPss) in KiB. SwapPss matters: with zram and a high swappiness the kernel swaps idle anonymous
+    pages out, and PSS alone then reads as memory being freed (the 12-22 two-hour soak fell 53% that way)."""
     txt = read(f"/proc/{pid}/smaps_rollup")
     if not txt:
         return None
     vals = dict((l.split(":")[0], int(l.split()[1])) for l in txt.splitlines()[1:] if l.split()[1:])
-    return vals.get("Pss", 0), vals.get("Rss", 0)
+    return vals.get("Pss", 0), vals.get("Rss", 0), vals.get("SwapPss", 0)
 
 
 def nfds(pid: int) -> int:
@@ -156,18 +158,18 @@ class Sampler:
             groups["service"] |= {s["pid"]} | {d for d in descendants(s["pid"], table) if d not in worker_pids}
         rec: dict = {"t": round(t, 3), "groups": {}}
         for g, pids in groups.items():
-            pss = rss = 0; alive = []
+            pss = rss = swp = 0; alive = []
             for pid in sorted(pids):
                 m = mem(pid)
                 if m:
-                    pss += m[0]; rss += m[1]; alive.append(pid)
-            rec["groups"][g] = {"pss_kib": pss, "rss_kib": rss, "n": len(alive), "pids": alive,
+                    pss += m[0]; rss += m[1]; swp += m[2]; alive.append(pid)
+            rec["groups"][g] = {"pss_kib": pss, "rss_kib": rss, "swap_pss_kib": swp, "n": len(alive), "pids": alive,
                                 "fds": sum(nfds(p) for p in alive), "sysv_shm_kib": sum(sysv_kib(p) for p in alive)}
         kinds: dict[str, dict] = {}
         for pid in rec["groups"]["webviews"]["pids"]:
-            m = mem(pid) or (0, 0)
-            k = kinds.setdefault(webkind[pid], {"pss_kib": 0, "n": 0})
-            k["pss_kib"] += m[0]; k["n"] += 1
+            m = mem(pid) or (0, 0, 0)
+            k = kinds.setdefault(webkind[pid], {"pss_kib": 0, "swap_pss_kib": 0, "n": 0})
+            k["pss_kib"] += m[0]; k["swap_pss_kib"] += m[2]; k["n"] += 1
         rec["groups"]["webviews"]["by_kind"] = kinds
         units = {}
         for pid, unit in worker_pids.items():

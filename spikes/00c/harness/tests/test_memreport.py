@@ -158,5 +158,18 @@ ev13 = [dict(e, exit=-11) if e["event"] == "shell_stopped" else e for e in cycle
 results.append(check("a shell crash (SIGSEGV) fails stability", verdicts(trace(), ev13), {"stability": "FAIL"}))
 results.append(check("a clean stop passes stability", verdicts(trace(), cycles()), {"stability": "PASS"}))
 
+# swap: a group whose pages move to swap is not shrinking, and one that grows only in swap is still growing
+s14 = trace(lambda g, t: 300 * MIB)
+for smp in s14:                                   # from minute 60 half the shell is swapped out: footprint unchanged
+    if smp["t"] >= 1_000_000 + 3600:
+        sh = smp["groups"]["shell"]; sh["swap_pss_kib"] = sh["pss_kib"] // 2; sh["pss_kib"] -= sh["swap_pss_kib"]
+r14 = mr.report(s14, cycles(), A)
+results.append(check("swapping out is not read as shrinking", {"shrink": r14["groups"]["shell"]["growth_pct"] < -5},
+                     {"shrink": False}))
+s15 = trace(lambda g, t: 300 * MIB)
+for smp in s15:                                   # resident flat, swap rising 1 MiB a minute: growth
+    smp["groups"]["shell"]["swap_pss_kib"] = int((smp["t"] - 1_000_000) / 60 * MIB)
+results.append(check("growth that lands in swap fails 10.8", verdicts(s15, cycles()), {"10.8": "FAIL"}))
+
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

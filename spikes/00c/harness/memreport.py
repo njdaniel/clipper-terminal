@@ -62,8 +62,14 @@ def med(xs):
     return st.median(xs) if xs else None
 
 
+def footprint(grp: dict) -> int:
+    """PSS plus swapped-out PSS: what the group costs whether its pages are resident or in swap. Samples from before
+    swap_pss_kib was recorded count as PSS alone."""
+    return grp["pss_kib"] + grp.get("swap_pss_kib", 0)
+
+
 def series(samples, g):
-    return [(s["t"], s["groups"][g]["pss_kib"]) for s in samples if s["groups"].get(g, {}).get("n")]
+    return [(s["t"], footprint(s["groups"][g])) for s in samples if s["groups"].get(g, {}).get("n")]
 
 
 def mann_kendall_z(ys: list[float]) -> float:
@@ -175,7 +181,7 @@ def release(samples, events, judge_from=0.0):
             if not bs or not as_:
                 row[g] = "NOT RUN"
                 continue
-            before, after = med([s["groups"][g]["pss_kib"] for s in bs]), med([s["groups"][g]["pss_kib"] for s in as_])
+            before, after = med([footprint(s["groups"][g]) for s in bs]), med([footprint(s["groups"][g]) for s in as_])
             r = after / before
             row[g] = {"before_kib": before, "after_kib": after, "ratio": round(r, 3), "pass": r <= 1.10}
             if g == "webviews":           # a web process left behind after its window closed

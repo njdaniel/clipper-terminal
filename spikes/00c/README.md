@@ -165,6 +165,17 @@ signals matching, peak RSS 209.33-209.58 MiB, median 1.07 s each, no `clipper-jo
 of the same shell rendered every switch (92), with no workload errors and stability PASS. Evidence in
 `evidence/pkg-0.0.8/`.
 
+**Two-hour vdesk soak of the 0.0.8 shell, PSS only (2026-12-22, superseded by the swap-aware rerun).** 12 cycles,
+every switch rendered (50 per cycle), stability PASS, no orphaned web process. The memory numbers cannot be used:
+the workstation swaps to zram with `vm.swappiness=180` (11.9 GiB in swap during the run), and the sampler counted
+PSS alone, so pages moved to swap read as memory freed. The shell's PSS fell 89 → 42 MiB (growth −52.75%), and
+the 10.9 FAIL comes from release pairs that straddle swap-outs and swap-ins (service 0.434 then 2.276) plus one
+webview pair at 1.202. What the run does show: no step-up in the shell after the first cycle, and its SysV pool
+stayed at 24 MiB from cycle 1 until it fell to 5 MiB at 110 min (cairo released it). **Harness fix:** `memsample.py`
+now records `SwapPss` per group (`swap_pss_kib`), and `memreport.py` judges PSS + SwapPss (`footprint`); two new
+tests (swap-out is not shrinkage; growth that lands in swap fails 10.8), 32/32. For the official runs (#14) the
+footprint is the measure; `env.sh` now records swappiness and swap devices and use. Evidence: `evidence/pkg-0.0.8/soak-2h-pss-only/`.
+
 **0.0.7 packages (2026-12-21, #13), for the official runs (#14).** 0.0.6 predates c58a632, so its shell still
 ran with the DMABUF renderer unset (the `sync_file` leak). 0.0.7 is built from `b8984b3` with the same 22.04 image,
 engine wheel and scripts (`build-shell22.sh`, `build-packages22.sh <out> 0.0.7`); its shell binary is

@@ -46,6 +46,11 @@ env = {
                                                "GDK_BACKEND", "WEBKIT_DISABLE_DMABUF_RENDERER", "CLIPPER_GDK_BACKEND")},
     "cpu": next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), None),
     "mem_total_kib": int(next(l.split()[1] for l in open("/proc/meminfo") if l.startswith("MemTotal"))),
+    # swap changes what PSS means (pages swapped out leave PSS): memreport judges PSS + SwapPss
+    "swap": {"swappiness": (open("/proc/sys/vm/swappiness").read().strip() if os.path.exists("/proc/sys/vm/swappiness") else None),
+             "devices": [l.split()[:2] for l in open("/proc/swaps").read().splitlines()[1:]],
+             "swap_total_kib": int(next(l.split()[1] for l in open("/proc/meminfo") if l.startswith("SwapTotal"))),
+             "swap_free_kib": int(next(l.split()[1] for l in open("/proc/meminfo") if l.startswith("SwapFree")))},
 }
 if shell:
     env["shell_binary"] = {"path": shell, "sha256": hashlib.sha256(open(shell, "rb").read()).hexdigest()}
