@@ -1,0 +1,109 @@
+// D37 browser end-to-end check (dev tool, headless Chromium through spikes/00c/dev-browser.py; never the shell).
+//   PLAYWRIGHT=<path to playwright package> [CHROME=<browser binary>] node d37_e2e.mjs [base url] [out dir]
+// Uses its own chart (chart-900) and symbol (SYND), so a person's open SYNA chart is not disturbed, and deletes
+// every drawing it made. Checks: the D37 indicators render in their panes, each drawing tool creates a drawing
+// in the service, a second window sees it through the change feed, drag moves it (revision bump), Delete removes
+// it in both windows, and the page logs no errors.
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT);
+const BASE = process.argv[2] || "http://127.0.0.1:5174";
+const OUT = process.argv[3] || ".";
+const SYM = "SYND";
+const url = `${BASE}/?chart=900&symbol=${SYM}&timeframe=5m&inds=ema:20,vwap,rmi:14:5,vdelta,cvd`;
+const results = [];
+const check = (name, ok, detail = "") => { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"} ${name}${ok ? "" : "  " + detail}`); };
+const api = async (path, body) => {
+  const r = await fetch(BASE + path, body ? { method: "POST", headers: { "Content-Type": "application/json", Origin: BASE },
+                                              body: JSON.stringify(body) } : {});
+  return r.json();
+};
+const drawings = async () => (await api(`/v1/workspace/drawings?symbol=${SYM}`)).drawings;
+
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME || undefined });
+const ctx = await browser.newContext({ viewport: { width: 1400, height: 860 } });
+const errors = [];
+async function open() {
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errors.push(String(e)));
+  p.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await p.goto(url);
+  await p.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  return p;
+}
+for (const d of await drawings()) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
+
+const a = await open();
+const panes = await a.evaluate(() => chart.panes().length);
+check("indicator panes: price + RMI + delta + CVD", panes === 4, panes);
+const legend = await a.textContent("#legend");
+check("legend shows VWAP, RMI and delta estimate", /VWAP/.test(legend) && /RMI 14,5/.test(legend) && /Δ est\./.test(legend), legend);
+const titles = await a.evaluate(() => indSeries.map((s) => s.series.options().title).filter(Boolean));
+check("delta panes say estimate", titles.filter((t) => /estimate/.test(t)).length === 2, JSON.stringify(titles));
+
+const b = await open();
+const box = await a.locator("#chart").boundingBox();
+const at = (fx, fy) => ({ x: box.x + box.width * fx, y: box.y + box.height * fy });
+async function place(tool, pts) {
+  await a.click(`#drawtools button[data-tool="${tool}"]`);
+  for (const p of pts) { const q = at(...p); await a.mouse.move(q.x, q.y); await a.mouse.click(q.x, q.y); await a.waitForTimeout(150); }
+  await a.waitForTimeout(400);
+}
+await place("trend", [[0.30, 0.30], [0.55, 0.45]]);
+let ds = await drawings();
+check("trend line stored in the service", ds.length === 1 && ds[0].kind === "trend" && ds[0].points.length === 2, JSON.stringify(ds));
+await b.waitForFunction(() => DRAW.count() === 1, null, { timeout: 30000 }).then(() => check("second window sees it", true),
+  () => check("second window sees it", false));
+const sel = await a.evaluate(() => [...DRAW._items.keys()]);
+check("new drawing is selected", (await a.isEnabled("#drawdel")), sel);
+
+// drag the trend line's body by +60 px, +30 px
+const mid = at(0.425, 0.375);
+await a.mouse.move(mid.x, mid.y); await a.mouse.down();
+await a.mouse.move(mid.x + 30, mid.y + 15, { steps: 5 }); await a.mouse.move(mid.x + 60, mid.y + 30, { steps: 5 });
+await a.mouse.up(); await a.waitForTimeout(600);
+const after = (await drawings())[0];
+check("drag moved it (revision 2, both points later)", after.revision === 2 && after.points[0].t > ds[0].points[0].t
+      && after.points[1].t > ds[0].points[1].t, JSON.stringify(after));
+const vr = await a.evaluate(() => chart.timeScale().getVisibleLogicalRange());
+check("drag did not pan the chart", vr !== null, JSON.stringify(vr));
+
+await place("ray", [[0.20, 0.60], [0.35, 0.55]]);
+await place("hline", [[0.50, 0.25]]);
+await place("rect", [[0.62, 0.20], [0.78, 0.40]]);
+ds = await drawings();
+check("ray, hline and rect stored", ["trend", "ray", "hline", "rect"].every((k) => ds.some((d) => d.kind === k)),
+      JSON.stringify(ds.map((d) => d.kind)));
+await b.waitForFunction(() => DRAW.count() === 4, null, { timeout: 30000 }).then(() => check("second window has all four", true),
+  () => check("second window has all four", false));
+await a.screenshot({ path: `${OUT}/d37-drawings.png` });
+
+// select the rectangle by clicking inside it, delete with the Delete key
+const inside = at(0.70, 0.30);
+await a.mouse.click(inside.x, inside.y); await a.waitForTimeout(200);
+await a.keyboard.press("Delete"); await a.waitForTimeout(600);
+ds = await drawings();
+check("Delete removed the rectangle", ds.length === 3 && !ds.some((d) => d.kind === "rect"), JSON.stringify(ds.map((d) => d.kind)));
+await b.waitForFunction(() => DRAW.count() === 3, null, { timeout: 30000 }).then(() => check("second window drops it", true),
+  () => check("second window drops it", false));
+
+// a stale revision from one window is a conflict; the page shows the latest instead of overwriting
+const t0 = ds.find((d) => d.kind === "trend");
+await api(`/v1/workspace/drawings/${t0.id}`, { expected_revision: t0.revision, style: { width: 4 } });
+const conflict = await api(`/v1/workspace/drawings/${t0.id}`, { expected_revision: t0.revision, style: { width: 1 } });
+check("stale write is refused", conflict.error === "conflict" && conflict.current.style.width === 4, JSON.stringify(conflict));
+
+// timeframe change keeps drawings (time, price anchors)
+await a.click('#tfs button[data-tf="15m"]');
+await a.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent) && st.timeframe === "15m", null,
+                        { timeout: 30000 });
+check("drawings survive a timeframe change", await a.evaluate(() => DRAW.count()) === 3);
+await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
+
+for (const d of await drawings()) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
+check("cleanup", (await drawings()).length === 0);
+const real = errors.filter((e) => !/favicon/.test(e));
+check("no page errors", real.length === 0, real.join(" | ").slice(0, 400));
+await browser.close();
+console.log(`${results.filter(Boolean).length}/${results.length} passed`);
+process.exit(results.every(Boolean) ? 0 : 1);

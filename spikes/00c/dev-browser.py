@@ -34,6 +34,7 @@ SOCK = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "
 PROTOCOL_VERSION = 1
 PROXIED = ("/v1/fixtures", "/v1/bars", "/v1/indicators", "/v1/trades", "/v1/workspace/changes")
 WS_CHART = re.compile(r"/v1/workspace/charts/(main|chart-[0-9]{1,6}|b[0-9]{1,6})")   # GET and POST
+WS_DRAW = re.compile(r"/v1/workspace/drawings(/d[0-9a-f]{12})?")                     # GET and POST (D37)
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".css": "text/css; charset=utf-8", ".md": "text/plain; charset=utf-8"}
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
@@ -164,7 +165,7 @@ def main() -> int:
                 return
             path = self.path.split("?", 1)[0]
             if path.startswith(PROXIED) or path.startswith("/v1/"):
-                if path not in PROXIED and not WS_CHART.fullmatch(path):
+                if path not in PROXIED and not WS_CHART.fullmatch(path) and not WS_DRAW.fullmatch(path):
                     return self._send(404, b'{"error":"not_found"}')
                 try:
                     code, body = svc.get(self.path)
@@ -187,7 +188,8 @@ def main() -> int:
             if not self._host_ok():
                 return
             same_origin = self.headers.get("Origin") in {f"http://{h}" for h in hosts}
-            if not same_origin or (self.path != "/dev/report" and not WS_CHART.fullmatch(self.path)):
+            if not same_origin or (self.path != "/dev/report" and not WS_CHART.fullmatch(self.path)
+                                   and not WS_DRAW.fullmatch(self.path)):
                 return self._send(404, b'{"error":"not_found"}')
             n = int(self.headers.get("Content-Length") or 0)
             if n > 65536:

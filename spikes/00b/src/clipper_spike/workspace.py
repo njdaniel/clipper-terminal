@@ -145,12 +145,14 @@ def cursor(c: sqlite3.Connection) -> int:
     return c.execute("SELECT COALESCE(MAX(seq), 0) FROM ws_changes").fetchone()[0]
 
 
-def changes_after(c: sqlite3.Connection, after: int, chart_id: str | None) -> list[dict]:
+def changes_after(c: sqlite3.Connection, after: int, chart_id: str | list[str] | None) -> list[dict]:
+    """Changes after the cursor, for one log key or several (a chart and its symbol's drawings, D37)."""
     q = "SELECT seq, chart_id, revision, actor, fields, at FROM ws_changes WHERE seq > ?"
     args: list = [after]
-    if chart_id:
-        q += " AND chart_id = ?"
-        args.append(chart_id)
+    keys = [chart_id] if isinstance(chart_id, str) else list(chart_id or [])
+    if keys:
+        q += f" AND chart_id IN ({','.join('?' * len(keys))})"
+        args.extend(keys)
     rows = c.execute(q + " ORDER BY seq LIMIT 200", args).fetchall()
     return [{"seq": s, "chart_id": ch, "revision": rv, "actor": a, "changed": json.loads(f), "at": t}
             for s, ch, rv, a, f, t in rows]

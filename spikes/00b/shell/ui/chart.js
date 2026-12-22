@@ -77,6 +77,7 @@ function makeMain() {
   else main = chart.addSeries(LWC.CandlestickSeries, { upColor: UP, downColor: DOWN, borderVisible: false,
                                                        wickUpColor: UP, wickDownColor: DOWN });
   main.applyOptions({ priceScaleId: "right" });
+  DRAW.onMainSeries(main);                             // D37: drawings live on the main series
 }
 const isOhlc = () => !["line", "area"].includes(st.ctype);
 
@@ -95,7 +96,7 @@ function setMainData() {
 const IND_STYLE = {
   "ema:20": ["#f0b90b"], "ema:50": ["#ab47bc"], "sma:200": ["#42a5f5"],
   "bb:20:2": ["#5c6bc0", "#787b86", "#5c6bc0"], "rsi:14": ["#ab47bc"], "macd:12:26:9": ["#2962ff", "#ff6d00"],
-  "atr:14": ["#26c6da"],
+  "atr:14": ["#26c6da"], "rmi:14:5": ["#ff9800"], "vwap": ["#e91e63"], "cvd": ["#26c6da"],
 };
 let indSeries = [];       // [{id, line, series}]
 function clearIndicators() {
@@ -103,6 +104,9 @@ function clearIndicators() {
   indSeries = [];
   while (chart.panes().length > 1) chart.removePane(chart.panes().length - 1);
 }
+// D37: estimates say so in the pane title (volume delta from bars is not measured delta).
+const indTitle = (ind) => `${ind.kind.toUpperCase()}${ind.params.length ? " " + ind.params.join(", ") : ""}` +
+  (ind.estimate && ind.estimate.measured === false ? " (estimate)" : "");
 function drawIndicators() {
   clearIndicators();
   if (!indData) return;
@@ -115,17 +119,19 @@ function drawIndicators() {
       const pts = [];
       for (let i = 0; i < vals.length; i++) if (vals[i] !== null) pts.push({ time: t[i], value: vals[i] });
       let s;
-      if (name === "hist") {
+      const histogram = ind.line_types ? ind.line_types[name] === "histogram" : name === "hist";
+      if (histogram) {
         s = chart.addSeries(LWC.HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, p);
         s.setData(pts.map((x) => ({ ...x, color: x.value >= 0 ? UP + "99" : DOWN + "99" })));
       } else {
         s = chart.addSeries(LWC.LineSeries, { color: colors[k % colors.length], lineWidth: name === "middle" ? 1 : 1.5,
           lineStyle: name === "middle" ? LWC.LineStyle.Dashed : LWC.LineStyle.Solid,
           priceLineVisible: false, lastValueVisible: p > 0, crosshairMarkerVisible: false,
-          title: p > 0 && k === 0 ? `${ind.kind.toUpperCase()} ${ind.params.join(", ")}` : "" }, p);
+          title: p > 0 && k === 0 ? indTitle(ind) : "" }, p);
         s.setData(pts);
       }
-      if (ind.kind === "rsi") for (const lvl of [70, 30])
+      if (histogram && p > 0 && k === 0) s.applyOptions({ title: indTitle(ind) });
+      if (ind.kind === "rsi" || ind.kind === "rmi") for (const lvl of [70, 30])
         s.createPriceLine({ price: lvl, color: "#787b86", lineStyle: LWC.LineStyle.Dotted, lineWidth: 1,
                             axisLabelVisible: false });
       indSeries.push({ id: ind.id, kind: ind.kind, line: name, series: s });
@@ -170,6 +176,7 @@ async function load() {
   bars = b;
   setMainData();
   drawIndicators();
+  DRAW.load(st.symbol).catch((e) => status("drawings: " + e));   // D37: this symbol's drawings
   chart.timeScale().fitContent();
   await frame(); await frame();                       // rendered: two frames after setData
   const t2 = performance.now();
@@ -209,11 +216,12 @@ function updateLegend(param) {
   }
   const o = bars.o[i], h = bars.h[i], l = bars.l[i], c = bars.c[i], prev = i > 0 ? bars.c[i - 1] : o;
   const chg = c - prev, pct = (100 * chg) / prev, cls = chg >= 0 ? "up" : "down";
-  const ind = indSeries.filter((s) => s.line !== "hist").map((s) => {
+  const ind = indSeries.filter((s) => s.line !== "hist").map((s) => {   // vdelta's histogram is listed: it carries the value
     const iv = indData && indData.indicators.find((x) => x.id === s.id);
     const v = iv ? iv.lines[s.line][i] : null;
     const [kind, ...params] = s.id.split(":");
-    const label = s.line === kind ? `${kind.toUpperCase()} ${params.join(",")}` : `${kind.toUpperCase()} ${s.line}`;
+    const label = s.line === kind ? `${kind.toUpperCase()} ${params.join(",")}`.trim()
+      : kind === "vdelta" ? "Δ est." : `${kind.toUpperCase()} ${s.line}`;
     return `<span class="k">${esc(label)}</span><span class="ind">${fmt(v)}</span>`;
   }).join("");
   const ha = st.ctype === "ha" ? " · HA" : "";
@@ -399,10 +407,12 @@ async function follow() {
   for (;;) {
     try {
       followAbort = new AbortController();
-      const r = await api(`/v1/workspace/changes?after=${cursor}&chart=${encodeURIComponent(cid)}&wait=25`,
-                          undefined, undefined, followAbort.signal);
+      const sym = st.symbol;
+      const r = await api(`/v1/workspace/changes?after=${cursor}&chart=${encodeURIComponent(cid)}` +
+                          `&drawings_for=${encodeURIComponent(sym)}&wait=25`, undefined, undefined, followAbort.signal);
       cursor = r.cursor;
-      if (r.changes.some((c) => c.revision > rev)) {
+      if (r.changes.some((c) => c.chart_id === DRAW.key(sym)) && sym === st.symbol) await DRAW.load(sym);
+      if (r.changes.some((c) => c.chart_id === cid && c.revision > rev)) {
         const snap = await api(wsPath);
         cursor = Math.max(cursor, snap.cursor);
         if (snap.state.revision > rev) await applyState(snap.state);
@@ -424,6 +434,7 @@ function setTimeframe(tf) {
   push({ timeframe: tf });
 }
 async function main_() {
+  DRAW.init();
   const cat = await api("/v1/fixtures");
   for (const s of cat.symbols) $("symbol").add(new Option(s, s));
   for (const t of cat.timeframes) {
@@ -436,7 +447,8 @@ async function main_() {
   if (q.get("scale")) { $("scale").value = q.get("scale"); chart.priceScale("right").applyOptions({ mode: +q.get("scale") }); }
   if (chartId) { $("detach").hidden = true; document.title = `Clipper chart ${chartId}`; }
 
-  $("symbol").addEventListener("change", () => { st.symbol = $("symbol").value; reload(); push({ symbol: st.symbol }); });
+  $("symbol").addEventListener("change", () => { st.symbol = $("symbol").value; reload(); push({ symbol: st.symbol });
+                                                 followAbort?.abort(); });   // follow the new symbol's drawings
   $("count").addEventListener("change", () => { st.count = +$("count").value; reload(); });
   $("ctype").addEventListener("change", async () => {
     const wasHa = st.ctype === "ha";

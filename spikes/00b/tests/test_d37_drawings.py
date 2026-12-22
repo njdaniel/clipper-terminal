@@ -1,0 +1,79 @@
+"""D37 drawings store: create, change with expected revision, conflict, delete, validation, change log.
+
+    python3 -I spikes/00b/tests/test_d37_drawings.py      (stdlib only; prints N/N passed)
+"""
+import sqlite3
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from clipper_spike import drawings, workspace  # noqa: E402
+from clipper_spike.workspace import WorkspaceError  # noqa: E402
+
+results = []
+
+
+def check(name, ok, detail=""):
+    results.append(bool(ok))
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  {detail}"))
+
+
+def err(fn):
+    try:
+        fn()
+    except WorkspaceError as e:
+        return e.status, e.body["error"]
+    return None
+
+
+c = sqlite3.connect(":memory:", isolation_level=None)
+workspace.init_db(c)
+drawings.init_db(c)
+P2 = [{"t": 1795000000, "p": 101.5}, {"t": 1795003600, "p": 103.25}]
+
+d = drawings.create(c, "SYNA", "trend", P2, {"color": "#FF9800"}, "webview:a")
+check("create gives id and revision 1", d["id"].startswith("d") and d["revision"] == 1 and d["kind"] == "trend")
+check("style normalised", d["style"] == {"color": "#ff9800", "width": 2}, d["style"])
+snap = drawings.snapshot(c, "SYNA")
+check("snapshot lists it with a cursor", [x["id"] for x in snap["drawings"]] == [d["id"]] and snap["cursor"] == d["seq"])
+check("other symbol is empty", drawings.snapshot(c, "SYNB")["drawings"] == [])
+
+moved = [{"t": 1795000000, "p": 99.0}, {"t": 1795007200, "p": 104.0}]
+u = drawings.change(c, d["id"], 1, moved, None, False, "webview:b")
+check("change bumps revision", u["revision"] == 2 and u["points"][0]["p"] == 99.0 and u["updated_by"] == "webview:b")
+check("stale revision is a conflict", err(lambda: drawings.change(c, d["id"], 1, P2, None, False, "x")) == (409, "conflict"))
+check("style merge keeps color", drawings.change(c, d["id"], 2, None, {"width": 4}, False, "x")["style"]
+      == {"color": "#ff9800", "width": 4})
+x = drawings.change(c, d["id"], 3, None, None, True, "webview:a")
+check("delete", x["deleted"] and drawings.snapshot(c, "SYNA")["drawings"] == [])
+check("deleted is gone", err(lambda: drawings.change(c, d["id"], 4, P2, None, False, "x")) == (404, "unknown_drawing"))
+
+log = workspace.changes_after(c, 0, drawings.log_key("SYNA"))
+check("change log has every op", [ch["changed"]["op"] for ch in log] == ["create", "update", "update", "delete"],
+      [ch["changed"] for ch in log])
+check("chart key does not see drawings", workspace.changes_after(c, 0, "main") == [])
+check("both keys together", len(workspace.changes_after(c, 0, ["main", drawings.log_key("SYNA")])) == 4)
+
+h = drawings.create(c, "SYNA", "hline", [{"t": 1795000000, "p": 100}], None, "cli")
+check("hline takes one point", h["kind"] == "hline" and len(h["points"]) == 1)
+bad = {
+    "unknown kind": lambda: drawings.create(c, "SYNA", "fib", P2, None, "x"),
+    "unknown symbol": lambda: drawings.create(c, "NOPE", "trend", P2, None, "x"),
+    "wrong point count": lambda: drawings.create(c, "SYNA", "hline", P2, None, "x"),
+    "extra point key": lambda: drawings.create(c, "SYNA", "trend", [{"t": 1, "p": 1, "x": 0}, P2[1]], None, "x"),
+    "nan price": lambda: drawings.create(c, "SYNA", "trend", [{"t": 1, "p": float("nan")}, P2[1]], None, "x"),
+    "time out of range": lambda: drawings.create(c, "SYNA", "trend", [{"t": -5, "p": 1}, P2[1]], None, "x"),
+    "bool time": lambda: drawings.create(c, "SYNA", "trend", [{"t": True, "p": 1}, P2[1]], None, "x"),
+    "bad color": lambda: drawings.create(c, "SYNA", "trend", P2, {"color": "red"}, "x"),
+    "bad width": lambda: drawings.create(c, "SYNA", "trend", P2, {"width": 40}, "x"),
+    "unknown style key": lambda: drawings.create(c, "SYNA", "trend", P2, {"font": "x"}, "x"),
+    "bad id": lambda: drawings.change(c, "../x", 1, P2, None, False, "x"),
+    "nothing to change": lambda: drawings.change(c, h["id"], 1, None, None, False, "x"),
+}
+for name, fn in bad.items():
+    r = err(fn)
+    check(f"refused: {name}", r is not None and r[0] == 400, r)
+check("refusals left no rows", len(drawings.snapshot(c, "SYNA")["drawings"]) == 1)
+
+print(f"{sum(results)}/{len(results)} passed")
+sys.exit(0 if all(results) else 1)

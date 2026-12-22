@@ -1,0 +1,269 @@
+// D37 prototype: chart drawings (trend line, ray, horizontal line, rectangle). Throwaway; informs Epic 07.
+// The service holds every drawing as workspace state of record, per symbol, with its own revision; this page
+// draws them with a Lightweight Charts series primitive, creates them with clicks, and moves or deletes the
+// selected one. Points are (unix time, price), so a drawing stays put across timeframes and windows. Changes made
+// elsewhere (another window, the CLI, an agent) arrive through the workspace change feed (chart.js follow()).
+// Loaded after chart.js: it uses chart.js's top-level bindings (chart, main, bars, st, api, status, $).
+"use strict";
+const DRAW = (() => {
+  const POINTS = { trend: 2, ray: 2, hline: 1, rect: 2 };
+  const HIT_PX = 6, HANDLE_PX = 5;
+  const items = new Map();          // id -> drawing from the service
+  let tool = "cursor";              // cursor | trend | ray | hline | rect
+  let pending = null;               // first point of a drawing being placed: {t, p}
+  let hover = null;                 // crosshair point while placing: {t, p}
+  let selected = null;              // id
+  let drag = null;                  // {id, handle (index or -1 for the whole drawing), start {x, y}, orig points}
+  let symbol = null;
+  let requestUpdate = () => {};
+  let attachedTo = null;
+
+  // ------------------------------------------------------------ time <-> x (fractional bar index)
+  function barStep() { const t = bars.t; return t.length > 1 ? t[t.length - 1] - t[t.length - 2] : 60; }
+  function logicalOf(time) {
+    const t = bars.t, n = t.length;
+    if (!n) return null;
+    if (time <= t[0]) return n > 1 ? (time - t[0]) / (t[1] - t[0]) : 0;
+    if (time >= t[n - 1]) return n - 1 + (time - t[n - 1]) / barStep();
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t[m] <= time) lo = m; else hi = m; }
+    return lo + (time - t[lo]) / (t[hi] - t[lo]);
+  }
+  function timeOf(logical) {
+    const t = bars.t, n = t.length;
+    if (logical <= 0) return t[0] + logical * (n > 1 ? t[1] - t[0] : 60);
+    if (logical >= n - 1) return t[n - 1] + (logical - (n - 1)) * barStep();
+    const i = Math.floor(logical);
+    return t[i] + (logical - i) * (t[i + 1] - t[i]);
+  }
+  const xOf = (time) => { const l = logicalOf(time); return l === null ? null : chart.timeScale().logicalToCoordinate(l); };
+  const yOf = (price) => main.priceToCoordinate(price);
+  function pointAt(x, y) {
+    const l = chart.timeScale().coordinateToLogical(x), p = main.coordinateToPrice(y);
+    if (l === null || p === null || !bars) return null;
+    return { t: Math.round(timeOf(l)), p: +p.toFixed(4) };
+  }
+
+  // ------------------------------------------------------------ geometry
+  function screen(d) { return d.points.map((q) => ({ x: xOf(q.t), y: yOf(q.p) })); }
+  function rayEnd(a, b, w, h) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    if (!dx && !dy) return b;
+    const sx = dx > 0 ? (w - a.x) / dx : dx < 0 ? -a.x / dx : Infinity;
+    const sy = dy > 0 ? (h - a.y) / dy : dy < 0 ? -a.y / dy : Infinity;
+    const s = Math.max(1, Math.min(sx, sy));
+    return { x: a.x + dx * s, y: a.y + dy * s };
+  }
+  function segDist(p, a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, len = dx * dx + dy * dy;
+    const u = len ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len)) : 0;
+    return Math.hypot(p.x - (a.x + u * dx), p.y - (a.y + u * dy));
+  }
+  function hit(d, p, w, h) {
+    const s = screen(d);
+    if (s.some((q) => q.x === null || q.y === null)) return Infinity;
+    if (d.kind === "hline") return Math.abs(p.y - s[0].y);
+    if (d.kind === "trend") return segDist(p, s[0], s[1]);
+    if (d.kind === "ray") return segDist(p, s[0], rayEnd(s[0], s[1], w, h));
+    const x0 = Math.min(s[0].x, s[1].x), x1 = Math.max(s[0].x, s[1].x), y0 = Math.min(s[0].y, s[1].y), y1 = Math.max(s[0].y, s[1].y);
+    if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1) return 0;
+    return Math.min(segDist(p, { x: x0, y: y0 }, { x: x1, y: y0 }), segDist(p, { x: x1, y: y0 }, { x: x1, y: y1 }),
+                    segDist(p, { x: x1, y: y1 }, { x: x0, y: y1 }), segDist(p, { x: x0, y: y1 }, { x: x0, y: y0 }));
+  }
+  function paneSize() { const el = $("chart"); return [el.clientWidth - main.priceScale().width(), chart.panes()[0].getHeight()]; }
+
+  // ------------------------------------------------------------ rendering (series primitive, media coordinates)
+  function drawOne(ctx, d, w, h, isSel, preview) {
+    const s = screen(d);
+    if (s.some((q) => q.x === null || q.y === null)) return;
+    ctx.save();
+    ctx.strokeStyle = d.style.color; ctx.lineWidth = d.style.width; ctx.setLineDash(preview ? [5, 4] : []);
+    ctx.beginPath();
+    if (d.kind === "hline") { ctx.moveTo(0, s[0].y); ctx.lineTo(w, s[0].y); }
+    else if (d.kind === "trend") { ctx.moveTo(s[0].x, s[0].y); ctx.lineTo(s[1].x, s[1].y); }
+    else if (d.kind === "ray") { const e = rayEnd(s[0], s[1], w, h); ctx.moveTo(s[0].x, s[0].y); ctx.lineTo(e.x, e.y); }
+    else { ctx.rect(Math.min(s[0].x, s[1].x), Math.min(s[0].y, s[1].y), Math.abs(s[1].x - s[0].x), Math.abs(s[1].y - s[0].y));
+           ctx.fillStyle = d.style.color + "22"; ctx.fill(); }
+    ctx.stroke();
+    if (d.kind === "hline") {                         // price tag at the right edge of the pane
+      const label = d.points[0].p.toFixed(2);
+      ctx.font = "11px sans-serif"; const tw = ctx.measureText(label).width + 8;
+      ctx.fillStyle = d.style.color; ctx.fillRect(w - tw, s[0].y - 8, tw, 16);
+      ctx.fillStyle = "#ffffff"; ctx.fillText(label, w - tw + 4, s[0].y + 4);
+    }
+    if (isSel) for (const q of s) {
+      ctx.setLineDash([]); ctx.fillStyle = "#0f1117"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(q.x, q.y, HANDLE_PX, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  const renderer = {
+    draw(target) {
+      if (!bars || !main) return;
+      target.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
+        const w = mediaSize.width, h = mediaSize.height;
+        for (const d of items.values()) drawOne(ctx, d, w, h, d.id === selected, false);
+        if (pending && hover && tool !== "cursor")
+          drawOne(ctx, { kind: tool, points: [pending, hover], style: { color: "#2962ff", width: 2 } }, w, h, false, true);
+      });
+    },
+  };
+  const view = { renderer: () => renderer, zOrder: () => "top" };
+  const primitive = {
+    attached(p) { requestUpdate = p.requestUpdate; },
+    detached() { requestUpdate = () => {}; },
+    updateAllViews() {},
+    paneViews: () => [view],
+  };
+  function onMainSeries(series) {                     // chart.js recreates the main series on a chart-type change
+    if (attachedTo === series) return;
+    series.attachPrimitive(primitive);
+    attachedTo = series;
+  }
+  const redraw = () => requestUpdate();
+
+  // ------------------------------------------------------------ service
+  async function load(sym) {
+    symbol = sym;
+    const r = await api(`/v1/workspace/drawings?symbol=${encodeURIComponent(sym)}`);
+    if (sym !== symbol) return;                      // the symbol changed while loading
+    items.clear();
+    for (const d of r.drawings) items.set(d.id, d);
+    if (selected && !items.has(selected)) selected = null;
+    redraw(); syncButtons();
+  }
+  async function create(kind, points) {
+    try {
+      const d = await api("/v1/workspace/drawings", { symbol, kind, points, style: { color: $("drawcolor").value } });
+      items.set(d.id, d); selected = d.id; redraw(); syncButtons();
+      status(`${kind} drawn`);
+    } catch (e) { status("drawing: " + e); }
+  }
+  async function change(d, fields) {
+    const r = await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, ...fields }, [404, 409]);
+    if (r.status === 409) { items.set(d.id, r.body.current); status("drawing changed elsewhere; showing the latest"); }
+    else if (r.status === 404) { items.delete(d.id); status("drawing was deleted elsewhere"); }
+    else if (r.body.deleted) items.delete(d.id);
+    else items.set(d.id, r.body);
+    if (selected && !items.has(selected)) selected = null;
+    redraw(); syncButtons();
+  }
+  function deleteSelected() {
+    const d = selected && items.get(selected);
+    if (!d) return;
+    change(d, { delete: true }).then(() => status("drawing deleted")).catch((e) => status("drawing: " + e));
+  }
+
+  // ------------------------------------------------------------ tools and input
+  function setTool(t) {
+    tool = t; pending = null; hover = null;
+    if (t !== "cursor") selected = null;
+    for (const b of $("drawtools").querySelectorAll("button[data-tool]"))
+      b.setAttribute("aria-pressed", String(b.dataset.tool === t));
+    $("chart").classList.toggle("drawing", t !== "cursor");
+    redraw(); syncButtons();
+  }
+  function syncButtons() { $("drawdel").disabled = !selected; }
+
+  function onClick(param) {                         // cursor mode: select the nearest drawing under the click
+    if (!param.point || !bars || tool !== "cursor") return;
+    const [w, h] = paneSize();
+    let best = null, bestD = HIT_PX;
+    for (const d of items.values()) { const dd = hit(d, param.point, w, h); if (dd <= bestD) { best = d.id; bestD = dd; } }
+    selected = best; redraw(); syncButtons();
+  }
+  // Placing a point uses the page's own pointer events, not chart clicks: Lightweight Charts treats a second click
+  // soon after the first as a double-click and reports no click for it.
+  function place(p) {
+    if (!bars) return;
+    const [w, h] = paneSize();
+    if (p.x > w || p.y > h) return;                   // on the price axis or below the price pane
+    const pt = pointAt(p.x, p.y);
+    if (!pt) return;
+    if (POINTS[tool] === 1) { create(tool, [pt]); setTool("cursor"); return; }
+    if (!pending) { pending = pt; hover = pt; redraw(); status("click the second point (Esc cancels)"); return; }
+    const kind = tool;
+    const pts = [pending, pt];
+    setTool("cursor");
+    if (pts[0].t === pts[1].t && pts[0].p === pts[1].p) { status("the two points are the same; nothing drawn"); return; }
+    create(kind, pts);
+  }
+  function onMove(param) {
+    if (!pending || !param.point) return;
+    const pt = pointAt(param.point.x, param.point.y);
+    if (pt) { hover = pt; redraw(); }
+  }
+
+  // Drag the selected drawing (a handle moves one point; the body moves all). Capture-phase listeners on the
+  // chart container run before Lightweight Charts' own, so a drag on a drawing does not also pan the chart.
+  function local(e) { const r = $("chart").getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  let placing = null;                               // pointerdown position while a drawing tool is active
+  function onPointerDown(e) {
+    if (e.button !== 0) return;
+    if (tool !== "cursor") { e.stopPropagation(); e.preventDefault(); placing = local(e); return; }  // no pan while placing
+    if (!selected) return;
+    const d = items.get(selected); if (!d) return;
+    const p = local(e), s = screen(d), [w, h] = paneSize();
+    let handle = s.findIndex((q) => q.x !== null && Math.hypot(p.x - q.x, p.y - q.y) <= HANDLE_PX + 3);
+    if (handle < 0 && hit(d, p, w, h) > HIT_PX) return;
+    e.stopPropagation(); e.preventDefault();
+    drag = { id: d.id, handle, start: p, orig: d.points.map((q) => ({ ...q })), startScreen: s, moved: false };
+    $("chart").setPointerCapture(e.pointerId);
+  }
+  function onPointerMove(e) {
+    if (placing) { e.stopPropagation(); return; }
+    if (!drag) return;
+    e.stopPropagation(); e.preventDefault();
+    const d = items.get(drag.id); if (!d) { drag = null; return; }
+    const p = local(e), dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+    if (Math.hypot(dx, dy) < 2 && !drag.moved) return;
+    drag.moved = true;
+    const pts = drag.startScreen.map((q, i) => (drag.handle < 0 || drag.handle === i)
+      ? pointAt(q.x + dx, q.y + dy) : drag.orig[i]);
+    if (pts.some((q) => !q)) return;
+    items.set(d.id, { ...d, points: pts });
+    redraw();
+  }
+  function onPointerUp(e) {
+    if (placing) {
+      e.stopPropagation();
+      const p = local(e), down = placing;
+      placing = null;
+      if (e.type === "pointerup" && Math.hypot(p.x - down.x, p.y - down.y) < 5) place(p);
+      return;
+    }
+    if (!drag) return;
+    e.stopPropagation();
+    const d = items.get(drag.id), moved = drag.moved;
+    drag = null;
+    if (!d || !moved) return;
+    change({ ...d, points: d.points }, { points: d.points }).catch((err) => status("drawing: " + err));
+  }
+
+  function init() {
+    for (const b of $("drawtools").querySelectorAll("button[data-tool]"))
+      b.addEventListener("click", () => setTool(tool === b.dataset.tool ? "cursor" : b.dataset.tool));
+    $("drawdel").addEventListener("click", deleteSelected);
+    $("drawcolor").addEventListener("change", () => {
+      const d = selected && items.get(selected);
+      if (d) change(d, { style: { color: $("drawcolor").value } }).catch((e) => status("drawing: " + e));
+    });
+    chart.subscribeClick(onClick);
+    chart.subscribeCrosshairMove(onMove);
+    const el = $("chart");
+    el.addEventListener("pointerdown", onPointerDown, true);
+    el.addEventListener("pointermove", onPointerMove, true);
+    el.addEventListener("pointerup", onPointerUp, true);
+    el.addEventListener("pointercancel", onPointerUp, true);
+    document.addEventListener("keydown", (e) => {
+      if (e.target.closest("select, input, summary")) return;
+      if (e.key === "Escape" && (tool !== "cursor" || selected)) { setTool("cursor"); selected = null; redraw(); syncButtons(); }
+      if ((e.key === "Delete" || e.key === "Backspace") && selected) { e.preventDefault(); deleteSelected(); }
+      const keys = { t: "trend", r: "ray", h: "hline", g: "rect" };           // Alt+T / R / H / G pick a tool
+      if (e.altKey && keys[e.key.toLowerCase()]) { e.preventDefault(); setTool(keys[e.key.toLowerCase()]); }
+    }, true);
+    setTool("cursor");
+  }
+  return Object.freeze({ init, load, onMainSeries, redraw, key: (sym) => `drawings:${sym}`,
+                         count: () => items.size, _items: items });
+})();

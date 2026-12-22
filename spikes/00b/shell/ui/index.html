@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Clipper</title>
 <link rel="stylesheet" href="style.css">
 <script src="vendor/lightweight-charts-5.3.0.standalone.production.js" defer></script>
+<script src="drawings.js" defer></script>
 <script src="chart.js" defer></script></head>
 <body>
 <header id="bar" role="toolbar" aria-label="Chart controls">
@@ -21,6 +22,10 @@
       <label><input type="checkbox" value="rsi:14" checked> RSI 14</label>
       <label><input type="checkbox" value="macd:12:26:9"> MACD 12, 26, 9</label>
       <label><input type="checkbox" value="atr:14"> ATR 14</label>
+      <label><input type="checkbox" value="rmi:14:5"> RMI 14, 5</label>
+      <label><input type="checkbox" value="vwap"> VWAP (session)</label>
+      <label><input type="checkbox" value="vdelta"> Volume delta (est.)</label>
+      <label><input type="checkbox" value="cvd"> Cumulative delta (est.)</label>
       <label class="sep"><input type="checkbox" id="trades"> Trades (SMA 10/30 cross)</label>
     </fieldset>
   </details>
@@ -35,6 +40,14 @@
     <button type="button" data-days="0">All</button>
   </div>
   <input id="goto" type="date" aria-label="Go to date" title="Go to date">
+  <div class="seg" id="drawtools" role="group" aria-label="Drawing tools">
+    <button type="button" data-tool="trend" title="Trend line (Alt+T)">Trend</button>
+    <button type="button" data-tool="ray" title="Ray (Alt+R)">Ray</button>
+    <button type="button" data-tool="hline" title="Horizontal line (Alt+H)">H-line</button>
+    <button type="button" data-tool="rect" title="Rectangle (Alt+G)">Rect</button>
+    <input id="drawcolor" type="color" value="#2962ff" aria-label="Drawing colour" title="Drawing colour">
+    <button type="button" id="drawdel" title="Delete the selected drawing (Delete)" disabled>Delete</button>
+  </div>
   <select id="count" aria-label="Bars loaded" title="Bars loaded">
     <option>1000</option><option selected>5000</option><option>10000</option><option>50000</option>
   </select>

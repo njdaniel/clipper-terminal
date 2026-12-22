@@ -37,7 +37,7 @@ from fastapi import Depends, FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import __version__, control, fixtures, indicators, launcher, workspace, lease, paths, publication
+from . import __version__, control, fixtures, indicators, launcher, workspace, lease, paths, publication, drawings
 from .auth import Credentials, open_db
 from .peer import PROTOCOL_VERSION, PeerCheckedH11
 
@@ -88,6 +88,7 @@ def db():
     c.execute("CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, text TEXT NOT NULL, actor TEXT, created REAL)")
     Credentials.init_db(c)
     workspace.init_db(c)
+    drawings.init_db(c)
     return c
 
 
@@ -665,6 +666,21 @@ class ChartChange(BaseModel):
         return {k: v for k, v in self.model_dump().items() if k != "expected_revision" and v is not None}
 
 
+# D37 prototype: drawings per symbol (models shared by the native and webview routes).
+class DrawingNew(BaseModel):
+    symbol: str
+    kind: str
+    points: list
+    style: dict | None = None
+
+
+class DrawingChange(BaseModel):
+    expected_revision: int
+    points: list | None = None
+    style: dict | None = None
+    delete: bool = False
+
+
 @native.get("/v1/workspace/charts")
 def ws_list(request: Request):
     return _ws(lambda c: (_ws_scope(request, "workspace:read"), {"charts": workspace.list_charts(c)})[1])
@@ -684,6 +700,23 @@ def ws_set(chart_id: str, req: ChartChange, request: Request):
                                   "revision": r["revision"], "changed": r["changed"]})
         return r
     return _ws(go)
+
+
+@native.get("/v1/workspace/drawings")
+def ws_drawings(request: Request, symbol: str):
+    return _ws(lambda c: (_ws_scope(request, "workspace:read"), drawings.snapshot(c, symbol))[1])
+
+
+@native.post("/v1/workspace/drawings")
+def ws_drawing_new(req: DrawingNew, request: Request):
+    return _ws(lambda c: drawings.create(c, req.symbol, req.kind, req.points, req.style,
+                                         _ws_scope(request, "workspace:write")))
+
+
+@native.post("/v1/workspace/drawings/{drawing_id}")
+def ws_drawing_change(drawing_id: str, req: DrawingChange, request: Request):
+    return _ws(lambda c: drawings.change(c, drawing_id, req.expected_revision, req.points, req.style, req.delete,
+                                         _ws_scope(request, "workspace:write")))
 
 
 @native.get("/v1/mcp/whoami")
@@ -907,19 +940,68 @@ def web_ws_set(chart_id: str, req: ChartChange, request: Request):
 
 
 @web.get("/v1/workspace/changes")
-async def web_ws_changes(request: Request, after: int, chart: str, wait: float = 25.0):
+async def web_ws_changes(request: Request, after: int, chart: str, wait: float = 25.0, drawings_for: str = ""):
     if err := _read_scope(request, 1):
         return err
     if not workspace.CHART_ID.fullmatch(chart):
         return JSONResponse(status_code=400, content={"error": "bad_chart_id"})
+    keys = [chart]
+    if drawings_for:                                   # D37: also wake for the shown symbol's drawings
+        if drawings_for not in fixtures.SYMBOLS:
+            return JSONResponse(status_code=400, content={"error": "unknown_symbol"})
+        keys.append(drawings.log_key(drawings_for))
     deadline = time.monotonic() + max(0.0, min(wait, 25.0))
     while True:
         workspace.mark_following(chart)
         with contextlib.closing(db()) as c:
-            ch, cur = workspace.changes_after(c, after, chart), workspace.cursor(c)
+            ch, cur = workspace.changes_after(c, after, keys), workspace.cursor(c)
         if ch or time.monotonic() >= deadline or await request.is_disconnected():
             return {"changes": ch, "cursor": ch[-1]["seq"] if ch else max(after, cur)}
         await asyncio.sleep(0.25)
+
+
+# D37 prototype: drawings per symbol (trend, ray, hline, rect), the same revision and change-log rules as charts.
+def _web_write(request: Request):
+    rec, err = _web_auth(request)
+    if err:
+        return None, err
+    if "workspace:write" not in rec["scopes"]:
+        return None, JSONResponse(status_code=403, content={"error": "scope"})
+    return f"webview:{rec['id']}", None
+
+
+@web.get("/v1/workspace/drawings")
+def web_drawings(request: Request, symbol: str):
+    if err := _read_scope(request, 1):
+        return err
+    return _ws(lambda c: drawings.snapshot(c, symbol))
+
+
+@web.post("/v1/workspace/drawings")
+def web_drawing_new(req: DrawingNew, request: Request):
+    actor, err = _web_write(request)
+    if err:
+        return err
+
+    def go(c):
+        r = drawings.create(c, req.symbol, req.kind, req.points, req.style, actor)
+        _append("workspace.log", {"event": "drawing_created", "id": r["id"], "symbol": r["symbol"], "actor": actor})
+        return r
+    return _ws(go)
+
+
+@web.post("/v1/workspace/drawings/{drawing_id}")
+def web_drawing_change(drawing_id: str, req: DrawingChange, request: Request):
+    actor, err = _web_write(request)
+    if err:
+        return err
+
+    def go(c):
+        r = drawings.change(c, drawing_id, req.expected_revision, req.points, req.style, req.delete, actor)
+        _append("workspace.log", {"event": "drawing_deleted" if req.delete else "drawing_changed", "id": drawing_id,
+                                  "revision": r["revision"], "actor": actor})
+        return r
+    return _ws(go)
 
 
 TOPIC_SCOPES = {"status": "stream:status", "jobs": "stream:jobs"}
