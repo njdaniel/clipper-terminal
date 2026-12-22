@@ -1,0 +1,27 @@
+_XSERVTransmkdir: Owner of /tmp/.X11-unix should be set to root
+(EE) 
+(EE) Backtrace:
+(EE) 0: Xvfb (OsLookupColor+0x14c) [0x5cb4606b6edc]
+(EE) 1: /lib/x86_64-linux-gnu/libc.so.6 (__sigaction+0x50) [0x74efe9245330]
+(EE) unw_get_proc_name failed: no unwind info found [-10]
+(EE) 2: /lib/x86_64-linux-gnu/libnvidia-egl-gbm.so.1 (?+0x0) [0x74efe849d889]
+(EE) 3: /lib/x86_64-linux-gnu/libEGL_nvidia.so.0 (NvEglwlaf47906in+0x72fc0) [0x74efe8698180]
+(EE) 4: /lib/x86_64-linux-gnu/libEGL_nvidia.so.0 (NvEglwlaf47906in+0xe3ef) [0x74efe86335af]
+(EE) 5: /lib/x86_64-linux-gnu/libEGL.so.1 (eglGetError+0x425) [0x74efe9a91145]
+(EE) unw_get_proc_name failed: no unwind info found [-10]
+(EE) 6: /usr/lib/x86_64-linux-gnu/dri/swrast_dri.so (?+0x0) [0x74efe87c14a8]
+(EE) 7: Xvfb (ht_dump_contents+0x85b3) [0x5cb4605a90a3]
+(EE) 8: Xvfb (ht_dump_contents+0x731f) [0x5cb4605a7e0f]
+(EE) 9: Xvfb (_CallCallbacks+0x3c) [0x5cb46065f8ac]
+(EE) 10: Xvfb (ht_dump_contents+0x2b12f) [0x5cb4605cbc1f]
+(EE) 11: Xvfb (InitExtensions+0x89) [0x5cb460568c69]
+(EE) 12: Xvfb (InitFonts+0x1e8) [0x5cb46065e228]
+(EE) 13: /lib/x86_64-linux-gnu/libc.so.6 (__libc_init_first+0x8a) [0x74efe922a1ca]
+(EE) 14: /lib/x86_64-linux-gnu/libc.so.6 (__libc_start_main+0x8b) [0x74efe922a28b]
+(EE) 15: Xvfb (_start+0x25) [0x5cb460566d85]
+(EE) 
+(EE) Segmentation fault at address 0x0
+(EE) 
+Fatal server error:
+(EE) Caught signal 11 (Segmentation fault). Server aborting
+(EE) 
