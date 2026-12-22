@@ -8,7 +8,9 @@ import statistics
 import sys
 
 raw = pathlib.Path(sys.argv[1])
-out = pathlib.Path(__file__).resolve().parent
+# second argument: output directory (default: this directory, which holds the 12-22 opt-in run)
+out = pathlib.Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else pathlib.Path(__file__).resolve().parent
+out.mkdir(parents=True, exist_ok=True)
 metrics = ('heap_rss_kib', 'anon_kib', 'pss_kib', 'sysv_rss_kib', 'swap_kib')
 summary = []
 checks = {}
@@ -18,12 +20,17 @@ for arm in ('off', 'on'):
     lines = (run / 'samples.txt').read_text().splitlines()
     columns = lines[0].split()
     samples = [dict(zip(columns, map(int, line.split()), strict=True)) for line in lines[1:]]
+    if 'heap_swap_kib' in columns:              # the heap's footprint whether resident or swapped
+        for s in samples:
+            s['heap_total_kib'] = s['heap_rss_kib'] + s['heap_swap_kib']
+        columns = columns + ['heap_total_kib']
+    arm_metrics = metrics + (('heap_swap_kib', 'heap_total_kib') if 'heap_swap_kib' in columns else ())
     assert [s['cycle'] for s in samples] == list(range(101))
     with (out / f'{arm}.csv').open('w', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=columns)
         writer.writeheader()
         writer.writerows(samples)
-    for metric in metrics:
+    for metric in arm_metrics:
         ys = [s[metric] for s in samples[20:]]
         endpoint = (ys[-1] - ys[0]) / 80
         fit = statistics.linear_regression(range(20, 101), ys)

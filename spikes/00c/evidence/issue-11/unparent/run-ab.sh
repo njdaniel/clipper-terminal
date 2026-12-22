@@ -26,8 +26,9 @@ s = s.replace('LP=$!\nSOCK=', 'LP=$!\necho "$LP" > "$OUT/launch.pid"\nSOCK=')
 s = s.replace('SP=$(pgrep -P $LP -x clipper-shell || pgrep -f "^$B/shell/clipper-shell" | head -1)', 'SP=$LP\n[ "$(cat /proc/$SP/comm)" = clipper-shell ] || exit 1')
 s = s.replace('[ -S "$SOCK" ] || { echo "no harness socket"; }', '[ -S "$SOCK" ] || { echo "no harness socket"; exit 1; }')
 # Include swap, which can otherwise make heap RSS slopes misleading.
-s = s.replace('local hp an', 'local hp an sw').replace('  echo "$1 $(date +%s) $k $n $p $hp $an"', '  sw=$(awk \'/^Swap:/{print $2}\' /proc/$SP/smaps_rollup 2>/dev/null)\n  echo "$1 $(date +%s) $k $n $p $hp $an $sw"')
-s = s.replace('heap_rss_kib anon_kib"', 'heap_rss_kib anon_kib swap_kib"')
+s = s.replace('local hp an', 'local hp an sw hs').replace('  echo "$1 $(date +%s) $k $n $p $hp $an"', '  sw=$(awk \'/^Swap:/{print $2}\' /proc/$SP/smaps_rollup 2>/dev/null)\n  hs=$(awk \'/\\[heap\\]/{f=1;next} /^[0-9a-f]+-/{f=0} f&&/^Swap:/{s+=$2} END{print s+0}\' /proc/$SP/smaps 2>/dev/null)\n  echo "$1 $(date +%s) $k $n $p $hp $an $sw $hs"')
+# heap_swap_kib: the [heap] mapping's swapped pages; heap RSS + heap swap is the heap's footprint (12-22: zram swap)
+s = s.replace('heap_rss_kib anon_kib"', 'heap_rss_kib anon_kib swap_kib heap_swap_kib"')
 pathlib.Path(target).write_text(s)
 PY
 OUT=

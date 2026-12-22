@@ -5,7 +5,15 @@
 
 **Adopted 2026-12-22 (maintainer decision).** Brought into `spike/00c-display` and turned **on by default**:
 the hook now runs unless `CLIPPER_WEBKIT_UNPARENT_WORKAROUND=0`. The measurements below were recorded with the
-opt-in build (unset meant off); `run-ab.sh` now sets `=0` for the off arm.
+opt-in build (unset meant off); `run-ab.sh` now sets `=0` for the off arm and leaves the on arm unset, so it
+tests the default (`OPTIN=1` replays the opt-in arms). `summarize.py <raw> [out_dir]` takes an output directory.
+
+**Default-on A/B, 0.0.9 shell (`670f45fb`), 2026-12-22, `default-on/`: confounded by swap.** Off (`=0`): heap RSS
+24.6 KiB/window over cycles 20-100 (OLS 24.7), no swap, matching the opt-in run's 25.3. On (unset): the host's
+zram swap (swappiness 180) took 18.7 MiB of the shell from cycle 32, so its endpoint slopes are not usable; over
+the clean cycles 20-31 the heap grew 4.7 KiB/window (anon 8.0), consistent with the workaround being active by
+default but too short to count. `run-ab.sh` now also records the `[heap]` mapping's swapped pages
+(`heap_swap_kib`; `summarize.py` adds `heap_total_kib`), and the A/B is being rerun.
 
 ## Change
 

@@ -301,7 +301,9 @@ private queue directly: unpatched, it reached 3,712 queued ids after 55 s with `
 shell, roughly 3.3 MiB over a two-hour soak at this rate and proportional to animation time. The rate on the
 real desktop (165 Hz, GPU) is unmeasured and likely higher. Options: vendor the patch via `[patch.crates-io]` for
 0C (a maintainer decision: it changes a pinned dependency), report it upstream (a DRAFT is in the tao reproducer's
-README), or both. Evidence: `evidence/issue-11/soak-heap/`.
+README), or both. **Done:** the patch is vendored (0.0.8) and, since tao#1335 already reports the same root cause,
+our evidence was added there as a comment (2026-12-22); the WebKit leak is WebKit bug 285617, comment drafted for
+the maintainer. See `evidence/issue-11/upstream/`. Evidence: `evidence/issue-11/soak-heap/`.
 
 ### Shell and GPU-process crashes (#12, 2026-12-21, vdesk with the GPU; diagnostic)
 
