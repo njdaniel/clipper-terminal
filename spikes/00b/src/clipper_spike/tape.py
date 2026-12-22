@@ -119,7 +119,14 @@ def _chunk(symbol: str, timeframe: str, k: int) -> tuple[tuple, tuple, tuple]:
 
 
 def bar_sides(symbol: str, timeframe: str, start: int, end: int) -> dict:
-    """Buy, sell and unclassified volume per fixture bar in [start, end), from the synthetic tape."""
+    """Buy, sell and unclassified volume per fixture bar in [start, end), from the synthetic tape. For a coherent
+    symbol (fixtures.COHERENT) a coarse bar's sides are the sums of its 1m bars', so delta agrees across
+    timeframes."""
+    if symbol in fixtures.COHERENT and timeframe != "1m":
+        k = fixtures.TIMEFRAMES[timeframe] // fixtures.TIMEFRAMES["1m"]
+        first = fixtures.history(symbol, "1m") - fixtures.history(symbol, timeframe) * k
+        fine = bar_sides(symbol, "1m", first + start * k, first + end * k)
+        return {key: [sum(vals[j * k:(j + 1) * k]) for j in range(max(0, end - start))] for key, vals in fine.items()}
     out = {"buy": [], "sell": [], "unclassified": []}
     for k in range(start // CHUNK, (end - 1) // CHUNK + 1 if end > start else start // CHUNK):
         b, s_, u = _chunk(symbol, timeframe, k)

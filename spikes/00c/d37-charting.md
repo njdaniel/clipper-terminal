@@ -44,9 +44,12 @@ spikes/00c/harness/browser/d37_e2e.mjs http://127.0.0.1:5174 <out dir>`; it dele
 
 - **Real trades and quotes**: needs a provider (D5 check). The classification and aggregation are ready for them;
   until then `vdelta`/`cvd` run on the synthetic tape and say so.
-- **Synthetic timeframes are not one market**: each fixture timeframe is its own random walk (SYND is about 0.75 on
-  5m and about 7.5 on 15m), so a drawing made on one timeframe lands off-price on another. Drawings keep their
-  (time, price) anchors correctly; real data will line up.
+- **Synthetic timeframes are not one market for SYNA–SYND**: each of their timeframes is its own random walk (SYND
+  is about 0.75 on 5m and about 7.5 on 15m), so a drawing made on one timeframe lands off-price on another. **Use
+  SYNM for drawings**: only its 1m series is generated and every other timeframe is aggregated from it (as bars
+  will be from ticks under D38), and its volume delta is summed from the 1m tape, so drawings, VWAP and delta agree
+  across timeframes. Its history is the 1m history (about 69 days; 1d has 69 bars). Tests:
+  `spikes/00b/tests/test_d37_coherent.py` (17/17).
 - **Native shell run**: the files are embedded in the shell, but the drawings have only been exercised in a
   browser (Chromium). WebKitGTK and frame-rate checks with drawings on screen come with the next shell build.
 - **Spec text**: overview §10 still says "No drawing tools or editor in alpha"; D37 amends it, to be applied

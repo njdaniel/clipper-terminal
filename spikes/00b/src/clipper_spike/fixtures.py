@@ -27,6 +27,11 @@ SYMBOLS = {  # symbol -> (start price, annualised volatility)
 }
 TIMEFRAMES = {"1m": 60, "5m": 300, "15m": 900, "1h": 3600, "1d": 86400}
 SUBSTEPS = 4
+# D37/D38: one market across timeframes. Only 1m is generated; every other timeframe is aggregated from it (as
+# bars will be aggregated from ticks), so a drawing or an indicator lines up on every timeframe. History is the
+# 1m history (100k minutes, about 69 days), so coarse timeframes are short (1d: 69 bars).
+COHERENT = {"SYNM": (100.0, 0.30)}
+SYMBOLS.update(COHERENT)
 
 
 def seed_for(symbol: str, timeframe: str) -> int:
@@ -34,13 +39,24 @@ def seed_for(symbol: str, timeframe: str) -> int:
     return int.from_bytes(h[:8], "big")
 
 
+def history(symbol: str, timeframe: str) -> int:
+    """Bars in the (symbol, timeframe) series."""
+    if symbol in COHERENT:
+        return HISTORY["1m"] * TIMEFRAMES["1m"] // TIMEFRAMES[timeframe]
+    return HISTORY[timeframe]
+
+
 def provenance(symbol: str, timeframe: str) -> dict:
     price, vol = SYMBOLS[symbol]
-    return {"generator": GENERATOR, "generator_version": GENERATOR_VERSION, "seed": seed_for(symbol, timeframe),
-            "base_seed": BASE_SEED, "start_price": price, "annual_volatility": vol,
-            "start": END - HISTORY[timeframe] * TIMEFRAMES[timeframe], "end": END, "bars": HISTORY[timeframe],
-            "bar_seconds": TIMEFRAMES[timeframe], "substeps_per_bar": SUBSTEPS, "session": "continuous 24/7 UTC",
-            "corporate_actions": "none (synthetic; no splits or dividends)", "real_market_data": False}
+    n = history(symbol, timeframe)
+    out = {"generator": GENERATOR, "generator_version": GENERATOR_VERSION, "seed": seed_for(symbol, timeframe),
+           "base_seed": BASE_SEED, "start_price": price, "annual_volatility": vol,
+           "start": END - n * TIMEFRAMES[timeframe], "end": END, "bars": n,
+           "bar_seconds": TIMEFRAMES[timeframe], "substeps_per_bar": SUBSTEPS, "session": "continuous 24/7 UTC",
+           "corporate_actions": "none (synthetic; no splits or dividends)", "real_market_data": False}
+    if symbol in COHERENT and timeframe != "1m":
+        out.update(seed=seed_for(symbol, "1m"), aggregated_from="1m")
+    return out
 
 
 @functools.lru_cache(maxsize=32)
@@ -48,6 +64,8 @@ def series(symbol: str, timeframe: str) -> tuple[list, list, list, list, list, l
     """All HISTORY[timeframe] bars as columns (t, o, h, l, c, v); prices rounded to 0.01."""
     if symbol not in SYMBOLS or timeframe not in TIMEFRAMES:
         raise KeyError(f"{symbol}/{timeframe}")
+    if symbol in COHERENT and timeframe != "1m":
+        return _aggregate(series(symbol, "1m"), TIMEFRAMES[timeframe] // TIMEFRAMES["1m"])
     rng = random.Random(seed_for(symbol, timeframe))
     price, vol = SYMBOLS[symbol]
     secs = TIMEFRAMES[timeframe]
@@ -66,6 +84,20 @@ def series(symbol: str, timeframe: str) -> tuple[list, list, list, list, list, l
         c.append(round(price, 2))
         v.append(int(rng.lognormvariate(8.0, 0.6)))
     return t, o, h, l, c, v
+
+
+def _aggregate(cols: tuple, k: int) -> tuple[list, list, list, list, list, list]:
+    """Bars of k consecutive finer bars each: first open, max high, min low, last close, summed volume. The finer
+    series ends at END and its length is a multiple of k, so coarse bars sit on their own boundaries."""
+    t, o, h, l, c, v = cols
+    n = len(t) // k
+    first = len(t) - n * k
+    T, O, H, L, C, V = [], [], [], [], [], []
+    for j in range(n):
+        a, b = first + j * k, first + (j + 1) * k
+        T.append(t[a]); O.append(o[a]); H.append(max(h[a:b])); L.append(min(l[a:b])); C.append(c[b - 1])
+        V.append(sum(v[a:b]))
+    return T, O, H, L, C, V
 
 
 def sma(closes: list, period: int, start: int, end: int) -> list:
@@ -95,5 +127,6 @@ def bars(symbol: str, timeframe: str, count: int, end: int | None = None, sma_pe
 def catalog() -> dict:
     return {"symbols": sorted(SYMBOLS), "timeframes": list(TIMEFRAMES), "max_bars": MAX_BARS,
             "bars_per_timeframe": HISTORY, "last_bar_before": END,
+            "coherent_symbols": {sym: {tf: history(sym, tf) for tf in TIMEFRAMES} for sym in COHERENT},
             "provenance": {"generator": GENERATOR, "generator_version": GENERATOR_VERSION, "base_seed": BASE_SEED,
                            "real_market_data": False}}

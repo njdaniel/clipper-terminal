@@ -38,7 +38,7 @@ def parse_spec(text: str) -> dict:
     spec = {**DEFAULT_SPEC, **json.loads(text or "{}")}
     if spec["symbol"] not in fixtures.SYMBOLS or spec["timeframe"] not in fixtures.TIMEFRAMES:
         raise ValueError("unknown symbol or timeframe")
-    spec["bars"] = max(100, min(int(spec["bars"]), fixtures.HISTORY[spec["timeframe"]]))
+    spec["bars"] = max(100, min(int(spec["bars"]), fixtures.history(spec["symbol"], spec["timeframe"])))
     spec["fast"], spec["slow"], spec["qty"] = int(spec["fast"]), int(spec["slow"]), int(spec["qty"])
     if not (0 < spec["fast"] < spec["slow"] <= 500) or not (0 < spec["qty"] <= 1_000_000):
         raise ValueError("need 0 < fast < slow <= 500 and 0 < qty <= 1e6")
