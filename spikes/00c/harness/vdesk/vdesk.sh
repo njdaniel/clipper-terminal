@@ -32,14 +32,30 @@ mkdir -p "$B/run" && chmod 700 "$B/run"
 export DISPLAY=$DISP XDG_RUNTIME_DIR=$B/run VDESK_LIVE_BUS=$LIVE_BUS
 unset WAYLAND_DISPLAY
 echo "$DBUS_SESSION_BUS_ADDRESS" > "$B/run/dbus.addr"; echo "$DISP" > "$B/run/display"
+# Own the desktop portal name before anything else is on the bus, so GtkApplication startup does not block ~25 s on
+# portal activation. About 1 start in 4 (12-22) the stub spun on the CPU and never wrote a line or joined the bus,
+# for reasons not yet found (standalone, 28 of 28 starts worked); so give each try 10 s and make up to 3.
+start_stub() {
+  GIO_USE_VFS=local GSETTINGS_BACKEND=memory /usr/bin/python3 -I "$(dirname "$(realpath "$0")")/portal-stub.py" \
+    >> "$B/portal-stub.log" 2>&1 & PP=$!
+}
+: > "$B/portal-stub.log"
+for try in 1 2 3; do
+  echo "vdesk: portal stub try $try" >> "$B/portal-stub.log"
+  start_stub
+  for _ in $(seq 100); do grep -q 'owns' "$B/portal-stub.log" 2>/dev/null && break; kill -0 $PP 2>/dev/null || break; sleep 0.1; done
+  grep -q 'owns' "$B/portal-stub.log" && break
+  if kill -0 $PP 2>/dev/null; then
+    echo "vdesk: try $try: no name after 10 s; state $(awk '{print $3}' /proc/$PP/stat 2>/dev/null)" >> "$B/portal-stub.log"
+    kill -KILL $PP 2>/dev/null; wait $PP 2>/dev/null
+  else wait $PP; echo "vdesk: try $try: stub exited $?" >> "$B/portal-stub.log"; fi
+done
+if ! grep -q 'owns' "$B/portal-stub.log"; then
+  echo "vdesk: portal stub failed: $(tr '\n' ' ' < "$B/portal-stub.log")" >&2; exit 1
+fi
 Xvfb "$DISP" -screen 0 2560x1440x24 +extension RANDR -nolisten tcp > "$B/xvfb.log" 2>&1 & XP=$!
 for _ in $(seq 50); do [ -e "/tmp/.X11-unix/X${DISP#:}" ] && break; sleep 0.1; done
 [ -e "/tmp/.X11-unix/X${DISP#:}" ] && kill -0 $XP 2>/dev/null || { echo "vdesk: Xvfb did not start on $DISP" >&2; exit 1; }
 xfwm4 --compositor=off > "$B/xfwm4.log" 2>&1 & WP=$!
-# Own the desktop portal name so GtkApplication startup does not block ~25 s on portal activation.
-/usr/bin/python3 -I "$(dirname "$(realpath "$0")")/portal-stub.py" > "$B/portal-stub.log" 2>&1 & PP=$!
-# up to 30 s: under host load (VM boot, container builds) the stub took over 5 s to claim its name (12-22)
-for _ in $(seq 300); do grep -q 'owns' "$B/portal-stub.log" 2>/dev/null && break; kill -0 $PP 2>/dev/null || break; sleep 0.1; done
-grep -q 'owns' "$B/portal-stub.log" || { echo "vdesk: portal stub failed: $(cat "$B/portal-stub.log")" >&2; exit 1; }
 echo "vdesk ready on $DISP"
 wait $XP
