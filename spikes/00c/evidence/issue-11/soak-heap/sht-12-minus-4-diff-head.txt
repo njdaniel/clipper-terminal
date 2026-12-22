@@ -1,0 +1,828 @@
+reading file "sht-12.zst" - please wait, this might take some time...
+reading diff file "sht-4.zst" - please wait, this might take some time...
+Debuggee command was: /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+Debuggee command was: /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+finished reading file, now analyzing data:
+
+MEMORY LEAKS
+1.96M leaked over 3904 calls from
+_RNvMs1_NtNtCsiiuJ3gBVSHk_17crossbeam_channel7flavors4listINtB5_7ChannelNtNtNtNtCs6Ra9zdR1Jvr_3tao13platform_impl8platform6window8WindowIdE4sendCsjGy62IPfNQ2_13clipper_shell
+  in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+1.96M leaked over 3904 calls from:
+    _RNvMs2_NtCsiiuJ3gBVSHk_17crossbeam_channel7channelINtB5_6SenderNtNtNtNtCs6Ra9zdR1Jvr_3tao13platform_impl8platform6window8WindowIdE4sendCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvNvNtNtNtCsa7T2BqGbwG3_3gtk4auto6widget9WidgetExt12connect_draw15draw_trampolineNtNtB8_6window6WindowNCNCNvMs_NtNtNtCs6Ra9zdR1Jvr_3tao13platform_impl8platform10event_loopINtB1N_9EventLoopINtCs8R8mn8RFX1o_17tauri_runtime_wry7MessageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEE7new_gtks0_0sm_0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    0x7b90d6a9d0a3
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6d4f465
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    g_closure_invoke
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf2190b
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf11ef1
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_signal_emit_valist
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_signal_emit
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d6d61fa0
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6d65f3e
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    gtk_main_do_event
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90dd0ec406
+      in /lib/x86_64-linux-gnu/libgdk-3.so.0
+    0x7b90dd0fe928
+      in /lib/x86_64-linux-gnu/libgdk-3.so.0
+    0x7b90dd102ff4
+      in /lib/x86_64-linux-gnu/libgdk-3.so.0
+    0x7b90dd103200
+      in /lib/x86_64-linux-gnu/libgdk-3.so.0
+    0x7b90dcf126bc
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_signal_emit_valist
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_signal_emit
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dd0f9b57
+      in /lib/x86_64-linux-gnu/libgdk-3.so.0
+    0x7b90dd0e5c6c
+      in /lib/x86_64-linux-gnu/libgdk-3.so.0
+    0x7b90dcdf05a1
+      in /lib/x86_64-linux-gnu/libglib-2.0.so.0
+    0x7b90dcdef50d
+      in /lib/x86_64-linux-gnu/libglib-2.0.so.0
+    0x7b90dce4ebf6
+      in /lib/x86_64-linux-gnu/libglib-2.0.so.0
+    g_main_context_iteration
+      in /lib/x86_64-linux-gnu/libglib-2.0.so.0
+    gtk_main_iteration_do
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    _RNvNtNtCsa7T2BqGbwG3_3gtk4auto9functions17main_iteration_do
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvMs_NtNtNtCs6Ra9zdR1Jvr_3tao13platform_impl8platform10event_loopINtB5_9EventLoopINtCs8R8mn8RFX1o_17tauri_runtime_wry7MessageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEE3runNCINvB1m_18make_event_handlerB21_NCINvMse_NtB23_3appNtB3r_3App28make_run_event_loop_callbackNCNvMsh_B3r_INtB3r_7BuilderINtB1m_3WryB21_EE3run0E0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvXsB_Cs8R8mn8RFX1o_17tauri_runtime_wryINtB6_3WryNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEINtCsdIRQVhCy5M8_13tauri_runtime7RuntimeBN_E3runNCINvMse_NtBP_3appNtB2n_3App28make_run_event_loop_callbackNCNvMsh_B2n_INtB2n_7BuilderBD_E3run0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMsh_NtCs6fc7xuDoSbU_5tauri3appINtB5_7BuilderINtCs8R8mn8RFX1o_17tauri_runtime_wry3WryNtB7_16EventLoopMessageEE3runCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvCsjGy62IPfNQ2_13clipper_shell4main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceFEuuECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvNtCs8ZKwes1zzDd_3std2rt10lang_startuE0CsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvNtCs8ZKwes1zzDd_3std2rt19lang_start_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+
+70.68K leaked over 913488 calls from
+g_malloc0
+  in /lib/x86_64-linux-gnu/libglib-2.0.so.0
+5.76K leaked over 8 calls from:
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d6b59388
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6b38e5d
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6b351fa
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6b3546c
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6cfa080
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6cfa5f2
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6cfced3
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6cf66ed
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90dcf0335f
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03b97
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d81f2f92
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d8146396
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    _RNvMsr_NtCsaX3f35dlVL4_4glib6objectNtB5_6Object12new_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtNtCslyNSdW0eHv3_10webkit2gtk4auto8web_viewNtB5_14WebViewBuilder5build
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtCs3BD42JghIzV_3wry9webkitgtkNtB5_12InnerWebView14create_webview
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry14create_webviewNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry13create_windowNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCNvMNtNtBQ_7manager4menuINtB1x_11MenuManagerINtB2_3WryBO_EE36prepare_window_menu_creation_handler0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNSNvYNCINvMs2_Cs8R8mn8RFX1o_17tauri_runtime_wryINtBd_7ContextNtCs6fc7xuDoSbU_5tauri16EventLoopMessageE13create_windowNCNvMNtNtB10_7manager4menuINtB1X_11MenuManagerINtBd_3WryBY_EE36prepare_window_menu_creation_handler0Es_0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTRINtNtCs6Ra9zdR1Jvr_3tao10event_loop21EventLoopWindowTargetINtBd_7MessageBY_EEEE9call_once6vtableCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry19handle_user_messageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvCs8R8mn8RFX1o_17tauri_runtime_wry18make_event_handlerNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCINvMse_NtBX_3appNtB1I_3App28make_run_event_loop_callbackNCNvMsh_B1I_INtB1I_7BuilderINtB4_3WryBV_EE3run0E0E0CsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvMs_NtNtNtCs6Ra9zdR1Jvr_3tao13platform_impl8platform10event_loopINtB5_9EventLoopINtCs8R8mn8RFX1o_17tauri_runtime_wry7MessageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEE3runNCINvB1m_18make_event_handlerB21_NCINvMse_NtB23_3appNtB3r_3App28make_run_event_loop_callbackNCNvMsh_B3r_INtB3r_7BuilderINtB1m_3WryB21_EE3run0E0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvXsB_Cs8R8mn8RFX1o_17tauri_runtime_wryINtB6_3WryNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEINtCsdIRQVhCy5M8_13tauri_runtime7RuntimeBN_E3runNCINvMse_NtBP_3appNtB2n_3App28make_run_event_loop_callbackNCNvMsh_B2n_INtB2n_7BuilderBD_E3run0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMsh_NtCs6fc7xuDoSbU_5tauri3appINtB5_7BuilderINtCs8R8mn8RFX1o_17tauri_runtime_wry3WryNtB7_16EventLoopMessageEE3runCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvCsjGy62IPfNQ2_13clipper_shell4main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceFEuuECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvNtCs8ZKwes1zzDd_3std2rt10lang_startuE0CsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvNtCs8ZKwes1zzDd_3std2rt19lang_start_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+5.76K leaked over 8 calls from:
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d6b59388
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6b38e5d
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6b351fa
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6b3546c
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    gtk_style_context_get_property
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    gtk_style_context_get_valist
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    gtk_style_context_get
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6d5fea8
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    gtk_widget_create_pango_context
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6cfa594
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6cfced3
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6cf66ed
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90dcf0335f
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03b97
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d81f2f92
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d8146396
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    _RNvMsr_NtCsaX3f35dlVL4_4glib6objectNtB5_6Object12new_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtNtCslyNSdW0eHv3_10webkit2gtk4auto8web_viewNtB5_14WebViewBuilder5build
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtCs3BD42JghIzV_3wry9webkitgtkNtB5_12InnerWebView14create_webview
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry14create_webviewNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry13create_windowNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCNvMNtNtBQ_7manager4menuINtB1x_11MenuManagerINtB2_3WryBO_EE36prepare_window_menu_creation_handler0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNSNvYNCINvMs2_Cs8R8mn8RFX1o_17tauri_runtime_wryINtBd_7ContextNtCs6fc7xuDoSbU_5tauri16EventLoopMessageE13create_windowNCNvMNtNtB10_7manager4menuINtB1X_11MenuManagerINtBd_3WryBY_EE36prepare_window_menu_creation_handler0Es_0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTRINtNtCs6Ra9zdR1Jvr_3tao10event_loop21EventLoopWindowTargetINtBd_7MessageBY_EEEE9call_once6vtableCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry19handle_user_messageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvCs8R8mn8RFX1o_17tauri_runtime_wry18make_event_handlerNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCINvMse_NtBX_3appNtB1I_3App28make_run_event_loop_callbackNCNvMsh_B1I_INtB1I_7BuilderINtB4_3WryBV_EE3run0E0E0CsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvMs_NtNtNtCs6Ra9zdR1Jvr_3tao13platform_impl8platform10event_loopINtB5_9EventLoopINtCs8R8mn8RFX1o_17tauri_runtime_wry7MessageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEE3runNCINvB1m_18make_event_handlerB21_NCINvMse_NtB23_3appNtB3r_3App28make_run_event_loop_callbackNCNvMsh_B3r_INtB3r_7BuilderINtB1m_3WryB21_EE3run0E0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvXsB_Cs8R8mn8RFX1o_17tauri_runtime_wryINtB6_3WryNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEINtCsdIRQVhCy5M8_13tauri_runtime7RuntimeBN_E3runNCINvMse_NtBP_3appNtB2n_3App28make_run_event_loop_callbackNCNvMsh_B2n_INtB2n_7BuilderBD_E3run0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMsh_NtCs6fc7xuDoSbU_5tauri3appINtB5_7BuilderINtCs8R8mn8RFX1o_17tauri_runtime_wry3WryNtB7_16EventLoopMessageEE3runCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvCsjGy62IPfNQ2_13clipper_shell4main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceFEuuECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvNtCs8ZKwes1zzDd_3std2rt10lang_startuE0CsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvNtCs8ZKwes1zzDd_3std2rt19lang_start_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+5.76K leaked over 80 calls from:
+    g_closure_new_simple
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_cclosure_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_signal_connect_data
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d81f2fcb
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d8146396
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    _RNvMsr_NtCsaX3f35dlVL4_4glib6objectNtB5_6Object12new_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtNtCslyNSdW0eHv3_10webkit2gtk4auto8web_viewNtB5_14WebViewBuilder5build
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtCs3BD42JghIzV_3wry9webkitgtkNtB5_12InnerWebView14create_webview
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry14create_webviewNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry13create_windowNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCNvMNtNtBQ_7manager4menuINtB1x_11MenuManagerINtB2_3WryBO_EE36prepare_window_menu_creation_handler0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNSNvYNCINvMs2_Cs8R8mn8RFX1o_17tauri_runtime_wryINtBd_7ContextNtCs6fc7xuDoSbU_5tauri16EventLoopMessageE13create_windowNCNvMNtNtB10_7manager4menuINtB1X_11MenuManagerINtBd_3WryBY_EE36prepare_window_menu_creation_handler0Es_0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTRINtNtCs6Ra9zdR1Jvr_3tao10event_loop21EventLoopWindowTargetINtBd_7MessageBY_EEEE9call_once6vtableCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry19handle_user_messageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvCs8R8mn8RFX1o_17tauri_runtime_wry18make_event_handlerNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCINvMse_NtBX_3appNtB1I_3App28make_run_event_loop_callbackNCNvMsh_B1I_INtB1I_7BuilderINtB4_3WryBV_EE3run0E0E0CsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvMs_NtNtNtCs6Ra9zdR1Jvr_3tao13platform_impl8platform10event_loopINtB5_9EventLoopINtCs8R8mn8RFX1o_17tauri_runtime_wry7MessageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEE3runNCINvB1m_18make_event_handlerB21_NCINvMse_NtB23_3appNtB3r_3App28make_run_event_loop_callbackNCNvMsh_B3r_INtB3r_7BuilderINtB1m_3WryB21_EE3run0E0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvXsB_Cs8R8mn8RFX1o_17tauri_runtime_wryINtB6_3WryNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEINtCsdIRQVhCy5M8_13tauri_runtime7RuntimeBN_E3runNCINvMse_NtBP_3appNtB2n_3App28make_run_event_loop_callbackNCNvMsh_B2n_INtB2n_7BuilderBD_E3run0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMsh_NtCs6fc7xuDoSbU_5tauri3appINtB5_7BuilderINtCs8R8mn8RFX1o_17tauri_runtime_wry3WryNtB7_16EventLoopMessageEE3runCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvCsjGy62IPfNQ2_13clipper_shell4main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceFEuuECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvNtCs8ZKwes1zzDd_3std2rt10lang_startuE0CsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvNtCs8ZKwes1zzDd_3std2rt19lang_start_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+5.76K leaked over 8 calls from:
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d6b59388
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6b38e5d
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6b351fa
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6b3546c
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6caee52
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d8133452
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d7ff4f16
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d7ff3525
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d7ff1e27
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d7ff1675
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d7ff7a8b
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d7ff8e0c
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    webkit_web_view_load_uri
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    _RNvXs_NtNtCs3BD42JghIzV_3wry9webkitgtk11web_contextNtNtB8_11web_context10WebContextNtB4_13WebContextExt8load_uri
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry14create_webviewNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry13create_windowNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCNvMNtNtBQ_7manager4menuINtB1x_11MenuManagerINtB2_3WryBO_EE36prepare_window_menu_creation_handler0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNSNvYNCINvMs2_Cs8R8mn8RFX1o_17tauri_runtime_wryINtBd_7ContextNtCs6fc7xuDoSbU_5tauri16EventLoopMessageE13create_windowNCNvMNtNtB10_7manager4menuINtB1X_11MenuManagerINtBd_3WryBY_EE36prepare_window_menu_creation_handler0Es_0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTRINtNtCs6Ra9zdR1Jvr_3tao10event_loop21EventLoopWindowTargetINtBd_7MessageBY_EEEE9call_once6vtableCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry19handle_user_messageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvCs8R8mn8RFX1o_17tauri_runtime_wry18make_event_handlerNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCINvMse_NtBX_3appNtB1I_3App28make_run_event_loop_callbackNCNvMsh_B1I_INtB1I_7BuilderINtB4_3WryBV_EE3run0E0E0CsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvMs_NtNtNtCs6Ra9zdR1Jvr_3tao13platform_impl8platform10event_loopINtB5_9EventLoopINtCs8R8mn8RFX1o_17tauri_runtime_wry7MessageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEE3runNCINvB1m_18make_event_handlerB21_NCINvMse_NtB23_3appNtB3r_3App28make_run_event_loop_callbackNCNvMsh_B3r_INtB3r_7BuilderINtB1m_3WryB21_EE3run0E0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvXsB_Cs8R8mn8RFX1o_17tauri_runtime_wryINtB6_3WryNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEINtCsdIRQVhCy5M8_13tauri_runtime7RuntimeBN_E3runNCINvMse_NtBP_3appNtB2n_3App28make_run_event_loop_callbackNCNvMsh_B2n_INtB2n_7BuilderBD_E3run0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMsh_NtCs6fc7xuDoSbU_5tauri3appINtB5_7BuilderINtCs8R8mn8RFX1o_17tauri_runtime_wry3WryNtB7_16EventLoopMessageEE3runCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvCsjGy62IPfNQ2_13clipper_shell4main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceFEuuECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvNtCs8ZKwes1zzDd_3std2rt10lang_startuE0CsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvNtCs8ZKwes1zzDd_3std2rt19lang_start_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+5.50K leaked over 8 calls from:
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d81f2f92
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d8146396
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    _RNvMsr_NtCsaX3f35dlVL4_4glib6objectNtB5_6Object12new_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtNtCslyNSdW0eHv3_10webkit2gtk4auto8web_viewNtB5_14WebViewBuilder5build
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtCs3BD42JghIzV_3wry9webkitgtkNtB5_12InnerWebView14create_webview
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry14create_webviewNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry13create_windowNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCNvMNtNtBQ_7manager4menuINtB1x_11MenuManagerINtB2_3WryBO_EE36prepare_window_menu_creation_handler0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNSNvYNCINvMs2_Cs8R8mn8RFX1o_17tauri_runtime_wryINtBd_7ContextNtCs6fc7xuDoSbU_5tauri16EventLoopMessageE13create_windowNCNvMNtNtB10_7manager4menuINtB1X_11MenuManagerINtBd_3WryBY_EE36prepare_window_menu_creation_handler0Es_0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTRINtNtCs6Ra9zdR1Jvr_3tao10event_loop21EventLoopWindowTargetINtBd_7MessageBY_EEEE9call_once6vtableCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry19handle_user_messageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvCs8R8mn8RFX1o_17tauri_runtime_wry18make_event_handlerNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCINvMse_NtBX_3appNtB1I_3App28make_run_event_loop_callbackNCNvMsh_B1I_INtB1I_7BuilderINtB4_3WryBV_EE3run0E0E0CsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvMs_NtNtNtCs6Ra9zdR1Jvr_3tao13platform_impl8platform10event_loopINtB5_9EventLoopINtCs8R8mn8RFX1o_17tauri_runtime_wry7MessageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEE3runNCINvB1m_18make_event_handlerB21_NCINvMse_NtB23_3appNtB3r_3App28make_run_event_loop_callbackNCNvMsh_B3r_INtB3r_7BuilderINtB1m_3WryB21_EE3run0E0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvXsB_Cs8R8mn8RFX1o_17tauri_runtime_wryINtB6_3WryNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEINtCsdIRQVhCy5M8_13tauri_runtime7RuntimeBN_E3runNCINvMse_NtBP_3appNtB2n_3App28make_run_event_loop_callbackNCNvMsh_B2n_INtB2n_7BuilderBD_E3run0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMsh_NtCs6fc7xuDoSbU_5tauri3appINtB5_7BuilderINtCs8R8mn8RFX1o_17tauri_runtime_wry3WryNtB7_16EventLoopMessageEE3runCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvCsjGy62IPfNQ2_13clipper_shell4main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceFEuuECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvNtCs8ZKwes1zzDd_3std2rt10lang_startuE0CsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvNtCs8ZKwes1zzDd_3std2rt19lang_start_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+4.03K leaked over 56 calls from:
+    g_closure_new_simple
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_cclosure_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_signal_connect_data
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d6cf08ea
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d81f2f92
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d8146396
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    _RNvMsr_NtCsaX3f35dlVL4_4glib6objectNtB5_6Object12new_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtNtCslyNSdW0eHv3_10webkit2gtk4auto8web_viewNtB5_14WebViewBuilder5build
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtCs3BD42JghIzV_3wry9webkitgtkNtB5_12InnerWebView14create_webview
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry14create_webviewNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry13create_windowNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCNvMNtNtBQ_7manager4menuINtB1x_11MenuManagerINtB2_3WryBO_EE36prepare_window_menu_creation_handler0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNSNvYNCINvMs2_Cs8R8mn8RFX1o_17tauri_runtime_wryINtBd_7ContextNtCs6fc7xuDoSbU_5tauri16EventLoopMessageE13create_windowNCNvMNtNtB10_7manager4menuINtB1X_11MenuManagerINtBd_3WryBY_EE36prepare_window_menu_creation_handler0Es_0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTRINtNtCs6Ra9zdR1Jvr_3tao10event_loop21EventLoopWindowTargetINtBd_7MessageBY_EEEE9call_once6vtableCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry19handle_user_messageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvCs8R8mn8RFX1o_17tauri_runtime_wry18make_event_handlerNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCINvMse_NtBX_3appNtB1I_3App28make_run_event_loop_callbackNCNvMsh_B1I_INtB1I_7BuilderINtB4_3WryBV_EE3run0E0E0CsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvMs_NtNtNtCs6Ra9zdR1Jvr_3tao13platform_impl8platform10event_loopINtB5_9EventLoopINtCs8R8mn8RFX1o_17tauri_runtime_wry7MessageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEE3runNCINvB1m_18make_event_handlerB21_NCINvMse_NtB23_3appNtB3r_3App28make_run_event_loop_callbackNCNvMsh_B3r_INtB3r_7BuilderINtB1m_3WryB21_EE3run0E0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvXsB_Cs8R8mn8RFX1o_17tauri_runtime_wryINtB6_3WryNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEINtCsdIRQVhCy5M8_13tauri_runtime7RuntimeBN_E3runNCINvMse_NtBP_3appNtB2n_3App28make_run_event_loop_callbackNCNvMsh_B2n_INtB2n_7BuilderBD_E3run0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMsh_NtCs6fc7xuDoSbU_5tauri3appINtB5_7BuilderINtCs8R8mn8RFX1o_17tauri_runtime_wry3WryNtB7_16EventLoopMessageEE3runCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvCsjGy62IPfNQ2_13clipper_shell4main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceFEuuECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvNtCs8ZKwes1zzDd_3std2rt10lang_startuE0CsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvNtCs8ZKwes1zzDd_3std2rt19lang_start_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+2.94K leaked over 16 calls from:
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_valist
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d6cf0914
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d81f2f92
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d8146396
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    _RNvMsr_NtCsaX3f35dlVL4_4glib6objectNtB5_6Object12new_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtNtCslyNSdW0eHv3_10webkit2gtk4auto8web_viewNtB5_14WebViewBuilder5build
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtCs3BD42JghIzV_3wry9webkitgtkNtB5_12InnerWebView14create_webview
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry14create_webviewNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry13create_windowNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCNvMNtNtBQ_7manager4menuINtB1x_11MenuManagerINtB2_3WryBO_EE36prepare_window_menu_creation_handler0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNSNvYNCINvMs2_Cs8R8mn8RFX1o_17tauri_runtime_wryINtBd_7ContextNtCs6fc7xuDoSbU_5tauri16EventLoopMessageE13create_windowNCNvMNtNtB10_7manager4menuINtB1X_11MenuManagerINtBd_3WryBY_EE36prepare_window_menu_creation_handler0Es_0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTRINtNtCs6Ra9zdR1Jvr_3tao10event_loop21EventLoopWindowTargetINtBd_7MessageBY_EEEE9call_once6vtableCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry19handle_user_messageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvCs8R8mn8RFX1o_17tauri_runtime_wry18make_event_handlerNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCINvMse_NtBX_3appNtB1I_3App28make_run_event_loop_callbackNCNvMsh_B1I_INtB1I_7BuilderINtB4_3WryBV_EE3run0E0E0CsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvMs_NtNtNtCs6Ra9zdR1Jvr_3tao13platform_impl8platform10event_loopINtB5_9EventLoopINtCs8R8mn8RFX1o_17tauri_runtime_wry7MessageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEE3runNCINvB1m_18make_event_handlerB21_NCINvMse_NtB23_3appNtB3r_3App28make_run_event_loop_callbackNCNvMsh_B3r_INtB3r_7BuilderINtB1m_3WryB21_EE3run0E0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvXsB_Cs8R8mn8RFX1o_17tauri_runtime_wryINtB6_3WryNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEINtCsdIRQVhCy5M8_13tauri_runtime7RuntimeBN_E3runNCINvMse_NtBP_3appNtB2n_3App28make_run_event_loop_callbackNCNvMsh_B2n_INtB2n_7BuilderBD_E3run0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMsh_NtCs6fc7xuDoSbU_5tauri3appINtB5_7BuilderINtCs8R8mn8RFX1o_17tauri_runtime_wry3WryNtB7_16EventLoopMessageEE3runCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvCsjGy62IPfNQ2_13clipper_shell4main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceFEuuECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvNtCs8ZKwes1zzDd_3std2rt10lang_startuE0CsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvNtCs8ZKwes1zzDd_3std2rt19lang_start_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+2.75K leaked over 24 calls from:
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d6d56cee
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d81f2f92
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d8146396
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    _RNvMsr_NtCsaX3f35dlVL4_4glib6objectNtB5_6Object12new_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtNtCslyNSdW0eHv3_10webkit2gtk4auto8web_viewNtB5_14WebViewBuilder5build
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtCs3BD42JghIzV_3wry9webkitgtkNtB5_12InnerWebView14create_webview
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry14create_webviewNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry13create_windowNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCNvMNtNtBQ_7manager4menuINtB1x_11MenuManagerINtB2_3WryBO_EE36prepare_window_menu_creation_handler0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNSNvYNCINvMs2_Cs8R8mn8RFX1o_17tauri_runtime_wryINtBd_7ContextNtCs6fc7xuDoSbU_5tauri16EventLoopMessageE13create_windowNCNvMNtNtB10_7manager4menuINtB1X_11MenuManagerINtBd_3WryBY_EE36prepare_window_menu_creation_handler0Es_0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTRINtNtCs6Ra9zdR1Jvr_3tao10event_loop21EventLoopWindowTargetINtBd_7MessageBY_EEEE9call_once6vtableCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry19handle_user_messageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvCs8R8mn8RFX1o_17tauri_runtime_wry18make_event_handlerNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCINvMse_NtBX_3appNtB1I_3App28make_run_event_loop_callbackNCNvMsh_B1I_INtB1I_7BuilderINtB4_3WryBV_EE3run0E0E0CsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvMs_NtNtNtCs6Ra9zdR1Jvr_3tao13platform_impl8platform10event_loopINtB5_9EventLoopINtCs8R8mn8RFX1o_17tauri_runtime_wry7MessageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEE3runNCINvB1m_18make_event_handlerB21_NCINvMse_NtB23_3appNtB3r_3App28make_run_event_loop_callbackNCNvMsh_B3r_INtB3r_7BuilderINtB1m_3WryB21_EE3run0E0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvXsB_Cs8R8mn8RFX1o_17tauri_runtime_wryINtB6_3WryNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEINtCsdIRQVhCy5M8_13tauri_runtime7RuntimeBN_E3runNCINvMse_NtBP_3appNtB2n_3App28make_run_event_loop_callbackNCNvMsh_B2n_INtB2n_7BuilderBD_E3run0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMsh_NtCs6fc7xuDoSbU_5tauri3appINtB5_7BuilderINtCs8R8mn8RFX1o_17tauri_runtime_wry3WryNtB7_16EventLoopMessageEE3runCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvCsjGy62IPfNQ2_13clipper_shell4main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceFEuuECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvNtCs8ZKwes1zzDd_3std2rt10lang_startuE0CsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvNtCs8ZKwes1zzDd_3std2rt19lang_start_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+2.30K leaked over 16 calls from:
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_valist
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    gtk_adjustment_new
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6cf6b6b
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90dcf0335f
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03b97
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d81f2f92
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d8146396
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    _RNvMsr_NtCsaX3f35dlVL4_4glib6objectNtB5_6Object12new_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtNtCslyNSdW0eHv3_10webkit2gtk4auto8web_viewNtB5_14WebViewBuilder5build
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtCs3BD42JghIzV_3wry9webkitgtkNtB5_12InnerWebView14create_webview
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry14create_webviewNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry13create_windowNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCNvMNtNtBQ_7manager4menuINtB1x_11MenuManagerINtB2_3WryBO_EE36prepare_window_menu_creation_handler0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNSNvYNCINvMs2_Cs8R8mn8RFX1o_17tauri_runtime_wryINtBd_7ContextNtCs6fc7xuDoSbU_5tauri16EventLoopMessageE13create_windowNCNvMNtNtB10_7manager4menuINtB1X_11MenuManagerINtBd_3WryBY_EE36prepare_window_menu_creation_handler0Es_0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTRINtNtCs6Ra9zdR1Jvr_3tao10event_loop21EventLoopWindowTargetINtBd_7MessageBY_EEEE9call_once6vtableCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry19handle_user_messageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvCs8R8mn8RFX1o_17tauri_runtime_wry18make_event_handlerNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCINvMse_NtBX_3appNtB1I_3App28make_run_event_loop_callbackNCNvMsh_B1I_INtB1I_7BuilderINtB4_3WryBV_EE3run0E0E0CsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvMs_NtNtNtCs6Ra9zdR1Jvr_3tao13platform_impl8platform10event_loopINtB5_9EventLoopINtCs8R8mn8RFX1o_17tauri_runtime_wry7MessageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEE3runNCINvB1m_18make_event_handlerB21_NCINvMse_NtB23_3appNtB3r_3App28make_run_event_loop_callbackNCNvMsh_B3r_INtB3r_7BuilderINtB1m_3WryB21_EE3run0E0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvXsB_Cs8R8mn8RFX1o_17tauri_runtime_wryINtB6_3WryNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEINtCsdIRQVhCy5M8_13tauri_runtime7RuntimeBN_E3runNCINvMse_NtBP_3appNtB2n_3App28make_run_event_loop_callbackNCNvMsh_B2n_INtB2n_7BuilderBD_E3run0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMsh_NtCs6fc7xuDoSbU_5tauri3appINtB5_7BuilderINtCs8R8mn8RFX1o_17tauri_runtime_wry3WryNtB7_16EventLoopMessageEE3runCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvCsjGy62IPfNQ2_13clipper_shell4main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceFEuuECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvNtCs8ZKwes1zzDd_3std2rt10lang_startuE0CsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvNtCs8ZKwes1zzDd_3std2rt19lang_start_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+2.30K leaked over 32 calls from:
+    g_closure_new_simple
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_cclosure_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_signal_connect_data
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    gtk_text_view_set_buffer
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6cfa712
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6cfced3
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6cf66ed
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90dcf0335f
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03b97
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d81f2f92
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d8146396
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    _RNvMsr_NtCsaX3f35dlVL4_4glib6objectNtB5_6Object12new_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtNtCslyNSdW0eHv3_10webkit2gtk4auto8web_viewNtB5_14WebViewBuilder5build
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtCs3BD42JghIzV_3wry9webkitgtkNtB5_12InnerWebView14create_webview
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry14create_webviewNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry13create_windowNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCNvMNtNtBQ_7manager4menuINtB1x_11MenuManagerINtB2_3WryBO_EE36prepare_window_menu_creation_handler0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNSNvYNCINvMs2_Cs8R8mn8RFX1o_17tauri_runtime_wryINtBd_7ContextNtCs6fc7xuDoSbU_5tauri16EventLoopMessageE13create_windowNCNvMNtNtB10_7manager4menuINtB1X_11MenuManagerINtBd_3WryBY_EE36prepare_window_menu_creation_handler0Es_0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTRINtNtCs6Ra9zdR1Jvr_3tao10event_loop21EventLoopWindowTargetINtBd_7MessageBY_EEEE9call_once6vtableCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry19handle_user_messageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvCs8R8mn8RFX1o_17tauri_runtime_wry18make_event_handlerNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCINvMse_NtBX_3appNtB1I_3App28make_run_event_loop_callbackNCNvMsh_B1I_INtB1I_7BuilderINtB4_3WryBV_EE3run0E0E0CsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvMs_NtNtNtCs6Ra9zdR1Jvr_3tao13platform_impl8platform10event_loopINtB5_9EventLoopINtCs8R8mn8RFX1o_17tauri_runtime_wry7MessageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEE3runNCINvB1m_18make_event_handlerB21_NCINvMse_NtB23_3appNtB3r_3App28make_run_event_loop_callbackNCNvMsh_B3r_INtB3r_7BuilderINtB1m_3WryB21_EE3run0E0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvXsB_Cs8R8mn8RFX1o_17tauri_runtime_wryINtB6_3WryNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEINtCsdIRQVhCy5M8_13tauri_runtime7RuntimeBN_E3runNCINvMse_NtBP_3appNtB2n_3App28make_run_event_loop_callbackNCNvMsh_B2n_INtB2n_7BuilderBD_E3run0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMsh_NtCs6fc7xuDoSbU_5tauri3appINtB5_7BuilderINtCs8R8mn8RFX1o_17tauri_runtime_wry3WryNtB7_16EventLoopMessageEE3runCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvCsjGy62IPfNQ2_13clipper_shell4main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceFEuuECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvNtCs8ZKwes1zzDd_3std2rt10lang_startuE0CsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvNtCs8ZKwes1zzDd_3std2rt19lang_start_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+2.30K leaked over 32 calls from:
+    g_closure_new_simple
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_cclosure_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_signal_connect_data
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d6b80dee
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90dcf03bb9
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_valist
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d6cf0914
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d81f2f92
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d8146396
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    _RNvMsr_NtCsaX3f35dlVL4_4glib6objectNtB5_6Object12new_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtNtCslyNSdW0eHv3_10webkit2gtk4auto8web_viewNtB5_14WebViewBuilder5build
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtCs3BD42JghIzV_3wry9webkitgtkNtB5_12InnerWebView14create_webview
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry14create_webviewNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry13create_windowNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCNvMNtNtBQ_7manager4menuINtB1x_11MenuManagerINtB2_3WryBO_EE36prepare_window_menu_creation_handler0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNSNvYNCINvMs2_Cs8R8mn8RFX1o_17tauri_runtime_wryINtBd_7ContextNtCs6fc7xuDoSbU_5tauri16EventLoopMessageE13create_windowNCNvMNtNtB10_7manager4menuINtB1X_11MenuManagerINtBd_3WryBY_EE36prepare_window_menu_creation_handler0Es_0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTRINtNtCs6Ra9zdR1Jvr_3tao10event_loop21EventLoopWindowTargetINtBd_7MessageBY_EEEE9call_once6vtableCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry19handle_user_messageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvCs8R8mn8RFX1o_17tauri_runtime_wry18make_event_handlerNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCINvMse_NtBX_3appNtB1I_3App28make_run_event_loop_callbackNCNvMsh_B1I_INtB1I_7BuilderINtB4_3WryBV_EE3run0E0E0CsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvMs_NtNtNtCs6Ra9zdR1Jvr_3tao13platform_impl8platform10event_loopINtB5_9EventLoopINtCs8R8mn8RFX1o_17tauri_runtime_wry7MessageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEE3runNCINvB1m_18make_event_handlerB21_NCINvMse_NtB23_3appNtB3r_3App28make_run_event_loop_callbackNCNvMsh_B3r_INtB3r_7BuilderINtB1m_3WryB21_EE3run0E0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvXsB_Cs8R8mn8RFX1o_17tauri_runtime_wryINtB6_3WryNtCs6fc7xuDoSbU_5tauri16EventLoopMessageEINtCsdIRQVhCy5M8_13tauri_runtime7RuntimeBN_E3runNCINvMse_NtBP_3appNtB2n_3App28make_run_event_loop_callbackNCNvMsh_B2n_INtB2n_7BuilderBD_E3run0E0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMsh_NtCs6fc7xuDoSbU_5tauri3appINtB5_7BuilderINtCs8R8mn8RFX1o_17tauri_runtime_wry3WryNtB7_16EventLoopMessageEE3runCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvCsjGy62IPfNQ2_13clipper_shell4main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvNtNtCs8ZKwes1zzDd_3std3sys9backtrace28___rust_begin_short_backtraceFEuuECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvNtCs8ZKwes1zzDd_3std2rt10lang_startuE0CsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvNtCs8ZKwes1zzDd_3std2rt19lang_start_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    main
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+1.73K leaked over 24 calls from:
+    g_closure_new_simple
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_cclosure_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_signal_connect_data
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d6cfa517
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6cfced3
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90d6cf66ed
+      in /lib/x86_64-linux-gnu/libgtk-3.so.0
+    0x7b90dcf0335f
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03b97
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90d81f2f92
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    0x7b90d8146396
+      in /lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0
+    g_type_create_instance
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    0x7b90dcf03a63
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    g_object_new_with_properties
+      in /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+    _RNvMsr_NtCsaX3f35dlVL4_4glib6objectNtB5_6Object12new_internal
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtNtCslyNSdW0eHv3_10webkit2gtk4auto8web_viewNtB5_14WebViewBuilder5build
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNvMs0_NtCs3BD42JghIzV_3wry9webkitgtkNtB5_12InnerWebView14create_webview
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry14create_webviewNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry13create_windowNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCNvMNtNtBQ_7manager4menuINtB1x_11MenuManagerINtB2_3WryBO_EE36prepare_window_menu_creation_handler0ECsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNSNvYNCINvMs2_Cs8R8mn8RFX1o_17tauri_runtime_wryINtBd_7ContextNtCs6fc7xuDoSbU_5tauri16EventLoopMessageE13create_windowNCNvMNtNtB10_7manager4menuINtB1X_11MenuManagerINtBd_3WryBY_EE36prepare_window_menu_creation_handler0Es_0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTRINtNtCs6Ra9zdR1Jvr_3tao10event_loop21EventLoopWindowTargetINtBd_7MessageBY_EEEE9call_once6vtableCsjGy62IPfNQ2_13clipper_shell
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RINvCs8R8mn8RFX1o_17tauri_runtime_wry19handle_user_messageNtCs6fc7xuDoSbU_5tauri16EventLoopMessageECsjGy62IPfNQ2_13clipper_shell.llvm.6598338600956153443
+      in /home/nick/vms/clipper-0b/build-0c-ht/shell/clipper-shell.bin
+    _RNCINvCs8R8mn8RFX1o_17tauri_runtime_wry18make_event_handlerNtCs6fc7xuDoSbU_5tauri16EventLoopMessageNCINvMse_NtBX_3appNtB1I_3App28make_run_event_loop_callback

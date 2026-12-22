@@ -216,9 +216,37 @@ alive. What leaks is allocated inside WebKit's own construction of each view (fr
 
 At this rate the leak is about 0.3 MiB over a two-hour soak's 12 cycles (under 0.3% of the shell), so it does not
 explain soak 3's heap rise of 2.7 MiB; that comes from the rest of each cycle (switches, benchmarks,
-reconnects), not yet profiled. That the allocations originate in an upstream library does not exempt them from
-D27: it is upstream report material (a standalone WebKitGTK reproducer is the next step) and a cost the product
-pays either way.
+reconnects), profiled below. That the allocations originate in an upstream library does not exempt them from
+D27; it is a cost the product pays either way. A standalone reproducer (plain GTK3 + WebKitGTK 2.52.6, no Tauri;
+branch `spike/00c-webkit-leak-repro`, 5fd2181, Codex) reproduces about 22 KiB per view and places it in
+`KeyBindingTranslator`'s internal `GtkTextView`, which GTK3 dispose never unparents. Unparenting it before destroy
+takes the 180-window heaptrack differential from +3.4 MB to −910 bytes. That suggests both an upstream fix and a
+shell-side workaround, neither yet built. The DRAFT upstream report is not filed.
+
+**Heap: the soak cycle's rise is tao's redraw queue (Tauri's windowing layer), not WebKit.** Two soak workloads
+under heaptrack on the vdesk, 4 and 12 cycles of 300 s (same build, `--backtests-per-cycle 0 --no-paper`, 10 s
+benchmarks; identical event counts per cycle), differenced 12 − 4: +2.14 MiB over 8 cycles (273 KiB per cycle), of
+which 2.0 MiB is 3,904 allocations from crossbeam's channel send under tao's GTK `draw` handler
+(`tao::platform_impl::platform::window::WindowId` send ← `connect_draw` closure). tao 0.37.3's Linux event loop
+(`event_loop.rs`) sends every window's draw signal into an unbounded channel and takes at most one id per loop
+iteration (`draws.try_recv()` in `EventState::DrawQueue`), so while charts animate, the backlog grows without
+bound: about 120,000 pending ids (31-slot blocks of 504 bytes). Upstream tao `dev` has the same code; no upstream
+issue was found. **With a patch that drains and coalesces the queue** (`evidence/issue-11/soak-heap/
+tao-0.37.3-drain-draws.patch`, a scratch build; the shell's sources are unchanged), the same pair gives +0.17 MiB
+over 8 cycles (about 21 KiB per cycle, i.e. the WebKit per-window leak above, one transient window per cycle).
+
+| heaptrack, total leaked at exit | 4 cycles | 12 cycles | 12 − 4 | per cycle |
+|---|---:|---:|---:|---:|
+| tao 0.37.3 (shipped) | 5.82 MiB | 7.96 MiB | +2.14 MiB | 273 KiB |
+| tao + drain patch | 4.90 MiB | 5.07 MiB | +0.17 MiB | 21 KiB |
+
+A standalone tao reproducer (no Clipper, no WebKit; branch `spike/00c-tao-draw-repro`, Codex) measures the
+private queue directly: unpatched, it reached 3,712 queued ids after 55 s with `ControlFlow::Poll` and 10,621 after
+60 s with `Wait`; patched, it was 0 at every draw-phase boundary. For D27 this is a real, unbounded heap growth in the shipped
+shell, roughly 3.3 MiB over a two-hour soak at this rate and proportional to animation time. The rate on the
+real desktop (165 Hz, GPU) is unmeasured and likely higher. Options: vendor the patch via `[patch.crates-io]` for
+0C (a maintainer decision: it changes a pinned dependency), report it upstream (a DRAFT is in the tao reproducer's
+README), or both. Evidence: `evidence/issue-11/soak-heap/`.
 
 ### Shell and GPU-process crashes (#12, 2026-12-21, vdesk with the GPU; diagnostic)
 
