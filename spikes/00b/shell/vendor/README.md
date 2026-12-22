@@ -10,7 +10,9 @@ applied: `tao-0.37.3-drain-draws.patch`. The patch is wired in through `[patch.c
 draw phase takes only one id per loop iteration. While charts animate, the backlog grows without bound: about
 2 MiB of shell heap per 40 minutes in the vdesk soak, the main part of the D27 heap rise. The patch drains the
 channel and delivers one `RedrawRequested` per distinct window per draw phase. That is the coalescing tao's own
-`RedrawRequested` documentation describes. Evidence: `spikes/00c/README.md` ("Heap: the soak cycle's rise is tao's
+`RedrawRequested` documentation describes. Behaviour is unchanged for this shell: on Linux, Tauri 2.12 does nothing on
+`RedrawRequested` (tauri-runtime-wry 2.12.5 handles it only under `#[cfg(windows)]`), so the patch only stops
+the queue from growing. Evidence: `spikes/00c/README.md` ("Heap: the soak cycle's rise is tao's
 redraw queue"), `spikes/00c/evidence/issue-11/soak-heap/`, and the standalone reproducer on branch
 `spike/00c-tao-draw-repro`.
 
