@@ -34,7 +34,8 @@ def indicator_rows(d: dict) -> dict:
             cols.append((name, vals))
     rows = [{"time": iso(t), **{name: vals[i] for name, vals in cols}} for i, t in enumerate(d["t"])]
     return {"symbol": d["symbol"], "timeframe": d["timeframe"], "computed_by": d["computed_by"],
-            "indicators": [{"id": i["id"], "pane": i["pane"], "lines": list(i["lines"])} for i in d["indicators"]],
+            "indicators": [{"id": i["id"], "pane": i["pane"], "lines": list(i["lines"]),
+                            **{k: i[k] for k in ("anchor", "estimate") if k in i}} for i in d["indicators"]],
             "bar_index_range": [d["start_index"], d["end_index"]], "rows": rows,
             "synthetic": not d["provenance"]["real_market_data"]}
 

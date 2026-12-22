@@ -169,7 +169,9 @@ def main() -> int:
     @server.tool()
     def get_indicators(symbol: str, timeframe: str, spec: str, count: int = 50, end_index: int | None = None) -> dict:
         """Indicator values computed by the Clipper service, exactly as the chart draws them; newest last.
-        spec: comma-separated kind[:params], e.g. "ema:20,sma:200,bb:20:2,rsi:14,macd:12:26:9,atr:14".
+        spec: comma-separated kind[:params], e.g. "ema:20,sma:200,bb:20:2,rsi:14,macd:12:26:9,atr:14", and D37's
+        "rmi:14:5,vwap,vdelta,cvd". vwap and cvd reset at the session start (UTC day on the synthetic data);
+        vdelta and cvd are estimates from bars (their "estimate" field says so), not measured volume delta.
         Values are null during an indicator's warm-up. At most 2000 rows."""
         return market_call("indicators", market.indicator_rows, symbol=symbol, timeframe=timeframe, spec=spec,
                            count=count, end=end_index)
@@ -216,6 +218,29 @@ def main() -> int:
         """Replace a chart's indicators, e.g. ["ema:20", "bb:20:2", "rsi:14", "macd:12:26:9"]; [] clears them.
         Values are computed by the service; get_indicators returns the same numbers the chart draws."""
         return change(chart_id, expected_revision, indicators=indicators)
+
+    # ---- D37 prototype: drawings belong to a symbol and show in every window on it, on any timeframe.
+    @server.tool()
+    def list_drawings(symbol: str) -> dict:
+        """The drawings on a symbol (trend, ray, hline, rect), each with points [{t: unix seconds, p: price}],
+        style and revision. Read this before changing a drawing: changes need its revision."""
+        return ws_call("GET", f"/v1/workspace/drawings?symbol={symbol}")
+
+    @server.tool()
+    def create_drawing(symbol: str, kind: str, points: list[dict], color: str = "#2962ff", width: int = 2) -> dict:
+        """Draw on a symbol's charts. kind: trend (2 points), ray (2 points, extends past the second), hline
+        (1 point; only its price matters) or rect (2 opposite corners). points: [{"t": unix seconds, "p": price}].
+        color #rrggbb, width 1..6. Open windows on the symbol show it at once."""
+        return ws_call("POST", "/v1/workspace/drawings",
+                       {"symbol": symbol, "kind": kind, "points": points, "style": {"color": color, "width": width}})
+
+    @server.tool()
+    def change_drawing(drawing_id: str, expected_revision: int, points: list[dict] | None = None,
+                       color: str | None = None, width: int | None = None, delete: bool = False) -> dict:
+        """Move, restyle or delete a drawing. A stale expected_revision returns conflict with the current drawing."""
+        style = {k: v for k, v in (("color", color), ("width", width)) if v is not None} or None
+        return ws_call("POST", f"/v1/workspace/drawings/{drawing_id}",
+                       {"expected_revision": expected_revision, "points": points, "style": style, "delete": delete})
 
     @server.tool()
     def set_chart_type(chart_type: str, expected_revision: int, chart_id: str = "main") -> dict:
