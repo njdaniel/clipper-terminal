@@ -14,6 +14,7 @@ import sys
 
 from gi.repository import Gio, GLib
 
+print("portal-stub: started, pid", os.getpid(), flush=True)
 run = os.environ.get("XDG_RUNTIME_DIR", "")
 addr_file = os.path.join(run, "dbus.addr")
 addr = os.environ.get("DBUS_SESSION_BUS_ADDRESS", "")
@@ -56,7 +57,16 @@ def on_name(conn, name):
 
 
 def on_lost(conn, name):
-    sys.exit("portal-stub: could not own " + name)
+    # SystemExit raised inside a GLib callback can be swallowed without output, so report and exit explicitly.
+    owner = ""
+    if conn is not None:
+        try:
+            owner = conn.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                                   "GetNameOwner", GLib.Variant("(s)", (name,)), None, 0, 2000, None)[0]
+        except GLib.Error as e:
+            owner = e.message
+    print("portal-stub: could not own", name, "owner:", owner or "none", file=sys.stderr, flush=True)
+    os._exit(1)
 
 
 Gio.bus_own_name(Gio.BusType.SESSION, "org.freedesktop.portal.Desktop", Gio.BusNameOwnerFlags.DO_NOT_QUEUE,
