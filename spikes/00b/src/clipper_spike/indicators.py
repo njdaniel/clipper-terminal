@@ -3,6 +3,7 @@
 Indicators are computed in the service, not the webview, so an agent over MCP and the chart see the same numbers
 (overview §3, claude-review-2 P1-D5). Each series is computed once over all fixture bars and cached; a request
 slices [start, end). Values before an indicator's warm-up are None. Throwaway prototype code (0C), not Epic 07.
+D37 adds RMI, session VWAP, and bar-estimated volume delta and cumulative delta (labelled as estimates).
 """
 import functools
 import math
@@ -19,7 +20,23 @@ KINDS = {
     "rsi": ((14,), "own", ("rsi",)),
     "macd": ((12, 26, 9), "own", ("macd", "signal", "hist")),
     "atr": ((14,), "own", ("atr",)),
+    # D37 (alpha charting): RMI, VWAP, volume delta and cumulative volume delta
+    "rmi": ((14, 5), "own", ("rmi",)),
+    "vwap": ((), "price", ("vwap",)),
+    "vdelta": ((), "own", ("delta",)),
+    "cvd": ((), "own", ("cvd",)),
 }
+# Lines drawn as histograms instead of lines (the chart reads this from each response).
+HISTOGRAM_LINES = {("macd", "hist"), ("vdelta", "delta")}
+# VWAP and CVD reset at each session start. The fixtures trade 24/7 (fixtures.provenance "session"), so the
+# session here is the UTC calendar day; real data will anchor at its calendar's regular-hours open (D37, Epic 03).
+SESSION_ANCHOR = "utc_day"
+# Volume delta from bars alone is an estimate (D37): the bar's volume split by where it closed in its range,
+# delta = volume * ((close - low) - (high - close)) / (high - low), 0 for a bar with no range.
+# True delta needs trades classified by aggressor side; this series never claims to be that.
+DELTA_ESTIMATE = {"measured": False, "method": "close_location_bar_estimate",
+                  "formula": "volume * ((close - low) - (high - close)) / (high - low)",
+                  "note": "estimate from OHLCV bars; true volume delta needs trade-level data"}
 
 
 class SpecError(ValueError):
@@ -125,7 +142,60 @@ def full(symbol: str, timeframe: str, kind: str, params: tuple) -> dict:
     if kind == "atr":
         tr = [h[0] - l[0]] + [max(h[i] - l[i], abs(h[i] - c[i - 1]), abs(l[i] - c[i - 1])) for i in range(1, len(c))]
         return {"atr": _wilder(tr, params[0], 0)}
+    if kind == "rmi":
+        return {"rmi": _rmi(c, int(params[0]), int(params[1]))}
+    if kind == "vwap":
+        return {"vwap": _vwap(t, h, l, c, v)}
+    if kind == "vdelta":
+        return {"delta": _delta_estimate(h, l, c, v)}
+    if kind == "cvd":
+        return {"cvd": _session_cumsum(t, _delta_estimate(h, l, c, v))}
     raise SpecError(kind)
+
+
+def _rmi(c: list, n: int, m: int) -> list:
+    """Relative Momentum Index: RSI with the one-bar change replaced by the change over m bars,
+    Wilder-smoothed over n, i.e. 100 * up / (up + down). First value at index m + n - 1."""
+    up = [0.0] * len(c)
+    dn = [0.0] * len(c)
+    for i in range(m, len(c)):
+        d = c[i] - c[i - m]
+        up[i], dn[i] = max(0.0, d), max(0.0, -d)
+    au, ad = _wilder(up, n, m), _wilder(dn, n, m)
+    return [None if u is None else (50.0 if u + d == 0 else 100.0 * u / (u + d)) for u, d in zip(au, ad)]
+
+
+def session_ids(t: list) -> list:
+    """Session of each bar under SESSION_ANCHOR (the UTC day)."""
+    return [x // 86400 for x in t]
+
+
+def _vwap(t: list, h: list, l: list, c: list, v: list) -> list:
+    """Session-anchored VWAP of the typical price (h + l + c) / 3, reset at each session start.
+    Before any volume in the session the value is the typical price itself."""
+    out, sid, pv, vv = [None] * len(c), None, 0.0, 0.0
+    for i, s in enumerate(session_ids(t)):
+        if s != sid:
+            sid, pv, vv = s, 0.0, 0.0
+        tp = (h[i] + l[i] + c[i]) / 3
+        pv += tp * v[i]
+        vv += v[i]
+        out[i] = pv / vv if vv > 0 else tp
+    return out
+
+
+def _delta_estimate(h: list, l: list, c: list, v: list) -> list:
+    return [0.0 if h[i] == l[i] else v[i] * ((c[i] - l[i]) - (h[i] - c[i])) / (h[i] - l[i]) for i in range(len(c))]
+
+
+def _session_cumsum(t: list, xs: list) -> list:
+    out, sid, acc = [None] * len(xs), None, 0.0
+    for i, s in enumerate(session_ids(t)):
+        if s != sid:
+            sid, acc = s, 0.0
+        acc += xs[i]
+        out[i] = acc
+    return out
 
 
 def _r(x):
@@ -141,8 +211,14 @@ def indicators(symbol: str, timeframe: str, count: int, end: int | None, spec_te
     out = []
     for kind, params in specs:
         lines = full(symbol, timeframe, kind, params)
-        out.append({"id": ":".join([kind, *map(str, params)]), "kind": kind, "params": list(params),
-                    "pane": KINDS[kind][1], "lines": {k: [_r(x) for x in vs[start:end]] for k, vs in lines.items()}})
+        item = {"id": ":".join([kind, *map(str, params)]), "kind": kind, "params": list(params),
+                "pane": KINDS[kind][1], "lines": {k: [_r(x) for x in vs[start:end]] for k, vs in lines.items()},
+                "line_types": {k: "histogram" if (kind, k) in HISTOGRAM_LINES else "line" for k in lines}}
+        if kind in ("vwap", "cvd"):
+            item["anchor"] = SESSION_ANCHOR
+        if kind in ("vdelta", "cvd"):
+            item["estimate"] = DELTA_ESTIMATE
+        out.append(item)
     return {"symbol": symbol, "timeframe": timeframe, "start_index": start, "end_index": end,
             "t": fixtures.series(symbol, timeframe)[0][start:end], "indicators": out,
             "computed_by": "service", "provenance": fixtures.provenance(symbol, timeframe)}
