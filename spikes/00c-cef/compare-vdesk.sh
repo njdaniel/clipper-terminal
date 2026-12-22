@@ -13,7 +13,7 @@ cycle=${5:-120}
 [[ ! -e $out ]]
 mkdir -p "$out"
 # Short socket paths; no credentials, config, cache, or existing service in this build.
-build=$(mktemp -d /tmp/cef2.XXXXXX)
+build=$(mktemp -d "${TMPDIR:-/tmp}/cef2.XXXXXX")
 chmod 700 "$build"
 mkdir -p "$build"/{shell,run,runtimes,home,sandbox/{state/clipper,config/clipper,data,cache}}
 chmod 700 "$build/run"
@@ -50,27 +50,28 @@ lavapipe=/usr/share/vulkan/icd.d/lvp_icd.json
 export VK_ICD_FILENAMES=$lavapipe
 export DBUS_SYSTEM_BUS_ADDRESS=unix:path=$build/run/no-system-bus VDESK_USE_XAUTH=1 PYTHONDONTWRITEBYTECODE=1
 unset WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS SESSION_MANAGER CLIPPER_HARNESS CLIPPER_SHELL_PAGE
-touch "$XAUTHORITY"
-xauth -f "$XAUTHORITY" add "$DISPLAY" MIT-MAGIC-COOKIE-1 "$(mcookie)"
 printf '%s\n' 'vdesk software rendering, not a check 10 result' > "$out/diagnostic.txt"
 printf 'runtime=%s\nDISPLAY=%s\nbuild=%s\norigin=%s\nduration=%s\ncycle=%s\n' "$runtime" "$DISPLAY" "$build" "$origin" "$duration" "$cycle" >> "$out/diagnostic.txt"
 printf 'LIBGL_ALWAYS_SOFTWARE=%s\n__EGL_VENDOR_LIBRARY_FILENAMES=%s\nVK_ICD_FILENAMES=%s\nWEBKIT_SKIA_ENABLE_CPU_RENDERING=%s\nWEBKIT_DISABLE_COMPOSITING_MODE=%s\nWEBKIT_DMABUF_RENDERER_FORCE_SHM=%s\nLANG=%s\nLC_ALL=%s\nLANGUAGE=%s\n' \
   "$LIBGL_ALWAYS_SOFTWARE" "$__EGL_VENDOR_LIBRARY_FILENAMES" "$VK_ICD_FILENAMES" \
   "${WEBKIT_SKIA_ENABLE_CPU_RENDERING:-unset}" "${WEBKIT_DISABLE_COMPOSITING_MODE:-unset}" "${WEBKIT_DMABUF_RENDERER_FORCE_SHM:-unset}" "$LANG" "$LC_ALL" "$LANGUAGE" >> "$out/diagnostic.txt"
-# Everything sharing the private desktop and bus is started inside one session.
-export VDESK_INNER=1
-exec dbus-run-session -- bash -s -- "$root" "$harness" "$build" "$binary" "$runtime" "$out" "$duration" "$cycle" "${modes[@]}" > "$out/session.log" 2>&1 <<'INNER'
+# vdesk starts and owns the private bus; join it after readiness.
+exec bash -s -- "$root" "$harness" "$build" "$binary" "$runtime" "$out" "$duration" "$cycle" "${modes[@]}" > "$out/session.log" 2>&1 <<'INNER'
 set -euo pipefail
 root=$1 harness=$2 build=$3 binary=$4 runtime=$5 out=$6 duration=$7 cycle=$8
 shift 8
 vp= sp= hp=
 cleanup() {
-  for pid in "$hp" "$sp" "$vp"; do
+  for pid in "$hp" "$sp"; do
     [[ -z $pid ]] || kill -TERM "$pid" 2>/dev/null || true
   done
-  for pid in "$hp" "$sp" "$vp"; do
+  for pid in "$hp" "$sp"; do
     [[ -z $pid ]] || wait "$pid" 2>/dev/null || true
   done
+  if [[ -n $vp ]]; then
+    kill -TERM -- "-$vp" 2>/dev/null || true
+    wait "$vp" 2>/dev/null || true
+  fi
   for filename in chart-reports.jsonl webview-headers.log shell-events.jsonl; do
     [[ ! -f $XDG_STATE_HOME/clipper/$filename ]] || cp "$XDG_STATE_HOME/clipper/$filename" "$out/"
   done
@@ -100,8 +101,10 @@ PY_SCOPE
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
-"$harness/vdesk/vdesk.sh" "$build" "$DISPLAY" > "$out/vdesk.log" 2>&1 & vp=$!
-for _ in $(seq 100); do xdpyinfo >/dev/null 2>&1 && break; kill -0 "$vp"; sleep .1; done
+setsid "$harness/vdesk/vdesk.sh" "$build" "$DISPLAY" > "$out/vdesk.log" 2>&1 & vp=$!
+for _ in $(seq 100); do grep -q '^vdesk ready on ' "$out/vdesk.log" && break; kill -0 "$vp"; sleep .1; done
+grep -q '^vdesk ready on ' "$out/vdesk.log"
+export DBUS_SESSION_BUS_ADDRESS=$(cat "$build/run/dbus.addr")
 xdpyinfo > "$out/xdpyinfo.txt"
 # Explicit runtime discovery isolation, even if installed packages exist on the host.
 PYTHONPATH="$root/../00b/src" "$build/dev-venv/bin/python" -B -c '

@@ -301,7 +301,7 @@ class Run:
                     signal.pidfd_send_signal(fd, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
-            return {"exit": proc.returncode, "webkit_left_after_10s": live,
+            return {"exit": proc.returncode, "helpers_left_after_10s": live, "webkit_left_after_10s": live,
                     "zombie_children_after_10s": zombies}
         finally:
             for fd in handles.values():
