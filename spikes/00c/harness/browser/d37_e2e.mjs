@@ -1114,6 +1114,142 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
   await c.close();
 }
 
+// D5: session breaks and extended-hours shading through the D6 time-zone layer. SYNU 1h, whole history (both 2026
+// US DST changes). Shaded runs are bar index ranges from the service's calendar spans; in New York every shaded bar
+// shows (view time) outside 09:30-16:00 and every other bar inside, on both sides of 2026-03-08; in Tokyo the same
+// bars are shaded and show 13 or 14 hours later. Pixels: with shading on, a pre-market column differs from shading
+// off and a mid-session column does not. The setting is chart state (an agent turns shading off; Alt+B and the
+// button set both); the legend names the session; 24/7 symbols have no shading; daily bars show nothing.
+{
+  await setChart("chart-951", { symbol: "SYNU", timeframe: "1h", indicators: [], styles: {}, compare: [], timezone: "America/New_York",
+                                sync: { link: null, crosshair: true, time: false }, sessions: { breaks: true, shading: true } });
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errors.push(String(e)));
+  p.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await p.goto(`${BASE}/?chart=951&count=10000`);
+  await p.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent) && tzName === "America/New_York", null, { timeout: 30000 });
+  // per bar: shaded or not, and its view time's minute of day (view times read as UTC are the zone's wall clock)
+  const judge = () => {
+    const r = SESS.runs(), n = bars.t.length, shaded = new Uint8Array(n);
+    for (let k = 0; k < r.a.length; k++) for (let i = r.a[k]; i < r.b[k]; i++) shaded[i] = 1;
+    const mod = (v) => Math.floor((((v % 86400) + 86400) % 86400) / 60);
+    const early = new Set(["2026-11-27", "2026-12-24"]);            // regular hours end 13:00 (NYSE)
+    let bad = 0, nShaded = 0, earlyShaded = 0;
+    for (let i = 0; i < n; i++) {
+      const m = mod(vt[i]), e = early.has(new Date(vt[i] * 1000).toISOString().slice(0, 10)) ? 780 : 960;
+      nShaded += shaded[i]; if (shaded[i] && e === 780 && m >= 780 && m < 960) earlyShaded++;
+      if (!!shaded[i] !== !(m >= 570 && m < e)) bad++;
+    }
+    return { n, runs: r.a.length, breaks: r.breaks.length, nShaded, bad, earlyShaded, first: bars.t[0], last: bars.t[n - 1],
+             shadedKey: Array.from(shaded).join("").length + ":" + r.a.join(",") };
+  };
+  const ny = await p.evaluate(judge);
+  check("D5: SYNU 1h in New York: shaded bars are exactly those shown outside 09:30-16:00 (13:00 on 11-27), across both DST changes",
+        ny.bad === 0 && ny.earlyShaded === 3 && ny.runs > 300 && ny.breaks > 150 && ny.nShaded > 0 && ny.nShaded < ny.n && ny.first < 1772323200, JSON.stringify({ ...ny, shadedKey: undefined }));
+  // the first regular-hours bar shows 10:00 New York on Fri 03-06 (15:00Z) and on Mon 03-09 (14:00Z)
+  const dst = await p.evaluate(() => {
+    const r = SESS.runs(), out = [];
+    for (const day of [Date.UTC(2026, 2, 6) / 1000, Date.UTC(2026, 2, 9) / 1000]) {
+      const k = r.a.findIndex((a, j) => bars.t[a] >= day && !r.post[j]);   // that day's pre-market run
+      const i = r.b[k];                                                               // its first regular bar
+      out.push([new Date(bars.t[i] * 1000).toISOString().slice(11, 16), new Date(vt[i] * 1000).toISOString().slice(11, 16),
+                new Date(bars.t[r.a[k]] * 1000).toISOString().slice(11, 16), new Date(vt[r.a[k]] * 1000).toISOString().slice(11, 16)]);
+    }
+    return out;
+  });
+  check("D5: across 2026-03-08 the pre-market starts 04:00 and regular bars 10:00 New York (09:00Z/15:00Z, then 08:00Z/14:00Z)",
+        JSON.stringify(dst) === JSON.stringify([["15:00", "10:00", "09:00", "04:00"], ["14:00", "10:00", "08:00", "04:00"]]), JSON.stringify(dst));
+  // pixels on Monday 03-09 (zoomed in): a pre-market column changes with shading, a mid-session column does not
+  const px = async () => p.evaluate(async () => {
+    const day = Date.UTC(2026, 2, 9) / 1000, i0 = bars.t.findIndex((t) => t >= day);
+    chart.timeScale().setVisibleLogicalRange({ from: i0 - 4, to: i0 + 30 });
+    for (let k = 0; k < 4; k++) await frame();
+    const cv = chart.panes()[0].getHTMLElement().querySelector("canvas"), g = cv.getContext("2d"), dpr = cv.width / cv.clientWidth;
+    const col = (i) => { const x = Math.round(chart.timeScale().logicalToCoordinate(i) * dpr); const d = g.getImageData(x, 0, 1, cv.height).data;
+      let sum = 0; for (let j = 0; j < d.length; j++) sum = (sum * 31 + d[j]) >>> 0; return sum; };
+    const pre = i0 + 2, reg = bars.t.findIndex((t) => t >= day + 17 * 3600);   // 06:00 and 13:00 New York (EDT)
+    return { pre: col(pre), reg: col(reg), label: SESS.label(pre), regLabel: SESS.label(reg) };
+  });
+  const on1 = await px();
+  await setChart("chart-951", { sessions: { shading: false } });                       // as an agent would (MCP, CLI)
+  await p.waitForFunction(() => !SESS.cfg().shading, null, { timeout: 15000 }).catch(() => {});
+  const off1 = await px();
+  const st1 = await p.evaluate(() => ({ cfg: SESS.cfg(), pressed: $("sessions").getAttribute("aria-pressed") }));
+  check("D5: shading drawn on a pre-market column only (pixels differ with shading off there, not mid-session)",
+        on1.pre !== off1.pre && on1.reg === off1.reg, JSON.stringify([on1, off1]));
+  check("D5: an agent's change turns shading off in the window (breaks kept; button mixed)",
+        st1.cfg.shading === false && st1.cfg.breaks === true && st1.pressed === "mixed", JSON.stringify(st1));
+  check("D5: legend text names the session (not colour alone); none with shading off",
+        on1.label === "Pre-market" && on1.regLabel === "Regular hours" && off1.label === "", JSON.stringify([on1.label, on1.regLabel, off1.label]));
+  await p.focus("#chart"); await p.keyboard.press("Alt+b"); await p.waitForTimeout(800);
+  let w = (await api("/v1/workspace/charts/chart-951")).state;
+  check("D5: Alt+B sets both off in the chart's state", JSON.stringify(w.sessions) === '{"breaks":false,"shading":false}'
+        && await p.evaluate(() => $("sessions").getAttribute("aria-pressed")) === "false", JSON.stringify(w.sessions));
+  await p.click("#sessions"); await p.waitForTimeout(800);
+  w = (await api("/v1/workspace/charts/chart-951")).state;
+  check("D5: the button sets both on again", JSON.stringify(w.sessions) === '{"breaks":true,"shading":true}', JSON.stringify(w.sessions));
+  await p.evaluate(() => { const day = Date.UTC(2026, 2, 9) / 1000, i0 = bars.t.findIndex((t) => t >= day);
+    chart.timeScale().setVisibleLogicalRange({ from: i0 - 20, to: i0 + 40 }); });
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: `${OUT}/d5-sessions-newyork.png` });
+  // hover a pre-market bar: the legend reads it out
+  const hov = await p.evaluate(() => { const day = Date.UTC(2026, 2, 9) / 1000, i = bars.t.findIndex((t) => t >= day) + 1;
+    return { x: chart.timeScale().logicalToCoordinate(i), box: $("chart").getBoundingClientRect().toJSON() }; });
+  await p.mouse.move(hov.box.x + hov.x, hov.box.y + 200); await p.waitForTimeout(300);
+  const lg = await p.evaluate(() => $("legend").textContent);
+  check("D5: hovering a pre-market bar, the legend says Session Pre-market", /Session\s*Pre-market/.test(lg), lg.slice(0, 200));
+  // Tokyo: the same bars shaded; shown 13 h (EDT) or 14 h (EST) after New York
+  await setChart("chart-951", { timezone: "Asia/Tokyo" });
+  await p.waitForFunction(() => tzName === "Asia/Tokyo", null, { timeout: 15000 }).catch(() => {});
+  await p.waitForTimeout(600);
+  const tk = await p.evaluate(() => {
+    const r = SESS.runs(), n = bars.t.length, shaded = new Uint8Array(n);
+    for (let k = 0; k < r.a.length; k++) for (let i = r.a[k]; i < r.b[k]; i++) shaded[i] = 1;
+    const fmt = (v) => new Date(v * 1000).toISOString().slice(0, 16);
+    const i0 = bars.t.indexOf(Date.UTC(2026, 2, 9, 8) / 1000), fri = bars.t.indexOf(Date.UTC(2026, 2, 6, 9) / 1000);
+    return { pre: [shaded[i0], shaded[fri], shaded[i0 - 1] === undefined ? 1 : shaded[i0 - 1]], key: Array.from(shaded).join("").length + ":" + r.a.join(","), mon: fmt(vt[i0]), fri: fmt(vt[fri]), tz: tzName };
+  });
+  check("D5: in Tokyo the same bars are shaded, at their Tokyo times (Mon 04:00 EDT = 17:00 JST, Fri 04:00 EST = 18:00 JST)",
+        tk.key === ny.shadedKey && tk.pre.join() === "1,1,1" && tk.mon === "2026-03-09T17:00" && tk.fri === "2026-03-06T18:00", JSON.stringify({ ...tk, key: tk.key.slice(0, 40) }));
+  const on2 = await px();
+  await setChart("chart-951", { sessions: { shading: false } });
+  await p.waitForFunction(() => !SESS.cfg().shading, null, { timeout: 15000 }).catch(() => {});
+  const off2 = await px();
+  check("D5: in Tokyo the pre-market column is still the shaded one (pixels)", on2.pre !== off2.pre && on2.reg === off2.reg, JSON.stringify([on2, off2]));
+  await setChart("chart-951", { sessions: { shading: true } });
+  await p.waitForTimeout(600);
+  await p.screenshot({ path: `${OUT}/d5-sessions-tokyo.png` });
+  // 24/7 symbol: breaks at UTC midnight, no shading; daily: nothing
+  await setChart("chart-951", { symbol: "SYNA", timeframe: "15m", timezone: "UTC" });
+  await p.waitForFunction(() => st.symbol === "SYNA" && st.timeframe === "15m" && bars && bars.symbol === "SYNA", null, { timeout: 30000 }).catch(() => {});
+  await p.waitForTimeout(600);
+  const syna = await p.evaluate(() => { const r = SESS.runs(); return { runs: r.a.length, breaks: r.breaks.length,
+    mid: r.breaks.every((i) => bars.t[i] % 86400 === 0), label: SESS.label(bars.t.length - 1) }; });
+  check("D5: a 24/7 symbol shows no shading and no session label; breaks at UTC midnight", syna.runs === 0 && syna.breaks > 10
+        && syna.mid && syna.label === "", JSON.stringify(syna));
+  await setChart("chart-951", { symbol: "SYNU", timeframe: "1d" });
+  await p.waitForFunction(() => st.symbol === "SYNU" && st.timeframe === "1d" && bars && bars.timeframe === "1d", null, { timeout: 30000 }).catch(() => {});
+  await p.waitForTimeout(600);
+  const daily = await p.evaluate(() => { const r = SESS.runs(); return { runs: r.a.length, breaks: r.breaks.length, n: bars.t.length }; });
+  check("D5: hidden on daily bars", daily.runs === 0 && daily.breaks === 0 && daily.n > 150, JSON.stringify(daily));
+  // cost: drawing with 10k+ bars on screen (SYNU 1m, 10,000 loaded and visible); the primitive's own draw time
+  await setChart("chart-951", { timeframe: "1m" });
+  await p.waitForFunction(() => st.timeframe === "1m" && bars && bars.timeframe === "1m", null, { timeout: 30000 }).catch(() => {});
+  const cost = await p.evaluate(async () => {
+    const n = bars.t.length; chart.timeScale().setVisibleLogicalRange({ from: n - 10000, to: n });
+    for (let k = 0; k < 4; k++) await frame();
+    const cv = document.createElement("canvas"); cv.width = 1400; cv.height = 600; const ctx = cv.getContext("2d");
+    const target = { useMediaCoordinateSpace: (f) => f({ context: ctx, mediaSize: { width: 1400, height: 600 } }) };
+    const r = SESS.primitive.paneViews()[0].renderer();
+    for (let k = 0; k < 20; k++) r.draw(target);
+    const t0 = performance.now(); for (let k = 0; k < 200; k++) r.draw(target); const ms = (performance.now() - t0) / 200;
+    return { ms: +ms.toFixed(3), runs: SESS.runs().a.length, n };
+  });
+  check("D5: session drawing costs under 2 ms a frame with 10,000 1m bars visible", cost.ms < 2 && cost.runs > 10, JSON.stringify(cost));
+  console.log(`  D5 draw cost: ${JSON.stringify(cost)}`);
+  await p.close();
+}
+
 for (const d of await drawings()) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
 check("cleanup", (await drawings()).length === 0);
 // one 400 is expected: the deliberate out-of-range indicator parameter (the browser logs the refused request)

@@ -41,8 +41,9 @@ SYMBOLS.update(COHERENT)
 # days; regular hours 09:30-16:00), so session VWAP, session breaks and extended-hours shading can be tried before
 # real US data. 1m bars are generated at session minutes only, with an overnight gap move and lighter volume
 # outside regular hours; every other timeframe is built from them by time bucket (1d: one bar per session day).
+# 300 days (from 2026-02-04), so both 2026 US DST changes (03-08, 11-01) are in the history (D5, D6 checks).
 SESSIONED = {"SYNU": (50.0, 0.35)}
-SESSIONED_CALENDAR, SESSIONED_REGULAR, SESSIONED_DAYS = "us-equity-eth", "us-equity-rth", 120
+SESSIONED_CALENDAR, SESSIONED_REGULAR, SESSIONED_DAYS = "us-equity-eth", "us-equity-rth", 300
 SYMBOLS.update(SESSIONED)
 REAL = set(realdata.symbols())          # D39: real development data; every timeframe aggregated from 1m
 SYMBOLS.update({sym: (None, None) for sym in REAL})

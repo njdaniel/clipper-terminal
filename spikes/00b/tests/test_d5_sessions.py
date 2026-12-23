@@ -70,6 +70,16 @@ for tf, n in (("1m", 5000), ("5m", 2000), ("1h", 400)):
     opens = [i for i, x in enumerate(homes) if i == 0 and b["t"][0] == x["open"] or i and homes[i - 1] is not x]
     check(f"SYNU {tf}: a break at each session's first bar", set(opens) <= set(m["breaks"]) | {0} and
           set(m["breaks"]) - {0} <= set(opens), (opens[:5], m["breaks"][:5]))
+# across the 2026-03-08 change: SYNU 15m bars 03-06 .. 03-09; extended bars are the ones outside 09:30-16:00 New York
+t15 = f.series("SYNU", "15m")[0]
+i0 = next(i for i, x in enumerate(t15) if x >= utc(2026, 3, 6)); i1 = next(i for i, x in enumerate(t15) if x >= utc(2026, 3, 10))
+b = f.bars("SYNU", "15m", i1 - i0, end=i1)
+loc = [dt.datetime.fromtimestamp(x, dt.timezone.utc).astimezone(NY) for x in b["t"]]
+want = [i for i, x in enumerate(loc) if not (9 * 60 + 30 <= x.hour * 60 + x.minute < 16 * 60)]
+check("SYNU 15m across 03-08: extended bars by New York wall clock (EST Friday, EDT Monday)", b["sessions"]["extended"] == want
+      and [x["day"] for x in b["sessions"]["days"]] == ["2026-03-05", "2026-03-06", "2026-03-09"]   # 03-05 after hours run past 00:00 UTC
+      and b["sessions"]["days"][2]["regular_open"] - b["sessions"]["days"][1]["regular_open"] == 3 * 86400 - 3600, b["sessions"]["days"])
+check("SYNU starts before the March DST change", f.series("SYNU", "1m")[0][0] < utc(2026, 3, 1))
 check("SYNU marks name the extended hours in words (legend text)", "pre-market" in f.bars("SYNU", "5m", 10)["sessions"]["extended_hours"])
 d1 = f.bars("SYNU", "1d", 50)["sessions"]
 check("SYNU 1d: no days, not intraday", d1["days"] == [] and d1["intraday"] is False and d1["breaks"] == [])

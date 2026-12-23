@@ -184,47 +184,118 @@ function makeMain() {
   main.attachPrimitive(SESS.primitive);                // D5: session breaks and extended-hours shading
 }
 
-// Draft issue D5: session breaks (a dashed line where each session starts) and extended-hours shading, behind the
-// bars, from the service's `sessions` marks on each bar request. A per-browser preference (Sessions, Alt+B).
+// Draft issue D5: session breaks (a dashed line at each session's open) and extended-hours shading (hatched and
+// labelled "Pre" / "Post", so not colour alone; the legend names the hovered bar's session), behind the bars. The
+// service sends the calendar's sessions over the loaded bars (`bars.sessions.days`, UTC seconds); index() turns them
+// into bar index ranges once per data load. Logical indices are bar indices (thinned candles keep every bar as
+// whitespace, D2), and a time zone (D6) moves the axis labels, not which bars are in a session, so nothing here
+// needs view times. draw() finds the visible ranges by binary search and allocates nothing per frame. Continuous
+// calendars (24/7, crypto) have no regular hours, so no shading; nothing on daily and longer bars. Per-chart
+// setting in the workspace (`sessions`: breaks, shading): the Sessions button and Alt+B set both, MCP
+// set_chart_sessions and `clipper chart set --session-breaks/--session-shading` either.
 const SESS = (() => {
-  let on = localStorage.getItem("clipper.sessions") !== "0", update = () => {};
-  const renderer = { draw(target) {
-    if (!on || !bars || !bars.sessions) return;
-    const ts = chart.timeScale(), half = Math.max(0.5, ts.options().barSpacing / 2);
-    const vr = ts.getVisibleLogicalRange(); if (!vr) return;
-    const lo = Math.floor(vr.from) - 1, hi = Math.ceil(vr.to) + 1;
-    const dark = theme !== "light";
-    target.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
-      const H = mediaSize.height;
-      ctx.fillStyle = dark ? "rgba(41, 98, 255, 0.07)" : "rgba(41, 98, 255, 0.06)";
-      let run = null;                                  // consecutive extended bars become one rectangle
-      const flush = () => { if (run) { const a = ts.logicalToCoordinate(run[0]), b = ts.logicalToCoordinate(run[1]);
-        if (a !== null && b !== null) ctx.fillRect(a - half, 0, b - a + 2 * half, H); run = null; } };
-      for (const i of bars.sessions.extended) {
-        if (i < lo || i > hi) continue;
-        if (run && i === run[1] + 1) run[1] = i; else { flush(); run = [i, i]; }
+  const EMPTY = new Int32Array(0);
+  let cfg = { breaks: true, shading: true }, update = () => {};
+  let brk = EMPTY, runA = EMPTY, runB = EMPTY, runPost = new Uint8Array(0), sessioned = false;
+  function lowerBound(t, x) { let lo = 0, hi = t.length; while (lo < hi) { const m = (lo + hi) >> 1; if (t[m] < x) lo = m + 1; else hi = m; } return lo; }
+  function index() {                                   // after every bar load (setMainData)
+    brk = runA = runB = EMPTY; runPost = new Uint8Array(0); sessioned = false;
+    const m = bars && bars.sessions, t = bars ? bars.t : [];
+    if (!m || !m.days || !m.days.length || !t.length || (TF_SECONDS[st.timeframe] || 0) >= 86400) return;
+    const secs = TF_SECONDS[st.timeframe] || 60, b = [], ra = [], rb = [], rp = [];
+    for (const d of m.days) {
+      const i = lowerBound(t, d.open), j = lowerBound(t, d.close);
+      if (i >= j) continue;                            // no bars in this session
+      if (i > 0 || t[0] < d.open + secs) b.push(i);    // the window may start inside a session: no break there
+      if (d.regular_open == null) continue;
+      sessioned = true;
+      const ro = lowerBound(t, d.regular_open), rc = lowerBound(t, d.regular_close);
+      if (i < ro) { ra.push(i); rb.push(Math.min(ro, j)); rp.push(0); }
+      if (rc < j) { ra.push(Math.max(rc, i)); rb.push(j); rp.push(1); }
+    }
+    brk = Int32Array.from(b); runA = Int32Array.from(ra); runB = Int32Array.from(rb); runPost = Uint8Array.from(rp);
+  }
+  // "Pre-market", "After hours", "Regular hours" for bar i, or "" (no regular hours, or shading off)
+  function label(i) {
+    if (!sessioned || !cfg.shading) return "";
+    let lo = 0, hi = runB.length;                      // first run ending after i
+    while (lo < hi) { const m = (lo + hi) >> 1; if (runB[m] <= i) lo = m + 1; else hi = m; }
+    if (lo < runA.length && runA[lo] <= i) return runPost[lo] ? "After hours" : "Pre-market";
+    return "Regular hours";
+  }
+  let pattern = null, patternFor = null, patternTheme = null;
+  function hatch(ctx, dark) {                          // one small tile per canvas and theme, not per frame
+    if (pattern && patternFor === ctx && patternTheme === dark) return pattern;
+    const c = document.createElement("canvas"); c.width = c.height = 8;
+    const g = c.getContext("2d");
+    g.strokeStyle = dark ? "rgba(120, 150, 255, 0.22)" : "rgba(41, 98, 255, 0.20)"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(-1, 9); g.lineTo(9, -1); g.moveTo(-1, 1); g.lineTo(1, -1); g.moveTo(7, 9); g.lineTo(9, 7); g.stroke();
+    pattern = ctx.createPattern(c, "repeat"); patternFor = ctx; patternTheme = dark;
+    return pattern;
+  }
+  let lo = 0, hi = -1, half = 0.5, dark = true;        // set by draw(), read by paint()
+  const ts = () => chart.timeScale();
+  function paint({ context: ctx, mediaSize }) {
+    const H = mediaSize.height, T = ts();
+    if (cfg.shading && runA.length) {
+      let r = 0, h = runB.length;                      // first run ending after lo
+      while (r < h) { const m = (r + h) >> 1; if (runB[m] <= lo) r = m + 1; else h = m; }
+      ctx.font = "10px sans-serif"; ctx.textBaseline = "top";
+      for (; r < runA.length && runA[r] <= hi; r++) {
+        const a = T.logicalToCoordinate(runA[r]), b = T.logicalToCoordinate(runB[r] - 1);
+        if (a === null || b === null) continue;
+        const x0 = a - half, w = b - a + 2 * half;
+        ctx.fillStyle = dark ? "rgba(41, 98, 255, 0.07)" : "rgba(41, 98, 255, 0.05)"; ctx.fillRect(x0, 0, w, H);
+        ctx.fillStyle = hatch(ctx, dark); ctx.fillRect(x0, 0, w, H);
+        const vis0 = Math.max(x0, 0), vis1 = Math.min(x0 + w, mediaSize.width);
+        if (vis1 - vis0 >= 30) {                       // label it where there is room (not colour alone)
+          const text = runPost[r] ? "Post" : "Pre";
+          ctx.fillStyle = dark ? "rgba(15, 17, 23, 0.8)" : "rgba(255, 255, 255, 0.8)";
+          ctx.fillRect(vis0 + 2, H - 16, text === "Pre" ? 22 : 26, 14);
+          ctx.fillStyle = dark ? "rgba(178, 181, 190, 0.95)" : "rgba(80, 84, 96, 0.95)";
+          ctx.fillText(text, vis0 + 4, H - 14);
+        }
       }
-      flush();
-      ctx.strokeStyle = dark ? "rgba(149, 152, 161, 0.35)" : "rgba(106, 109, 120, 0.35)";
+    }
+    if (cfg.breaks && brk.length) {
+      let r = 0, h = brk.length;
+      while (r < h) { const m = (r + h) >> 1; if (brk[m] < lo) r = m + 1; else h = m; }
+      ctx.strokeStyle = dark ? "rgba(149, 152, 161, 0.45)" : "rgba(106, 109, 120, 0.45)";
       ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
-      for (const i of bars.sessions.breaks) {
-        if (i < lo || i > hi) continue;
-        const x = ts.logicalToCoordinate(i); if (x === null) continue;
+      ctx.beginPath();
+      for (; r < brk.length && brk[r] <= hi; r++) {
+        const x = T.logicalToCoordinate(brk[r]); if (x === null) continue;
         const xx = Math.round(x - half) + 0.5;
-        ctx.beginPath(); ctx.moveTo(xx, 0); ctx.lineTo(xx, H); ctx.stroke();
+        ctx.moveTo(xx, 0); ctx.lineTo(xx, H);
       }
-      ctx.setLineDash([]);
-    });
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  const renderer = { draw(target) {
+    if (!(cfg.breaks && brk.length) && !(cfg.shading && runA.length)) return;
+    const vr = ts().getVisibleLogicalRange(); if (!vr) return;
+    lo = Math.floor(vr.from) - 1; hi = Math.ceil(vr.to) + 1;
+    half = Math.max(0.5, ts().options().barSpacing / 2); dark = theme !== "light";
+    target.useMediaCoordinateSpace(paint);
   } };
   const view = { renderer: () => renderer, zOrder: () => "bottom" };
   const primitive = { attached(p) { update = p.requestUpdate; }, detached() { update = () => {}; },
                       updateAllViews() {}, paneViews: () => [view] };
-  function set(v) {
-    on = v; localStorage.setItem("clipper.sessions", v ? "1" : "0");
-    if ($("sessions")) $("sessions").setAttribute("aria-pressed", String(v));
-    update();
+  function syncButton() {
+    const el = $("sessions"); if (!el) return;
+    el.setAttribute("aria-pressed", cfg.breaks && cfg.shading ? "true" : cfg.breaks || cfg.shading ? "mixed" : "false");
+    el.title = `Session breaks ${cfg.breaks ? "on" : "off"}, extended-hours shading ${cfg.shading ? "on" : "off"}` +
+      " (this chart; Alt+B turns both on or off). Intraday only; hatched and labelled Pre/Post.";
   }
-  return { primitive, set, on: () => on, redraw: () => update() };
+  function apply(v) { cfg = { ...cfg, ...(v || {}) }; syncButton(); update(); }    // from the chart's state
+  function set(v) {                                    // this window: both on or both off
+    const part = { breaks: v, shading: v };
+    apply(part);
+    push({ sessions: part }, () => ({ sessions: part }));
+    status(`session marks ${v ? "on" : "off"}`);
+  }
+  return { primitive, index, label, set, apply, on: () => cfg.breaks || cfg.shading, cfg: () => ({ ...cfg }),
+           runs: () => ({ a: [...runA], b: [...runB], post: [...runPost], breaks: [...brk] }), redraw: () => update() };
 })();
 const isOhlc = () => !["line", "area"].includes(st.ctype);
 
@@ -240,6 +311,7 @@ function setMainData() {
   for (let i = 0; i < n; i++) vs[i] = { time: vt[i], value: d.v[i], color: d.c[i] >= d.o[i] ? UP + "55" : DOWN + "55" };
   volFull = vs;
   volume.setData(thin(vs, thinLevel, true));           // D2: the volume histogram is thinned like indicators
+  SESS.index(); SESS.redraw();                         // D5: session ranges for these bars
   applyTrades();
   updateCountdown();                                   // D6: the last bar may be another one now
 }
@@ -736,13 +808,15 @@ function updateLegend(param) {
   const ha = st.ctype === "ha" ? " · HA" : "";
   const zone = TZ.isUtc(viewZone()) ? "" : ` · ${TZ.abbr(tzName, bars.t[i])}`;       // D6
   const left = i === bars.t.length - 1 ? countdownLeft() : null;
+  const sl = SESS.label(i);                            // D5: the bar's session in words
   $("legend").innerHTML =
     `<span class="sym">${esc(st.symbol)} · ${esc(st.timeframe)}${ha}${esc(zone)}</span>` +
     `<span class="k">O</span><span class="${cls}">${fmt(o)}</span><span class="k">H</span><span class="${cls}">${fmt(h)}</span>` +
     `<span class="k">L</span><span class="${cls}">${fmt(l)}</span><span class="k">C</span><span class="${cls}">${fmt(c)}</span>` +
     `<span class="${cls}"> ${chg >= 0 ? "+" : ""}${fmt(chg)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)</span>` +
     `<span class="k">Vol</span><span>${fmtVol(bars.v[i])}</span>` +
-    (left === null ? "" : `<span class="k">Closes in</span><span class="cd">${fmtLeft(left)}</span>`) + `<br>${ind}`;
+    (left === null ? "" : `<span class="k">Closes in</span><span class="cd">${fmtLeft(left)}</span>`) +
+    (sl ? `<span class="k">Session</span><span class="sess">${sl}</span>` : "") + `<br>${ind}`;
 }
 
 // Draft issue D6: countdown to the bar's close. There is no live feed, so it runs against the wall clock and the
@@ -1132,6 +1206,7 @@ async function applyState(w, quiet, force = false) {
   st.styles = w.styles || {}; st.compare = w.compare || [];
   const syncChanged = JSON.stringify({ ...st.sync, ...(w.sync || {}) }) !== JSON.stringify(st.sync);
   st.sync = { ...st.sync, ...(w.sync || {}) };
+  SESS.apply(w.sessions);
   syncControls(); syncCompareList(); syncSyncControls();
   if (syncChanged) xhForget();
   if (typeChanged) makeMain();
@@ -1341,7 +1416,6 @@ async function main_() {
   $("xhsync").addEventListener("click", () => setSync({ crosshair: !st.sync.crosshair }));
   $("synclink").addEventListener("change", (e) => setSync({ link: e.target.value || null }));
   $("panereset").addEventListener("click", resetPaneHeights);
-  SESS.set(SESS.on());
   $("theme").addEventListener("click", () => applyTheme(theme === "light" ? "dark" : "light"));
   applyTheme(theme);
   $("cmpadd").addEventListener("click", () => {
@@ -1429,6 +1503,7 @@ async function main_() {
   st.compare = snap.state.compare || [];
   tzName = snap.state.timezone || "UTC";
   st.sync = { ...st.sync, ...(snap.state.sync || {}) }; syncSyncControls();
+  SESS.apply(snap.state.sessions);
   const fromUrl = {};
   for (const [k, f] of [["symbol", "symbol"], ["timeframe", "timeframe"], ["ctype", "chart_type"]])
     if (q.get(k) && q.get(k) !== snap.state[f]) { fromUrl[f] = q.get(k); st[k] = q.get(k); }
