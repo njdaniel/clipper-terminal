@@ -192,6 +192,10 @@ def main() -> int:
     cs.add_argument("--sync-time", choices=["on", "off"], help="scroll and zoom with synced charts")
     cs.add_argument("--session-breaks", choices=["on", "off"], help="dashed line at each session open (intraday)")
     cs.add_argument("--session-shading", choices=["on", "off"], help="hatch and label extended hours (intraday)")
+    cs.add_argument("--grid", choices=["single", "1x2", "2x1", "1x3", "3x1", "1+2", "2x2"],
+                    help="charts in this chart's window (E3): rows x columns, 1+2 one large and two stacked")
+    cs.add_argument("--cells", help="comma-separated chart ids for the grid's other cells, in order "
+                                    "(chart-N or bN; missing ones are made from this chart; '' clears)")
     cs.add_argument("--rev", type=int, default=None, help="expected revision (default: read it first)")
     dr = sub.add_parser("drawing", help="chart drawings per symbol (workspace, D37)")
     drs = dr.add_subparsers(dest="sub", required=True)
@@ -368,6 +372,11 @@ def main() -> int:
                          if v is not None}
                 if marks:                                      # D5: only the settings given change
                     change["sessions"] = marks
+                grid = {k: v for k, v in (("arrangement", a.grid),
+                                          ("cells", None if a.cells is None else [x for x in a.cells.split(",") if x]))
+                        if v is not None}
+                if grid:                                       # E3: only the keys given change
+                    change["grid"] = grid
                 if a.styles is not None:
                     try:
                         change["styles"] = json.loads(a.styles)
