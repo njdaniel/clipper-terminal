@@ -39,6 +39,16 @@ SYNC_LINK = re.compile(r"[A-Za-z0-9_-]{1,16}")
 # Draft issue D5: session marks on intraday charts. `breaks`: a dashed line at each session's open; `shading`: the
 # extended hours (pre-market, after hours) hatched and labelled. Display only; a change may give either key.
 DEFAULT_SESSIONS = {"breaks": True, "shading": True}
+# Draft issue E3: a window showing several charts in a grid. The grid belongs to the window's own chart (its host:
+# `main` or a detached window's `chart-N`); the host is always cell 1 and `cells` names the charts of the other cells,
+# in order, each an ordinary chart with its own state and revision. `cells` may hold more charts than the arrangement
+# shows (at most 3): going from 2x2 to 1x2 and back keeps the same charts. A change may give either key (merged);
+# an arrangement that needs more cells than given gets new charts made from the host (GRID_NEW_BASE upward).
+GRID_ARRANGEMENTS = {"single": 1, "1x2": 2, "2x1": 2, "1x3": 3, "3x1": 3, "1+2": 3, "2x2": 4}   # rows x columns
+DEFAULT_GRID = {"arrangement": "single", "cells": []}
+GRID_MAX_CELLS = 3
+GRID_CELL_ID = re.compile(r"(chart-[0-9]{1,6}|b[0-9]{1,6})")     # never `main`: that is the main window's own chart
+GRID_NEW_BASE = 800000                                           # new cell charts: chart-800000 upward
 FOLLOWING_TTL = 40.0          # a window that polled within this many seconds is following the chart
 
 _followers: dict[str, float] = {}     # chart_id -> last poll (in-memory presentation hint, reset on restart)
@@ -52,7 +62,7 @@ class WorkspaceError(Exception):
 
 
 # Named columns: migrations add columns in the order a database met them, so never rely on SELECT * order.
-CHART_COLS = "chart_id, symbol, timeframe, chart_type, indicators, revision, updated, updated_by, styles, compare, timezone, sync, sessions"
+CHART_COLS = "chart_id, symbol, timeframe, chart_type, indicators, revision, updated, updated_by, styles, compare, timezone, sync, sessions, grid"
 
 
 def init_db(c: sqlite3.Connection) -> None:
@@ -74,6 +84,8 @@ def init_db(c: sqlite3.Connection) -> None:
         c.execute("ALTER TABLE ws_charts ADD COLUMN sync TEXT NOT NULL DEFAULT '{}'")
     if "sessions" not in cols:                         # draft issue D5: session breaks and extended-hours shading
         c.execute("ALTER TABLE ws_charts ADD COLUMN sessions TEXT NOT NULL DEFAULT '{}'")
+    if "grid" not in cols:                             # draft issue E3: several charts in one window
+        c.execute("ALTER TABLE ws_charts ADD COLUMN grid TEXT NOT NULL DEFAULT '{}'")
 
 
 def check_id(chart_id: str) -> str:
@@ -87,7 +99,8 @@ def _row(r) -> dict:
             "revision": r[5], "updated": r[6], "updated_by": r[7], "styles": json.loads(r[8]) if len(r) > 8 else {},
             "compare": json.loads(r[9]) if len(r) > 9 else [], "timezone": r[10] if len(r) > 10 else "UTC",
             "sync": {**DEFAULT_SYNC, **(json.loads(r[11]) if len(r) > 11 else {})},
-            "sessions": {**DEFAULT_SESSIONS, **(json.loads(r[12]) if len(r) > 12 else {})}}
+            "sessions": {**DEFAULT_SESSIONS, **(json.loads(r[12]) if len(r) > 12 else {})},
+            "grid": {**DEFAULT_GRID, **(json.loads(r[13]) if len(r) > 13 else {})}}
 
 
 def presentation(chart_id: str) -> str:
@@ -139,10 +152,12 @@ def validate(fields: dict) -> dict:
         out["sync"] = validate_sync(fields["sync"])
     if "sessions" in fields:
         out["sessions"] = validate_sessions(fields["sessions"])
+    if "grid" in fields:
+        out["grid"] = validate_grid(fields["grid"])
     if not out:
         raise WorkspaceError(400, "nothing_to_change",
                              fields=["symbol", "timeframe", "chart_type", "indicators", "styles", "compare", "timezone", "sync",
-                                     "sessions"])
+                                     "sessions", "grid"])
     return out
 
 
@@ -163,6 +178,62 @@ def validate_sync(raw) -> dict:
                 raise WorkspaceError(400, "bad_sync", detail=f"{k} is true or false")
             out[k] = raw[k]
     return out
+
+
+def validate_grid(raw) -> dict:
+    """{"arrangement": one of GRID_ARRANGEMENTS, "cells": [chart-N or bN, ...] (0 to 3, distinct)}, either or both
+    (merged into the chart's current grid). Checks that need the database (not the host, no nesting) are update's."""
+    if not isinstance(raw, dict) or not raw or not set(raw) <= set(DEFAULT_GRID):
+        raise WorkspaceError(400, "bad_grid", detail="an object with arrangement and/or cells")
+    out = {}
+    if "arrangement" in raw:
+        if raw["arrangement"] not in GRID_ARRANGEMENTS:
+            raise WorkspaceError(400, "bad_grid", detail="unknown arrangement", known=list(GRID_ARRANGEMENTS))
+        out["arrangement"] = raw["arrangement"]
+    if "cells" in raw:
+        cells = raw["cells"]
+        if not isinstance(cells, list) or len(cells) > GRID_MAX_CELLS \
+                or not all(isinstance(x, str) and GRID_CELL_ID.fullmatch(x) for x in cells):
+            raise WorkspaceError(400, "bad_grid", detail=f"cells is a list of at most {GRID_MAX_CELLS} chart ids "
+                                                         "(chart-N or bN; not main)")
+        if len(set(cells)) != len(cells):
+            raise WorkspaceError(400, "bad_grid", detail="a chart appears twice in cells")
+        out["cells"] = list(cells)
+    return out
+
+
+def _grid_resolve(c, chart_id: str, cur: dict, grid: dict) -> dict:
+    """The chart's new grid (current merged with the change), checked against the database, with any missing cells
+    made as new charts copied from the host as this change leaves it (inside the caller's transaction)."""
+    new = {**cur["grid"], **grid}
+    if chart_id in new["cells"]:
+        raise WorkspaceError(400, "bad_grid", detail="a chart cannot be a cell of its own grid")
+    need = GRID_ARRANGEMENTS[new["arrangement"]] - 1
+    for other, g in c.execute("SELECT chart_id, grid FROM ws_charts WHERE grid != '{}' AND chart_id != ?", (chart_id,)):
+        g = {**DEFAULT_GRID, **json.loads(g)}
+        if need and chart_id in g["cells"][:GRID_ARRANGEMENTS[g["arrangement"]] - 1]:
+            raise WorkspaceError(400, "bad_grid", detail=f"this chart is a cell of {other}'s grid (no grids in grids)")
+    for cell in new["cells"][:need]:
+        r = c.execute("SELECT grid FROM ws_charts WHERE chart_id=?", (cell,)).fetchone()
+        if r is not None and GRID_ARRANGEMENTS[{**DEFAULT_GRID, **json.loads(r[0])}["arrangement"]] > 1:
+            raise WorkspaceError(400, "bad_grid", detail=f"{cell} shows a grid itself (no grids in grids)")
+    def make(cell):        # a new cell starts as a copy of the host (symbol, timeframe, type, indicators, styles,
+        c.execute(         # zone, sync, sessions), not its compare list or grid
+            f"INSERT OR IGNORE INTO ws_charts({CHART_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (cell, cur["symbol"], cur["timeframe"], cur["chart_type"], json.dumps(cur["indicators"]), 1, time.time(),
+             "service", json.dumps(cur["styles"]), "[]", cur["timezone"], json.dumps(cur["sync"]),
+             json.dumps(cur["sessions"]), "{}"))
+    for cell in new["cells"][:need]:                   # named cells no window has opened yet
+        make(cell)
+    if len(new["cells"]) < need:
+        have = {r[0] for r in c.execute("SELECT chart_id FROM ws_charts WHERE chart_id LIKE 'chart-8_____'")}
+        n = GRID_NEW_BASE
+        while len(new["cells"]) < need:
+            while f"chart-{n}" in have or f"chart-{n}" in new["cells"]:
+                n += 1
+            make(f"chart-{n}")
+            new["cells"] = [*new["cells"], f"chart-{n}"]
+    return new
 
 
 def validate_sessions(raw) -> dict:
@@ -241,9 +312,9 @@ def get(c: sqlite3.Connection, chart_id: str, create: bool = True) -> dict:
         now = time.time()
         c.execute("BEGIN IMMEDIATE")
         try:
-            c.execute(f"INSERT OR IGNORE INTO ws_charts({CHART_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            c.execute(f"INSERT OR IGNORE INTO ws_charts({CHART_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                       (chart_id, DEFAULT["symbol"], DEFAULT["timeframe"], DEFAULT["chart_type"],
-                       json.dumps(DEFAULT["indicators"]), 1, now, "service", "{}", "[]", "UTC", "{}", "{}"))
+                       json.dumps(DEFAULT["indicators"]), 1, now, "service", "{}", "[]", "UTC", "{}", "{}", "{}"))
             c.execute("COMMIT")
         except BaseException:
             c.execute("ROLLBACK")
@@ -272,15 +343,20 @@ def update(c: sqlite3.Connection, chart_id: str, expected_revision: int, fields:
             new["sync"] = {**cur["sync"], **changes["sync"]}
         if "sessions" in changes:                      # D5: likewise
             new["sessions"] = {**cur["sessions"], **changes["sessions"]}
+        if "grid" in changes:                          # E3: likewise; the log holds the whole grid it led to
+            new["grid"] = changes["grid"] = _grid_resolve(c, chart_id, {**new, "grid": cur["grid"]}, changes["grid"])
         c.execute("UPDATE ws_charts SET symbol=?, timeframe=?, chart_type=?, indicators=?, revision=?, updated=?, "
-                  "updated_by=?, styles=?, compare=?, timezone=?, sync=?, sessions=? WHERE chart_id=?",
+                  "updated_by=?, styles=?, compare=?, timezone=?, sync=?, sessions=?, grid=? WHERE chart_id=?",
                   (new["symbol"], new["timeframe"], new["chart_type"], json.dumps(new["indicators"]),
                    new["revision"], new["updated"], actor, json.dumps(new["styles"]), json.dumps(new["compare"]),
-                   new["timezone"], json.dumps(new["sync"]), json.dumps(new["sessions"]), chart_id))
+                   new["timezone"], json.dumps(new["sync"]), json.dumps(new["sessions"]), json.dumps(new["grid"]),
+                   chart_id))
         seq = c.execute("INSERT INTO ws_changes(chart_id, revision, actor, fields, at) VALUES (?,?,?,?,?)",
                         (chart_id, new["revision"], actor, json.dumps(changes), new["updated"])).lastrowid
         c.execute("COMMIT")
     except WorkspaceError:
+        if c.in_transaction:                           # E3: a grid refused inside the transaction
+            c.execute("ROLLBACK")
         raise
     except BaseException:
         c.execute("ROLLBACK")

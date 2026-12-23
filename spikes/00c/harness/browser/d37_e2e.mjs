@@ -475,7 +475,8 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   for (const l of await layouts()) await api("/v1/workspace/layouts", { name: l.name, action: "delete", expected_revision: l.revision });
   const saved = { symbol: "SYNB", timeframe: "15m", chart_type: "ha", indicators: ["ema:50", "macd:12:26:9"],
                   styles: { "ema:50": { colors: ["#ff9800"], width: 3 } }, compare: ["SYNA"], timezone: "Asia/Tokyo",
-                  sync: { link: "B", crosshair: false, time: true }, sessions: { breaks: false, shading: true } };
+                  sync: { link: "B", crosshair: false, time: true }, sessions: { breaks: false, shading: true },
+                  grid: { arrangement: "single", cells: [] } };          // E3: a window's grid is in its state too
   await setChart("chart-940", saved);
   const lp = await ctx.newPage();
   lp.on("pageerror", (e) => errors.push(String(e)));
@@ -2114,6 +2115,169 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
   const syo = await sy.evaluate(() => ({ on: REPLAY.on(), sym: bars.symbol, end: bars.end_index, n: bars.t.length }));
   check("F2 rest: a symbol change still ends replay (the whole new chart)", !syo.on && syo.sym === "SYNB" && syo.n === 2000, JSON.stringify(syo));
   await sy.close();
+}
+
+// E3: several charts in one window (grid.js). The grid is the window chart's workspace state; each cell is a whole
+// chart page in a same-origin frame with its own chart (chart-1011..1013 here), so its symbol, timeframe,
+// indicators, zone, drawings and sync come from its own state. Checked: the toolbar's grid menu makes a 2x2 window
+// from the chart's cells; each cell shows its own chart and follows changes made elsewhere; link group A carries the
+// crosshair (in UTC, between a New York and a Tokyo cell) and the time range between cells, not to an unlinked
+// one; keyboard focus moves between cells (Alt+N, F6, Shift+F6) and the focused cell says so in text; an agent's
+// arrangement change re-lays the window without reloading the cells kept; a saved layout restores the grid and its
+// cells; one chart again from the grid menu; axe on the grid window and on a cell (tools closed and open).
+{
+  const fs = await import("node:fs");
+  const H = "chart-1010", C = ["chart-1011", "chart-1012", "chart-1013"];
+  const base = { chart_type: "candles", styles: {}, compare: [], sessions: { breaks: true, shading: true } };
+  await setChart(H, { ...base, symbol: "SYNA", timeframe: "5m", indicators: ["ema:20"], timezone: "America/New_York",
+                      sync: { link: "A", crosshair: true, time: true }, grid: { arrangement: "single", cells: C } });
+  await setChart(C[0], { ...base, symbol: "SYNB", timeframe: "5m", indicators: ["rsi:14"], timezone: "Asia/Tokyo",
+                         sync: { link: "A", crosshair: true, time: true }, grid: { arrangement: "single", cells: [] } });
+  await setChart(C[1], { ...base, symbol: "SYNC", timeframe: "15m", indicators: [], timezone: "UTC",
+                         sync: { link: null, crosshair: true, time: false }, grid: { arrangement: "single", cells: [] } });
+  await setChart(C[2], { ...base, symbol: "SYNM", timeframe: "1h", indicators: ["macd:12:26:9"], timezone: "UTC",
+                         sync: { link: null, crosshair: true, time: false }, grid: { arrangement: "single", cells: [] } });
+  const w = await ctx.newPage();
+  w.on("pageerror", (e) => errors.push(String(e)));
+  w.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await w.goto(`${BASE}/?chart=1010`);
+  await w.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  const opts = await w.evaluate(() => [...document.getElementById("gridsel").options].map((o) => o.value));
+  check("E3: one chart: the toolbar's grid menu lists the arrangements", !(await w.evaluate(() => GRID.active))
+        && JSON.stringify(opts) === JSON.stringify(["single", "1x2", "2x1", "1x3", "3x1", "1+2", "2x2"]), JSON.stringify(opts));
+  await w.selectOption("#gridsel", "2x2");                         // the page path: the chart's state, then a reload
+  await w.waitForFunction(() => window.GRID && GRID.active && GRID.frames().length === 4, null, { timeout: 30000 });
+  const cellOf = (id) => w.frames().find((f) => f.url().includes(`cell=${id}`));
+  const ready = async (id) => { for (let i = 0; i < 150; i++) { const f = cellOf(id);
+    if (f && await f.evaluate(() => !!bars && bars.symbol === st.symbol && bars.timeframe === st.timeframe).catch(() => false)) return f;
+    await w.waitForTimeout(200); } throw new Error("cell not ready: " + id); };
+  const F = [await ready(H), ...await Promise.all(C.map(ready))];
+  const hs = (await api(`/v1/workspace/charts/${H}`)).state;
+  check("E3: the grid menu stores 2x2 on the window's chart, keeping its cells", hs.grid.arrangement === "2x2"
+        && JSON.stringify(hs.grid.cells) === JSON.stringify(C), JSON.stringify(hs.grid));
+  const shown = await Promise.all(F.map((f) => f.evaluate(() => ({ cid, sym: st.symbol, tf: st.timeframe, inds: [...st.inds],
+    tz: tzName, link: st.sync.link, chart: !!chart.panes().length, hidden: document.body.classList.contains("cell") }))));
+  check("E3: four cells, each a whole chart with its own state from the service",
+        JSON.stringify(shown.map((s) => [s.cid, s.sym, s.tf, s.inds.join(","), s.tz, s.link])) === JSON.stringify([
+          [H, "SYNA", "5m", "ema:20", "America/New_York", "A"], [C[0], "SYNB", "5m", "rsi:14", "Asia/Tokyo", "A"],
+          [C[1], "SYNC", "15m", "", "UTC", null], [C[2], "SYNM", "1h", "macd:12:26:9", "UTC", null]])
+        && shown.every((s) => s.chart && s.hidden), JSON.stringify(shown));
+  const host = await w.evaluate(() => ({ bar: getComputedStyle(document.getElementById("bar")).display,
+    chart: getComputedStyle(document.getElementById("chart")).display, cells: getComputedStyle(document.getElementById("gridcells")).display }));
+  check("E3: the window's own chart is hidden; it lays out the cells", host.bar === "none" && host.chart === "none" && host.cells === "grid",
+        JSON.stringify(host));
+  // a change made elsewhere (an agent) to one cell's chart: that cell follows, its title says so
+  await setChart(C[1], { timeframe: "1h" });
+  await F[2].waitForFunction(() => st.timeframe === "1h" && bars && bars.timeframe === "1h", null, { timeout: 30000 });
+  await w.waitForTimeout(500);
+  const t3 = await w.evaluate(() => document.querySelectorAll("#gridcells .cell")[2].querySelector(".celllabel").textContent);
+  check("E3: an agent's change to a cell's chart is followed there, and its title says so", t3 === "SYNC 1h · chart-1012", t3);
+  // drawings are per symbol as everywhere: one made elsewhere on SYNC shows in that cell
+  const dr = await api("/v1/workspace/drawings", { symbol: "SYNC", kind: "hline", points: [{ t: 1795000000, p: 50 }] });
+  await F[2].waitForFunction(() => document.getElementById("drawcount").textContent === "1", null, { timeout: 30000 }).catch(() => {});
+  check("E3: a cell shows its symbol's drawings (made elsewhere, through its feed)",
+        await F[2].evaluate(() => document.getElementById("drawcount").textContent) === "1");
+  await api(`/v1/workspace/drawings/${dr.id}`, { expected_revision: dr.revision, delete: true });
+  // E1 between cells: link A (SYNA New York, SYNB Tokyo, both 5m): the crosshair crosses as the same UTC bar;
+  // the unlinked SYNC cell gets none
+  for (const f of F.slice(0, 2)) await f.evaluate(() => chart.timeScale().setVisibleLogicalRange({ from: bars.t.length - 200, to: bars.t.length }));
+  const cb = await w.frameLocator(`iframe[data-chart="${H}"]`).locator("#chart").boundingBox();
+  const px = { x: cb.x + cb.width * 0.5, y: cb.y + cb.height * 0.3 };
+  await w.mouse.move(px.x - 20, px.y); await w.mouse.move(px.x, px.y); await w.waitForTimeout(500);
+  const sent = await F[0].evaluate((x) => U(chart.timeScale().coordinateToTime(x)), px.x - cb.x);
+  const got = await Promise.all(F.slice(1, 3).map((f) => f.evaluate(() => xhShown)));
+  check("E3/E1: the crosshair crosses to the linked cell as the same UTC bar (New York to Tokyo)", sent && got[0] === sent, `${sent} vs ${got[0]}`);
+  check("E3/E1: the unlinked cell gets no crosshair", got[1] === null, got[1]);
+  // time sync in the group: scrolling cell 1 moves cell 2 to the same range, not cell 3
+  const rng = (f) => f.evaluate(() => { const v = chart.timeScale().getVisibleLogicalRange(); return [timeAt(v.from), timeAt(v.to)]; });
+  const r3 = await rng(F[2]);
+  for (let i = 0; i < 4; i++) { await w.mouse.wheel(0, -240); await w.waitForTimeout(120); }
+  await w.waitForTimeout(800);
+  const [ra, rb, rc] = [await rng(F[0]), await rng(F[1]), await rng(F[2])];
+  check("E3/E1: time sync: the linked cell follows the scrolled one, the unlinked cell stays",
+        Math.abs(ra[0] - rb[0]) < 600 && Math.abs(ra[1] - rb[1]) < 600 && Math.abs(rc[0] - r3[0]) < 1 && Math.abs(rc[1] - r3[1]) < 1,
+        JSON.stringify([ra, rb, r3, rc]));
+  await w.mouse.move(cb.x + 5, cb.y - 60); await w.waitForTimeout(300);
+  // keyboard: Alt+3, F6, F6 (wraps), Shift+F6, from inside the cells
+  const where = () => w.evaluate(() => { const i = GRID.focused(), fr = GRID.frames()[i];
+    const sec = document.querySelectorAll("#gridcells .cell")[i];
+    return { i, status: document.getElementById("gridstatus").textContent, mark: sec.querySelector(".cellmark").textContent,
+             title: fr.title, active: document.activeElement === fr && fr.contentDocument.activeElement.id,
+             marks: [...document.querySelectorAll("#gridcells .cellmark")].filter((m) => m.textContent).length }; });
+  await w.keyboard.press("Alt+3"); await w.waitForTimeout(200);
+  const k3 = await where();
+  check("E3: Alt+3 focuses chart 3; said in text (status, cell title), not colour alone",
+        k3.i === 2 && k3.active === "chart" && /^Chart 3 of 4: SYNC 1h \(chart-1012\) focused$/.test(k3.status)
+        && k3.mark === " · focused" && k3.marks === 1 && /^Chart 3 of 4/.test(k3.title), JSON.stringify(k3));
+  await w.keyboard.press("ArrowLeft"); await w.waitForTimeout(300);
+  check("E3: the focused cell's chart takes its keys (arrow: its bar readout)",
+        /SYNC|bar|O /.test(await F[2].evaluate(() => document.getElementById("announce").textContent + document.getElementById("legend").textContent)));
+  await w.keyboard.press("Escape");
+  await w.keyboard.press("F6"); await w.waitForTimeout(150); const k4 = await where();
+  await w.keyboard.press("F6"); await w.waitForTimeout(150); const k1 = await where();
+  await w.keyboard.press("Shift+F6"); await w.waitForTimeout(150); const kb = await where();
+  check("E3: F6 next chart (wrapping), Shift+F6 previous", k4.i === 3 && k1.i === 0 && kb.i === 3 && k4.active === "chart"
+        && k1.active === "chart", JSON.stringify([k4.i, k1.i, kb.i, k4.active]));
+  // an agent changes the arrangement (MCP set_chart_grid and `clipper chart set --grid` post this same change)
+  await F[1].evaluate(() => { window.__kept = 1; });
+  await setChart(H, { grid: { arrangement: "1+2" } });
+  await w.waitForFunction(() => GRID.frames().length === 3 && document.getElementById("gridarr").value === "1+2", null, { timeout: 30000 });
+  const lay = await w.evaluate(() => ({ cls: document.getElementById("gridcells").className,
+    a: [...document.querySelectorAll("#gridcells .cell")].map((s) => s.style.gridArea) }));
+  check("E3: an agent's arrangement change re-lays the window (1 large + 2), cells kept without reloading",
+        lay.cls === "grid-1p2" && JSON.stringify(lay.a) === '["c1","c2","c3"]' && await F[1].evaluate(() => window.__kept) === 1,
+        JSON.stringify(lay));
+  // E2 layouts: save this window with its grid, change things, apply: the grid and its cells come back
+  await setChart(H, { grid: { arrangement: "2x2" } });
+  await w.waitForFunction(() => GRID.frames().length === 4, null, { timeout: 30000 });
+  for (const l of (await api("/v1/workspace/layouts")).layouts) if (l.name === "E3 grid")
+    await api("/v1/workspace/layouts", { name: l.name, action: "delete", expected_revision: l.revision });
+  const sv = await api("/v1/workspace/layouts", { name: "E3 grid", action: "save", windows: [H] });
+  check("E3/E2: a saved layout holds the window's grid and its cells' states",
+        sv.windows && sv.windows[0].state.grid.arrangement === "2x2" && sv.windows[0].cells.map((x) => x.chart_id).join() === C.join()
+        && sv.windows[0].cells[0].state.timezone === "Asia/Tokyo", JSON.stringify(sv).slice(0, 300));
+  await setChart(C[0], { symbol: "SYNA" });
+  await setChart(H, { grid: { arrangement: "1x2" } });
+  await w.waitForFunction(() => GRID.frames().length === 2, null, { timeout: 30000 });
+  const ap = await api("/v1/workspace/layouts", { name: "E3 grid", action: "apply" });
+  await w.waitForFunction(() => GRID.frames().length === 4 && document.getElementById("gridarr").value === "2x2", null, { timeout: 30000 });
+  const c1 = await ready(C[0]);
+  await c1.waitForFunction(() => st.symbol === "SYNB", null, { timeout: 30000 }).catch(() => {});
+  check("E3/E2: applying it restores the grid and the cells' charts", ap.charts && await c1.evaluate(() => st.symbol) === "SYNB"
+        && (await api(`/v1/workspace/charts/${H}`)).state.grid.arrangement === "2x2", JSON.stringify(ap.charts));
+  await api("/v1/workspace/layouts", { name: "E3 grid", action: "delete", expected_revision: sv.revision });
+  if (process.env.AXE) {
+    const src = fs.readFileSync(process.env.AXE, "utf8");
+    const run = (f) => f.evaluate(async () => {
+      const r = await axe.run(document, { iframes: false, runOnly: { type: "tag",
+        values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } });
+      return r.violations.map((v) => ({ id: v.id, impact: v.impact, n: v.nodes.length, t: v.nodes.slice(0, 3).map((x) => x.target.join(" ")) }));
+    });
+    await w.evaluate(src);
+    const runs = [["grid window", await run(w.mainFrame())]];
+    const fc = await ready(C[1]);
+    await fc.evaluate(src);
+    runs.push(["cell", await run(fc)]);
+    await fc.click("#celltools"); runs.push(["cell, tools open", await run(fc)]);
+    const tools = await fc.evaluate(() => [document.getElementById("celltools").getAttribute("aria-expanded"),
+      getComputedStyle(document.getElementById("drawtools")).display]);
+    await fc.click("#celltools");
+    console.log("  E3 axe: " + runs.map(([l, v]) => `${l} [${v.map((x) => `${x.impact}:${x.id}(${x.n})`).join(" ") || "none"}]`).join("; "));
+    const bad = runs.flatMap(([l, v]) => v.filter((x) => x.impact === "serious" || x.impact === "critical").map((x) => `${l}: ${x.id} ${x.t.join(", ")}`));
+    check("E3: axe on the grid window and a cell (tools closed and open): no serious or critical violation; Tools shows the rest",
+          !bad.length && tools[0] === "true" && tools[1] !== "none", bad.join(" | ") + JSON.stringify(tools));
+  } else console.log("SKIP E3: axe audit (set AXE)");
+  // one chart again, from the grid's own menu: the window is a plain chart page
+  await w.selectOption("#gridarr", "single");
+  await w.waitForFunction(() => window.GRID && !GRID.active && /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  const back = await w.evaluate(() => ({ frames: document.querySelectorAll("iframe").length, sym: st.symbol, sel: document.getElementById("gridsel").value }));
+  const hb = (await api(`/v1/workspace/charts/${H}`)).state.grid;
+  check("E3: one chart again: a plain page on the window's chart; the cells stay in its state for later",
+        back.frames === 0 && back.sym === "SYNA" && back.sel === "single" && hb.arrangement === "single" && hb.cells.join() === C.join(),
+        JSON.stringify([back, hb]));
+  await setChart(H, { sync: { link: null, crosshair: true, time: false } });
+  await setChart(C[0], { sync: { link: null, crosshair: true, time: false } });
+  await w.close();
 }
 
 for (const d of await drawings()) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });

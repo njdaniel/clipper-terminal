@@ -1,0 +1,50 @@
+17:55:37 shell up; load 40.09 28.71 23.64
+Xlib.xauth: warning, no xauthority details available
+now (0, 29, 1280, 800)
+Xlib.xauth: warning, no xauthority details available
+now (5, 29, 1920, 1080)
+17:55:48 grid: layout 2x2 main,chart-1011,chart-1012,chart-1013 focus 1
+cell load: main main SYNA 5m 5000 bars 432 ms
+cell load: main chart-1011 SYNB 5m 5000 bars 1611 ms
+cell load: main chart-1012 SYNC 15m 5000 bars 2021 ms
+cell load: main chart-1013 SYNM 1h 1666 bars 2169 ms
+17:55:48 screenshot 1-grid-2x2
+Xlib.xauth: warning, no xauthority details available
+clicked 485 359
+17:55:50 after click: layout 2x2 main,chart-1011,chart-1012,chart-1013 focus 1
+Xlib.xauth: warning, no xauthority details available
+key alt+3
+17:55:51 after Alt+3: focus 2x2 main,chart-1011,chart-1012,chart-1013 focus 3
+17:55:52 screenshot 2-focus-3
+Xlib.xauth: warning, no xauthority details available
+key F6
+17:55:53 after F6: focus 2x2 main,chart-1011,chart-1012,chart-1013 focus 4
+Xlib.xauth: warning, no xauthority details available
+key F6
+17:55:54 after F6: focus 2x2 main,chart-1011,chart-1012,chart-1013 focus 1
+Xlib.xauth: warning, no xauthority details available
+key shift+F6
+17:55:55 after Shift+F6: focus 2x2 main,chart-1011,chart-1012,chart-1013 focus 4
+17:56:03 grid: layout 1+2 main,chart-1011,chart-1012 focus 3
+17:56:03 screenshot 3-1p2
+17:56:22 screenshot 4-single
+17:56:36 grid after apply: layout 2x2 main,chart-1011,chart-1012,chart-1013 focus 1
+17:56:37 screenshot 5-applied
+17:57:12 single r1: main 35.7 26.3 10071;  load 25.48
+17:57:50 grid-2x2 r1: main 18.2 7.1 10167; chart-1013 18.2 7.2 10244; chart-1011 18.2 7.5 10274; chart-1012 18.2 7.6 10406;  load 22.10
+17:58:10 grid-2x2-one r1: main 62.5 43.5 10307;  load 21.14
+17:58:11 screenshot 6-bench-grid
+17:58:44 single r2: main 29.4 16.7 10123;  load 27.34
+17:59:24 grid-2x2 r2: main 14.3 4.1 10105; chart-1013 14.1 4.1 10348; chart-1011 14.1 4.2 10461; chart-1012 14.3 4.2 10612;  load 37.80
+17:59:45 grid-2x2-one r2: main 55.6 26.3 10113;  load 42.40
+18:00:19 single r3: main 30.3 19.2 10109;  load 43.04
+18:00:57 grid-2x2 r3: main 21.3 9.1 10249; chart-1013 21.3 9.1 10278; chart-1011 21.3 9.9 10426; chart-1012 21.3 9.9 10422;  load 36.56
+18:01:17 grid-2x2-one r3: main 62.5 55.6 10307;  load 31.43
+setup      chart         median FPS (runs)              p5 FPS (runs)                   p99 ms  load  shown
+single     main            30.3 [35.7, 29.4, 30.3]        19.2 [26.3, 16.7, 19.2]         87.0  32.0  10109
+grid-2x2   main            18.2 [18.2, 14.3, 21.3]         7.1 [7.1, 4.1, 9.1]           166.0  32.2  10167
+grid-2x2   chart-1013      18.2 [18.2, 14.1, 21.3]         7.2 [7.2, 4.1, 9.1]           165.0  32.2  10278
+grid-2x2   chart-1011      18.2 [18.2, 14.1, 21.3]         7.5 [7.5, 4.2, 9.9]           157.0  32.2  10426
+grid-2x2   chart-1012      18.2 [18.2, 14.3, 21.3]         7.6 [7.6, 4.2, 9.9]           155.0  32.2  10422
+grid-2x2-one main            62.5 [62.5, 55.6, 62.5]        43.5 [43.5, 26.3, 55.6]         38.0  31.7  10307
+18:01:17 done; load 26.19 29.99 25.62

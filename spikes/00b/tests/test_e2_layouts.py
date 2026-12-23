@@ -33,7 +33,8 @@ check("save snapshots every chart's whole state from the workspace",
       L["revision"] == 1 and len(L["windows"]) == 3 and m == {
           "symbol": "SYNA", "timeframe": "1h", "chart_type": "ha", "indicators": ["ema:50", "rsi:14"],
           "styles": {"ema:50": {"width": 3}}, "compare": ["SYNB"], "timezone": "America/New_York",
-          "sync": {"link": "A", "crosshair": True, "time": True}, "sessions": {"breaks": True, "shading": False}}
+          "sync": {"link": "A", "crosshair": True, "time": True}, "sessions": {"breaks": True, "shading": False},
+          "grid": {"arrangement": "single", "cells": []}}           # E3: the window's grid too
       and L["windows"][1]["state"]["indicators"] == ["macd:12:26:9"], L)
 check("geometry kept, a plain chart id has none", L["windows"][0]["monitor"] == "VIRT-1" and L["windows"][1]["w"] == 900
       and "x" not in L["windows"][2], L["windows"])

@@ -17,6 +17,10 @@ transaction (a failure part way names the charts already changed).
 
 The window set the shell has open is reported by its main window (`report_windows`, in memory, a hint like
 `presentation`), so an agent can save "what is open now" without knowing the windows. Throwaway prototype (Epic 07).
+
+E3: a window whose chart shows a grid also saves the state of each chart in its shown cells (`cells`: chart id,
+state, chart revision); applying gives the cells their states first, then the window's chart its grid. A layout
+saved before grids existed has no `grid` key: applying it leaves the window's grid as it is.
 """
 from __future__ import annotations
 
@@ -33,7 +37,8 @@ WINDOW_ID = re.compile(r"(main|chart-[0-9]{1,6}|b[0-9]{1,6})")
 MAX_LAYOUTS = 100
 MAX_WINDOWS = 16
 LOG_KEY = "layouts"
-STATE_KEYS = ("symbol", "timeframe", "chart_type", "indicators", "styles", "compare", "timezone", "sync", "sessions")
+STATE_KEYS = ("symbol", "timeframe", "chart_type", "indicators", "styles", "compare", "timezone", "sync", "sessions",
+              "grid")             # E3: a window's grid (arrangement and cells); the cells' own states go in `cells`
 GEOMETRY = ("x", "y", "w", "h")
 POS_RANGE = (-32768, 32767)
 SIZE_RANGE = (100, 16384)
@@ -173,7 +178,18 @@ def save(c, name, windows, expected_revision, actor: str) -> dict:
             if r is None:
                 raise WorkspaceError(404, "unknown_chart", chart_id=w["chart_id"])
             st = workspace._row(r)
-            snap.append({**w, "state": {k: st[k] for k in STATE_KEYS}, "chart_revision": st["revision"]})
+            item = {**w, "state": {k: st[k] for k in STATE_KEYS}, "chart_revision": st["revision"]}
+            shown = st["grid"]["cells"][:workspace.GRID_ARRANGEMENTS[st["grid"]["arrangement"]] - 1]
+            if shown:                                  # E3: the charts in the window's other grid cells
+                item["cells"] = []
+                for cell in shown:
+                    cr = c.execute(f"SELECT {workspace.CHART_COLS} FROM ws_charts WHERE chart_id=?", (cell,)).fetchone()
+                    if cr is None:
+                        raise WorkspaceError(404, "unknown_chart", chart_id=cell)
+                    cs = workspace._row(cr)
+                    item["cells"].append({"chart_id": cell, "state": {k: cs[k] for k in STATE_KEYS if k != "grid"},
+                                          "chart_revision": cs["revision"]})
+            snap.append(item)
         cur, now = _get(c, name), time.time()
         if cur is None:
             if expected_revision is not None:
@@ -228,7 +244,7 @@ def delete(c, name, expected_revision, actor: str) -> dict:
 
 
 def _diff(cur: dict, saved: dict) -> dict:
-    return {k: saved[k] for k in STATE_KEYS if cur.get(k) != saved[k]}
+    return {k: saved[k] for k in STATE_KEYS if k in saved and cur.get(k) != saved[k]}   # older layouts: no grid
 
 
 def apply(c, name, actor: str) -> dict:
@@ -236,12 +252,15 @@ def apply(c, name, actor: str) -> dict:
     set for the shell. Every snapshot is validated before any chart changes."""
     lay = get(c, name)
     for w in lay["windows"]:
-        try:
-            workspace.validate(w["state"])
-        except WorkspaceError as e:
-            raise WorkspaceError(e.status, "layout_invalid", chart_id=w["chart_id"], reason=e.body) from None
+        for x in [*w.get("cells", []), w]:
+            try:
+                workspace.validate(x["state"])
+            except WorkspaceError as e:
+                raise WorkspaceError(e.status, "layout_invalid", chart_id=x["chart_id"], reason=e.body) from None
     charts, done = [], []
-    for w in lay["windows"]:
+    # E3: each window's grid cells first, then the window's own chart (so its grid never meets a cell still
+    # showing a grid of its own)
+    for w in [x for win in lay["windows"] for x in [*win.get("cells", []), win]]:
         cid = w["chart_id"]
         for attempt in range(3):                       # a window's own change may get in between: read again
             cur = workspace.get(c, cid)

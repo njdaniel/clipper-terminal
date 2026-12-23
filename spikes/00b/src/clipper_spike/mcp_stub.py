@@ -282,6 +282,18 @@ def main() -> int:
         return change(chart_id, expected_revision, sessions=sessions)
 
     @server.tool()
+    def set_chart_grid(expected_revision: int, chart_id: str = "main", arrangement: str | None = None,
+                       cells: list[str] | None = None) -> dict:
+        """Show several charts in one window (E3). chart_id is the window's own chart (main, or chart-N for a
+        detached window); it is always cell 1. arrangement (rows x columns): single, 1x2, 2x1, 1x3, 3x1, 1+2 (one
+        large on the left, two stacked) or 2x2. cells: the chart ids of the other cells in order (chart-N or bN, up
+        to 3); left out, the chart's cells are kept and any missing are made as copies of this chart (the reply's
+        grid.cells names them). Each cell is an ordinary chart: change it with set_chart_* by its id; link cells
+        with set_chart_sync for crosshair and time sync. Arguments left out are kept."""
+        grid = {k: v for k, v in (("arrangement", arrangement), ("cells", cells)) if v is not None}
+        return change(chart_id, expected_revision, grid=grid)
+
+    @server.tool()
     def search_symbols(query: str = "", kind: str | None = None, limit: int = 20) -> dict:
         """Find symbols by symbol, description or instrument id (case ignored): exact symbol first, then prefix, then
         contains, then description. kind: synthetic, crypto, equity, future, option or other. Each result says whether

@@ -1,7 +1,8 @@
 """Proof 0C harness development: drive windows on a vdesk display (never the maintainer's session).
 Needs python-xlib. Run through vrun.sh.
    list | click <title-substr> <x> <y> | move <title> <x> <y> | resize <title> <w> <h> | close <title> | shot <title> <png>
-   | wheel <x> <y> <notches> (screen position; negative: wheel up, zoom in; positive: down)"""
+   | wheel <x> <y> <notches> (screen position; negative: wheel up, zoom in; positive: down)
+   | key <combo> ... (to the focused window, e.g. alt+3 F6 shift+F6)"""
 import os, sys, time, subprocess
 # Refuse anything but a vdesk display: vrun.sh sets XDG_RUNTIME_DIR to the vdesk's run dir, which names its display.
 _vd = os.path.join(os.environ.get("XDG_RUNTIME_DIR", ""), "display")
@@ -51,6 +52,14 @@ elif cmd == 'wheel':
         xtest.fake_input(d, X.ButtonPress, btn); d.sync(); time.sleep(0.02)
         xtest.fake_input(d, X.ButtonRelease, btn); d.sync(); time.sleep(0.12)
     print("wheel", n)
+elif cmd == 'key':
+    from Xlib import XK
+    mods = {'alt': 'Alt_L', 'shift': 'Shift_L', 'ctrl': 'Control_L'}
+    for combo in sys.argv[2:]:
+        codes = [d.keysym_to_keycode(XK.string_to_keysym(mods.get(p.lower(), p))) for p in combo.split('+')]
+        for c in codes: xtest.fake_input(d, X.KeyPress, c); d.sync(); time.sleep(0.03)
+        for c in reversed(codes): xtest.fake_input(d, X.KeyRelease, c); d.sync(); time.sleep(0.03)
+        time.sleep(0.4); print("key", combo)
 elif cmd == 'move':
     w = find(sys.argv[2])
     # _NET_MOVERESIZE_WINDOW: gravity static + x,y flags, source = pager/user (2)

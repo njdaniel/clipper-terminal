@@ -125,3 +125,37 @@ footer .credit { margin-left: auto; }
 #rpclock { color: var(--strong); }
 #rpinfo { color: var(--muted); }
 #chart.replay-pick { cursor: col-resize; }
+
+/* E3 grid: the window's page lays out its cells (each cell is a whole chart page in an iframe, body.cell) */
+body.gridhost > header, body.gridhost > #replayregion, body.gridhost > main#chart, body.gridhost > footer,
+body.gridhost > #notebox { display: none !important; }
+#gridwrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+#gridbar { display: flex; gap: 10px; align-items: center; padding: 4px 8px; background: var(--panel);
+  border-bottom: 1px solid var(--line); }
+#gridbar select { background: var(--ctl); color: var(--fg); border: 1px solid var(--ctl-border); border-radius: 3px;
+  padding: 3px 7px; font: inherit; color-scheme: var(--scheme); }
+#gridbar :focus-visible { outline: 2px solid #2962ff; outline-offset: 1px; }
+#gridstatus { color: var(--fg); }
+#gridbar h1 { margin: 0; font-size: inherit; }
+#gridbar .gridhelp { margin-left: auto; color: var(--muted); font-size: 11px; }
+#gridcells { flex: 1; display: grid; gap: 4px; padding: 4px; min-height: 0; }
+#gridcells.grid-1x2 { grid-template: "c1 c2" 1fr / 1fr 1fr; }
+#gridcells.grid-2x1 { grid-template: "c1" 1fr "c2" 1fr / 1fr; }
+#gridcells.grid-1x3 { grid-template: "c1 c2 c3" 1fr / 1fr 1fr 1fr; }
+#gridcells.grid-3x1 { grid-template: "c1" 1fr "c2" 1fr "c3" 1fr / 1fr; }
+#gridcells.grid-1p2 { grid-template: "c1 c2" 1fr "c1 c3" 1fr / 3fr 2fr; }
+#gridcells.grid-2x2 { grid-template: "c1 c2" 1fr "c3 c4" 1fr / 1fr 1fr; }
+.cell { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 1px solid var(--line); }
+.cell.focused { outline: 3px solid #2962ff; outline-offset: -1px; }   /* and "focused" in its title: not colour alone */
+.celltitle { padding: 1px 6px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.cell.focused .celltitle { color: var(--strong); font-weight: 600; }
+.cellnum { display: inline-block; min-width: 1.4em; text-align: center; border: 1px solid var(--ctl-border); border-radius: 3px; }
+.cell iframe { flex: 1; width: 100%; min-height: 0; border: 0; display: block; }
+/* a cell's own page: window-level controls hidden; the less used chart controls behind Tools */
+body.cell #detach, body.cell #gridsel, body.cell #bench, body.cell #theme, body.cell #lytmenu,
+body.cell footer .credit { display: none; }
+body.cell #bar { gap: 6px; padding: 3px 4px; }
+body.cell:not(.tools) #bar > :is(#ranges, #goto, #drawtools, #count, #replay, #scale, #auto, #shot, #sessions, #tz,
+  #cmpmenu, #stylemenu, #tplmenu, #drawmenu, #fps, #xhsync, #timesync) { display: none; }
+body.cell footer { padding: 1px 6px; }
+body.cell #drawcolor { height: 24px; }   /* axe target-size: the wrapped toolbar of a narrow cell puts a row close to it */

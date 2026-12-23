@@ -47,6 +47,7 @@ const INDEX_HTML: &[u8] = include_bytes!("../ui/index.html");
 const CHART_JS: &[u8] = include_bytes!("../ui/chart.js");
 const DRAWINGS_JS: &[u8] = include_bytes!("../ui/drawings.js");   // D37 drawings
 const REPLAY_JS: &[u8] = include_bytes!("../ui/replay.js");       // F2 tick replay
+const GRID_JS: &[u8] = include_bytes!("../ui/grid.js");           // E3 multi-chart grid
 const STYLE_CSS: &[u8] = include_bytes!("../ui/style.css");
 const LWC_JS: &[u8] = include_bytes!("../ui/vendor/lightweight-charts-5.3.0.standalone.production.js");
 const PROBE_HTML: &[u8] = include_bytes!("../ui/probe.html");
@@ -192,11 +193,13 @@ fn do_bootstrap_key(start_service: bool, window: Option<&str>) -> Result<Bootstr
     serde_json::from_value(v).map_err(|e| format!("bootstrap json: {e}"))
 }
 
+// E3: frame-ancestors 'self' lets a window lay out grid cells as frames of its own pages (clipper://localhost only);
+// frames from anywhere else stay refused by default-src 'self'.
 fn csp_for(port: u16) -> String {
     format!(
         "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; \
          connect-src http://127.0.0.1:{port} ws://127.0.0.1:{port} ipc: http://ipc.localhost; \
-         object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+         object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'"
     )
 }
 
@@ -707,8 +710,10 @@ fn harness_call(app: &tauri::AppHandle, req: &serde_json::Value) -> serde_json::
         "bench" => {
             let secs = req.get("seconds").and_then(|v| v.as_f64()).unwrap_or(30.0).clamp(1.0, 600.0);
             let visible = req.get("visible").and_then(|v| v.as_u64()).unwrap_or(10_000).clamp(10, 1_000_000);
+            // E3: in a grid window, "cells": "focused" benchmarks the focused cell only (default: every cell at once)
+            let cells = if req.get("cells").and_then(|v| v.as_str()) == Some("focused") { "focused" } else { "all" };
             match app.get_webview_window(&label) {
-                Some(w) => match w.eval(format!("window.__clipperHarness && window.__clipperHarness.bench({secs}, {visible})")) {
+                Some(w) => match w.eval(format!("window.__clipperHarness && window.__clipperHarness.bench({secs}, {visible}, \"{cells}\")")) {
                     Ok(()) => json!({ "ok": true, "started": true, "report": "chart-reports.jsonl kind pan_zoom" }),
                     Err(e) => json!({ "ok": false, "error": e.to_string() }),
                 },
@@ -787,6 +792,7 @@ fn main() {
                 "/chart.js" => (CHART_JS, "text/javascript; charset=utf-8", 200),
                 "/drawings.js" => (DRAWINGS_JS, "text/javascript; charset=utf-8", 200),
                 "/replay.js" => (REPLAY_JS, "text/javascript; charset=utf-8", 200),
+                "/grid.js" => (GRID_JS, "text/javascript; charset=utf-8", 200),
                 "/style.css" => (STYLE_CSS, "text/css; charset=utf-8", 200),
                 "/vendor/lightweight-charts-5.3.0.standalone.production.js" =>
                     (LWC_JS, "text/javascript; charset=utf-8", 200),

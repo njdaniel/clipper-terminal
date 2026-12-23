@@ -3,6 +3,7 @@
 <link rel="stylesheet" href="style.css">
 <script src="vendor/lightweight-charts-5.3.0.standalone.production.js" defer></script>
 <script src="drawings.js" defer></script>
+<script src="grid.js" defer></script>
 <script src="chart.js" defer></script>
 <script src="replay.js" defer></script></head>
 <body>
@@ -115,6 +116,8 @@
   <select id="tz" aria-label="Time zone" title="Time zone this chart shows its times in (kept in the chart's state)"></select>
   <button id="shot" type="button" title="Save a screenshot (Alt+S)">Screenshot</button>
   <button id="detach" type="button">Detach</button>
+  <select id="gridsel" aria-label="Charts in this window" title="Show several charts in this window (E3; kept in this chart's state)"></select>
+  <button id="celltools" type="button" aria-expanded="false" hidden title="More of this chart's controls">Tools</button>
   <button id="bench" type="button" title="30 s scripted pan/zoom over 10,000 visible bars">Benchmark</button>
   <span id="fps" aria-live="off">– FPS</span>
   <span class="badge" id="databadge" title="Proof 0C prototype: synthetic data only (D25)">SYNTHETIC</span>
