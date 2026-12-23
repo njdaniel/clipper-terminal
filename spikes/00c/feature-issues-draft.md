@@ -125,6 +125,13 @@ views. Issues in different lanes can run at the same time; dependencies are list
   zoomed out: five indicators about 11.6 → 17.5 FPS with 10k bars shown. **Found:** the benchmark showed at most
   about 2,640 bars (library `minBarSpacing` 0.5 px); fixed, and with 10k really shown the plain chart is about
   27 FPS in software rendering. Left: candles and volume at 7+ bars per pixel, and the reference-machine rerun.
+- **Spike progress (2026-12-23):** candles aggregated when zoomed out (one OHLC bar per bucket, the other bars kept
+  as whitespace so every bar stays on the time scale; legend, keyboard readout, crosshair and drawings on real
+  bars; markers at their bucket within a pixel); volume stays max per bucket; the thinning level has hysteresis.
+  Native shell, software rendering, 10k bars shown, 12 benchmarks each, load 7 to 40: plain 36 → 62.5 FPS median
+  (p5 23 → 57), five indicators 23 → 33 (p5 17 → 23, still under 30 here). Browser checks added (aggregation,
+  real-bar legend and readout inside a bucket, no re-set at a level boundary, full candles zoomed in). Left: the
+  reference-machine rerun (the maintainer's desktop), and five indicators' p5 if it is under 30 there too.
 - **Depends on:** none. **Lane:** D. **Plan:** E07, D26.
 
 ### D3. Symbol search backed by the catalog (#31)
