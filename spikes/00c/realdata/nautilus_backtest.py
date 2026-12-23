@@ -120,8 +120,9 @@ def round_trips(ords: list[dict]) -> list[dict]:
             entry = o
             out.append({"time": t, "side": "buy", "price": round(o["price"], 2)})
         elif entry:
-            out.append({"time": t, "side": "sell", "price": round(o["price"], 2),
-                        "pnl": round(o["notional"] - entry["notional"] - entry["fee"] - o["fee"], 6)})
+            pnl = o["notional"] - entry["notional"] - entry["fee"] - o["fee"]
+            out.append({"time": t, "side": "sell", "price": round(o["price"], 2), "qty": o["qty"],
+                        "pnl": round(pnl, 6), "pnl_pct": round(100 * pnl / entry["notional"], 4)})
             entry = None
     return out
 

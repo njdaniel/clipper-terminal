@@ -178,8 +178,11 @@ views. Issues in different lanes can run at the same time; dependencies are list
   timeframe, named by engine and version (`tests/test_f1_markers.py` 6/6). Output is derived from Binance data, so it
   stays out of the repo (D39). Full week run (12-22 night, Dec 14 to 20): 10,079 Nautilus-built 1m bars, 376
   fills in 207 orders, 103 round trips, 13 wins, net -95.10 USDT after fees (a toy EMA 20/50 losing to the 0.1%
-  fee, as expected), 52.9 s and 8.4 GiB peak; output sha256 afefe17b…8318. Equity, drawdown and the trade list
-  are still to do.
+  fee, as expected), 52.9 s and 8.4 GiB peak. Equity (closed trades, a step per bar) in its own pane below the
+  indicators, max drawdown in the summary (96.05 USDT over the week), and a trade list (newest 500; each button
+  brings the trade's bar into view, moves the crosshair and reads the trade out); legend and keyboard readout show
+  the equity at the bar. Same for the synthetic strategy. Left: the product path (Epic 02/03 run records, not a
+  file beside the bars).
 
 ### F2. Tick replay for research (bar replay with ticks)
 - **Depends on:** A1 or A2 (ticks), D38. **Lane:** F. **Plan:** later — maintainer to place.

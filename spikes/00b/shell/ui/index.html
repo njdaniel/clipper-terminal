@@ -80,6 +80,9 @@
     <button type="button" id="drawundo" title="Undo this window's last drawing change (Ctrl+Z)" disabled>Undo</button>
     <button type="button" id="drawredo" title="Redo (Ctrl+Shift+Z or Ctrl+Y)" disabled>Redo</button>
   </div>
+  <details id="trademenu" hidden><summary>Trades (<span id="tradecount">0</span>)</summary>
+    <ol id="tradelist" aria-label="Backtest trades, newest last"></ol>
+  </details>
   <details id="drawmenu"><summary>Drawings (<span id="drawcount">0</span>)</summary>
     <ul id="drawlist" aria-label="Drawings on this symbol"></ul>
   </details>

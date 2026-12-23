@@ -355,21 +355,44 @@ def _crossover_full(symbol: str, timeframe: str, fast: int, slow: int) -> list[d
     return trades
 
 
+def _equity(trades: list[dict], t0) -> tuple[list[dict], float]:
+    """Draft F1: closed-trade equity over the shown range (0 at its first bar, a step at each sell) and the largest
+    fall from a peak. Sells on one bar are one step: the chart needs one value per time."""
+    pts, cum, peak, mdd = [{"time": t0, "value": 0.0}], 0.0, 0.0, 0.0
+    for x in trades:
+        if x["side"] != "sell":
+            continue
+        cum += x["pnl"]; peak = max(peak, cum); mdd = max(mdd, peak - cum)
+        p = {"time": x["time"], "value": round(cum, 6)}
+        if pts[-1]["time"] == p["time"]:
+            pts[-1] = p
+        else:
+            pts.append(p)
+    return pts, round(mdd, 6)
+
+
 def _nautilus_trades(symbol: str, timeframe: str, start: int, end: int, bt: dict) -> dict:
-    """Draft F1: a real Nautilus backtest's round trips as markers, each on the bar its fill time falls in."""
+    """Draft F1: a real Nautilus backtest's round trips as markers, each on the bar its fill time falls in (the
+    marker carries that bar's time, the fill's own time as fill_time)."""
     t = fixtures.series(symbol, timeframe)[0]
-    out = []
+    out, buy = [], None
     for x in bt["trades"]:
         i = bisect.bisect_right(t, x["time"]) - 1
+        if x["side"] == "buy":
+            buy = x
+        elif "pnl_pct" not in x and buy:             # files from before pnl_pct: gross, from the two prices
+            x = {**x, "pnl_pct": round(100 * (x["price"] - buy["price"]) / buy["price"], 4)}
         if start <= i < end:
-            out.append({**x, "i": i})
+            out.append({**x, "i": i, "time": t[i], "fill_time": x["time"]})
     closed = [x for x in out if x["side"] == "sell"]
     wins = sum(1 for x in closed if x["pnl"] > 0)
+    equity, mdd = _equity(out, t[start]) if start < end else ([], 0.0)
     return {"symbol": symbol, "timeframe": timeframe, "strategy": f"{bt['strategy']} ({bt['engine']} {bt['nautilus_trader']})",
-            "start_index": start, "end_index": end, "trades": out,
+            "start_index": start, "end_index": end, "trades": out, "equity": equity,
             "summary": {"closed_trades": len(closed), "wins": wins,
                         "win_rate": round(wins / len(closed), 3) if closed else None,
-                        "net_pnl": round(sum(x["pnl"] for x in closed), 2), "whole_run": bt["summary"]},
+                        "net_pnl": round(sum(x["pnl"] for x in closed), 2), "max_drawdown": round(mdd, 2),
+                        "whole_run": bt["summary"]},
             "engine": {"name": bt["engine"], "version": bt["nautilus_trader"], "data": bt["data"], "range": bt["range"]},
             "provenance": fixtures.provenance(symbol, timeframe)}
 
@@ -390,9 +413,11 @@ def trades(symbol: str, timeframe: str, count: int, end: int | None, fast: int, 
     inside = [x for x in _crossover_full(symbol, timeframe, fast, slow) if start <= x["i"] < end]
     closed = [x for x in inside if x["side"] == "sell"]
     wins = sum(1 for x in closed if x["pnl"] > 0)
+    t = fixtures.series(symbol, timeframe)[0]
+    equity, mdd = _equity(inside, t[start]) if start < end else ([], 0.0)
     return {"symbol": symbol, "timeframe": timeframe, "strategy": f"sma_cross:{fast}:{slow} (long only, synthetic)",
-            "start_index": start, "end_index": end, "trades": inside,
+            "start_index": start, "end_index": end, "trades": inside, "equity": equity,
             "summary": {"closed_trades": len(closed), "wins": wins,
                         "win_rate": round(wins / len(closed), 3) if closed else None,
-                        "net_pnl": round(sum(x["pnl"] for x in closed), 2)},
+                        "net_pnl": round(sum(x["pnl"] for x in closed), 2), "max_drawdown": round(mdd, 2)},
             "provenance": fixtures.provenance(symbol, timeframe)}

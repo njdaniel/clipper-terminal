@@ -552,6 +552,39 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
         JSON.stringify(shown));
   await r1.close();
 }
+// F1 (rest): with trade markers on, an equity pane below the indicators, the drawdown in the summary, and a trade
+// list whose buttons move the chart to the trade. Synthetic SYNA (the strategy the service runs without a backtest file).
+{
+  await setChart("chart-924", { symbol: "SYNA", timeframe: "1h", indicators: ["rmi:14:5"], styles: {}, compare: [] });
+  const f = await ctx.newPage(); f.on("pageerror", (e) => errors.push(String(e)));
+  await f.goto(`${BASE}/?chart=924`);
+  await f.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  const panesBefore = await f.evaluate(() => chart.panes().length);
+  await f.click("#indmenu summary"); await f.check("#trades"); await f.waitForTimeout(1200);
+  const got = await f.evaluate(() => ({ panes: chart.panes().length, eq: indSeries.some((s) => s.id === "equity"),
+    summary: document.getElementById("summary").textContent, menuHidden: document.getElementById("trademenu").hidden,
+    count: +document.getElementById("tradecount").textContent, rows: document.querySelectorAll("#tradelist button").length,
+    n: tradeData.trades.length, last: tradeData.equity[tradeData.equity.length - 1].value, net: tradeData.summary.net_pnl }));
+  check("F1: an equity pane below the indicator panes", got.panes === panesBefore + 1 && got.eq, JSON.stringify(got));
+  check("F1: summary names the max drawdown", /max drawdown [\d.]+/.test(got.summary), got.summary);
+  check("F1: trade list shows every trade", !got.menuHidden && got.count === got.n && got.rows === Math.min(500, got.n), JSON.stringify(got));
+  check("F1: equity ends at the net P&L", Math.abs(got.last - got.net) < 0.02, JSON.stringify(got));
+  await f.click("#trademenu summary"); await f.waitForTimeout(200);
+  const pick = await f.evaluate(() => { const bs = document.querySelectorAll("#tradelist button"); const b = bs[Math.floor(bs.length / 2)];
+    b.click(); const x = tradeData.trades.slice(-500)[Math.floor(bs.length / 2)];
+    return { text: b.textContent, t: x.time }; });
+  await f.waitForTimeout(400);
+  const after = await f.evaluate((t) => { const r = chart.timeScale().getVisibleLogicalRange(); const j = floorIndex(bars.t, t);
+    return { inView: j >= r.from && j <= r.to, said: document.getElementById("announce").textContent }; }, pick.t);
+  check("F1: a trade button brings its bar into view and reads it out", after.inView && after.said === pick.text, JSON.stringify({ pick, after }));
+  const legend = await f.evaluate(() => document.getElementById("legend").textContent);
+  check("F1: the legend shows the equity", /Equity/.test(legend), legend);
+  await f.uncheck("#trades").catch(async () => { await f.click("#indmenu summary"); await f.uncheck("#trades"); });
+  await f.waitForTimeout(800);
+  const off = await f.evaluate(() => ({ panes: chart.panes().length, hidden: document.getElementById("trademenu").hidden }));
+  check("F1: markers off takes the equity pane and the list away", off.panes === panesBefore && off.hidden, JSON.stringify(off));
+  await f.close();
+}
 // C2: magnet snaps a point near a bar's open/high/low/close to that price and the bar's time; off, it does not.
 {
   const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));

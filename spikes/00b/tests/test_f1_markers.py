@@ -37,5 +37,22 @@ check("summary over the shown range", r1["summary"]["closed_trades"] == 2 and r1
       and r1["summary"]["net_pnl"] == 0.3 and r1["summary"]["whole_run"] == {"closed_trades": 2}, r1["summary"])
 rw = ind.trades("TESTUSDT", "1m", 100, 100, 10, 30)
 check("a window shows only its trades", [x["i"] for x in rw["trades"]] == [2, 59], rw["trades"])
+check("markers carry the bar's time, the fill's own as fill_time",
+      [x["time"] for x in r1["trades"]] == [day, day, day + 7200, day + 7200]
+      and [x["fill_time"] for x in r1["trades"]] == [day + 125, day + 3599, day + 7200, day + 7290], r1["trades"])
+check("pnl_pct from the prices when the file has none", [x.get("pnl_pct") for x in r["trades"]] == [None, 10.0, None, -10.0],
+      [x.get("pnl_pct") for x in r["trades"]])
+check("equity: 0 at the first bar, a step per sell", r["equity"] == [{"time": day, "value": 0.0},
+      {"time": day + 3540, "value": 0.5}, {"time": day + 7260, "value": 0.3}], r["equity"])
+# on 1h both round trips close on bars 0 and 2; the first sells on the range's first bar, so it replaces the 0 point
+check("equity: one value per bar time", r1["equity"] == [{"time": day, "value": 0.5}, {"time": day + 7200, "value": 0.3}], r1["equity"])
+check("max drawdown: the fall from the peak", r["summary"]["max_drawdown"] == 0.2, r["summary"])
+rs = ind.trades("SYNA", "1h", 2000, None, 10, 30)
+eq, closed = rs["equity"], [x for x in rs["trades"] if x["side"] == "sell"]
+check("synthetic: equity ends at net P&L", abs(eq[-1]["value"] - rs["summary"]["net_pnl"]) < 0.02 and len(eq) <= len(closed) + 1,
+      (eq[-1], rs["summary"]))
+check("synthetic: times strictly rise", all(a["time"] < b["time"] for a, b in zip(eq, eq[1:])))
+check("synthetic: drawdown is not negative and not above the range of the curve",
+      0 <= rs["summary"]["max_drawdown"] <= max(x["value"] for x in eq) - min(x["value"] for x in eq) + 1e-9, rs["summary"])
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

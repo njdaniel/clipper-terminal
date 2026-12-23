@@ -219,11 +219,10 @@ function applyThin(force = false) {
 }
 function drawIndicators() {
   clearIndicators();
-  if (!indData) return;
   thinLevel = thinFor();
-  const t = indData.t;
   let pane = 0;
-  for (const ind of indData.indicators) {
+  const t = indData ? indData.t : [];
+  for (const ind of indData ? indData.indicators : []) {
     const sty = st.styles[ind.id] || {};
     if (sty.hidden) continue;                          // B4: hidden in the chart, still on in the menu and state
     const colors = (IND_STYLE[ind.id] || ["#d1d4dc", "#ff6d00", "#26a69a"]).map((c, i) => (sty.colors || [])[i] || c);
@@ -252,6 +251,16 @@ function drawIndicators() {
                             axisLabelVisible: false });
       indSeries.push({ id: ind.id, kind: ind.kind, line: name, series: s, full, histogram });
     });
+  }
+  // F1: the backtest's closed-trade equity in its own pane, below the indicators, while trade markers are on.
+  if (st.trades && tradeData && tradeData.equity && tradeData.equity.length) {
+    const p = ++pane, eq = tradeData.equity, last = eq[eq.length - 1].value;
+    const s = chart.addSeries(LWC.LineSeries, { color: last >= 0 ? UP : DOWN, lineWidth: 1.5, lineType: 1,   // steps
+      priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false,
+      title: `Equity (closed, max DD ${tradeData.summary.max_drawdown})` }, p);
+    s.setData(eq);
+    s.createPriceLine({ price: 0, color: "#787b86", lineStyle: LWC.LineStyle.Dotted, lineWidth: 1, axisLabelVisible: false });
+    indSeries.push({ id: "equity", kind: "equity", line: "equity", series: s, full: eq, histogram: false });
   }
   layoutPanes();
   applyScaleMode();
@@ -284,16 +293,49 @@ function layoutPanes() {
 function applyTrades() {
   if (markers) { markers.detach(); markers = null; }
   $("summary").textContent = "";
-  if (!st.trades || !tradeData) return;
+  if (!st.trades || !tradeData) { syncTradeList(); return; }
   const labels = tradeData.trades.length <= 40;     // text only when it stays readable
   const ms = tradeData.trades.map((x) => x.side === "buy"
     ? { time: x.time, position: "belowBar", color: "#2962ff", shape: "arrowUp", text: labels ? "Buy" : "" }
     : { time: x.time, position: "aboveBar", color: x.pnl >= 0 ? UP : DOWN, shape: "arrowDown",
-        text: labels ? `${x.pnl >= 0 ? "+" : ""}${x.pnl_pct.toFixed(2)}%` : "" });
+        text: labels && x.pnl_pct !== undefined ? `${x.pnl >= 0 ? "+" : ""}${(+x.pnl_pct).toFixed(2)}%` : "" });
   markers = LWC.createSeriesMarkers(main, ms);
   const s = tradeData.summary;
   $("summary").textContent = `${tradeData.strategy}: ${s.closed_trades} trades, win rate ` +
-    `${s.win_rate === null ? "–" : (100 * s.win_rate).toFixed(0) + "%"}, net ${s.net_pnl >= 0 ? "+" : ""}${s.net_pnl}`;
+    `${s.win_rate === null ? "–" : (100 * s.win_rate).toFixed(0) + "%"}, net ${s.net_pnl >= 0 ? "+" : ""}${s.net_pnl}` +
+    (s.max_drawdown !== undefined ? `, max drawdown ${s.max_drawdown}` : "");
+  syncTradeList();
+}
+// F1: the trades as a list (keyboard and screen readers reach them here, not only as markers); a button shows the
+// trade's bar in the middle of the chart and moves the crosshair to it.
+function equityAt(t) {                             // the closed-trade equity as of bar time t (null before its start)
+  const eq = tradeData && tradeData.equity;
+  if (!eq || !eq.length || t < eq[0].time) return null;
+  let lo = 0, hi = eq.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (eq[m].time <= t) lo = m; else hi = m - 1; }
+  return eq[lo].value;
+}
+function syncTradeList() {
+  const menu = $("trademenu"), list = $("tradelist");
+  list.replaceChildren();
+  const rows = st.trades && tradeData ? tradeData.trades : [];
+  menu.hidden = !rows.length; $("tradecount").textContent = String(rows.length);
+  const when = (t) => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ");
+  for (const x of rows.slice(-500)) {                 // the newest 500; the summary counts them all
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.type = "button";
+    b.textContent = x.side === "buy" ? `Buy ${x.price} · ${when(x.fill_time || x.time)}`
+      : `Sell ${x.price} · ${when(x.fill_time || x.time)} · ${x.pnl >= 0 ? "+" : ""}${x.pnl}` +
+        (x.pnl_pct !== undefined ? ` (${x.pnl_pct >= 0 ? "+" : ""}${(+x.pnl_pct).toFixed(2)}%)` : "");
+    b.addEventListener("click", () => {
+      const j = floorIndex(bars.t, x.time); if (j < 0) return;
+      const r = chart.timeScale().getVisibleLogicalRange(), half = r ? (r.to - r.from) / 2 : 50;
+      chart.timeScale().setVisibleLogicalRange({ from: j - half, to: j + half });
+      chart.setCrosshairPosition(bars.c[j], bars.t[j], main);
+      const a = $("announce"); if (a) a.textContent = b.textContent;
+    });
+    li.append(b); list.append(li);
+  }
 }
 
 // ---------------------------------------------------------------- loading
@@ -456,6 +498,7 @@ function updateLegend(param) {
   const o = bars.o[i], h = bars.h[i], l = bars.l[i], c = bars.c[i], prev = i > 0 ? bars.c[i - 1] : o;
   const chg = c - prev, pct = (100 * chg) / prev, cls = chg >= 0 ? "up" : "down";
   const ind = indSeries.filter((s) => s.line !== "hist").map((s) => {   // vdelta's histogram is listed: it carries the value
+    if (s.id === "equity") return `<span class="k">Equity</span><span class="ind">${fmt(equityAt(bars.t[i]))}</span>`;
     const iv = indData && indData.indicators.find((x) => x.id === s.id);
     const v = iv ? iv.lines[s.line][i] : null;
     const [kind, ...params] = s.id.split(":");
@@ -482,6 +525,7 @@ function barText(i) {
                  `close ${fmt(bars.c[i])}, ${pct >= 0 ? "up" : "down"} ${Math.abs(pct).toFixed(2)} percent, volume ${fmtVol(bars.v[i])}`];
   for (const s of indSeries) {
     if (s.line === "hist") continue;
+    if (s.id === "equity") { const e = equityAt(bars.t[i]); if (e !== null) parts.push(`closed equity ${fmt(e)}`); continue; }
     const iv = indData && indData.indicators.find((x) => x.id === s.id);
     const v = iv ? iv.lines[s.line][i] : null;
     if (v !== null && v !== undefined) parts.push(`${s.id.replace(/:/g, " ")}${s.line !== s.kind ? " " + s.line : ""} ${fmt(v)}`);
@@ -991,7 +1035,7 @@ async function main_() {
   $("inds").addEventListener("change", async (e) => {
     if (e.target.type !== "checkbox") return;          // the add-indicator select and parameter box are in here too
     try {
-      if (e.target.id === "trades") { st.trades = e.target.checked; await fetchTrades(); applyTrades(); return; }
+      if (e.target.id === "trades") { st.trades = e.target.checked; await fetchTrades(); applyTrades(); drawIndicators(); updateLegend(null); return; }
       const id = e.target.value, on = e.target.checked;
       if (on) st.inds.add(id); else st.inds.delete(id);
       push({ indicators: [...st.inds] }, (latest) => {
