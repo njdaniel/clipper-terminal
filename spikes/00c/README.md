@@ -50,6 +50,16 @@ The pan/zoom protocol is the page's scripted gesture (`panZoomBenchmark`): 30 s,
 6 s cycle, panning across the loaded history on a 15 s cycle, one `setVisibleLogicalRange` per frame. It reports
 median, p5 and p1 FPS and p99/max frame time from `requestAnimationFrame` deltas.
 
+**Correction (2026-12-22): earlier runs did not show 10 000 bars.** Lightweight Charts never draws bars closer
+than its `minBarSpacing` (default 0.5 px) and clamps the requested range to fit, so a chart W pixels wide showed at
+most W / 0.5 bars: about 2,640 at 1,320 px, about 6,800 on a maximised 3440-wide window. The report recorded the
+*requested* 10 000. Every pan/zoom figure before this note (rehearsal, perf runs, soaks) was measured with fewer
+bars than 10.2 asks for. The page now sets `minBarSpacing: 0.05` and each report carries `shown_bars_median` and
+`shown_bars_min`, the range the chart actually showed. First numbers with 10 000 shown (software rendering on a
+virtual desktop, loaded host, D37 branch): plain chart about 27 FPS median, p5 about 19, against 62.5 / 52.6 at
+~2,640 bars (`spikes/00c/evidence/d37-native/fps-split-2026-12-22/` on `spike/d37-charting`). 10.2 must be rerun
+on the reference machine (#14) with this page.
+
 ## Harness (`spikes/00c/harness/`)
 
 | Piece | What it does | State |
