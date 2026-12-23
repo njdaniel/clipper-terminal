@@ -8,7 +8,14 @@
 // is built here from the service's trades (/v1/replay/ticks, bounded batches with a cursor) as the clock passes
 // them: open, high, low, close, volume, and the trades' volume delta and cumulative delta. When it closes, the
 // service's bar and indicator values for it replace the page's (one small request each), and the page checks its
-// own bar and delta against them (`stats`). Other indicators get their value for a bar when it closes.
+// own bar and delta against them (`stats`). Every other indicator (and Heikin Ashi) shows a live value on the
+// forming bar too: the page sends the forming bar's OHLCV to /v1/replay/provisional (at most one request in flight,
+// about seven a second) and the service computes that bar's values from its own state at the previous bar
+// (provisional.py); at each close the page checks the last of these, made from the final forming bar, against the
+// service's closed values: they must be equal (tolerance zero; see provisional.py for why that holds).
+// Compare lines show the compared symbols' bars closed by the clock, and grow at each close; trade markers, the
+// trade list and the equity pane are read again with `end` at each close. A timeframe change keeps the clock: the
+// new timeframe's forming bar is rebuilt from the trades up to it (/v1/replay/at says which bar the clock is in).
 // Play/pause (Space), step one bar (.), step one tick batch (,: the next trades with one timestamp, e.g. one
 // aggressive order's fills), speed 1x..100x or as fast as possible (+ and -).
 // Replay is per window and not saved in the workspace: it is a way of looking at the chart, like the crosshair,
@@ -22,16 +29,20 @@ const REPLAY = (() => {
   const MAX_MS = 10, BUDGET = 60000;                    // as fast as possible: per frame
   const LIVE = new Set(["vdelta", "cvd"]);              // indicators the forming bar updates from its trades
   const r8 = (x) => Math.round(x * 1e8) / 1e8;
+  const PROV_MS = 150;                                  // forming-bar indicator requests: at most about 7 a second
+  const enc = encodeURIComponent;
   const R = {
     on: false, picking: false, playing: false, speed: 1, sym: null, tf: null, gen: 0,
     cur: null, tcur: null, clock: null,                  // forming bar (series index), its time, the replay clock (UTC)
     buf: [], bi: 0, fetchT: null, cursor: null, through: null, done: false, fetching: null, scale: 1,
     barT: new Map(),                                     // series index -> {t, ss: session starts, ext: outside RTH}
     fb: null, slot: false, dirty: false, pend: new Map(), pendFrom: null, closing: false, needReload: false, lastThin: 0, lastUi: 0, pumping: false,
-    stats: null, chain: Promise.resolve(),
+    stats: null, chain: Promise.resolve(), depth: 0,
+    prov: null, provBusy: false, provAgain: false, provLast: 0, provTimer: null, resume: false,
   };
   // Every step and every played frame runs one at a time: two quick clicks on Step bar must not close one bar twice.
-  const serial = (fn) => (R.chain = R.chain.then(fn, fn));
+  const inChain = (fn) => async () => { R.depth++; try { return await fn(); } finally { R.depth--; } };
+  const serial = (fn) => (R.chain = R.chain.then(inChain(fn), inChain(fn)));
   // A request that fails (the service or the dev proxy busy) is tried twice more before replay pauses; nothing in
   // the replay state changes until a request has succeeded, so a later Play or step carries on from the same place.
   async function retrying(f, gen) {
@@ -45,7 +56,9 @@ const REPLAY = (() => {
   const secs = () => TF_SECONDS[st.timeframe] || 60;
   const freshStats = () => ({ ticks: 0, consumed: 0, batches: 0, fetch_ms: [], closed: 0, verified: 0, mismatches: [], delta_verified: 0,
                               delta_mismatches: [], cvd_verified: 0, cvd_mismatches: [], unverified_ha: 0, skipped_gaps: 0,
-                              early_closes: 0, early: [] });
+                              early_closes: 0, early: [], prov_requests: 0, prov_applied: 0, prov_bars: 0, prov_verified: 0,
+                              prov_mismatches: [], ha_verified: 0, ha_mismatches: [], trades_reads: 0, compare_reads: 0,
+                              tf_switches: 0, tf_anomalies: 0 });
   const local = () => bars.t.length - (R.slot ? 1 : 0);  // closed bars on the page
 
   // ------------------------------------------------------------ trades from the service
@@ -116,8 +129,34 @@ const REPLAY = (() => {
   const volPoint = (time, v, o, c) => ({ time, value: v, color: c >= o ? UP + "55" : DOWN + "55" });
   const indPoint = (x, time, value) => (x.histogram ? { time, value, color: value >= 0 ? UP + "99" : DOWN + "99" } : { time, value });
 
-  function render(force = false) {                     // the forming bar into bars, indData and the library
-    if (!R.fb || (!R.dirty && !force) || R.closing || R.pendFrom !== null) return;
+  // ------------------------------------------------------------ the forming bar's other indicators (service)
+  const provSpec = () => [...st.inds].filter((id) => !LIVE.has(id.split(":")[0])).join(",");
+  const provWanted = () => provSpec() !== "" || st.ctype === "ha";
+  const provQuery = (f) => `/v1/replay/provisional?symbol=${enc(R.sym)}&timeframe=${enc(R.tf)}&end=${f.i}` +
+    `&o=${f.o}&h=${f.h}&l=${f.l}&c=${f.c}&v=${r8(f.vi / R.scale)}&spec=${enc(provSpec())}` + (st.ctype === "ha" ? "&transform=heikin_ashi" : "");
+  function schedProv(now = false) {
+    if (!R.on || !R.fb || !provWanted() || R.switching) return;
+    if (R.provBusy) { R.provAgain = true; return; }
+    const t = performance.now();
+    if (!now && t - R.provLast < PROV_MS) {
+      if (!R.provTimer) R.provTimer = setTimeout(() => { R.provTimer = null; schedProv(true); }, PROV_MS - (t - R.provLast));
+      return;
+    }
+    R.provLast = t; R.provBusy = true; R.provAgain = false;
+    const f = R.fb, gen = R.gen, n = f.n, i = f.i;
+    R.stats.prov_requests++;
+    api(provQuery(f)).then((r) => {
+      if (gen !== R.gen || R.fb !== f || R.cur !== i) return;          // the bar closed meanwhile: its close has the values
+      R.prov = { i, n, r }; R.stats.prov_applied++; R.dirty = true; render(false, true);
+    }).catch(() => {}).finally(() => {
+      R.provBusy = false;
+      if (gen === R.gen && R.fb && (R.provAgain || R.fb.n !== n)) schedProv();
+    });
+  }
+  const provFor = (L) => (R.prov && R.fb && R.prov.i === R.fb.i ? R.prov.r : null);
+
+  function render(force = false, fromProv = false) {   // the forming bar into bars, indData and the library
+    if (!R.fb || (!R.dirty && !force) || R.closing || R.pendFrom !== null || R.switching) return;   // switching: old bars
     R.dirty = false;
     const f = R.fb, v = f.vi / R.scale;
     if (!R.slot) {
@@ -133,17 +172,24 @@ const REPLAY = (() => {
       if (indData) { indData.t.push(f.t); for (const ind of indData.indicators) for (const k in ind.lines) ind.lines[k].push(null); }
       R.slot = true;
     }
-    const L = bars.t.length - 1, time = vt[L];
-    const d = st.ctype === "ha" ? haOf(f, L) : f;
+    const L = bars.t.length - 1, time = vt[L], pr = provFor(L);
+    const d = st.ctype === "ha" ? (pr && pr.heikin_ashi) || haOf(f, L) : f;
     bars.o[L] = d.o; bars.h[L] = d.h; bars.l[L] = d.l; bars.c[L] = d.c; bars.v[L] = r8(v);
     mainFull[L] = mainPoint(time, d.o, d.h, d.l, d.c);
     volFull[L] = volPoint(time, r8(v), d.o, d.c);
     const live = [];
     if (indData) for (const ind of indData.indicators) {
-      if (!LIVE.has(ind.kind)) continue;
-      const val = ind.kind === "vdelta" ? fbDelta(f) : liveCvd(f, L);
-      for (const k in ind.lines) ind.lines[k][L] = val;
-      for (const x of indSeries) if (x.id === ind.id && val !== null) live.push([x, indPoint(x, time, val)]);
+      if (LIVE.has(ind.kind)) {
+        const val = ind.kind === "vdelta" ? fbDelta(f) : liveCvd(f, L);
+        for (const k in ind.lines) ind.lines[k][L] = val;
+      } else {                                         // the service's provisional value, null until the first one
+        const src = pr && pr.indicators.find((x) => x.id === ind.id);
+        for (const k in ind.lines) ind.lines[k][L] = src && src.lines ? src.lines[k] ?? null : null;
+      }
+      for (const x of indSeries) {
+        const val = x.id === ind.id ? ind.lines[x.line][L] : null;
+        if (val !== null && val !== undefined) live.push([x, indPoint(x, time, val)]);
+      }
     }
     for (const [x, p] of live) {
       if (x.full.length && x.full[x.full.length - 1].time === time) x.full[x.full.length - 1] = p; else x.full.push(p);
@@ -153,6 +199,7 @@ const REPLAY = (() => {
       for (const [x, p] of live) x.series.update(p);
     } else redrawThinned();
     if (legendOnLast) updateLegend(null);
+    if (!fromProv) schedProv();
   }
   function redrawThinned(now = false) {                // zoomed out (D2): buckets change as the bar grows; ~8 a second
     const t = performance.now();
@@ -198,8 +245,13 @@ const REPLAY = (() => {
     try {
       const q = `symbol=${encodeURIComponent(R.sym)}&timeframe=${encodeURIComponent(R.tf)}&count=${k}&end=${n}`;
       const spec = [...st.inds].join(",");
-      const [b, ind] = await retrying(() => Promise.all([api(`/v1/bars?${q}${st.ctype === "ha" ? "&transform=heikin_ashi" : ""}`),
-                                          spec ? api(`/v1/indicators?${q}&spec=${encodeURIComponent(spec)}`) : null]), gen);
+      // the last bar closed here that had trades: its provisional values from the final forming bar, to check
+      const vi = fbs.size ? Math.max(...fbs.keys()) : null, vf = vi !== null ? fbs.get(vi) : null;
+      const tq = `symbol=${enc(R.sym)}&timeframe=${enc(R.tf)}&count=${Math.max(1, Math.min(100000, n - bars.start_index))}&end=${n}`;
+      const [b, ind, pv, tr] = await retrying(() => Promise.all([api(`/v1/bars?${q}${st.ctype === "ha" ? "&transform=heikin_ashi" : ""}`),
+                                          spec ? api(`/v1/indicators?${q}&spec=${encodeURIComponent(spec)}`) : null,
+                                          vf && provWanted() ? api(provQuery(vf)) : null,
+                                          st.trades ? api(`/v1/trades?${tq}`) : null]), gen);
       if (gen !== R.gen) return;
       R.pend = new Map(); R.pendFrom = null;
       if (R.fb && R.fb.i < n) R.fb = null;
@@ -211,13 +263,17 @@ const REPLAY = (() => {
         if (ind) { ind.t = ind.t.slice(skip); for (const it of ind.indicators) for (const key in it.lines) it.lines[key] = it.lines[key].slice(skip); }
       }
       verify(fbs, b, ind, local());
+      if (pv) verifyProv(pv, b, ind);
       dropSlot();
+      R.prov = null;
       if (R.cur < b.end_index) R.cur = b.end_index;
       replayEnd = b.end_index;
       if (!R.fb) R.tcur = R.barT.has(R.cur) ? R.barT.get(R.cur).t : b.t[b.t.length - 1] + secs() * (R.cur - b.end_index + 1);
       for (const key of R.barT.keys()) if (key < b.end_index - 1) R.barT.delete(key);
       appendClosed(b, ind);
       R.stats.closed += b.t.length;
+      if (tr) { tradeData = tr; R.stats.trades_reads++; applyTrades(); refreshEquity(); }
+      await refreshCompare(gen);
     } finally { R.closing = false; }
     if (R.needReload && gen === R.gen) { R.needReload = false; await reloadHere(); }
   }
@@ -259,6 +315,52 @@ const REPLAY = (() => {
         prevCvd = want;
       }
     }
+  }
+  // The provisional values from the final forming bar against the service's closed values for that bar: equal.
+  function verifyProv(pv, b, ind) {
+    const s = R.stats, j = pv.end_index - b.start_index;
+    if (j < 0 || j >= b.t.length) return;
+    s.prov_bars++;
+    const bad = (what, page, service) => { if (s.prov_mismatches.length < 20) s.prov_mismatches.push({ i: pv.end_index, what, page, service }); };
+    for (const it of pv.indicators) {
+      if (!it.lines) continue;
+      const cl = ind && ind.indicators.find((x) => x.id === it.id);
+      for (const k in it.lines) { s.prov_verified++; if (!cl || cl.lines[k][j] !== it.lines[k]) bad(`${it.id}.${k}`, it.lines[k], cl && cl.lines[k][j]); }
+    }
+    if (pv.heikin_ashi) {
+      const h = pv.heikin_ashi, ok = h.o === b.o[j] && h.h === b.h[j] && h.l === b.l[j] && h.c === b.c[j];
+      s.ha_verified++;
+      if (!ok && s.ha_mismatches.length < 20) s.ha_mismatches.push({ i: pv.end_index, page: h, service: { o: b.o[j], h: b.h[j], l: b.l[j], c: b.c[j] } });
+    }
+  }
+  function refreshEquity() {                           // F1's equity pane, as of the clock
+    const x = indSeries.find((y) => y.id === "equity");
+    if (!x || !tradeData || !tradeData.equity || !tradeData.equity.length) return;
+    x.full = tradeData.equity.map((p) => ({ ...p, time: V(p.time) }));
+    x.series.setData(x.full);
+    const last = x.full[x.full.length - 1].value;
+    x.series.applyOptions({ color: last >= 0 ? UP : DOWN, title: `Equity (closed, max DD ${tradeData.summary.max_drawdown})` });
+  }
+  // The compared symbols' bars closed by the clock (the bar the clock is in on that symbol is not shown yet).
+  async function compareEnd(sym) {
+    const r = await api(`/v1/replay/at?symbol=${enc(sym)}&timeframe=${enc(st.timeframe)}&t=${R.clock}`);
+    return r.before_first ? 0 : r.index;
+  }
+  async function refreshCompare(gen) {
+    for (const x of cmpSeries) {
+      if (x.end === null || x.end === undefined) continue;
+      const end = await retrying(() => compareEnd(x.sym), gen);
+      if (gen !== R.gen) return;
+      if (end <= x.end) continue;
+      const d = await retrying(() => api(`/v1/bars?symbol=${enc(x.sym)}&timeframe=${enc(st.timeframe)}&count=${Math.min(100000, end - x.end)}&end=${end}`), gen);
+      if (gen !== R.gen) return;
+      R.stats.compare_reads++;
+      for (let j = 0; j < d.t.length; j++) x.closes.set(d.t[j], d.c[j]);
+      x.end = end;
+      const { pts, gaps } = cmpPoints({ t: [...x.closes.keys()], c: [...x.closes.values()] });
+      Object.assign(x, { full: pts, points: pts.length, gaps, shown: thinBroken(pts, thinLevel), anchorKey: undefined });
+    }
+    if (cmpSeries.length) cmpAnchor();
   }
   function appendClosed(b, ind) {
     const L0 = bars.t.length, pts = [], vps = [], add = new Map();
@@ -403,7 +505,7 @@ const REPLAY = (() => {
     const gen = ++R.gen;
     Object.assign(R, { on: true, playing: false, sym: st.symbol, tf: st.timeframe, cur: bars.start_index + i + 1, tcur: bars.t[i + 1],
                        clock: bars.t[i + 1], buf: [], bi: 0, fetchT: bars.t[i + 1], cursor: null, through: bars.t[i + 1],
-                       done: false, fetching: null, barT: new Map(), fb: null, slot: false, dirty: false, stats: freshStats() });
+                       done: false, fetching: null, barT: new Map(), fb: null, slot: false, dirty: false, prov: null, stats: freshStats() });
     replayEnd = R.cur;
     syncUi();
     await reloadHere();
@@ -419,7 +521,8 @@ const REPLAY = (() => {
   }
   function exit(reloadChart = true) {
     R.gen++;
-    Object.assign(R, { on: false, picking: false, playing: false, fb: null, slot: false, buf: [], bi: 0, fetching: null });
+    if (R.provTimer) { clearTimeout(R.provTimer); R.provTimer = null; }
+    Object.assign(R, { on: false, picking: false, playing: false, fb: null, slot: false, buf: [], bi: 0, fetching: null, prov: null, resume: false, switching: false });
     replayEnd = null;
     $("chart").classList.remove("replay-pick");
     syncUi();
@@ -434,12 +537,49 @@ const REPLAY = (() => {
   }
 
   // ------------------------------------------------------------ chart.js hooks
-  function beforeLoad() {
-    if (R.on && (st.symbol !== R.sym || st.timeframe !== R.tf)) { exit(false); status("replay ended: the symbol or timeframe changed"); }
+  async function beforeLoad() {
+    if (R.on && st.symbol !== R.sym) { exit(false); status("replay ended: the symbol changed"); }
+    else if (R.on && st.timeframe !== R.tf) {
+      R.switching = true;                              // until the new timeframe's bars are on the page (afterLoad)
+      if (R.depth > 0) await switchTf(); else await serial(switchTf);
+      return;
+    }
     R.slot = false;                                    // bars are about to be replaced
     if (R.closing) R.needReload = true;
   }
-  function afterLoad() { if (R.on && R.fb) { R.dirty = true; render(); } ui(true); }
+  // A timeframe change keeps the replay clock: the new timeframe's bar the clock is in becomes the forming bar,
+  // built from its trades up to the clock; the bars before it are the service's (end = that bar).
+  async function switchTf() {
+    if (!R.on || st.timeframe === R.tf) return;
+    R.resume = R.playing; R.playing = false; $("rpplay").textContent = "Play"; $("rpplay").setAttribute("aria-pressed", "false");
+    const gen = ++R.gen, tf = st.timeframe;
+    const at = await api(`/v1/replay/at?symbol=${enc(R.sym)}&timeframe=${enc(tf)}&t=${R.clock}`);
+    if (gen !== R.gen) return;
+    Object.assign(R, { tf, cur: at.index, tcur: at.bar_t, buf: [], bi: 0, fetchT: at.bar_t, cursor: null, through: at.bar_t,
+                       done: false, fetching: null, barT: new Map(), fb: null, slot: false, dirty: false, pend: new Map(),
+                       pendFrom: null, prov: null, needReload: false });
+    replayEnd = R.cur;
+    for (let tries = 0; !R.done && R.through <= R.clock && R.on && gen === R.gen; ) {
+      const before = R.through;
+      await fetchMore();
+      if (R.through === before && ++tries >= 3) throw new Error("replay: no trades for the new timeframe");
+    }
+    while (R.bi < R.buf.length && R.buf[R.bi].t <= R.clock) {
+      const x = R.buf[R.bi];
+      if (x.b === R.cur) addTick(x); else if (x.b > R.cur) R.stats.tf_anomalies++;   // must stay 0 (browser check)
+      R.bi++;
+    }
+    R.stats.tf_switches++;
+    R.switchMsg = `replay continues on ${tf} at ${clockText(R.clock)}`;   // said once the chart has loaded
+  }
+  function afterLoad() {
+    R.switching = false;
+    if (R.on && R.fb) { R.dirty = true; render(); }
+    ui(true);
+    if (R.switchMsg && R.on) status(R.switchMsg);
+    R.switchMsg = null;
+    if (R.resume && R.on) { R.resume = false; setPlaying(true); }
+  }
   function patchInd() {                                // indicators fetched alone (a toggle): give them the forming slot
     if (!R.on || !indData) return;
     if (R.closing) { R.needReload = true; return; }
@@ -447,6 +587,8 @@ const REPLAY = (() => {
     indData.t.push(bars.t[bars.t.length - 1]);
     for (const ind of indData.indicators) for (const k in ind.lines)
       ind.lines[k].push(!LIVE.has(ind.kind) || !R.fb ? null : ind.kind === "vdelta" ? fbDelta(R.fb) : liveCvd(R.fb, bars.t.length - 1));
+    R.prov = null; R.dirty = true;                     // a new indicator set: ask for the forming bar's values again
+    schedProv(true);
   }
 
   // ------------------------------------------------------------ UI
@@ -469,7 +611,7 @@ const REPLAY = (() => {
     $("rpclock").textContent = clockText(R.clock);
     const s = R.stats, f = R.fb;
     $("rpinfo").textContent = `${R.playing ? (R.speed ? R.speed + "x" : "max") : "paused"} · forming bar ${f ? f.n + " trades" : "waiting"} · ` +
-      `${s.closed} closed · ${s.ticks.toLocaleString("en-US")} trades loaded` + (s.mismatches.length || s.delta_mismatches.length ? " · MISMATCH" : "");
+      `${s.closed} closed · ${s.ticks.toLocaleString("en-US")} trades loaded` + (s.mismatches.length || s.delta_mismatches.length || s.prov_mismatches.length || s.ha_mismatches.length ? " · MISMATCH" : "");
     if (legendOnLast) updateCountdown();
   }
   function speedBy(d) {
@@ -510,7 +652,15 @@ const REPLAY = (() => {
     const f = R.fb;
     return { on: R.on, picking: R.picking, playing: R.playing, speed: R.speed, cur: R.cur, clock: R.clock, tcur: R.tcur,
              slot: R.slot, buffered: R.buf.length - R.bi, done: R.done, stats: R.stats,
-             fb: f && { i: f.i, t: f.t, o: f.o, h: f.h, l: f.l, c: f.c, v: r8(f.vi / R.scale), delta: fbDelta(f), n: f.n } };
+             fb: f && { i: f.i, t: f.t, o: f.o, h: f.h, l: f.l, c: f.c, v: r8(f.vi / R.scale), delta: fbDelta(f), n: f.n },
+             tf: R.tf, prov: R.prov && { i: R.prov.i, n: R.prov.n }, provBusy: R.provBusy,
+             forming: formingValues() };
+  }
+  function formingValues() {                           // the forming bar's indicator values as the page holds them
+    if (!R.slot || !indData) return null;
+    const L = bars.t.length - 1, out = {};
+    for (const ind of indData.indicators) for (const k in ind.lines) out[`${ind.id}.${k}`] = ind.lines[k][L];
+    return { L, t: bars.t[L], values: out, ha: st.ctype === "ha" ? { o: bars.o[L], h: bars.h[L], l: bars.l[L], c: bars.c[L] } : null };
   }
   const audit = () => serial(audit_);                  // between steps and frames, never inside a close
   async function audit_() {                            // every closed bar on the page against the service (end = cur)
@@ -528,7 +678,8 @@ const REPLAY = (() => {
              end_index: b.end_index, last_t: b.t[n - 1] };
   }
   return Object.freeze({ init, toggle, startAt, exit, stepBar, stepTick, setPlaying, speedBy, beforeLoad, afterLoad, patchInd,
-                         state, audit, on: () => R.on, clock: () => R.clock, idle: () => serial(() => {}),
+                         state, audit, compareEnd, on: () => R.on, clock: () => R.clock, idle: () => serial(() => {}),
+                         provIdle: async () => { while (R.provBusy || R.provTimer) await new Promise((res) => setTimeout(res, 20)); },
                          setSpeed: (s) => { R.speed = s; $("rpspeed").value = String(s); } });
 })();
 REPLAY.init();
