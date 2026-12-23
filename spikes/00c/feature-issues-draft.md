@@ -124,7 +124,7 @@ views. Issues in different lanes can run at the same time; dependencies are list
 
 ### E1. Crosshair and time sync across charts and windows
 - **Spike progress (2026-12-22):** crosshair sync by symbol across windows and timeframes over a BroadcastChannel,
-  browser-checked. Left: native windows check, visible-range (time) sync, a per-chart on/off setting.
+  browser- and native-checked. Left: visible-range (time) sync, a per-chart on/off setting.
 - **Depends on:** none. **Lane:** E. **Plan:** E07 (0D workspace).
 
 ### E2. Saved layouts and chart templates
