@@ -3,6 +3,7 @@
 # pan/zoom frame rate, the indicators (price-pane overlays or own panes) or the drawings?
 #   spikes/00c/harness/d37_fps_split.sh <build_dir> <display> <out_dir> [rounds]
 #   SETUPS="name=spec name=spec ..." ...   benchmarks only those indicator sets (no drawings), e.g. rmi=rmi:14:5
+#   NEWDRAW=1 ...   plain against the 12-22 kinds only (vline, Fib, channel, position, note), interleaved
 # Six setups on SYNM 1m, each benchmarked once per round (20 s scripted pan/zoom over 10,000 bars), rounds
 # interleaved so host-load drift spreads over all setups; the host load average is recorded with each run.
 # Same desktop, service and cleanup rules as d37_native.sh.
@@ -61,11 +62,26 @@ make_drawings() {
   CLI drawing create SYNM hline $((END - 1500 * 60)):$HI --color '#e91e63' > /dev/null
   CLI drawing create SYNM rect $((END - 1100 * 60)):$(mid 0.6) $((END - 500 * 60)):$(mid 0.8) --color '#4caf50' > /dev/null; }
 setind() { CLI chart set main --indicators "$1" > /dev/null; sleep 6; }
+make_new_drawings() {
+  CLI drawing create SYNM vline $((END - 1700 * 60)):$C0 --color '#ff9800' > /dev/null
+  CLI drawing create SYNM fib $((END - 1600 * 60)):$LO $((END - 1300 * 60)):$HI --color '#ab47bc' > /dev/null
+  CLI drawing create SYNM channel $((END - 1200 * 60)):$(mid 0.3) $((END - 800 * 60)):$(mid 0.5) $((END - 800 * 60)):$(mid 0.6) --color '#29b6f6' > /dev/null
+  CLI drawing create SYNM position $((END - 600 * 60)):$(mid 0.5) $((END - 300 * 60)):$(mid 0.8) $((END - 300 * 60)):$(mid 0.35) > /dev/null
+  CLI drawing create SYNM note $((END - 200 * 60)):$(mid 0.9) --text 'bench note' > /dev/null; }
 
 ALL=ema:20,vwap,rmi:14:5,vdelta,cvd
 if [ -n "${SETUPS:-}" ]; then
   clear_drawings
   for r in $(seq "$ROUNDS"); do for kv in $SETUPS; do setind "${kv#*=}"; bench "${kv%%=*}" "$r"; done; done
+  ROUNDS=0
+fi
+if [ -n "${NEWDRAW:-}" ]; then
+  setind ''
+  for r in $(seq "$ROUNDS"); do
+    clear_drawings;     sleep 3; bench plain "$r"
+    make_new_drawings;  sleep 3; bench new-drawings "$r"
+    [ "$r" = 1 ] && { V import -window root "$OUT/new-drawings.png" 2>/dev/null; log "screenshot"; }
+  done
   ROUNDS=0
 fi
 for r in $(seq "$ROUNDS"); do

@@ -94,7 +94,7 @@ const DRAW = (() => {
       const inside = p.x >= x0 && p.x <= x1 && p.y >= Math.min(...ys) && p.y <= Math.max(...ys);
       return inside ? 0 : Math.min(...s.map((q) => Math.hypot(p.x - q.x, p.y - q.y)));
     }
-    if (d.kind === "note") { const b = noteBox(d, s[0]); return p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h ? 0
+    if (d.kind === "note") { const b = noteBox(d, s[0], w); return p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h ? 0
       : Math.hypot(p.x - s[0].x, p.y - s[0].y); }
     if (d.kind === "fib") {
       const x0 = Math.min(s[0].x, s[1].x), x1 = Math.max(s[0].x, s[1].x);
@@ -122,15 +122,15 @@ const DRAW = (() => {
   // ------------------------------------------------------------ rendering (series primitive, media coordinates)
   // A note: its text in a box whose bottom-left corner is the point, with a small tick at the point itself.
   let measureCtx = null;
-  function noteBox(d, q) {
+  function noteBox(d, q, w = Infinity) {
     measureCtx = measureCtx || document.createElement("canvas").getContext("2d");
     measureCtx.font = "12px sans-serif";
-    const lines = String(d.style.text || "").split("\n"), w = Math.max(...lines.map((l) => measureCtx.measureText(l).width)) + 12;
+    const lines = String(d.style.text || "").split("\n"), bw = Math.max(...lines.map((l) => measureCtx.measureText(l).width)) + 12;
     const h = lines.length * 15 + 8;
-    return { x: q.x, y: q.y - h - 4, w, h, lines };
+    return { x: Math.max(0, Math.min(q.x, w - bw - 2)), y: q.y - h - 4, w: bw, h, lines };   // kept inside the pane
   }
-  function drawNote(ctx, d, q, isSel) {
-    const b = noteBox(d, q);
+  function drawNote(ctx, d, q, isSel, w) {
+    const b = noteBox(d, q, w);
     ctx.fillStyle = d.style.color + "e6"; ctx.fillRect(b.x, b.y, b.w, b.h);
     ctx.strokeStyle = d.style.color; ctx.lineWidth = isSel ? 2 : 1; ctx.setLineDash([]);
     ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x, b.y + b.h); ctx.stroke();
@@ -150,7 +150,7 @@ const DRAW = (() => {
     }
     return out;
   }
-  function drawPosition(ctx, d, s, isSel) {
+  function drawPosition(ctx, d, s, isSel, pw) {
     const x0 = Math.min(s[0].x, s[1].x), x1 = Math.max(s[0].x, s[1].x), w = Math.max(1, x1 - x0), t = positionText(d.points);
     const box = (y, col) => { ctx.fillStyle = col + "33"; ctx.fillRect(x0, Math.min(s[0].y, y), w, Math.abs(y - s[0].y)); };
     box(s[1].y, "#26a69a"); if (s[2]) box(s[2].y, "#ef5350");
@@ -158,7 +158,8 @@ const DRAW = (() => {
     ctx.beginPath(); ctx.moveTo(x0, s[0].y); ctx.lineTo(x1, s[0].y); ctx.stroke();
     ctx.font = "11px sans-serif";
     const label = (text, y, col) => { const tw = ctx.measureText(text).width + 8;
-      ctx.fillStyle = col; ctx.fillRect(x0, y - 8, tw, 16); ctx.fillStyle = "#ffffff"; ctx.fillText(text, x0 + 4, y + 4); };
+      const lx = Math.max(0, Math.min(x0, pw - tw - 2));             // kept inside the pane
+      ctx.fillStyle = col; ctx.fillRect(lx, y - 8, tw, 16); ctx.fillStyle = "#ffffff"; ctx.fillText(text, lx + 4, y + 4); };
     label(t.target, s[1].y, "#26a69a");
     if (s[2]) { label(t.stop, s[2].y, "#ef5350"); label(t.entry, s[0].y, d.style.color); }
     if (isSel) for (const q of s) {
@@ -179,7 +180,7 @@ const DRAW = (() => {
     const sign = dp >= 0 ? "+" : "";
     return `${sign}${dp.toFixed(2)} (${sign}${pct.toFixed(2)}%)` + (nb === null ? "" : ` · ${nb} bars`) + ` · ${dur(b.t - a.t)}`;
   }
-  function drawMeasure(ctx, d, s) {
+  function drawMeasure(ctx, d, s, pw) {
     const [a, b] = d.points, up = b.p >= a.p, col = up ? "#26a69a" : "#ef5350";
     const x0 = Math.min(s[0].x, s[1].x), y0 = Math.min(s[0].y, s[1].y), ww = Math.abs(s[1].x - s[0].x), hh = Math.abs(s[1].y - s[0].y);
     ctx.fillStyle = col + "33"; ctx.fillRect(x0, y0, ww, hh);
@@ -187,16 +188,16 @@ const DRAW = (() => {
     ctx.beginPath(); ctx.moveTo(s[0].x, s[0].y); ctx.lineTo(s[1].x, s[1].y); ctx.stroke();
     const text = measureText(a, b);
     ctx.font = "12px sans-serif"; const tw = ctx.measureText(text).width + 12;
-    const tx = Math.max(2, x0 + ww / 2 - tw / 2), ty = up ? y0 - 24 : y0 + hh + 4;
+    const tx = Math.max(2, Math.min(x0 + ww / 2 - tw / 2, pw - tw - 2)), ty = up ? y0 - 24 : y0 + hh + 4;
     ctx.fillStyle = col; ctx.fillRect(tx, ty, tw, 20);
     ctx.fillStyle = "#ffffff"; ctx.fillText(text, tx + 6, ty + 14);
   }
   function drawOne(ctx, d, w, h, isSel, preview) {
     const s = screen(d);
     if (s.some((q) => q.x === null || q.y === null)) return;
-    if (d.kind === "measure") { ctx.save(); drawMeasure(ctx, d, s); ctx.restore(); return; }
-    if (d.kind === "note") { ctx.save(); drawNote(ctx, d, s[0], isSel); ctx.restore(); return; }
-    if (d.kind === "position") { ctx.save(); drawPosition(ctx, d, s, isSel); ctx.restore(); return; }
+    if (d.kind === "measure") { ctx.save(); drawMeasure(ctx, d, s, w); ctx.restore(); return; }
+    if (d.kind === "note") { ctx.save(); drawNote(ctx, d, s[0], isSel, w); ctx.restore(); return; }
+    if (d.kind === "position") { ctx.save(); drawPosition(ctx, d, s, isSel, w); ctx.restore(); return; }
     ctx.save();
     ctx.strokeStyle = d.style.color; ctx.lineWidth = d.style.width; ctx.setLineDash(preview ? [5, 4] : []);
     ctx.beginPath();
@@ -210,10 +211,14 @@ const DRAW = (() => {
     else if (d.kind === "fib") {
       const x0 = Math.min(s[0].x, s[1].x), x1 = Math.max(s[0].x, s[1].x);
       ctx.font = "11px sans-serif"; ctx.fillStyle = d.style.color;
+      // The closest two levels (.236 apart from .382 is .146 of the move) need 13 px to keep labels apart; below
+      // that only the lines are drawn, and the full set is in the drawings list.
+      const labels = Math.abs(s[0].y - s[1].y) * 0.118 >= 13;
       for (const L of FIB) {
         const y = s[1].y + (s[0].y - s[1].y) * L, price = d.points[1].p + (d.points[0].p - d.points[1].p) * L;
         ctx.moveTo(x0, y); ctx.lineTo(x1, y);
-        ctx.fillText(`${L} (${price.toFixed(2)})`, x0 + 3, y - 3);
+        if (labels) { const text = `${L} (${price.toFixed(2)})`;
+          ctx.fillText(text, Math.max(2, Math.min(x0 + 3, w - ctx.measureText(text).width - 2)), y - 3); }
       }
       ctx.stroke(); ctx.beginPath(); ctx.setLineDash([4, 4]);       // the measured move, dashed
       ctx.moveTo(s[0].x, s[0].y); ctx.lineTo(s[1].x, s[1].y);
