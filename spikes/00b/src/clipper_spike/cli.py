@@ -144,9 +144,9 @@ def main() -> int:
     mk = sub.add_parser("market", help="synthetic market data, bars, indicators, backtest trades (read-only)")
     mks = mk.add_subparsers(dest="sub", required=True)
     mks.add_parser("catalog")
-    ms = mks.add_parser("search", help="find symbols by symbol or description (D3)")
+    ms = mks.add_parser("search", help="find symbols by symbol, description or instrument id, with the catalog's (D3)")
     ms.add_argument("query", nargs="?", default="")
-    ms.add_argument("--kind", choices=["synthetic", "crypto", "equity"])
+    ms.add_argument("--kind", choices=["synthetic", "crypto", "equity", "future", "option", "other"])
     ms.add_argument("--limit", type=int, default=20)
     for name in ("bars", "indicators", "trades"):
         p = mks.add_parser(name)

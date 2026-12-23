@@ -259,9 +259,10 @@ def main() -> int:
 
     @server.tool()
     def search_symbols(query: str = "", kind: str | None = None, limit: int = 20) -> dict:
-        """Find chartable symbols by symbol or description (case ignored): exact symbol first, then prefix, then
-        contains, then description. kind: synthetic, crypto or equity. Each result says whether it is real market
-        data, its provider and licence, and the bars per timeframe."""
+        """Find symbols by symbol, description or instrument id (case ignored): exact symbol first, then prefix, then
+        contains, then description. kind: synthetic, crypto, equity, future, option or other. Each result says whether
+        it is real market data, its provider and licence, its sources (fixtures, derived bars, the Nautilus catalog),
+        the bars per timeframe, and chartable (false: in the catalog, but the service has no bars for it yet)."""
         from urllib.parse import urlencode
         qs = urlencode({k: v for k, v in (("q", query), ("kind", kind), ("limit", limit)) if v is not None})
         return ws_call("GET", f"/v1/symbols/search?{qs}")
