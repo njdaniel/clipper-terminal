@@ -101,6 +101,7 @@ const IND_STYLE = {
   "ema:20": ["#f0b90b"], "ema:50": ["#ab47bc"], "sma:200": ["#42a5f5"],
   "bb:20:2": ["#5c6bc0", "#787b86", "#5c6bc0"], "rsi:14": ["#ab47bc"], "macd:12:26:9": ["#2962ff", "#ff6d00"],
   "atr:14": ["#26c6da"], "rmi:14:5": ["#ff9800"], "vwap": ["#e91e63"], "cvd": ["#26c6da"], "cvd_est": ["#78909c"],
+  "wma:20": ["#7e57c2"], "stoch:14:1:3": ["#2962ff", "#ff6d00"], "vma:20": ["#b2b5be"],
 };
 let indSeries = [];       // [{id, line, series}]
 function clearIndicators() {
@@ -159,7 +160,8 @@ function drawIndicators() {
   let pane = 0;
   for (const ind of indData.indicators) {
     const colors = IND_STYLE[ind.id] || ["#d1d4dc", "#ff6d00", "#26a69a"];
-    const p = ind.pane === "price" ? 0 : ++pane;
+    const p = ind.pane === "price" || ind.pane === "volume" ? 0 : ++pane;
+    const onVolume = ind.pane === "volume" ? { priceScaleId: "vol", lastValueVisible: false } : {};
     Object.entries(ind.lines).forEach(([name, vals], k) => {
       const pts = [];
       for (let i = 0; i < vals.length; i++) if (vals[i] !== null) pts.push({ time: t[i], value: vals[i] });
@@ -173,11 +175,12 @@ function drawIndicators() {
         s = chart.addSeries(LWC.LineSeries, { color: colors[k % colors.length], lineWidth: name === "middle" ? 1 : 1.5,
           lineStyle: name === "middle" ? LWC.LineStyle.Dashed : LWC.LineStyle.Solid,
           priceLineVisible: false, lastValueVisible: p > 0, crosshairMarkerVisible: false,
-          title: p > 0 && k === 0 ? indTitle(ind) : "" }, p);
+          title: p > 0 && k === 0 ? indTitle(ind) : "", ...onVolume }, p);
         s.setData(thin(full, thinLevel, false));
       }
       if (histogram && p > 0 && k === 0) s.applyOptions({ title: indTitle(ind) });
-      if (ind.kind === "rsi" || ind.kind === "rmi") for (const lvl of [70, 30])
+      const guides = ind.kind === "rsi" || ind.kind === "rmi" ? [70, 30] : ind.kind === "stoch" && k === 0 ? [80, 20] : [];
+      for (const lvl of guides)
         s.createPriceLine({ price: lvl, color: "#787b86", lineStyle: LWC.LineStyle.Dotted, lineWidth: 1,
                             axisLabelVisible: false });
       indSeries.push({ id: ind.id, kind: ind.kind, line: name, series: s, full, histogram });

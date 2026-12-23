@@ -27,6 +27,10 @@ KINDS = {
     "cvd": ((), "own", ("cvd",)),
     "vdelta_est": ((), "own", ("delta",)),            # estimate from bars alone, for when there are no trades
     "cvd_est": ((), "own", ("cvd",)),
+    # Alpha basics still missing after D37 (draft issue B3): WMA, Stochastic, volume moving average.
+    "wma": ((20,), "price", ("wma",)),
+    "stoch": ((14, 1, 3), "own", ("k", "d")),        # TradingView's defaults: %K length, %K smoothing, %D smoothing
+    "vma": ((20,), "volume", ("vma",)),              # drawn over the volume histogram
 }
 TRADE_KINDS = ("vdelta", "cvd")                       # computed over the request's range, not cached whole
 # Lines drawn as histograms instead of lines (the chart reads this from each response).
@@ -94,6 +98,39 @@ def _ema(xs: list, n: int, seed_sma: bool = True) -> list:
     return out
 
 
+def _sma_skip(xs: list, n: int) -> list:
+    """SMA over a series that starts with Nones (None until n real values)."""
+    first = next((i for i, x in enumerate(xs) if x is not None), len(xs))
+    return [None] * first + _sma(xs[first:], n)
+
+
+def _wma(xs: list, n: int) -> list:
+    """Linearly weighted moving average: weights 1..n, newest heaviest, divided by n(n+1)/2."""
+    out, den = [None] * len(xs), n * (n + 1) / 2
+    plain = weighted = 0.0                    # running sum and weighted sum of the last n values
+    for i, x in enumerate(xs):
+        if i < n:
+            plain += x
+            weighted += (i + 1) * x
+        else:
+            weighted += n * x - plain         # every old weight drops by one, the new value gets n
+            plain += x - xs[i - n]
+        if i >= n - 1:
+            out[i] = weighted / den
+    return out
+
+
+def _stoch(h: list, l: list, c: list, n: int, smooth_k: int, smooth_d: int) -> tuple[list, list]:
+    """Stochastic: raw %K = 100 (close - lowest low) / (highest high - lowest low) over n bars (50 when the range
+    is zero), %K = SMA(raw, smooth_k), %D = SMA(%K, smooth_d)."""
+    raw = [None] * len(c)
+    for i in range(n - 1, len(c)):
+        hh, ll = max(h[i - n + 1:i + 1]), min(l[i - n + 1:i + 1])
+        raw[i] = 50.0 if hh == ll else 100.0 * (c[i] - ll) / (hh - ll)
+    k = raw if smooth_k == 1 else _sma_skip(raw, smooth_k)
+    return k, _sma_skip(k, smooth_d)
+
+
 def _wilder(xs: list, n: int, start: int) -> list:
     """Wilder's smoothing (RMA) of xs from index `start`, seeded with the mean of the first n values."""
     out = [None] * len(xs)
@@ -147,6 +184,13 @@ def full(symbol: str, timeframe: str, kind: str, params: tuple) -> dict:
         return {"atr": _wilder(tr, params[0], 0)}
     if kind == "rmi":
         return {"rmi": _rmi(c, int(params[0]), int(params[1]))}
+    if kind == "wma":
+        return {"wma": _wma(c, int(params[0]))}
+    if kind == "stoch":
+        k, d = _stoch(h, l, c, int(params[0]), int(params[1]), int(params[2]))
+        return {"k": k, "d": d}
+    if kind == "vma":
+        return {"vma": _sma(v, int(params[0]))}
     if kind == "vwap":
         return {"vwap": _vwap(t, h, l, c, v)}
     if kind == "vdelta_est":

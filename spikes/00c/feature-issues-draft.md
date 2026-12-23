@@ -65,6 +65,7 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Depends on:** A1 (real sessions) and a calendar. **Lane:** B. **Plan:** E07 (D37).
 
 ### B3. Remaining alpha basics: WMA, Stochastic, volume MA
+- **Spike done (2026-12-22):** service-computed with hand-value tests, drawn in the browser page. Left: product path.
 - **Depends on:** none. **Lane:** B. **Plan:** E07.
 
 ### B4. Indicator style and visibility settings

@@ -156,6 +156,24 @@ await a.waitForFunction(() => /bars in/.test(document.getElementById("status").t
 check("drawings survive a timeframe change", await a.evaluate(() => DRAW.count()) === 3);
 await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
 
+// B3: WMA on the price pane, Stochastic in its own pane with 80/20 guides, volume MA on the volume scale.
+{
+  const q = await ctx.newPage();
+  q.on("pageerror", (e) => errors.push(String(e)));
+  await q.goto(`${BASE}/?chart=904&symbol=SYNM&timeframe=5m&inds=wma:20,stoch:14:1:3,vma:20`);
+  await q.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  const got = await q.evaluate(() => ({ panes: chart.panes().length,
+    series: indSeries.map((x) => [x.id, x.line, x.series.options().priceScaleId || "right", x.series.data().length > 0]),
+    guides: indSeries.filter((x) => x.id.startsWith("stoch")).map((x) => x.series.priceLines().map((l) => l.options().price)) }));
+  check("B3 indicators: stochastic own pane, vma on the volume scale, all drawn",
+        got.panes === 2 && got.series.length === 4 && got.series.every((x) => x[3])
+        && got.series.find((x) => x[0] === "vma:20")[2] === "vol"
+        && JSON.stringify(got.guides) === JSON.stringify([[80, 20], []]), JSON.stringify(got));
+  const lg = await q.textContent("#legend");
+  check("B3 legend names WMA, STOCH and VMA", /WMA 20/.test(lg) && /STOCH k/.test(lg) && /VMA 20/.test(lg), lg);
+  await q.screenshot({ path: `${OUT}/b3-synm-5m.png` });
+  await q.close();
+}
 // D39: real development data is labelled as such and credited; fixtures keep the SYNTHETIC badge.
 check("fixture chart shows the SYNTHETIC badge", (await a.textContent("#databadge")).trim() === "SYNTHETIC");
 const cat = await api("/v1/fixtures");
