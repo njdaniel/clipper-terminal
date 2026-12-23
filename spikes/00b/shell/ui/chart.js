@@ -101,7 +101,51 @@ function makeMain() {
                                                        wickUpColor: UP, wickDownColor: DOWN });
   main.applyOptions({ priceScaleId: "right" });
   DRAW.onMainSeries(main);                             // D37: drawings live on the main series
+  main.attachPrimitive(SESS.primitive);                // D5: session breaks and extended-hours shading
 }
+
+// Draft issue D5: session breaks (a dashed line where each session starts) and extended-hours shading, behind the
+// bars, from the service's `sessions` marks on each bar request. A per-browser preference (Sessions, Alt+B).
+const SESS = (() => {
+  let on = localStorage.getItem("clipper.sessions") !== "0", update = () => {};
+  const renderer = { draw(target) {
+    if (!on || !bars || !bars.sessions) return;
+    const ts = chart.timeScale(), half = Math.max(0.5, ts.options().barSpacing / 2);
+    const vr = ts.getVisibleLogicalRange(); if (!vr) return;
+    const lo = Math.floor(vr.from) - 1, hi = Math.ceil(vr.to) + 1;
+    const dark = theme !== "light";
+    target.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
+      const H = mediaSize.height;
+      ctx.fillStyle = dark ? "rgba(41, 98, 255, 0.07)" : "rgba(41, 98, 255, 0.06)";
+      let run = null;                                  // consecutive extended bars become one rectangle
+      const flush = () => { if (run) { const a = ts.logicalToCoordinate(run[0]), b = ts.logicalToCoordinate(run[1]);
+        if (a !== null && b !== null) ctx.fillRect(a - half, 0, b - a + 2 * half, H); run = null; } };
+      for (const i of bars.sessions.extended) {
+        if (i < lo || i > hi) continue;
+        if (run && i === run[1] + 1) run[1] = i; else { flush(); run = [i, i]; }
+      }
+      flush();
+      ctx.strokeStyle = dark ? "rgba(149, 152, 161, 0.35)" : "rgba(106, 109, 120, 0.35)";
+      ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+      for (const i of bars.sessions.breaks) {
+        if (i < lo || i > hi) continue;
+        const x = ts.logicalToCoordinate(i); if (x === null) continue;
+        const xx = Math.round(x - half) + 0.5;
+        ctx.beginPath(); ctx.moveTo(xx, 0); ctx.lineTo(xx, H); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    });
+  } };
+  const view = { renderer: () => renderer, zOrder: () => "bottom" };
+  const primitive = { attached(p) { update = p.requestUpdate; }, detached() { update = () => {}; },
+                      updateAllViews() {}, paneViews: () => [view] };
+  function set(v) {
+    on = v; localStorage.setItem("clipper.sessions", v ? "1" : "0");
+    if ($("sessions")) $("sessions").setAttribute("aria-pressed", String(v));
+    update();
+  }
+  return { primitive, set, on: () => on, redraw: () => update() };
+})();
 const isOhlc = () => !["line", "area"].includes(st.ctype);
 
 function setMainData() {
@@ -297,7 +341,12 @@ function syncCompareList() {
   }
 }
 function setCompare(list) {
-  st.compare = list; syncCompareList(); push({ compare: list });
+  const added = list.filter((x) => !st.compare.includes(x)), removed = st.compare.filter((x) => !list.includes(x));
+  st.compare = list; syncCompareList();
+  push({ compare: list }, (latest) => {
+    const base = (latest.compare || []).filter((x) => !removed.includes(x));
+    return { compare: [...base, ...added.filter((x) => !base.includes(x))].slice(0, 3) };
+  });
   drawCompare().catch((e) => status("compare: " + e));
 }
 
@@ -322,7 +371,7 @@ async function applyTemplate(name) {
   st.inds = new Set(t.indicators); st.styles = { ...t.styles };
   syncControls();
   await fetchIndicators(); drawIndicators(); updateLegend(null);
-  push({ indicators: t.indicators, styles: t.styles });
+  push({ indicators: t.indicators, styles: t.styles }, () => ({ indicators: t.indicators, styles: t.styles }));
   status(`template ${name} applied`);
 }
 async function saveTemplate() {
@@ -422,6 +471,52 @@ function updateLegend(param) {
     `<span class="${cls}"> ${chg >= 0 ? "+" : ""}${fmt(chg)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)</span>` +
     `<span class="k">Vol</span><span>${fmtVol(bars.v[i])}</span><br>${ind}`;
 }
+// Draft issue D7 (part): the chart from the keyboard. With the chart focused, arrows step a crosshair bar by bar
+// (Shift: ten), Home/End jump to the first/last bar on screen, Escape stops; the bar's values are read out through
+// a polite live region (the visual legend stays aria-live off so pointer moves are not read).
+let kbIndex = null, announceTimer = null;
+function barText(i) {
+  const d = new Date(bars.t[i] * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  const prev = i > 0 ? bars.c[i - 1] : bars.o[i], pct = (100 * (bars.c[i] - prev)) / prev;
+  const parts = [`${st.symbol} ${st.timeframe}, ${d}: open ${fmt(bars.o[i])}, high ${fmt(bars.h[i])}, low ${fmt(bars.l[i])}, ` +
+                 `close ${fmt(bars.c[i])}, ${pct >= 0 ? "up" : "down"} ${Math.abs(pct).toFixed(2)} percent, volume ${fmtVol(bars.v[i])}`];
+  for (const s of indSeries) {
+    if (s.line === "hist") continue;
+    const iv = indData && indData.indicators.find((x) => x.id === s.id);
+    const v = iv ? iv.lines[s.line][i] : null;
+    if (v !== null && v !== undefined) parts.push(`${s.id.replace(/:/g, " ")}${s.line !== s.kind ? " " + s.line : ""} ${fmt(v)}`);
+  }
+  return parts.join("; ") + ".";
+}
+function kbMove(i) {
+  if (!bars || !bars.t.length) return;
+  kbIndex = Math.max(0, Math.min(bars.t.length - 1, i));
+  const ts = chart.timeScale(), vr = ts.getVisibleLogicalRange();
+  if (vr && (kbIndex < vr.from || kbIndex > vr.to)) {              // keep the bar on screen
+    const w = vr.to - vr.from, from = kbIndex < vr.from ? kbIndex - 2 : kbIndex - w + 3;
+    ts.setVisibleLogicalRange({ from, to: from + w });
+  }
+  chart.setCrosshairPosition(bars.c[kbIndex], bars.t[kbIndex], main);
+  updateLegend({ time: bars.t[kbIndex] });
+  clearTimeout(announceTimer);
+  announceTimer = setTimeout(() => { $("announce").textContent = barText(kbIndex); }, 150);
+}
+function kbStop() { kbIndex = null; chart.clearCrosshairPosition(); updateLegend(null); }
+$("chart").addEventListener("keydown", (e) => {
+  if (e.target !== $("chart") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const vr = chart.timeScale().getVisibleLogicalRange();
+  const start = kbIndex ?? (vr ? Math.min(bars.t.length - 1, Math.floor(vr.to)) : bars.t.length - 1);
+  const step = e.shiftKey ? 10 : 1;
+  if (e.key === "ArrowLeft") kbMove(kbIndex === null ? start : start - step);
+  else if (e.key === "ArrowRight") kbMove(kbIndex === null ? start : start + step);
+  else if (e.key === "Home" && vr) kbMove(Math.ceil(vr.from));
+  else if (e.key === "End" && vr) kbMove(Math.floor(vr.to));
+  else if (e.key === "Escape" && kbIndex !== null) { kbStop(); e.stopPropagation(); }
+  else return;
+  e.preventDefault();
+});
+$("chart").addEventListener("blur", () => { if (kbIndex !== null) kbStop(); });
+
 function bisect(ts, t) {
   let lo = 0, hi = ts.length - 1;
   while (lo <= hi) {
@@ -461,6 +556,46 @@ if (XH) XH.onmessage = ({ data: m }) => {
     } else { chart.setCrosshairPosition(bars.c[j], bars.t[j], main); xhShown = bars.t[j]; }
   } finally { xhApplying = false; }
 };
+
+// Draft issue E1 (rest): time sync. With Sync time on (a per-browser preference, off by default), scrolling or zooming
+// a chart moves every other window with Sync time on to the same time range, on any symbol or timeframe. Only
+// changes a person makes (pointer, wheel or keys on the chart in the last half second) are sent, so applying one
+// never echoes back; sends are one per frame.
+const TS = typeof BroadcastChannel === "function" ? new BroadcastChannel("clipper-timesync") : null;
+let tsOn = localStorage.getItem("clipper.timesync") === "1", tsApplying = false, tsUserUntil = 0, tsFrame = 0;
+function timeAt(l) {                               // time at a (fractional) logical index, extrapolated past the ends
+  const t = bars.t, n = t.length, step = TF_SECONDS[st.timeframe];
+  if (l <= 0) return t[0] + l * step;
+  if (l >= n - 1) return t[n - 1] + (l - (n - 1)) * step;
+  const i = Math.floor(l); return t[i] + (l - i) * (t[i + 1] - t[i]);
+}
+function logicalAt(x) {                            // the inverse of timeAt
+  const t = bars.t, n = t.length, step = TF_SECONDS[st.timeframe];
+  if (x <= t[0]) return (x - t[0]) / step;
+  if (x >= t[n - 1]) return n - 1 + (x - t[n - 1]) / step;
+  const i = floorIndex(t, x); return i + (x - t[i]) / (t[i + 1] - t[i]);
+}
+for (const ev of ["pointerdown", "pointermove", "wheel", "keydown"])
+  $("chart").addEventListener(ev, (e) => { if (ev !== "pointermove" || e.buttons) tsUserUntil = performance.now() + 500; },
+                              { capture: true, passive: true });
+chart.timeScale().subscribeVisibleLogicalRangeChange((r) => {
+  if (!TS || !tsOn || tsApplying || !r || !bars || performance.now() > tsUserUntil || tsFrame) return;
+  tsFrame = requestAnimationFrame(() => {
+    tsFrame = 0;
+    const v = chart.timeScale().getVisibleLogicalRange(); if (!v) return;
+    TS.postMessage({ from: XH_ID, from_t: timeAt(v.from), to_t: timeAt(v.to) });
+  });
+});
+if (TS) TS.onmessage = ({ data: m }) => {
+  if (!tsOn || !m || m.from === XH_ID || !bars || performance.now() < tsUserUntil) return;
+  tsApplying = true;
+  try { chart.timeScale().setVisibleLogicalRange({ from: logicalAt(m.from_t), to: logicalAt(m.to_t) }); }
+  finally { setTimeout(() => { tsApplying = false; }, 0); }
+};
+function setTimeSync(on) {
+  tsOn = on; localStorage.setItem("clipper.timesync", on ? "1" : "0");
+  if ($("timesync")) $("timesync").setAttribute("aria-pressed", String(on));
+}
 
 // ---------------------------------------------------------------- view: scale, ranges, go-to date
 function setAuto(on) {
@@ -560,6 +695,7 @@ function prompt(text) { const p = $("tfprompt"); p.hidden = !text; p.textContent
 document.addEventListener("keydown", (e) => {
   if (e.target.closest("select, input, summary") && e.key !== "Escape") return;
   if (e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); screenshot(); return; }
+  if (e.altKey && e.key.toLowerCase() === "b") { e.preventDefault(); SESS.set(!SESS.on()); return; }
   if (e.altKey && e.key.toLowerCase() === "l") { e.preventDefault(); applyTheme(theme === "light" ? "dark" : "light"); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === "Escape") {
@@ -641,7 +777,7 @@ function styleChanged(e) {
   if (e.target.dataset.f === "width") cur.width = +e.target.value;
   if (e.target.dataset.f === "hidden") cur.hidden = e.target.checked;
   st.styles = { ...st.styles, [id]: cur };
-  push({ styles: st.styles });
+  push({ styles: st.styles }, (latest) => ({ styles: { ...(latest.styles || {}), [id]: cur } }));
   drawIndicators(); updateLegend(null);
 }
 function sameSet(a, b) { return a.size === b.size && [...a].every((x) => b.has(x)); }
@@ -675,7 +811,13 @@ async function applyState(w, quiet, force = false) {
 
 // Send a change made in this window; on a conflict the service's state wins and is applied here.
 let pushChain = Promise.resolve(), pendingPushes = 0, skippedState = false;
-function push(fields) {                 // one at a time, so this window's quick changes never conflict with each other
+// rebase(current state) -> fields: on a conflict, this window's one edit made again on the latest state (a style for
+// one indicator, one compare symbol added or removed, one indicator toggled). Without it a change holding only
+// whole values (symbol, timeframe, chart type, a template) is sent again as it is; a change holding a collection
+// (styles, compare, indicators) is not retried, because sending its whole map or list again would undo a
+// concurrent change to another item: the service's state wins, as before.
+const WHOLE = new Set(["symbol", "timeframe", "chart_type"]);
+function push(fields, rebase = null) {   // one at a time, so this window's quick changes never conflict with each other
   pendingPushes++;
   pushChain = pushChain.then(async () => {
     try {
@@ -684,7 +826,10 @@ function push(fields) {                 // one at a time, so this window's quick
         // Another window or an agent changed the chart first. Show their state, then make this window's change
         // once more on top of it: a person's click should not be lost to a race (the service still refuses stale
         // writes; this is the page choosing to re-apply its own change). A second conflict gives up.
-        r = await api(wsPath, { expected_revision: r.body.current.revision, ...fields }, [409]);
+        const cur = r.body.current;
+        const again = rebase ? rebase(cur) : Object.keys(fields).every((k) => WHOLE.has(k)) ? fields : null;
+        if (!again) { status("changed elsewhere; showing the latest"); await applyState(cur, false, true); return; }
+        r = await api(wsPath, { expected_revision: cur.revision, ...again }, [409]);
         if (r.status === 409) { status("changed elsewhere; showing the latest"); await applyState(r.body.current, false, true); return; }
         // Theirs and ours, as the service now holds it; if newer changes from this window are queued behind this
         // one, only the revision is taken (adopting this older state would undo them here until they land).
@@ -762,7 +907,8 @@ async function main_() {
     try {
       await fetchIndicators();                      // the service refuses a bad spec before it is saved
     } catch (e) { st.inds = before; status(`indicator ${id}: ${String(e).includes("400") ? "not valid" : e}`); return; }
-    await push({ indicators: [...st.inds] });       // the service's canonical ids replace ours (syncControls)
+    await push({ indicators: [...st.inds] },       // the service's canonical ids replace ours (syncControls)
+               (latest) => ({ indicators: [...new Set([...latest.indicators, id])] }));
     syncControls(); drawIndicators(); updateLegend(null);
   });
   for (const t of cat.timeframes) {
@@ -794,6 +940,42 @@ async function main_() {
     if (b.dataset.del) deleteTemplate(b.dataset.del).catch((x) => status("template: " + x));
   });
   $("tplsave").addEventListener("click", () => saveTemplate().catch((e) => status("template: " + e)));
+  // Draft issue D3: symbol search box. Suggestions come from the service's search as you type; Enter (or picking a
+  // suggestion) opens the best match on this chart. "/" focuses the box.
+  let searchSeq = 0, lastResults = [];
+  const runSearch = async () => {
+    const q = $("symsearch").value.trim(), seq = ++searchSeq;
+    const r = await api(`/v1/symbols/search?q=${encodeURIComponent(q)}&limit=10`);
+    if (seq !== searchSeq) return;                     // a newer keystroke's search won
+    lastResults = r.results;
+    $("symresults").replaceChildren(...r.results.map((x) => new Option(`${x.description}${x.real_market_data ? " · real" : ""}`, x.symbol)));
+  };
+  const openSymbol = (sym) => {
+    if (!sym || sym === st.symbol) return;
+    if (![...$("symbol").options].some((o) => o.value === sym)) return status(`${sym}: not a chartable symbol`);
+    $("symbol").value = sym; $("symbol").dispatchEvent(new Event("change"));
+    $("symsearch").value = ""; $("symsearch").blur();
+  };
+  $("symsearch").addEventListener("input", () => {
+    const v = $("symsearch").value.trim().toUpperCase();
+    if (lastResults.some((x) => x.symbol === v)) return openSymbol(v);   // a suggestion was picked
+    runSearch().catch((e) => status("search: " + e));
+  });
+  $("symsearch").addEventListener("keydown", async (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      await runSearch().catch((x) => status("search: " + x));
+      if (lastResults.length) openSymbol(lastResults[0].symbol); else status(`no symbol matches "${$("symsearch").value}"`);
+    }
+    if (e.key === "Escape") { $("symsearch").value = ""; $("symsearch").blur(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && !e.target.closest("input, select, textarea")) { e.preventDefault(); $("symsearch").focus(); }
+  });
+  $("sessions").addEventListener("click", () => SESS.set(!SESS.on()));
+  $("timesync").addEventListener("click", () => setTimeSync(!tsOn));
+  setTimeSync(tsOn);
+  SESS.set(SESS.on());
   $("theme").addEventListener("click", () => applyTheme(theme === "light" ? "dark" : "light"));
   applyTheme(theme);
   $("cmpadd").addEventListener("click", () => {
@@ -810,8 +992,11 @@ async function main_() {
     if (e.target.type !== "checkbox") return;          // the add-indicator select and parameter box are in here too
     try {
       if (e.target.id === "trades") { st.trades = e.target.checked; await fetchTrades(); applyTrades(); return; }
-      if (e.target.checked) st.inds.add(e.target.value); else st.inds.delete(e.target.value);
-      push({ indicators: [...st.inds] });
+      const id = e.target.value, on = e.target.checked;
+      if (on) st.inds.add(id); else st.inds.delete(id);
+      push({ indicators: [...st.inds] }, (latest) => {
+        const set = new Set(latest.indicators); if (on) set.add(id); else set.delete(id); return { indicators: [...set] };
+      });
       await fetchIndicators(); drawIndicators(); updateLegend(null);
     } catch (err) { status("indicators: " + err); }
   });

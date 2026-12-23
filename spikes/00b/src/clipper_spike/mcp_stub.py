@@ -287,23 +287,26 @@ def main() -> int:
     # ---- D37 prototype: drawings belong to a symbol and show in every window on it, on any timeframe.
     @server.tool()
     def list_drawings(symbol: str) -> dict:
-        """The drawings on a symbol (trend, ray, xline, hline, rect), each with points [{t: unix seconds, p: price}],
+        """The drawings on a symbol (trend, ray, xline, hline, rect, vline, fib, channel), each with points [{t: unix seconds, p: price}],
         style and revision. Read this before changing a drawing: changes need its revision."""
         return ws_call("GET", f"/v1/workspace/drawings?symbol={symbol}")
 
     @server.tool()
-    def create_drawing(symbol: str, kind: str, points: list[dict], color: str = "#2962ff", width: int = 2) -> dict:
-        """Draw on a symbol's charts. kind: trend (2 points), ray (2 points, extends past the second), xline (2 points, extends both ways), hline
+    def create_drawing(symbol: str, kind: str, points: list[dict], color: str = "#2962ff", width: int = 2,
+                       text: str | None = None) -> dict:
+        """Draw on a symbol's charts. kind: trend (2 points), ray (2 points, extends past the second), xline (2 points, extends both ways), vline (1 point: its time), fib (2 points: retracement levels from the second back to the first), channel (3 points: a line through the first two and a parallel through the third), note (1 point and text, 1..200 characters), position (3 points: entry, target, stop; long when the target is above the entry; the target's time ends the box), hline
         (1 point; only its price matters) or rect (2 opposite corners). points: [{"t": unix seconds, "p": price}].
         color #rrggbb, width 1..6. Open windows on the symbol show it at once."""
-        return ws_call("POST", "/v1/workspace/drawings",
-                       {"symbol": symbol, "kind": kind, "points": points, "style": {"color": color, "width": width}})
+        style = {"color": color, "width": width, **({"text": text} if text is not None else {})}
+        return ws_call("POST", "/v1/workspace/drawings", {"symbol": symbol, "kind": kind, "points": points, "style": style})
 
     @server.tool()
     def change_drawing(drawing_id: str, expected_revision: int, points: list[dict] | None = None,
-                       color: str | None = None, width: int | None = None, delete: bool = False) -> dict:
-        """Move, restyle or delete a drawing. A stale expected_revision returns conflict with the current drawing."""
-        style = {k: v for k, v in (("color", color), ("width", width)) if v is not None} or None
+                       color: str | None = None, width: int | None = None, text: str | None = None,
+                       delete: bool = False) -> dict:
+        """Move, restyle, re-word (a note) or delete a drawing. A stale expected_revision returns conflict with the
+        current drawing."""
+        style = {k: v for k, v in (("color", color), ("width", width), ("text", text)) if v is not None} or None
         return ws_call("POST", f"/v1/workspace/drawings/{drawing_id}",
                        {"expected_revision": expected_revision, "points": points, "style": style, "delete": delete})
 

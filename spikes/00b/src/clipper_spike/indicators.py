@@ -5,6 +5,7 @@ Indicators are computed in the service, not the webview, so an agent over MCP an
 slices [start, end). Values before an indicator's warm-up are None. Throwaway prototype code (0C), not Epic 07.
 D37 adds RMI, session VWAP, and bar-estimated volume delta and cumulative delta (labelled as estimates).
 """
+import bisect
 import functools
 import math
 
@@ -354,10 +355,35 @@ def _crossover_full(symbol: str, timeframe: str, fast: int, slow: int) -> list[d
     return trades
 
 
+def _nautilus_trades(symbol: str, timeframe: str, start: int, end: int, bt: dict) -> dict:
+    """Draft F1: a real Nautilus backtest's round trips as markers, each on the bar its fill time falls in."""
+    t = fixtures.series(symbol, timeframe)[0]
+    out = []
+    for x in bt["trades"]:
+        i = bisect.bisect_right(t, x["time"]) - 1
+        if start <= i < end:
+            out.append({**x, "i": i})
+    closed = [x for x in out if x["side"] == "sell"]
+    wins = sum(1 for x in closed if x["pnl"] > 0)
+    return {"symbol": symbol, "timeframe": timeframe, "strategy": f"{bt['strategy']} ({bt['engine']} {bt['nautilus_trader']})",
+            "start_index": start, "end_index": end, "trades": out,
+            "summary": {"closed_trades": len(closed), "wins": wins,
+                        "win_rate": round(wins / len(closed), 3) if closed else None,
+                        "net_pnl": round(sum(x["pnl"] for x in closed), 2), "whole_run": bt["summary"]},
+            "engine": {"name": bt["engine"], "version": bt["nautilus_trader"], "data": bt["data"], "range": bt["range"]},
+            "provenance": fixtures.provenance(symbol, timeframe)}
+
+
 def trades(symbol: str, timeframe: str, count: int, end: int | None, fast: int, slow: int) -> dict:
     if not (0 < fast < slow <= MAX_PERIOD):
         raise SpecError("need 0 < fast < slow <= 500")
     fixtures.series(symbol, timeframe)
+    if symbol in fixtures.REAL:
+        bt = fixtures.realdata.backtest(symbol)
+        if bt is not None:
+            n = len(fixtures.series(symbol, timeframe)[0])
+            e = n if end is None else max(0, min(end, n))
+            return _nautilus_trades(symbol, timeframe, max(0, e - max(0, count)), e, bt)
     n = len(fixtures.series(symbol, timeframe)[0])
     end = n if end is None else max(0, min(end, n))
     start = max(0, end - max(0, count))

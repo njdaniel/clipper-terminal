@@ -61,7 +61,7 @@ check("both keys together", len(workspace.changes_after(c, 0, ["main", drawings.
 h = drawings.create(c, "SYNA", "hline", [{"t": 1795000000, "p": 100}], None, "cli")
 check("hline takes one point", h["kind"] == "hline" and len(h["points"]) == 1)
 bad = {
-    "unknown kind": lambda: drawings.create(c, "SYNA", "fib", P2, None, "x"),
+    "unknown kind": lambda: drawings.create(c, "SYNA", "pitchfork", P2, None, "x"),
     "unknown symbol": lambda: drawings.create(c, "NOPE", "trend", P2, None, "x"),
     "wrong point count": lambda: drawings.create(c, "SYNA", "hline", P2, None, "x"),
     "extra point key": lambda: drawings.create(c, "SYNA", "trend", [{"t": 1, "p": 1, "x": 0}, P2[1]], None, "x"),
@@ -78,6 +78,48 @@ for name, fn in bad.items():
     r = err(fn)
     check(f"refused: {name}", r is not None and r[0] == 400, r)
 check("refusals left no rows", len(drawings.snapshot(c, "SYNA")["drawings"]) == 1)
+P3 = P2 + [{"t": P2[1]["t"] + 3600, "p": P2[1]["p"] + 1}]
+nt = drawings.create(c, "SYNA", "note", P3[:1], {"text": "  earnings gap\nwatch  "}, "x")
+check("note: text kept, trimmed, newline allowed", nt["style"]["text"] == "earnings gap\nwatch", nt["style"])
+for bad in (None, {}, {"text": ""}, {"text": "   "}, {"text": "x" * 201}, {"text": "a\x07b"}, {"text": 5}):
+    try:
+        drawings.create(c, "SYNA", "note", P3[:1], bad, "x"); check(f"note refuses {bad!r:.30}", False)
+    except Exception:
+        check(f"note refuses {bad!r:.30}", True)
+try:
+    drawings.create(c, "SYNA", "trend", P2, {"text": "no"}, "x"); check("text only on a note", False)
+except Exception:
+    check("text only on a note", True)
+nt2 = drawings.change(c, nt["id"], nt["revision"], None, {"text": "new words"}, False, "x")
+check("note: re-worded, colour kept", nt2["style"]["text"] == "new words" and nt2["style"]["color"] == nt["style"]["color"], nt2)
+try:
+    drawings.change(c, nt["id"], nt2["revision"], None, {"text": ""}, False, "x"); check("note: can't be emptied", False)
+except Exception:
+    check("note: can't be emptied", True)
+E0 = P2[0]["t"]
+pos = drawings.create(c, "SYNA", "position", [{"t": E0, "p": 100}, {"t": E0 + 600, "p": 110}, {"t": E0 + 600, "p": 95}], None, "x")
+check("position: long (target above, stop below)", pos["kind"] == "position" and len(pos["points"]) == 3)
+drawings.create(c, "SYNA", "position", [{"t": E0, "p": 100}, {"t": E0 + 600, "p": 90}, {"t": E0 + 600, "p": 104}], None, "x")
+check("position: short (target below, stop above)", True)
+for name, pts_ in (("same side", [{"t": E0, "p": 100}, {"t": E0 + 600, "p": 110}, {"t": E0 + 600, "p": 105}]),
+                   ("stop at entry", [{"t": E0, "p": 100}, {"t": E0 + 600, "p": 110}, {"t": E0 + 600, "p": 100}]),
+                   ("ends before entry", [{"t": E0, "p": 100}, {"t": E0 - 60, "p": 110}, {"t": E0, "p": 95}])):
+    try:
+        drawings.create(c, "SYNA", "position", pts_, None, "x"); check(f"position refuses {name}", False)
+    except Exception:
+        check(f"position refuses {name}", True)
+try:
+    drawings.change(c, pos["id"], pos["revision"], [{"t": E0, "p": 100}, {"t": E0 + 600, "p": 110}, {"t": E0 + 600, "p": 120}], None, False, "x")
+    check("position: a move onto one side is refused", False)
+except Exception:
+    check("position: a move onto one side is refused", True)
+for kind, n in (("vline", 1), ("fib", 2), ("channel", 3)):
+    d_ = drawings.create(c, "SYNA", kind, P3[:n], None, "x")
+    check(f"{kind} takes {n} point(s)", d_["kind"] == kind and len(d_["points"]) == n)
+    try:
+        drawings.create(c, "SYNA", kind, P3[:n - 1] if n > 1 else P3[:2], None, "x"); check(f"{kind} refuses a wrong count", False)
+    except Exception:
+        check(f"{kind} refuses a wrong count", True)
 x = drawings.create(c, "SYNA", "xline", P2, None, "x")
 check("xline (extended both ways) takes two points", x["kind"] == "xline" and len(x["points"]) == 2)
 try:

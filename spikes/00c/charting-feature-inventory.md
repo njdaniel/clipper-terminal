@@ -43,7 +43,7 @@ RMI, VWAP, volume delta, CVD and four drawing tools with cross-window sync, MCP 
 | Auto-scale, lock scale, invert scale | auto toggle | native (invert, autoScale) | E07 |
 | Left + right scales, overlay scales | right + overlay (volume) | native | E07 |
 | Countdown to bar close, last-price line | last-price line | primitive (countdown) | E07 |
-| Session breaks, extended-hours shading | – (fixtures are 24/7) | plugin (session-highlighting) | E07 (named in ADR-009) |
+| Session breaks, extended-hours shading | session breaks and extended-hours shading from the service's session marks (Sessions, Alt+B); SYNU trades only in US sessions (12-22) | plugin (session-highlighting) | E07 (named in ADR-009) |
 | Time zone selection | UTC | our formatter | E07 |
 | Go-to date, date-range presets (1D, 5D, 1M, YTD…) | 1D/5D/1M/3M/All, go-to date | none (setVisibleRange) | E07 |
 
@@ -55,15 +55,15 @@ RMI, VWAP, volume delta, CVD and four drawing tools with cross-window sync, MCP 
 | Multi-chart grid layouts (2–16 charts per tab) | – | several chart instances | E07 docked, later grids |
 | Detached windows on other monitors | yes (0C) | n/a (shell) | E07 |
 | Sync symbol / interval / crosshair / time across charts | each chart follows the workspace; no crosshair/time sync | API events | E07 (workspace, 0D) |
-| Saved layouts, chart templates | window positions and chart state in the workspace | none | E07 (workspace state) |
+| Saved layouts, chart templates | window positions and chart state in the workspace; chart templates (indicators and styles by name; page, MCP, CLI) (12-22) | none | E07 (workspace state) |
 
 ## 4. Data, legend and inspection
 
 | Feature | Clipper today | LWC 5.3 | Plan |
 |---|---|---|---|
-| Symbol search with exchange/type filters | fixed synthetic list (SYNA–SYND, SYNM) | none | E07 (catalog-backed) |
+| Symbol search with exchange/type filters | search box, `/v1/symbols/search` with kind filter, MCP `search_symbols`, `clipper market search` (12-22) | none | E07 (catalog-backed) |
 | OHLC + change legend at crosshair, data window | OHLC, change, volume and indicator values | crosshair events | E07 (cheap) |
-| Compare / overlay another symbol (percent) | – | native (2nd series, percent scale) | E07 |
+| Compare / overlay another symbol (percent) | up to three symbols in percent, in chart state; menu, MCP, CLI (12-22) | native (2nd series, percent scale) | E07 |
 | Spread / ratio symbols (A/B, A-B) | – | service | later |
 | Seconds, ticks, ranges, custom timeframes | 1m–1d; SYNM timeframes aggregate from 1m | data only | E07 custom minutes; tick and range bars after real ticks (D38) |
 | Real market data | none (synthetic only) | n/a | D38; free and paid sources in `docs/architecture/data-provider-check.md` |
@@ -76,7 +76,7 @@ RMI, VWAP, volume delta, CVD and four drawing tools with cross-window sync, MCP 
 | Built-in basics: SMA/EMA/WMA, VWAP, Bollinger, RSI, MACD, ATR, Stochastic, volume MA | SMA, EMA, Bollinger, RSI, MACD, ATR, VWAP with parameters (service); no WMA, Stochastic, volume MA | service + line/histogram series | E07 (service-computed basics) |
 | 100+ built-ins (Ichimoku, Supertrend, Keltner, Donchian, ADX, OBV…) | – | service | E10 |
 | RMI; volume delta and CVD (D37) | RMI; delta and CVD by Lee–Ready on a synthetic trade tape, bar estimate labelled apart | service | E07 (D37); real trades with D38 |
-| Indicator settings dialog, visibility, styles | picker and custom parameters; no style editing | none | E07 basics |
+| Indicator settings dialog, visibility, styles | picker and custom parameters; colour, width and hide per indicator in chart state (Styles menu, MCP, CLI) (12-22) | none | E07 basics |
 | Indicator-on-indicator, multi-timeframe inputs | – | service | E10 |
 | Visible-range / session volume profile | – | custom primitive | E10 |
 | Scripting language (Pine) + community scripts | – | n/a | out; Clipper's equivalent is Python strategies/indicators via the service and MCP |
@@ -87,11 +87,11 @@ RMI, VWAP, volume delta, CVD and four drawing tools with cross-window sync, MCP 
 |---|---|---|---|
 | Trend line, ray, horizontal line, rectangle (D37) | place, select, drag, delete, colour, width; keyboard list; synced across windows; MCP and `clipper drawing` | primitive | E07 (D37) |
 | Horizontal price line (user-set) | covered by the D37 horizontal line | plugin (user-price-lines) | E07 (named in ADR-009) |
-| Vertical line, text labels, extended lines | – | primitive | E10 |
+| Vertical line, text labels, extended lines | extended line (both ways) (12-22); vertical line and text not yet | primitive | E10 |
 | Fibonacci retracement/extension, channels, pitchfork, Gann | – | primitive | E10 |
 | Measure / price-range / date-range, long/short position tool | – | primitive | E10 |
 | Patterns (XABCD, H&S, Elliott), brushes, icons | – | primitive | out for alpha |
-| Object tree, magnet snap | drawings list only | none | E10 |
+| Object tree, magnet snap | drawings list; magnet snap to OHLC (Alt+M) (12-22) | none | E10 |
 
 ## 7. Backtesting, trading and alerts
 
@@ -108,11 +108,11 @@ RMI, VWAP, volume delta, CVD and four drawing tools with cross-window sync, MCP 
 
 | Feature | Clipper today | LWC 5.3 | Plan |
 |---|---|---|---|
-| Dark/light themes | dark | native options | E07 |
+| Dark/light themes | dark and light (Theme, Alt+L; per browser) (12-22) | native options | E07 |
 | Keyboard shortcuts (interval by typing, Alt+R reset…) | type an interval; Alt+T/R/H/G tools; Delete, Esc | none | E07 |
 | Screenshot / export image | yes | native (takeScreenshot) | E07 (cheap) |
-| Undo/redo, right-click menus | – | none | E07 basics |
-| Accessibility (keyboard, screen reader) | keyboard paths for drawings; no screen-reader plugin yet | plugin (accessibility) | E07 (named in ADR-009) |
+| Undo/redo, right-click menus | drawing undo/redo per window under revision checks (Ctrl+Z, Ctrl+Shift+Z) (12-22); no right-click menus | none | E07 basics |
+| Accessibility (keyboard, screen reader) | keyboard paths for drawings; arrow keys step bars with each bar read out (live region) (12-22); no screen-reader plugin yet | plugin (accessibility) | E07 (named in ADR-009) |
 | AI control of the chart | symbol, timeframe, indicators, drawings over MCP and CLI | n/a | E07 via MCP (Clipper's differentiator, 0D) |
 
 ## Where Clipper differs on purpose

@@ -203,12 +203,33 @@ def sma(closes: list, period: int, start: int, end: int) -> list:
     return out
 
 
+def session_marks(symbol: str, timeframe: str, start: int, end: int) -> dict:
+    """Draft D5: where sessions start in bars [start, end) (offsets from start) and, for a symbol with a regular
+    session inside a longer one, which bars are outside regular hours (offsets). Daily and longer bars: none."""
+    t = series(symbol, timeframe)[0]
+    secs = TIMEFRAMES[timeframe]
+    cal = provenance(symbol, timeframe).get("calendar", "utc-day")
+    out = {"calendar": cal, "breaks": [], "extended": []}
+    if secs >= 86400 or end <= start:
+        return out
+    lo = max(0, start - 1)
+    ids = sessions.session_ids(t[lo:end], cal, secs)
+    out["breaks"] = [i - (start - lo) for i in range(start - lo, len(ids))
+                     if ids[i] is not None and (i == 0 or ids[i] != ids[i - 1])]
+    if symbol in SESSIONED:
+        reg = sessions.session_ids(t[start:end], SESSIONED_REGULAR, secs)
+        out["regular_calendar"] = SESSIONED_REGULAR
+        out["extended"] = [i for i, r in enumerate(reg) if r is None]
+    return out
+
+
 def bars(symbol: str, timeframe: str, count: int, end: int | None = None, sma_period: int = 0) -> dict:
     """The `count` bars ending before index `end` (default: the last bar), columnar, with an optional SMA."""
     t, o, h, l, c, v = series(symbol, timeframe)
     end = len(t) if end is None else max(0, min(end, len(t)))
     start = max(0, end - max(0, count))
     extra = {"sma": {"period": sma_period, "values": sma(c, sma_period, start, end)}} if sma_period > 0 else {}
+    extra["sessions"] = session_marks(symbol, timeframe, start, end)
     return {**extra, "symbol": symbol, "timeframe": timeframe, "start_index": start, "end_index": end,
             "t": t[start:end], "o": o[start:end], "h": h[start:end], "l": l[start:end], "c": c[start:end],
             "v": v[start:end], "provenance": provenance(symbol, timeframe)}

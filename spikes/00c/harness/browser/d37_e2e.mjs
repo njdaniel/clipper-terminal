@@ -381,6 +381,177 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   check("template deleted from the page", (await api("/v1/workspace/templates")).templates.length === 0);
   await ta.close(); await tb.close();
 }
+// D3: search box opens a symbol from its description. D5: SYNU (sessioned) shows session breaks and extended-hours
+// shading from the service's marks; Alt+B turns them off and on. B2: VWAP there anchors on the session.
+{
+  await setChart("chart-918", { symbol: "SYNA", timeframe: "5m", indicators: ["vwap"], styles: {}, compare: [] });
+  const z = await ctx.newPage(); z.on("pageerror", (e) => errors.push(String(e)));
+  await z.goto(`${BASE}/?chart=918`);
+  await z.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  await z.fill("#symsearch", "new york"); await z.waitForTimeout(600);
+  const opts = await z.evaluate(() => [...document.querySelectorAll("#symresults option")].map((o) => o.value));
+  check("search suggests SYNU for 'new york'", JSON.stringify(opts) === '["SYNU"]', JSON.stringify(opts));
+  await z.press("#symsearch", "Enter");
+  await z.waitForFunction(() => st.symbol === "SYNU" && /bars in/.test(document.getElementById("status").textContent), null,
+    { timeout: 30000 }).catch(() => {});
+  let ws = (await api("/v1/workspace/charts/chart-918")).state;
+  for (let i = 0; i < 20 && ws.symbol !== "SYNU"; i++) { await z.waitForTimeout(200); ws = (await api("/v1/workspace/charts/chart-918")).state; }
+  check("Enter opens it on the chart (state follows)", ws.symbol === "SYNU", ws.symbol);
+  await z.waitForTimeout(800);
+  const m = await z.evaluate(() => ({ cal: bars.sessions.calendar, br: bars.sessions.breaks.length, ext: bars.sessions.extended.length,
+    n: bars.t.length, on: SESS.on(), pressed: document.getElementById("sessions").getAttribute("aria-pressed") }));
+  check("SYNU marks: ETH calendar, breaks and extended bars", m.cal === "us-equity-eth" && m.br > 0 && m.ext > 0 && m.ext < m.n
+        && m.on && m.pressed === "true", JSON.stringify(m));
+  await z.evaluate(() => chart.timeScale().setVisibleLogicalRange({ from: bars.t.length - 400, to: bars.t.length }));
+  await z.waitForTimeout(500);
+  await z.screenshot({ path: `${OUT}/sessions-synu.png` });
+  const vw = await z.evaluate(() => (indData.indicators.find((x) => x.kind === "vwap") || {}).session);
+  check("VWAP on SYNU anchors on the ETH session", vw && vw.calendar === "us-equity-eth", JSON.stringify(vw));
+  await z.keyboard.press("Escape");
+  await z.keyboard.press("Alt+b"); await z.waitForTimeout(200);
+  const off = await z.evaluate(() => [SESS.on(), document.getElementById("sessions").getAttribute("aria-pressed")]);
+  await z.keyboard.press("Alt+b"); await z.waitForTimeout(200);
+  check("Alt+B turns session marks off and on", JSON.stringify(off) === '[false,"false"]' && await z.evaluate(() => SESS.on()));
+  const syna = await (await fetch(`${BASE}/v1/bars?symbol=SYNA&timeframe=1h&count=100`)).json();
+  check("a 24/7 symbol: breaks at each UTC day, nothing extended", syna.sessions.calendar === "utc-day"
+        && syna.sessions.breaks.length >= 4 && syna.sessions.extended.length === 0, JSON.stringify(syna.sessions));
+  await z.close();
+}
+// D7 (part): the chart from the keyboard; each bar is read out through a polite live region.
+{
+  await setChart("chart-919", { symbol: "SYNM", timeframe: "1h", indicators: ["ema:20"], styles: {}, compare: [] });
+  const k = await ctx.newPage(); k.on("pageerror", (e) => errors.push(String(e)));
+  await k.goto(`${BASE}/?chart=919`);
+  await k.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  await k.focus("#chart");
+  await k.keyboard.press("ArrowLeft"); await k.waitForTimeout(400);
+  const a1 = await k.evaluate(() => [kbIndex, document.getElementById("announce").textContent]);
+  check("arrow key starts at the last bar on screen and reads it", a1[0] !== null && /^SYNM 1h, \d{4}-\d\d-\d\d \d\d:\d\d UTC: open .* close .* volume .*ema 20 /.test(a1[1]),
+        JSON.stringify(a1));
+  await k.keyboard.press("Shift+ArrowLeft"); await k.waitForTimeout(400);
+  const a2 = await k.evaluate(() => [kbIndex, document.getElementById("announce").textContent, document.getElementById("legend").textContent]);
+  const t2 = await k.evaluate((i) => new Date(bars.t[i] * 1000).toISOString().slice(0, 16).replace("T", " "), a2[0]);
+  check("Shift+Left steps ten bars; legend and reading follow", a2[0] === a1[0] - 10 && a2[1].includes(t2), JSON.stringify([a1[0], a2[0], t2]));
+  const lr = await k.evaluate(() => document.getElementById("legend").getAttribute("aria-live"));
+  check("visual legend is not a live region (pointer moves are not read)", lr === "off");
+  await k.keyboard.press("Escape"); await k.waitForTimeout(200);
+  check("Escape stops", await k.evaluate(() => kbIndex === null));
+  await k.close();
+}
+// C3 (part): vertical line (1 click), Fib retracement (2), parallel channel (3); a click inside the channel selects it.
+{
+  const U = "SYNB";
+  for (const d of (await api(`/v1/workspace/drawings?symbol=${U}`)).drawings)
+    await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
+  await setChart("chart-920", { symbol: U, timeframe: "1h", indicators: [], styles: {}, compare: [] });
+  const g = await ctx.newPage(); g.on("pageerror", (e) => errors.push(String(e)));
+  await g.goto(`${BASE}/?chart=920`);
+  await g.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  const gb = await g.locator("#chart").boundingBox();
+  const gat = (fx, fy) => ({ x: gb.x + gb.width * fx, y: gb.y + gb.height * fy });
+  const clicks = async (tool, pts) => { await g.click(`#drawtools button[data-tool="${tool}"]`);
+    for (const p of pts) { const q = gat(...p); await g.mouse.move(q.x, q.y); await g.mouse.click(q.x, q.y); await g.waitForTimeout(150); }
+    await g.waitForTimeout(500); };
+  await clicks("vline", [[0.2, 0.5]]);
+  await clicks("fib", [[0.3, 0.75], [0.45, 0.2]]);
+  await clicks("channel", [[0.55, 0.6], [0.8, 0.4], [0.8, 0.25]]);
+  const got = (await api(`/v1/workspace/drawings?symbol=${U}`)).drawings.map((d) => [d.kind, d.points.length]).sort();
+  check("vline, fib and channel placed and stored", JSON.stringify(got) === '[["channel",3],["fib",2],["vline",1]]', JSON.stringify(got));
+  await g.keyboard.press("Escape"); await g.waitForTimeout(200);
+  const inside = gat(0.7, 0.4);
+  await g.mouse.click(inside.x, inside.y); await g.waitForTimeout(300);
+  const selKind = await g.evaluate(() => { const b = document.querySelector('#drawlist button[aria-pressed="true"]'); return b && b.textContent; });
+  check("a click inside the channel selects it", selKind && selKind.startsWith("Parallel channel"), selKind);
+  // Position: entry, target, stop by three clicks; a stop on the target's side is refused on the page; the list
+  // names it long with its R:R.
+  await clicks("position", [[0.15, 0.55], [0.3, 0.3], [0.3, 0.4]]);      // third click is on the target's side
+  const said3 = await g.evaluate(() => document.getElementById("status").textContent);
+  check("position: a stop on the target's side is refused", /other side of the entry/.test(said3), said3);
+  const s3 = gat(0.3, 0.7); await g.mouse.move(s3.x, s3.y); await g.mouse.click(s3.x, s3.y); await g.waitForTimeout(600);
+  const posd = (await api(`/v1/workspace/drawings?symbol=${U}`)).drawings.filter((d) => d.kind === "position");
+  check("position: stored, target above the entry, stop below, stop at the target's time", posd.length === 1
+        && posd[0].points[1].p > posd[0].points[0].p && posd[0].points[2].p < posd[0].points[0].p
+        && posd[0].points[2].t === posd[0].points[1].t, JSON.stringify(posd));
+  const plist = await g.evaluate(() => [...document.querySelectorAll("#drawlist button")].map((b) => b.textContent).join("|"));
+  check("position: listed as long with R:R", /Long [\d.]+ · R:R [\d.]+/.test(plist), plist);
+  // Note: click a point, type, Enter; stored with its text and listed by it. Esc in the box adds nothing.
+  await clicks("note", [[0.65, 0.75]]);
+  check("note: the text box opens and has focus", await g.evaluate(() => !document.getElementById("notebox").hidden
+        && document.activeElement && document.activeElement.id === "notetext"));
+  await g.keyboard.type("support <b>here</b>"); await g.keyboard.press("Enter"); await g.waitForTimeout(600);
+  const notes = (await api(`/v1/workspace/drawings?symbol=${U}`)).drawings.filter((d) => d.kind === "note");
+  check("note: stored with its text, as text", notes.length === 1 && notes[0].style.text === "support <b>here</b>", JSON.stringify(notes));
+  const listed = await g.evaluate(() => [...document.querySelectorAll("#drawlist button")].map((b) => b.textContent).join("|"));
+  check("note: listed by its text, no markup made", listed.includes("“support <b>here</b>”")
+        && !(await g.evaluate(() => document.querySelector("#drawlist b"))), listed);
+  await clicks("note", [[0.1, 0.2]]);
+  await g.keyboard.type("dropped"); await g.keyboard.press("Escape"); await g.waitForTimeout(400);
+  check("note: Esc adds nothing", (await api(`/v1/workspace/drawings?symbol=${U}`)).drawings.filter((d) => d.kind === "note").length === 1);
+  // Measure: two clicks show the change, percent, bars and time; nothing is saved; Esc clears it.
+  const nBefore = (await api(`/v1/workspace/drawings?symbol=${U}`)).drawings.length;
+  await clicks("measure", [[0.3, 0.7], [0.5, 0.3]]);
+  const said = await g.evaluate(() => document.getElementById("announce").textContent);
+  check("measure: price change, percent, bars and time", /^measure: \+[\d.]+ \(\+[\d.]+%\) · \d+ bars · /.test(said), said);
+  check("measure: nothing saved", (await api(`/v1/workspace/drawings?symbol=${U}`)).drawings.length === nBefore);
+  await g.screenshot({ path: `${OUT}/c3-drawings.png` });
+  await g.keyboard.press("Escape");
+  for (const d of (await api(`/v1/workspace/drawings?symbol=${U}`)).drawings)
+    await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
+  await g.close();
+}
+// E1 (rest): Sync time. A wheel zoom on one chart moves another window (other timeframe) to the same time range;
+// with Sync time off in the second window it stays put.
+{
+  await setChart("chart-921", { symbol: "SYNM", timeframe: "1h", indicators: [], styles: {}, compare: [] });
+  await setChart("chart-922", { symbol: "SYNM", timeframe: "15m", indicators: [], styles: {}, compare: [] });
+  const openP = async (n) => { const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));
+    await q.goto(`${BASE}/?chart=${n}`);
+    await q.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+    return q; };
+  const sa = await openP(921), sb = await openP(922);
+  for (const q of [sa, sb]) if (await q.getAttribute("#timesync", "aria-pressed") !== "true") await q.click("#timesync");
+  const range = (q) => q.evaluate(() => { const v = chart.timeScale().getVisibleLogicalRange(); return [timeAt(v.from), timeAt(v.to)]; });
+  const box = await sa.locator("#chart").boundingBox();
+  await sa.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  for (let i = 0; i < 4; i++) { await sa.mouse.wheel(0, -240); await sa.waitForTimeout(120); }
+  await sa.waitForTimeout(800);
+  const ra = await range(sa), rb = await range(sb);
+  const tol = 3600 * 2;
+  check("Sync time: the other window follows the time range", Math.abs(ra[0] - rb[0]) < tol && Math.abs(ra[1] - rb[1]) < tol,
+        JSON.stringify([ra, rb]));
+  await sb.click("#timesync");                             // off in the second window
+  const before = await range(sb);
+  for (let i = 0; i < 3; i++) { await sa.mouse.wheel(0, 240); await sa.waitForTimeout(120); }
+  await sa.waitForTimeout(800);
+  const after = await range(sb);
+  check("with Sync time off it stays put", Math.abs(after[0] - before[0]) < 1 && Math.abs(after[1] - before[1]) < 1,
+        JSON.stringify([before, after]));
+  await sa.click("#timesync");                             // leave the preference off for later checks
+  await sa.close(); await sb.close();
+}
+// Conflict rebase: a window that has not yet seen an agent's style change edits another indicator's style; the
+// window's one edit is made again on the latest state, so both survive (no lost update). A collection change with no
+// rebase is not retried (service wins).
+{
+  await setChart("chart-923", { symbol: "SYNM", timeframe: "1h", indicators: ["ema:20", "rmi:14:5"], styles: {}, compare: [] });
+  const r1 = await ctx.newPage(); r1.on("pageerror", (e) => errors.push(String(e)));
+  await r1.goto(`${BASE}/?chart=923`);
+  await r1.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  await r1.waitForTimeout(800);
+  await setChart("chart-923", { styles: { "ema:20": { width: 4 } } });             // the agent
+  await r1.waitForFunction(() => st.styles["ema:20"] && st.styles["ema:20"].width === 4, null, { timeout: 30000 }).catch(() => {});
+  await r1.evaluate(() => { st.styles = {}; rev -= 1; });                          // as if it had not seen it yet
+  await r1.click("#stylemenu summary"); await r1.waitForTimeout(300);
+  await r1.selectOption('#indstyles .row[data-id="rmi:14:5"] select', "2");
+  await r1.waitForTimeout(900);
+  const both = (await api("/v1/workspace/charts/chart-923")).state.styles;
+  check("conflict: this window's one style edit is rebased, the agent's survives",
+        both["ema:20"] && both["ema:20"].width === 4 && both["rmi:14:5"] && both["rmi:14:5"].width === 2, JSON.stringify(both));
+  const shown = await r1.evaluate(() => st.styles);
+  check("conflict: the window then shows both", shown["ema:20"] && shown["ema:20"].width === 4 && shown["rmi:14:5"].width === 2,
+        JSON.stringify(shown));
+  await r1.close();
+}
 // C2: magnet snaps a point near a bar's open/high/low/close to that price and the bar's time; off, it does not.
 {
   const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));

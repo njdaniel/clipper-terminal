@@ -7,6 +7,8 @@
 <body>
 <header id="bar" role="toolbar" aria-label="Chart controls">
   <select id="symbol" aria-label="Symbol" title="Symbol"></select>
+  <input id="symsearch" list="symresults" placeholder="Search" aria-label="Search symbols" title="Search symbols (Enter opens the first match; /)" autocomplete="off" size="10">
+  <datalist id="symresults"></datalist>
   <div class="seg" id="tfs" role="group" aria-label="Timeframe"></div>
   <select id="ctype" aria-label="Chart type" title="Chart type">
     <option value="candles">Candles</option><option value="hollow">Hollow candles</option>
@@ -66,6 +68,12 @@
     <button type="button" data-tool="xline" title="Extended line, both ways (Alt+E)">Ext</button>
     <button type="button" data-tool="hline" title="Horizontal line (Alt+H)">H-line</button>
     <button type="button" data-tool="rect" title="Rectangle (Alt+G)">Rect</button>
+    <button type="button" data-tool="vline" title="Vertical line (Alt+V)">V-line</button>
+    <button type="button" data-tool="fib" title="Fib retracement: click the start, then the end of the move (Alt+F)">Fib</button>
+    <button type="button" data-tool="position" title="Long/short position: click the entry, the target, then the stop (Alt+P)">Position</button>
+    <button type="button" data-tool="note" title="Note: click a point, type its text (Alt+N)">Note</button>
+    <button type="button" data-tool="measure" title="Measure: click two points for the price change, percent, bars and time; not saved (Alt+U)">Measure</button>
+    <button type="button" data-tool="channel" title="Parallel channel: two points for the line, a third for the offset (Alt+C)">Channel</button>
     <button type="button" id="magnet" aria-pressed="false" title="Magnet: snap points to the bar's open, high, low or close (Alt+M)">Magnet</button>
     <input id="drawcolor" type="color" value="#2962ff" aria-label="Drawing colour" title="Drawing colour">
     <button type="button" id="drawdel" title="Delete the selected drawing (Delete)" disabled>Delete</button>
@@ -79,6 +87,8 @@
     <option>1000</option><option selected>5000</option><option>10000</option><option>50000</option>
   </select>
   <span class="spacer"></span>
+  <button id="timesync" type="button" aria-pressed="false" title="Sync time: scrolling here moves other windows with Sync time on">Sync time</button>
+  <button id="sessions" type="button" aria-pressed="true" title="Session breaks and extended-hours shading (Alt+B)">Sessions</button>
   <button id="theme" type="button" title="Light or dark theme (Alt+L)">Light</button>
   <button id="shot" type="button" title="Save a screenshot (Alt+S)">Screenshot</button>
   <button id="detach" type="button">Detach</button>
@@ -86,11 +96,15 @@
   <span id="fps" aria-live="off">– FPS</span>
   <span class="badge" id="databadge" title="Proof 0C prototype: synthetic data only (D25)">SYNTHETIC</span>
 </header>
-<main id="chart" aria-label="Price chart">
+<main id="chart" tabindex="0" aria-label="Price chart" aria-describedby="charthelp">
   <div id="legend" aria-live="off"></div>
+  <p id="charthelp" class="sr-only">Arrow keys step through the bars, Shift with an arrow by ten, Home and End jump to the first and last bar on screen, Escape stops. Each bar is read out.</p>
+  <div id="announce" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   <div id="tfprompt" hidden></div>
 </main>
 <footer><span id="status" role="status"></span><span id="summary"></span>
   <span class="credit">Charting by TradingView Lightweight Charts™ 5.3.0 (Apache-2.0). <span id="datacredit">Data: seeded synthetic random walk.</span></span>
 </footer>
+<form id="notebox" hidden><label for="notetext">Note</label> <input id="notetext" maxlength="200" autocomplete="off">
+  <button type="submit">Add</button> <button type="button" id="notecancel">Cancel</button></form>
 </body></html>

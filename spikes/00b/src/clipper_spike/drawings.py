@@ -17,7 +17,8 @@ import time
 from . import fixtures
 from .workspace import WorkspaceError
 
-KINDS = {"trend": 2, "ray": 2, "xline": 2, "hline": 1, "rect": 2}          # kind -> number of points
+KINDS = {"trend": 2, "ray": 2, "xline": 2, "hline": 1, "rect": 2, "vline": 1, "fib": 2, "channel": 3, "note": 1, "position": 3}
+MAX_TEXT = 200                    # a note's text: printable, one line or a few, at most this many characters          # kind -> number of points
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 MAX_PER_SYMBOL = 500
 T_MIN, T_MAX = 0, 4102444800                                 # 1970 .. 2100
@@ -54,20 +55,33 @@ def _points(kind: str, raw) -> list[dict]:
         if isinstance(pr, bool) or not isinstance(pr, (int, float)) or not math.isfinite(pr) or abs(pr) > 1e12:
             raise WorkspaceError(400, "bad_points", hint="p a finite price")
         out.append({"t": round(float(t), 3), "p": float(pr)})
+    if kind == "position":            # entry, target (its time is the box's end), stop: on opposite sides of the entry
+        e, tg, sp = out
+        if not (tg["p"] - e["p"]) * (sp["p"] - e["p"]) < 0 or tg["t"] <= e["t"]:
+            raise WorkspaceError(400, "bad_points", hint="position: entry, target, stop; target and stop on opposite "
+                                                         "sides of the entry, target time after the entry")
     return out
 
 
-def _style(raw) -> dict:
+def _style(raw, kind: str | None = None) -> dict:
     raw = raw or {}
-    if not isinstance(raw, dict) or not set(raw) <= {"color", "width"}:
-        raise WorkspaceError(400, "bad_style", allowed=["color", "width"])
+    keys = {"color", "width", "text"} if kind == "note" else {"color", "width"}
+    if not isinstance(raw, dict) or not set(raw) <= keys:
+        raise WorkspaceError(400, "bad_style", allowed=sorted(keys))
     color = raw.get("color", "#2962ff")
     width = raw.get("width", 2)
     if not isinstance(color, str) or not COLOR.fullmatch(color):
         raise WorkspaceError(400, "bad_style", hint="color #rrggbb")
     if isinstance(width, bool) or not isinstance(width, int) or not 1 <= width <= 6:
         raise WorkspaceError(400, "bad_style", hint="width 1..6")
-    return {"color": color.lower(), "width": width}
+    out = {"color": color.lower(), "width": width}
+    if kind == "note":                    # text is data, drawn on the canvas as text (never as markup)
+        text = raw.get("text")
+        if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT \
+                or any(ord(ch) < 32 and ch != "\n" or ord(ch) == 127 for ch in text):
+            raise WorkspaceError(400, "bad_style", hint=f"a note needs text: 1..{MAX_TEXT} printable characters")
+        out["text"] = text.strip()
+    return out
 
 
 def _row(r) -> dict:
@@ -108,7 +122,7 @@ def create(c, symbol: str, kind, points, style, actor: str) -> dict:
     check_symbol(symbol)
     if kind not in KINDS:
         raise WorkspaceError(400, "unknown_kind", known=list(KINDS))
-    pts, sty = _points(kind, points), _style(style)
+    pts, sty = _points(kind, points), _style(style, kind)
 
     def go():
         n = c.execute("SELECT COUNT(*) FROM ws_drawings WHERE symbol=? AND deleted=0", (symbol,)).fetchone()[0]
@@ -151,7 +165,8 @@ def change(c, drawing_id: str, expected_revision, points, style, delete: bool, a
         if points is not None:
             new["points"] = _points(cur["kind"], points)
         if style is not None:
-            new["style"] = _style({**cur["style"], **style}) if isinstance(style, dict) else _style(style)
+            new["style"] = (_style({**cur["style"], **style}, cur["kind"]) if isinstance(style, dict)
+                            else _style(style, cur["kind"]))
         now = time.time()
         new.update(revision=cur["revision"] + 1, updated=now, updated_by=actor, deleted=bool(delete))
         c.execute("UPDATE ws_drawings SET points=?, style=?, revision=?, updated=?, updated_by=?, deleted=? WHERE id=?",

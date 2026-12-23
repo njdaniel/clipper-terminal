@@ -49,3 +49,14 @@ def provenance(symbol: str) -> dict:
 def path_of(symbol: str) -> str | None:
     d = _load().get(symbol)
     return d["_path"] if d else None
+
+
+def backtest(symbol: str) -> dict | None:
+    """Draft F1: a NautilusTrader backtest on this symbol's real trades (spikes/00c/realdata/nautilus_backtest.py),
+    if one was run: <SYMBOL>-backtest.json beside the derived bars. Not cached, so a new run shows at once."""
+    root = os.environ.get("CLIPPER_REAL_DATA", "")
+    path = os.path.join(root, f"{symbol}-backtest.json") if root else ""
+    if not path or not os.path.exists(path):
+        return None
+    with open(path) as f:
+        return json.load(f)

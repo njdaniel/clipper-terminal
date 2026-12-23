@@ -14,8 +14,8 @@ the server's UID and the protocol version on every call.
   clipper market catalog | bars SYM TF [--count N] [--ha] | indicators SYM TF SPEC [--count N]
   clipper market trades SYM TF [--count N] [--fast F --slow S]    (add --json for JSON; default is a table)
   clipper chart list | show [ID] | set [ID] [--symbol S] [--timeframe T] [--type C] [--indicators a,b] [--rev N]
-  clipper drawing list SYM | create SYM KIND T:P [T:P] [--color #rrggbb] [--width N]
-                 | move ID T:P [T:P] | style ID [--color] [--width] | delete ID   [--rev N]
+  clipper drawing list SYM | create SYM KIND T:P [T:P [T:P]] [--color #rrggbb] [--width N] [--text TEXT]
+                 | move ID T:P ... | style ID [--color] [--width] [--text] | delete ID   [--rev N]
                                          (ID defaults to main; without --rev, set uses the current revision)
   clipper mcp grant --client NAME --scopes a,b | rotate --client NAME [--grace S] | revoke --client NAME | grants
 """
@@ -180,10 +180,11 @@ def main() -> int:
     drs.add_parser("list").add_argument("symbol")
     dc = drs.add_parser("create", help="points as TIME:PRICE (unix seconds), e.g. 1795000000:101.5")
     dc.add_argument("symbol")
-    dc.add_argument("kind", choices=["trend", "ray", "xline", "hline", "rect"])
+    dc.add_argument("kind", choices=["trend", "ray", "xline", "hline", "rect", "vline", "fib", "channel", "note", "position"])
     dc.add_argument("points", nargs="+")
     dc.add_argument("--color")
     dc.add_argument("--width", type=int)
+    dc.add_argument("--text", help="a note's text (kind note)")
     for name in ("move", "style", "delete"):
         dm = drs.add_parser(name)
         dm.add_argument("drawing_id")
@@ -193,6 +194,7 @@ def main() -> int:
         if name == "style":
             dm.add_argument("--color")
             dm.add_argument("--width", type=int)
+            dm.add_argument("--text", help="a note's text")
     da = sub.add_parser("data", help="datasets: provider, licence and what each allows (A4)")
     das = da.add_subparsers(dest="sub", required=True)
     das.add_parser("list")
@@ -332,7 +334,8 @@ def main() -> int:
                     raise SystemExit(f"points must be TIME:PRICE, got {items}")
 
             def style():
-                st = {k: v for k, v in (("color", a.color), ("width", a.width)) if v is not None}
+                st = {k: v for k, v in (("color", a.color), ("width", a.width), ("text", getattr(a, "text", None)))
+                      if v is not None}
                 return st or None
             if a.sub == "list":
                 code, body = call("GET", f"/v1/workspace/drawings?symbol={a.symbol}")

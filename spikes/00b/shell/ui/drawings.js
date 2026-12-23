@@ -6,11 +6,14 @@
 // Loaded after chart.js: it uses chart.js's top-level bindings (chart, main, bars, st, api, status, $).
 "use strict";
 const DRAW = (() => {
-  const POINTS = { trend: 2, ray: 2, xline: 2, hline: 1, rect: 2 };
+  const POINTS = { trend: 2, ray: 2, xline: 2, hline: 1, rect: 2, vline: 1, fib: 2, channel: 3, measure: 2, note: 1, position: 3 };
+  const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];   // level 0 at the second point, 1 at the first
   const HIT_PX = 6, HANDLE_PX = 5;
   const items = new Map();          // id -> drawing from the service
   let tool = "cursor";              // cursor | trend | ray | xline | hline | rect
   let pending = null;               // first point of a drawing being placed: {t, p}
+  let pending2 = null;              // second point, for a three-point drawing (channel)
+  let measured = null;              // the measure tool's result: shown, never saved; Esc or a click clears it
   let hover = null;                 // crosshair point while placing: {t, p}
   let selected = null;              // id
   let drag = null;                  // {id, handle (index or -1 for the whole drawing), start {x, y}, orig points}
@@ -85,17 +88,115 @@ const DRAW = (() => {
     if (d.kind === "trend") return segDist(p, s[0], s[1]);
     if (d.kind === "ray") return segDist(p, s[0], rayEnd(s[0], s[1], w, h));
     if (d.kind === "xline") return segDist(p, rayEnd(s[1], s[0], w, h), rayEnd(s[0], s[1], w, h));
+    if (d.kind === "vline") return Math.abs(p.x - s[0].x);
+    if (d.kind === "position") {
+      const x0 = Math.min(s[0].x, s[1].x), x1 = Math.max(s[0].x, s[1].x), ys = [s[0].y, s[1].y, s[2] ? s[2].y : s[0].y];
+      const inside = p.x >= x0 && p.x <= x1 && p.y >= Math.min(...ys) && p.y <= Math.max(...ys);
+      return inside ? 0 : Math.min(...s.map((q) => Math.hypot(p.x - q.x, p.y - q.y)));
+    }
+    if (d.kind === "note") { const b = noteBox(d, s[0]); return p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h ? 0
+      : Math.hypot(p.x - s[0].x, p.y - s[0].y); }
+    if (d.kind === "fib") {
+      const x0 = Math.min(s[0].x, s[1].x), x1 = Math.max(s[0].x, s[1].x);
+      return Math.min(segDist(p, s[0], s[1]), ...FIB.map((L) => { const y = s[1].y + (s[0].y - s[1].y) * L;
+        return segDist(p, { x: x0, y }, { x: x1, y }); }));
+    }
+    if (d.kind === "channel") {
+      const [a, b, c] = s, q = chanPar(a, b, c);
+      const inside = (() => { const lo = Math.min(a.x, b.x), hi = Math.max(a.x, b.x); if (p.x < lo || p.x > hi || a.x === b.x) return false;
+        const ya = a.y + (b.y - a.y) * (p.x - a.x) / (b.x - a.x), yb = ya + q.dy; return p.y >= Math.min(ya, yb) && p.y <= Math.max(ya, yb); })();
+      return inside ? 0 : Math.min(segDist(p, a, b), segDist(p, q.a, q.b));
+    }
     const x0 = Math.min(s[0].x, s[1].x), x1 = Math.max(s[0].x, s[1].x), y0 = Math.min(s[0].y, s[1].y), y1 = Math.max(s[0].y, s[1].y);
     if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1) return 0;
     return Math.min(segDist(p, { x: x0, y: y0 }, { x: x1, y: y0 }), segDist(p, { x: x1, y: y0 }, { x: x1, y: y1 }),
                     segDist(p, { x: x1, y: y1 }, { x: x0, y: y1 }), segDist(p, { x: x0, y: y1 }, { x: x0, y: y0 }));
   }
+  // Parallel to a-b through c: offset by c's height above the a-b line at c's x (the same price offset all along).
+  function chanPar(a, b, c) {
+    const yAt = a.x === b.x ? a.y : a.y + (b.y - a.y) * (c.x - a.x) / (b.x - a.x), dy = c.y - yAt;
+    return { dy, a: { x: a.x, y: a.y + dy }, b: { x: b.x, y: b.y + dy } };
+  }
   function paneSize() { const el = $("chart"); return [el.clientWidth - main.priceScale().width(), chart.panes()[0].getHeight()]; }
 
   // ------------------------------------------------------------ rendering (series primitive, media coordinates)
+  // A note: its text in a box whose bottom-left corner is the point, with a small tick at the point itself.
+  let measureCtx = null;
+  function noteBox(d, q) {
+    measureCtx = measureCtx || document.createElement("canvas").getContext("2d");
+    measureCtx.font = "12px sans-serif";
+    const lines = String(d.style.text || "").split("\n"), w = Math.max(...lines.map((l) => measureCtx.measureText(l).width)) + 12;
+    const h = lines.length * 15 + 8;
+    return { x: q.x, y: q.y - h - 4, w, h, lines };
+  }
+  function drawNote(ctx, d, q, isSel) {
+    const b = noteBox(d, q);
+    ctx.fillStyle = d.style.color + "e6"; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = d.style.color; ctx.lineWidth = isSel ? 2 : 1; ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x, b.y + b.h); ctx.stroke();
+    if (isSel) ctx.strokeRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4);
+    ctx.fillStyle = "#ffffff"; ctx.font = "12px sans-serif";
+    b.lines.forEach((l, i) => ctx.fillText(l, b.x + 6, b.y + 16 + i * 15));
+  }
+  // Long/short position: entry, target (its time ends the box) and stop. Green box to the target, red to the stop,
+  // each labelled with its distance and percent; the reward-to-risk ratio at the entry.
+  function positionText(pts) {
+    const [e, tg, sp] = pts, long = tg.p > e.p, pct = (x) => (e.p ? (x - e.p) / e.p * 100 : 0);
+    const out = { long, target: `Target ${tg.p.toFixed(2)} (${pct(tg.p) >= 0 ? "+" : ""}${pct(tg.p).toFixed(2)}%)` };
+    if (sp) {
+      out.stop = `Stop ${sp.p.toFixed(2)} (${pct(sp.p) >= 0 ? "+" : ""}${pct(sp.p).toFixed(2)}%)`;
+      out.rr = Math.abs(tg.p - e.p) / Math.abs(sp.p - e.p);
+      out.entry = `${long ? "Long" : "Short"} ${e.p.toFixed(2)} · R:R ${out.rr.toFixed(2)}`;
+    }
+    return out;
+  }
+  function drawPosition(ctx, d, s, isSel) {
+    const x0 = Math.min(s[0].x, s[1].x), x1 = Math.max(s[0].x, s[1].x), w = Math.max(1, x1 - x0), t = positionText(d.points);
+    const box = (y, col) => { ctx.fillStyle = col + "33"; ctx.fillRect(x0, Math.min(s[0].y, y), w, Math.abs(y - s[0].y)); };
+    box(s[1].y, "#26a69a"); if (s[2]) box(s[2].y, "#ef5350");
+    ctx.strokeStyle = d.style.color; ctx.lineWidth = 1; ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x0, s[0].y); ctx.lineTo(x1, s[0].y); ctx.stroke();
+    ctx.font = "11px sans-serif";
+    const label = (text, y, col) => { const tw = ctx.measureText(text).width + 8;
+      ctx.fillStyle = col; ctx.fillRect(x0, y - 8, tw, 16); ctx.fillStyle = "#ffffff"; ctx.fillText(text, x0 + 4, y + 4); };
+    label(t.target, s[1].y, "#26a69a");
+    if (s[2]) { label(t.stop, s[2].y, "#ef5350"); label(t.entry, s[0].y, d.style.color); }
+    if (isSel) for (const q of s) {
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#0f1117";
+      ctx.strokeStyle = d.style.color; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(q.x, q.y, HANDLE_PX, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    }
+  }
+  function dur(sec) {
+    sec = Math.abs(sec);
+    const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.round(sec % 3600 / 60);
+    return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+  }
+  // Measure: the price change, percent, bars and time between two points, in a box coloured by direction.
+  function measureText(a, b) {
+    const dp = b.p - a.p, pct = a.p ? dp / a.p * 100 : 0;
+    const la = logicalOf(a.t), lb = logicalOf(b.t), nb = la === null || lb === null ? null : Math.round(lb - la);
+    const sign = dp >= 0 ? "+" : "";
+    return `${sign}${dp.toFixed(2)} (${sign}${pct.toFixed(2)}%)` + (nb === null ? "" : ` · ${nb} bars`) + ` · ${dur(b.t - a.t)}`;
+  }
+  function drawMeasure(ctx, d, s) {
+    const [a, b] = d.points, up = b.p >= a.p, col = up ? "#26a69a" : "#ef5350";
+    const x0 = Math.min(s[0].x, s[1].x), y0 = Math.min(s[0].y, s[1].y), ww = Math.abs(s[1].x - s[0].x), hh = Math.abs(s[1].y - s[0].y);
+    ctx.fillStyle = col + "33"; ctx.fillRect(x0, y0, ww, hh);
+    ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(s[0].x, s[0].y); ctx.lineTo(s[1].x, s[1].y); ctx.stroke();
+    const text = measureText(a, b);
+    ctx.font = "12px sans-serif"; const tw = ctx.measureText(text).width + 12;
+    const tx = Math.max(2, x0 + ww / 2 - tw / 2), ty = up ? y0 - 24 : y0 + hh + 4;
+    ctx.fillStyle = col; ctx.fillRect(tx, ty, tw, 20);
+    ctx.fillStyle = "#ffffff"; ctx.fillText(text, tx + 6, ty + 14);
+  }
   function drawOne(ctx, d, w, h, isSel, preview) {
     const s = screen(d);
     if (s.some((q) => q.x === null || q.y === null)) return;
+    if (d.kind === "measure") { ctx.save(); drawMeasure(ctx, d, s); ctx.restore(); return; }
+    if (d.kind === "note") { ctx.save(); drawNote(ctx, d, s[0], isSel); ctx.restore(); return; }
+    if (d.kind === "position") { ctx.save(); drawPosition(ctx, d, s, isSel); ctx.restore(); return; }
     ctx.save();
     ctx.strokeStyle = d.style.color; ctx.lineWidth = d.style.width; ctx.setLineDash(preview ? [5, 4] : []);
     ctx.beginPath();
@@ -105,6 +206,28 @@ const DRAW = (() => {
     else if (d.kind === "xline") {                     // through both points, out to both edges
       const a = rayEnd(s[1], s[0], w, h), e = rayEnd(s[0], s[1], w, h); ctx.moveTo(a.x, a.y); ctx.lineTo(e.x, e.y);
     }
+    else if (d.kind === "vline") { ctx.moveTo(s[0].x, 0); ctx.lineTo(s[0].x, h); }
+    else if (d.kind === "fib") {
+      const x0 = Math.min(s[0].x, s[1].x), x1 = Math.max(s[0].x, s[1].x);
+      ctx.font = "11px sans-serif"; ctx.fillStyle = d.style.color;
+      for (const L of FIB) {
+        const y = s[1].y + (s[0].y - s[1].y) * L, price = d.points[1].p + (d.points[0].p - d.points[1].p) * L;
+        ctx.moveTo(x0, y); ctx.lineTo(x1, y);
+        ctx.fillText(`${L} (${price.toFixed(2)})`, x0 + 3, y - 3);
+      }
+      ctx.stroke(); ctx.beginPath(); ctx.setLineDash([4, 4]);       // the measured move, dashed
+      ctx.moveTo(s[0].x, s[0].y); ctx.lineTo(s[1].x, s[1].y);
+    }
+    else if (d.kind === "channel" && s.length === 3) {
+      const [a, b, c] = s, q = chanPar(a, b, c);
+      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.moveTo(q.a.x, q.a.y); ctx.lineTo(q.b.x, q.b.y);
+      ctx.stroke(); ctx.beginPath();
+      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(q.b.x, q.b.y); ctx.lineTo(q.a.x, q.a.y); ctx.closePath();
+      ctx.fillStyle = d.style.color + "1a"; ctx.fill();
+      ctx.beginPath(); ctx.setLineDash([4, 4]);                     // the middle line, dashed
+      ctx.moveTo(a.x, a.y + q.dy / 2); ctx.lineTo(b.x, b.y + q.dy / 2);
+    }
+    else if (d.kind === "channel") { ctx.moveTo(s[0].x, s[0].y); ctx.lineTo(s[1].x, s[1].y); }   // preview, 2 points
     else { ctx.rect(Math.min(s[0].x, s[1].x), Math.min(s[0].y, s[1].y), Math.abs(s[1].x - s[0].x), Math.abs(s[1].y - s[0].y));
            ctx.fillStyle = d.style.color + "22"; ctx.fill(); }
     ctx.stroke();
@@ -126,8 +249,10 @@ const DRAW = (() => {
       target.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
         const w = mediaSize.width, h = mediaSize.height;
         for (const d of items.values()) drawOne(ctx, d, w, h, d.id === selected, false);
+        if (measured) drawOne(ctx, measured, w, h, false, false);
         if (pending && hover && tool !== "cursor")
-          drawOne(ctx, { kind: tool, points: [pending, hover], style: { color: "#2962ff", width: 2 } }, w, h, false, true);
+          drawOne(ctx, { kind: tool, points: pending2 ? [pending, pending2, hover] : [pending, hover],
+                         style: { color: "#2962ff", width: 2 } }, w, h, false, true);
       });
     },
   };
@@ -227,7 +352,7 @@ const DRAW = (() => {
 
   // ------------------------------------------------------------ tools and input
   function setTool(t) {
-    tool = t; pending = null; hover = null;
+    tool = t; pending = null; pending2 = null; hover = null; measured = null;
     if (t !== "cursor") selected = null;
     for (const b of $("drawtools").querySelectorAll("button[data-tool]"))
       b.setAttribute("aria-pressed", String(b.dataset.tool === t));
@@ -236,12 +361,17 @@ const DRAW = (() => {
   }
   // The drawings list: the canvas is not readable by a screen reader or reachable by keyboard, so every drawing is
   // also a button here (select it and bring it into view) with its own delete button.
-  const NAMES = { trend: "Trend line", ray: "Ray", xline: "Extended line", hline: "Horizontal line", rect: "Rectangle" };
+  const NAMES = { trend: "Trend line", ray: "Ray", xline: "Extended line", hline: "Horizontal line", rect: "Rectangle",
+                  vline: "Vertical line", fib: "Fib retracement", channel: "Parallel channel", note: "Note", position: "Position" };
   const when = (t) => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ");
   function describe(d) {
-    const [a, b] = d.points;
-    return d.kind === "hline" ? `${NAMES.hline} at ${a.p.toFixed(2)}`
-      : `${NAMES[d.kind]} ${a.p.toFixed(2)} (${when(a.t)}) to ${b.p.toFixed(2)} (${when(b.t)})`;
+    const [a, b, c] = d.points;
+    if (d.kind === "hline") return `${NAMES.hline} at ${a.p.toFixed(2)}`;
+    if (d.kind === "vline") return `${NAMES.vline} at ${when(a.t)}`;
+    if (d.kind === "note") return `${NAMES.note} “${d.style.text}” at ${a.p.toFixed(2)} (${when(a.t)})`;
+    if (d.kind === "position") { const t = positionText(d.points); return `${t.entry} (${when(a.t)}), ${t.target}, ${t.stop}`; }
+    const base = `${NAMES[d.kind]} ${a.p.toFixed(2)} (${when(a.t)}) to ${b.p.toFixed(2)} (${when(b.t)})`;
+    return c ? `${base}, parallel through ${c.p.toFixed(2)} (${when(c.t)})` : base;
   }
   function show(d) {                                 // centre the drawing's first point in the visible range
     const l = logicalOf(d.points[0].t), r = chart.timeScale().getVisibleLogicalRange();
@@ -270,6 +400,7 @@ const DRAW = (() => {
 
   function onClick(param) {                         // cursor mode: select the nearest drawing under the click
     if (!param.point || !bars || tool !== "cursor") return;
+    if (measured) { measured = null; redraw(); }
     const [w, h] = paneSize();
     let best = null, bestD = HIT_PX;
     for (const d of items.values()) { const dd = hit(d, param.point, w, h); if (dd <= bestD) { best = d.id; bestD = dd; } }
@@ -281,16 +412,49 @@ const DRAW = (() => {
     if (!bars) return;
     const [w, h] = paneSize();
     if (p.x > w || p.y > h) return;                   // on the price axis or below the price pane
-    const pt = pointAt(p.x, p.y);
+    let pt = pointAt(p.x, p.y);
     if (!pt) return;
+    if (tool === "note") { askNote(pt, p); return; }
     if (POINTS[tool] === 1) { create(tool, [pt]); setTool("cursor"); return; }
     if (!pending) { pending = pt; hover = pt; redraw(); status("click the second point (Esc cancels)"); return; }
+    if (POINTS[tool] === 3 && !pending2) {
+      if (tool === "position" && (pt.t <= pending.t || pt.p === pending.p)) {
+        status("the target goes to the right of the entry, above it (long) or below it (short); click again"); return;
+      }
+      if (pt.t === pending.t) { status("the second point needs another time; click again"); return; }
+      pending2 = pt; redraw();
+      status(tool === "position" ? "click the stop, on the other side of the entry (Esc cancels)"
+                                 : "click the third point: the parallel line's offset (Esc cancels)");
+      return;
+    }
+    if (tool === "position" && !((pending2.p - pending.p) * (pt.p - pending.p) < 0)) {
+      status("the stop goes on the other side of the entry from the target; click again"); return;
+    }
+    if (tool === "position") pt = { t: pending2.t, p: pt.p };     // the stop shares the box's end time
     const kind = tool;
-    const pts = [pending, pt];
+    const pts = pending2 ? [pending, pending2, pt] : [pending, pt];
     setTool("cursor");
-    if (pts[0].t === pts[1].t && pts[0].p === pts[1].p) { status("the two points are the same; nothing drawn"); return; }
+    if (kind === "measure") {
+      measured = { kind, points: pts, style: { color: "#000", width: 1 } }; redraw();
+      const msg = `measure: ${measureText(pts[0], pts[1])}`;
+      status(msg); const ann = $("announce"); if (ann) ann.textContent = msg;
+      return;
+    }
+    if (pts.length === 2 && pts[0].t === pts[1].t && pts[0].p === pts[1].p) { status("the two points are the same; nothing drawn"); return; }
     create(kind, pts);
   }
+  // The note's text comes from a small form at the click (the page's own, not window.prompt: it works the same in
+  // the browser and the webview, and is reachable by keyboard). Enter adds it; Esc or Cancel drops it.
+  let notePt = null;
+  function askNote(pt, at) {
+    notePt = pt;
+    const f = $("notebox"), r = $("chart").getBoundingClientRect();
+    f.style.left = `${Math.round(r.left + window.scrollX + Math.min(at.x, r.width - 260))}px`;
+    f.style.top = `${Math.round(r.top + window.scrollY + Math.max(0, at.y - 40))}px`;
+    f.hidden = false; $("notetext").value = ""; $("notetext").focus();
+    status("type the note and press Enter (Esc cancels)");
+  }
+  function closeNote() { notePt = null; $("notebox").hidden = true; setTool("cursor"); }
   function onMove(param) {
     if (!pending || !param.point) return;
     const pt = pointAt(param.point.x, param.point.y);
@@ -340,13 +504,25 @@ const DRAW = (() => {
     const d = items.get(drag.id), moved = drag.moved, orig = drag.orig;
     drag = null;
     if (!d || !moved) return;
-    change({ ...d, points: d.points }, { points: d.points }, { points: orig }).catch((err) => status("drawing: " + err));
+    change({ ...d, points: d.points }, { points: d.points }, { points: orig }).catch((err) => {
+      items.set(d.id, { ...d, points: orig }); redraw();             // refused (e.g. a position's stop dragged past
+      status("drawing: " + err);                                     // its entry): put it back where it was
+    });
   }
 
   function init() {
     for (const b of $("drawtools").querySelectorAll("button[data-tool]"))
       b.addEventListener("click", () => setTool(tool === b.dataset.tool ? "cursor" : b.dataset.tool));
     $("drawdel").addEventListener("click", deleteSelected);
+    $("notebox").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = $("notetext").value.trim(), pt = notePt;
+      closeNote(); $("chart").focus();
+      if (pt && text) create("note", [pt], { color: $("drawcolor").value, text });
+      else status("an empty note is not added");
+    });
+    $("notecancel").addEventListener("click", () => { closeNote(); status("note cancelled"); });
+    $("notetext").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeNote(); status("note cancelled"); } });
     $("magnet").addEventListener("click", () => setMagnet(!magnet));
     $("drawundo").addEventListener("click", () => undo().catch((e) => status("undo: " + e)));
     $("drawredo").addEventListener("click", () => redo().catch((e) => status("redo: " + e)));
@@ -369,13 +545,14 @@ const DRAW = (() => {
       document.activeElement.blur(); }, true);
     document.addEventListener("keydown", (e) => {
       if (e.target.closest("select, input, textarea")) return;
-      if (e.key === "Escape" && (tool !== "cursor" || selected)) { setTool("cursor"); selected = null; redraw(); syncButtons(); }
+      if (e.key === "Escape" && (tool !== "cursor" || selected || measured)) { setTool("cursor"); selected = null; redraw(); syncButtons(); }
       if ((e.key === "Delete" || e.key === "Backspace") && selected) { e.preventDefault(); deleteSelected(); }
       const k = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && k === "z" && !e.shiftKey) { e.preventDefault(); undo().catch((x) => status("undo: " + x)); }
       if ((e.ctrlKey || e.metaKey) && (k === "y" || (k === "z" && e.shiftKey))) { e.preventDefault(); redo().catch((x) => status("redo: " + x)); }
       if (e.altKey && e.key.toLowerCase() === "m") { e.preventDefault(); setMagnet(!magnet); }   // Alt+M: magnet
-      const keys = { t: "trend", r: "ray", e: "xline", h: "hline", g: "rect" };   // Alt+T / R / E / H / G pick a tool
+      const keys = { t: "trend", r: "ray", e: "xline", h: "hline", g: "rect", v: "vline", f: "fib", c: "channel", u: "measure", p: "position",
+                     n: "note" };   // Alt+letter picks a tool
       if (e.altKey && keys[e.key.toLowerCase()]) { e.preventDefault(); setTool(keys[e.key.toLowerCase()]); }
     }, true);
     setTool("cursor");

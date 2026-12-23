@@ -96,6 +96,15 @@ views. Issues in different lanes can run at the same time; dependencies are list
 
 ### C3. Advanced drawings: vertical line, text, Fibonacci, channels, measure, long/short tool
 - **Depends on:** C1. **Lane:** C. **Plan:** E10.
+- **Spike progress (12-22):** vertical line (1 point), Fib retracement (2 points; levels 0, .236, .382, .5, .618,
+  .786, 1 labelled with their prices) and parallel channel (3 points; the third sets the parallel's offset; filled,
+  dashed middle line, selectable by clicking inside). Saved and synced like the others; CLI and MCP take the new
+  kinds. Text notes (1 point; text validated: 1..200 printable characters, drawn on the canvas as text, never markup;
+  placed with a small in-page form, not window.prompt) and a measure tool (two clicks: price change, percent, bars,
+  time; shown, never saved; also announced for screen readers) and a long/short position (entry, target, stop by
+  three clicks; target and stop must sit on opposite sides of the entry, checked on the page and by the service; green
+  and red boxes labelled with distance and percent, reward-to-risk at the entry; a refused drag snaps back). Service
+  tests 55/55. All of C3 now has a spike version; left: the product path (C1).
 
 ## Lane D: chart UI
 
@@ -142,7 +151,9 @@ views. Issues in different lanes can run at the same time; dependencies are list
 
 ### E1. Crosshair and time sync across charts and windows
 - **Spike progress (2026-12-22):** crosshair sync by symbol across windows and timeframes over a BroadcastChannel,
-  browser- and native-checked. Left: visible-range (time) sync, a per-chart on/off setting.
+  browser- and native-checked. Time sync (12-22): a "Sync time" toggle (per browser, off by default) moves every
+  window with it on to the same time range on any symbol or timeframe; only a person's scroll or zoom is sent, at
+  most once a frame, so applying one never echoes. Left: browser and native checks of time sync; the setting per chart.
 - **Depends on:** none. **Lane:** E. **Plan:** E07 (0D workspace).
 
 ### E2. Saved layouts and chart templates
@@ -159,6 +170,13 @@ views. Issues in different lanes can run at the same time; dependencies are list
 ### F1. Backtest trade markers and strategy report on the chart
 - **Scope:** markers from a real Nautilus backtest (not the spike's SMA cross); equity, drawdown, trade list.
 - **Depends on:** Epic 02/03 backtests. **Lane:** F. **Plan:** E07 (Phase 3 core).
+- **Progress (spike, 12-22):** markers from a real NautilusTrader 2.0.0rc9 BacktestNode run on real trades
+  (`spikes/00c/realdata/nautilus_backtest.py`): Binance BTCUSDT `TradeTick`s from the catalog, 1m bars built by Nautilus
+  (`LAST-INTERNAL`), a long-only EMA cross with market orders on a simulated cash venue with the 0.1% taker fee. Fills
+  are grouped per order (a market order fills in pieces against the trades it meets); round trips carry P&L after
+  both fees. The service shows them as that symbol's trade markers, placed on the bar each fill falls in, on every
+  timeframe, named by engine and version (`tests/test_f1_markers.py` 6/6). Output is derived from Binance data, so it
+  stays out of the repo (D39). Equity, drawdown and the trade list are still to do.
 
 ### F2. Tick replay for research (bar replay with ticks)
 - **Depends on:** A1 or A2 (ticks), D38. **Lane:** F. **Plan:** later — maintainer to place.

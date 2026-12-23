@@ -49,5 +49,19 @@ part = tape.bar_sides("SYNU", "1h", 100, 110)
 check("a range of 1h bars equals the same slice of the whole", part["buy"] == s60["buy"][100:110])
 cvd = ind.indicators("SYNU", "5m", 500, None, "cvd")["indicators"][0]
 check("CVD on SYNU computes, measured from trades", cvd["source"]["measured"] and len(cvd["lines"]["cvd"]) == 500)
+# Session marks on bar requests (D5)
+b5 = f.bars("SYNU", "5m", 400)
+m = b5["sessions"]
+tb = b5["t"]
+check("marks: a break at each session's first bar in the window", m["breaks"] == [i for i in range(len(tb)) if i and tb[i] - tb[i - 1] > 300]
+      or m["breaks"] == [i for i in range(len(tb)) if tb[i] - tb[i - 1] > 300 and i], m["breaks"])
+ext_expected = [i for i, r in enumerate(se.session_ids(tb, "us-equity-rth", 300)) if r is None]
+check("marks: extended bars are those outside regular hours (early close counted)", m["extended"] == ext_expected)
+check("marks: 1d has none", f.bars("SYNU", "1d", 50)["sessions"]["breaks"] == [] and f.bars("SYNU", "1d", 50)["sessions"]["extended"] == [])
+ba = f.bars("SYNA", "1h", 100)
+check("marks: 24/7 symbol breaks at UTC midnight only", all(ba["t"][i] % 86400 == 0 for i in ba["sessions"]["breaks"])
+      and len(ba["sessions"]["breaks"]) == sum(1 for x in ba["t"] if x % 86400 == 0) and ba["sessions"]["extended"] == [])
+w0 = f.bars("SYNA", "1h", 24, end=f.history("SYNA", "1h"))
+check("marks: a window starting exactly at a session start marks it", (w0["t"][0] % 86400 == 0) == (0 in w0["sessions"]["breaks"]))
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
