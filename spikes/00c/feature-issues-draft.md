@@ -303,6 +303,20 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Depends on:** none. **Lane:** E. **Plan:** E07.
 
 ### E3. Multi-chart grid in one window (#38)
+- **Spike progress (2026-12-23):** a window shows 1 to 4 charts (single, 1x2, 2x1, 1x3, 3x1, 1+2, 2x2). The grid is
+  workspace state of the window's own chart (`grid`: arrangement, cells; new column, migrated); the window's chart
+  is cell 1 and each other cell is an ordinary chart with its own state, so symbol, timeframe, indicators, drawings,
+  zone and E1 link groups work per cell unchanged; missing cells are made as copies of the window's chart; no grids
+  in grids. Page: each cell is the whole chart page in a same-origin frame (`grid.js`), the window's page lays them
+  out; keyboard F6 / Shift+F6 / Alt+1..4, the focused cell said in text; toolbar grid menu and grid bar; axe-clean.
+  MCP `set_chart_grid`, CLI `clipper chart set --grid --cells` (one path); saved layouts keep the grid and its
+  cells' states. Shell: `grid.js` embedded, CSP `frame-ancestors 'self'`, one bearer per window shared by its cells.
+  Tests 48/48, browser checks 17 (suite all-pass with AXE), native check on the virtual desktop
+  (`evidence/d37-native/grid-2026-12-23/`). FPS (1920x1080, load ~32): one chart 30.3 median / 19.2 p5; 2x2 with
+  all four panning at once 18.2 / ~7 per chart (fails D26); 2x2 with one cell panning 62.5 / 43.5. Left: the product
+  path (dock tree splits holding chart ids, sizes as fractions); one render loop for many charts if four synced
+  charts must hold 30 FPS; one change feed per window; memory per cell not measured; detached windows with grids
+  only lightly covered (same code, not natively checked).
 - **Depends on:** E2. **Lane:** E. **Plan:** E07 docked; grids later.
 
 ## Lane F: research views
