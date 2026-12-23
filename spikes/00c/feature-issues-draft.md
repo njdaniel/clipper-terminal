@@ -249,12 +249,12 @@ views. Issues in different lanes can run at the same time; dependencies are list
   overnight gap; session flags; no look-ahead: bars, every indicator kind, HA, trade markers and trades before the
   clock unchanged when every later bar is replaced, and a deliberately leaking indicator is caught; routes, CLI,
   MCP), A4 inventory and MCP purpose checks extended; browser 20 checks (162/162 without real data, 164/164 with).
-  Binance week, manual run (12-23, load about 27; counts and timings in `evidence/f2-replay/`): tick file of
+  Binance week, manual run (12-23, load about 30; counts and timings in `evidence/f2-replay/`): tick file of
   33,451,550 trades, all 10,080 minutes rebuilt equal to the derived bars, all seven daily bars equal from the
-  service; in the page on 1m, 620 closes and on 1h 11 closes, every one equal to the service's (OHLCV, delta, CVD),
-  page values equal a fresh service read (22,480 indicator values on 1m); 100x ran 501 replay seconds in 5.0 s;
-  as fast as possible about 109k trades/s on 1m (61 bars/s) and 141k on 1h, bounded by the 20k-trade batches
-  (about 130 ms each under that load). Left: quotes (D38 has trades and quotes; only trades are replayed, as there
+  service; in the page on 1m, 672 closes and on 1h 11 closes, every one equal to the service's (OHLCV, delta, CVD),
+  page values equal a fresh service read (22,688 indicator values on 1m); 100x ran 500 replay seconds in 5.0 s;
+  as fast as possible about 116k trades/s on 1m (66 bars/s) and 147k on 1h, bounded by the 20k-trade batches
+  (about 120 ms each under that load); stepping one 1h bar (about 200k trades) about 1 s. Left: quotes (D38 has trades and quotes; only trades are replayed, as there
   are no real quotes yet); indicators other than delta and CVD on the forming bar (TradingView updates them live;
   here they appear at the close, from the service); replay across a timeframe change (it ends replay); compare
   lines are off in replay; trade markers and the equity pane are as of the replay start until a reload; the forming

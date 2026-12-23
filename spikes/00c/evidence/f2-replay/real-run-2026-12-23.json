@@ -3,7 +3,7 @@
  "date": "2026-12-23",
  "host_load_1min": {
   "tick_file_build": "16.2 at start, 10.5 just after",
-  "replay_run": "27.3 at start, 28.6 at end"
+  "replay_run": "33.3 at start, 29.0 at end (rerun at 6f7f387; an earlier run on 0e6131a at load 27-29 gave the same results within a few percent)"
  },
  "tick_file": {
   "symbol": "BTCUSDT",
@@ -32,47 +32,47 @@
    "runs": [
     {
      "speed": 100,
-     "seconds": 5.021,
-     "replay_seconds": 501,
+     "seconds": 5.01,
+     "replay_seconds": 500,
      "bars_closed": 8,
      "trades": 13459,
-     "trades_per_s": 2681,
-     "fps": "60 FPS"
+     "trades_per_s": 2686,
+     "fps": "58 FPS"
     },
     {
      "speed": "max",
-     "seconds": 10.008,
-     "replay_seconds": 36631,
-     "bars_closed": 611,
-     "trades": 1089902,
-     "trades_per_s": 108903,
+     "seconds": 10.002,
+     "replay_seconds": 39752,
+     "bars_closed": 663,
+     "trades": 1156598,
+     "trades_per_s": 115637,
      "fps": "60 FPS"
     }
    ],
-   "step_bar_ms": 29,
-   "step_tick_ms_avg": 13.95,
+   "step_bar_ms": 70,
+   "step_tick_ms_avg": 11.7,
    "stats": {
-    "closed": 620,
-    "verified": 620,
+    "closed": 672,
+    "verified": 672,
     "mismatches": 0,
-    "delta_verified": 620,
+    "delta_verified": 672,
     "delta_mismatches": 0,
-    "cvd_verified": 620,
+    "cvd_verified": 672,
     "cvd_mismatches": 0,
     "early_closes": 0,
-    "trades_loaded": 1122266,
-    "consumed": 1104023,
-    "batches": 61,
-    "batch_ms_median": 134,
-    "batch_ms_p95": 159
+    "trades_loaded": 1190258,
+    "consumed": 1170719,
+    "batches": 65,
+    "batch_ms_median": 123,
+    "batch_ms_p95": 161
    },
    "audit": {
-    "n": 5620,
+    "n": 5672,
     "bars_equal": true,
     "bar_diffs": 0,
-    "ind_values": 22480,
+    "ind_values": 22688,
     "ind_diffs": 0,
-    "end_index": 8701
+    "end_index": 8753
    }
   },
   "1h": {
@@ -80,16 +80,16 @@
    "runs": [
     {
      "speed": "max",
-     "seconds": 15.002,
-     "replay_seconds": 37088,
+     "seconds": 15.005,
+     "replay_seconds": 37910,
      "bars_closed": 10,
-     "trades": 2118644,
-     "trades_per_s": 141224,
+     "trades": 2198644,
+     "trades_per_s": 146527,
      "fps": "60 FPS"
     }
    ],
-   "step_bar_ms": 1056,
-   "step_tick_ms_avg": 4.65,
+   "step_bar_ms": 1010,
+   "step_tick_ms_avg": 1.7,
    "stats": {
     "closed": 11,
     "verified": 11,
@@ -99,11 +99,11 @@
     "cvd_verified": 11,
     "cvd_mismatches": 0,
     "early_closes": 0,
-    "trades_loaded": 2260000,
-    "consumed": 2260000,
-    "batches": 113,
-    "batch_ms_median": 126,
-    "batch_ms_p95": 160
+    "trades_loaded": 2340000,
+    "consumed": 2340000,
+    "batches": 117,
+    "batch_ms_median": 121,
+    "batch_ms_p95": 156
    },
    "audit": {
     "n": 112,
