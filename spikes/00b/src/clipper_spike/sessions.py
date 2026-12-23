@@ -71,3 +71,38 @@ def describe(calendar: str, t: list | None = None) -> dict:
         years = {dt.datetime.fromtimestamp(x, dt.timezone.utc).astimezone(NY).year for x in (t[0], t[-1])}
         d["holidays_known"] = all(y in KNOWN_YEARS for y in years)
     return d
+
+
+def _ny_utc(day: dt.date, hm: tuple) -> int:
+    return int(dt.datetime(day.year, day.month, day.day, hm[0], hm[1], tzinfo=NY).timestamp())
+
+
+def session_days(calendar: str, t0: int, t1: int, regular: str | None = None) -> list:
+    """Draft D5: the sessions of a calendar that overlap [t0, t1), from the calendar (not from the bars): each
+    {"day", "open", "close"} in UTC seconds, and, with a regular calendar inside it (us-equity-eth with
+    us-equity-rth), "regular_open" and "regular_close". The extended hours are [open, regular_open) (pre-market)
+    and [regular_close, close) (after hours). Times come from America/New_York wall clock, so DST is applied."""
+    if calendar not in CALENDARS or (regular is not None and regular not in CALENDARS):
+        raise CalendarError(f"unknown calendar {calendar!r}; known: {sorted(CALENDARS)}")
+    if t1 <= t0:
+        return []
+    if calendar == "utc-day":
+        return [{"day": dt.datetime.fromtimestamp(d * 86400, dt.timezone.utc).date().isoformat(),
+                 "open": d * 86400, "close": (d + 1) * 86400} for d in range(t0 // 86400, (t1 - 1) // 86400 + 1)]
+    cal, reg = CALENDARS[calendar], CALENDARS.get(regular) if regular else None
+    first = dt.datetime.fromtimestamp(t0, dt.timezone.utc).astimezone(NY).date() - dt.timedelta(days=1)
+    last = dt.datetime.fromtimestamp(t1, dt.timezone.utc).astimezone(NY).date()
+    out, day = [], first
+    while day <= last:
+        iso = day.isoformat()
+        if day.weekday() < 5 and iso not in NYSE_HOLIDAYS:
+            early = iso in NYSE_EARLY_CLOSE
+            close = cal["early_close"] if early and "early_close" in cal else cal["close"]
+            s = {"day": iso, "open": _ny_utc(day, cal["open"]), "close": _ny_utc(day, close)}
+            if reg is not None:
+                rclose = reg["early_close"] if early and "early_close" in reg else reg["close"]
+                s["regular_open"], s["regular_close"] = _ny_utc(day, reg["open"]), _ny_utc(day, rclose)
+            if s["close"] > t0 and s["open"] < t1:
+                out.append(s)
+        day += dt.timedelta(days=1)
+    return out
