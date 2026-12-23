@@ -663,16 +663,19 @@ async function drawCompare() {
   applyScaleMode();
   $("scale").disabled = on;
   if (!on || !bars) return;
-  if (replayEnd !== null) { status("compare lines are off during replay"); return; }   // F2: not truncated yet
   const missing = [];
   for (const [i, sym] of st.compare.entries()) {
-    const d = await api(`/v1/bars?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(st.timeframe)}&count=${st.count}`);
+    // F2: in replay, only the compared symbol's bars closed by the replay clock (replay.js adds the rest as it closes)
+    const end = replayEnd !== null && typeof REPLAY !== "undefined" ? await REPLAY.compareEnd(sym) : null;
+    const d = await api(`/v1/bars?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(st.timeframe)}&count=${st.count}` +
+                        (end !== null ? `&end=${end}` : ""));
     const { pts, gaps } = cmpPoints(d);
     if (!pts.length) { missing.push(sym); continue; }
     const s = chart.addSeries(LWC.LineSeries, { color: CMP_COLORS[i % CMP_COLORS.length], lineWidth: 1.5, title: sym,
                                                 priceLineVisible: false, crosshairMarkerVisible: false });
     // thinned like the other series (native check: 40 -> 23 FPS unthinned)
-    const x = { sym, series: s, points: pts.length, gaps, full: pts, shown: thinBroken(pts, thinLevel), anchorKey: undefined };
+    const x = { sym, series: s, points: pts.length, gaps, full: pts, shown: thinBroken(pts, thinLevel), anchorKey: undefined,
+                end, closes: end !== null ? new Map(d.t.map((tt, j) => [tt, d.c[j]])) : null };
     s.setData(cmpView(x.shown));
     cmpSeries.push(x);
   }
@@ -834,7 +837,7 @@ function showProvenance(p) {
   $("datacredit").textContent = real ? `${p.attribution} (${p.licence}).` : "Data: seeded synthetic random walk.";
 }
 async function load() {
-  if (typeof REPLAY !== "undefined") REPLAY.beforeLoad();   // F2: a new symbol or timeframe ends a replay
+  if (typeof REPLAY !== "undefined") await REPLAY.beforeLoad();   // F2: a new symbol ends a replay; a timeframe keeps its clock
   const t0 = performance.now();
   status(`loading ${st.symbol} ${st.timeframe} × ${st.count}…`);
   const tf = st.ctype === "ha" ? "&transform=heikin_ashi" : "";

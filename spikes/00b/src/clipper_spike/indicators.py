@@ -78,7 +78,8 @@ def parse_specs(text: str) -> list[tuple[str, tuple]]:
     return out
 
 
-def _sma(xs: list, n: int) -> list:
+def _sma(xs: list, n: int, keep: list | None = None) -> list:
+    """keep (F2 provisional.py): receives the running sum after each value, the state the next step starts from."""
     out, acc = [None] * len(xs), 0.0
     for i, x in enumerate(xs):
         acc += x
@@ -86,6 +87,8 @@ def _sma(xs: list, n: int) -> list:
             acc -= xs[i - n]
         if i >= n - 1:
             out[i] = acc / n
+        if keep is not None:
+            keep.append(acc)
     return out
 
 
@@ -104,13 +107,15 @@ def _ema(xs: list, n: int, seed_sma: bool = True) -> list:
     return out
 
 
-def _sma_skip(xs: list, n: int) -> list:
+def _sma_skip(xs: list, n: int, keep: list | None = None) -> list:
     """SMA over a series that starts with Nones (None until n real values)."""
     first = next((i for i, x in enumerate(xs) if x is not None), len(xs))
-    return [None] * first + _sma(xs[first:], n)
+    if keep is not None:
+        keep.extend([None] * first)
+    return [None] * first + _sma(xs[first:], n, keep)
 
 
-def _wma(xs: list, n: int) -> list:
+def _wma(xs: list, n: int, keep: list | None = None) -> list:
     """Linearly weighted moving average: weights 1..n, newest heaviest, divided by n(n+1)/2."""
     out, den = [None] * len(xs), n * (n + 1) / 2
     plain = weighted = 0.0                    # running sum and weighted sum of the last n values
@@ -123,18 +128,22 @@ def _wma(xs: list, n: int) -> list:
             plain += x - xs[i - n]
         if i >= n - 1:
             out[i] = weighted / den
+        if keep is not None:
+            keep.append((plain, weighted))
     return out
 
 
-def _stoch(h: list, l: list, c: list, n: int, smooth_k: int, smooth_d: int) -> tuple[list, list]:
+def _stoch(h: list, l: list, c: list, n: int, smooth_k: int, smooth_d: int, keep: dict | None = None) -> tuple[list, list]:
     """Stochastic: raw %K = 100 (close - lowest low) / (highest high - lowest low) over n bars (50 when the range
     is zero), %K = SMA(raw, smooth_k), %D = SMA(%K, smooth_d)."""
     raw = [None] * len(c)
     for i in range(n - 1, len(c)):
         hh, ll = max(h[i - n + 1:i + 1]), min(l[i - n + 1:i + 1])
         raw[i] = 50.0 if hh == ll else 100.0 * (c[i] - ll) / (hh - ll)
-    k = raw if smooth_k == 1 else _sma_skip(raw, smooth_k)
-    return k, _sma_skip(k, smooth_d)
+    if keep is not None:
+        keep.update(raw=raw, acc_k=[], acc_d=[])
+    k = raw if smooth_k == 1 else _sma_skip(raw, smooth_k, None if keep is None else keep["acc_k"])
+    return k, _sma_skip(k, smooth_d, None if keep is None else keep["acc_d"])
 
 
 def _wilder(xs: list, n: int, start: int) -> list:
@@ -153,7 +162,12 @@ def _wilder(xs: list, n: int, start: int) -> list:
 @functools.lru_cache(maxsize=64)
 def full(symbol: str, timeframe: str, kind: str, params: tuple) -> dict:
     """{line name: values over all fixture bars} for one indicator."""
-    t, o, h, l, c, v = fixtures.series(symbol, timeframe)
+    return compute(kind, params, *fixtures.series(symbol, timeframe), calendar_for(symbol, timeframe))
+
+
+def compute(kind: str, params: tuple, t: list, o: list, h: list, l: list, c: list, v: list,
+            calendar: str = "utc-day") -> dict:
+    """{line name: values} of one indicator over the given bars (full() over a symbol's; F2's provisional bar)."""
     if kind == "sma":
         return {"sma": _sma(c, params[0])}
     if kind == "ema":
@@ -198,11 +212,11 @@ def full(symbol: str, timeframe: str, kind: str, params: tuple) -> dict:
     if kind == "vma":
         return {"vma": _sma(v, int(params[0]))}
     if kind == "vwap":
-        return {"vwap": _vwap(t, h, l, c, v, calendar_for(symbol, timeframe))}
+        return {"vwap": _vwap(t, h, l, c, v, calendar)}
     if kind == "vdelta_est":
         return {"delta": _delta_estimate(h, l, c, v)}
     if kind == "cvd_est":
-        return {"cvd": _session_cumsum(t, _delta_estimate(h, l, c, v), calendar_for(symbol, timeframe))}
+        return {"cvd": _session_cumsum(t, _delta_estimate(h, l, c, v), calendar)}
     raise SpecError(kind)
 
 
@@ -244,13 +258,15 @@ def session_ids(t: list, calendar: str = "utc-day", bar_s: int | None = None) ->
     return sessions.session_ids(t, calendar, bar_s)
 
 
-def _vwap(t: list, h: list, l: list, c: list, v: list, calendar: str = "utc-day") -> list:
+def _vwap(t: list, h: list, l: list, c: list, v: list, calendar: str = "utc-day", keep: list | None = None) -> list:
     """Session-anchored VWAP of the typical price (h + l + c) / 3, reset at each session start.
     Before any volume in the session the value is the typical price itself; no value outside a session."""
     out, sid, pv, vv = [None] * len(c), None, 0.0, 0.0
     for i, s in enumerate(session_ids(t, calendar)):
         if s is None:
             sid = None
+            if keep is not None:
+                keep.append(None)
             continue
         if s != sid:
             sid, pv, vv = s, 0.0, 0.0
@@ -258,6 +274,8 @@ def _vwap(t: list, h: list, l: list, c: list, v: list, calendar: str = "utc-day"
         pv += tp * v[i]
         vv += v[i]
         out[i] = pv / vv if vv > 0 else tp
+        if keep is not None:
+            keep.append((s, pv, vv))
     return out
 
 
@@ -313,9 +331,10 @@ def indicators(symbol: str, timeframe: str, count: int, end: int | None, spec_te
 
 
 @functools.lru_cache(maxsize=32)
-def _heikin_ashi_full(symbol: str, timeframe: str) -> tuple[list, list, list, list]:
+def _heikin_ashi_full(symbol: str, timeframe: str) -> tuple[list, list, list, list, list, list]:
+    """Rounded HA open, high, low, close, and the unrounded open and close (each bar's seed for the next)."""
     t, o, h, l, c, v = fixtures.series(symbol, timeframe)
-    ho, hh, hl, hc = [], [], [], []
+    ho, hh, hl, hc, ro, rc = [], [], [], [], [], []
     prev_o, prev_c = o[0], c[0]
     for i in range(len(c)):
         xc = (o[i] + h[i] + l[i] + c[i]) / 4
@@ -323,12 +342,13 @@ def _heikin_ashi_full(symbol: str, timeframe: str) -> tuple[list, list, list, li
         ho.append(round(xo, 2)); hc.append(round(xc, 2))
         hh.append(round(max(h[i], xo, xc), 2)); hl.append(round(min(l[i], xo, xc), 2))
         prev_o, prev_c = xo, xc
-    return ho, hh, hl, hc
+        ro.append(xo); rc.append(xc)
+    return ho, hh, hl, hc, ro, rc
 
 
 def heikin_ashi(d: dict) -> dict:
     """Replace o/h/l/c of a fixtures.bars() result with Heikin Ashi values (seeded from bar 0, not the slice)."""
-    ho, hh, hl, hc = _heikin_ashi_full(d["symbol"], d["timeframe"])
+    ho, hh, hl, hc = _heikin_ashi_full(d["symbol"], d["timeframe"])[:4]
     s, e = d["start_index"], d["end_index"]
     return {**d, "o": ho[s:e], "h": hh[s:e], "l": hl[s:e], "c": hc[s:e], "transform": "heikin_ashi"}
 

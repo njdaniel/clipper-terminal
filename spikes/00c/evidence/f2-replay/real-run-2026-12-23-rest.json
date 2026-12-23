@@ -1,0 +1,103 @@
+{
+ "what": "F2 rest on the Binance BTCUSDT development data (D39): counts and timings only",
+ "date": "2026-12-23",
+ "load_start": "16.0",
+ "runs": [
+  {
+   "indicators": 8,
+   "step_tick_ms_avg": 73,
+   "provisional_request_ms_avg": 10.2,
+   "forming_null_values": 0,
+   "play_100x": {
+    "seconds": 5.41,
+    "replay_seconds": 528,
+    "bars_closed": 8,
+    "trades": 13514,
+    "trades_per_s": 2500,
+    "provisional_applied_per_s": 5.6
+   },
+   "play_max": {
+    "seconds": 10.2,
+    "replay_seconds": 29825,
+    "bars_closed": 498,
+    "trades": 929773,
+    "trades_per_s": 91145,
+    "provisional_applied_per_s": 3.1
+   },
+   "stats": {
+    "closed": 512,
+    "verified": 512,
+    "mismatches": 0,
+    "delta_mismatches": 0,
+    "cvd_mismatches": 0,
+    "prov_requests": 101,
+    "prov_applied": 74,
+    "prov_bars": 65,
+    "prov_verified": 715,
+    "prov_mismatches": 0,
+    "tf_switches": 3,
+    "tf_anomalies": 0,
+    "early_closes": 0,
+    "consumed": 1150005
+   },
+   "audit": {
+    "n": 5002,
+    "bars_equal": true,
+    "bar_diffs": 0,
+    "ind_values": 55022,
+    "ind_diffs": 0,
+    "end_index": 8702
+   }
+  },
+  {
+   "indicators": 7,
+   "step_tick_ms_avg": 72.3,
+   "provisional_request_ms_avg": 15.6,
+   "forming_null_values": 0,
+   "play_100x": {
+    "seconds": 5.41,
+    "replay_seconds": 529,
+    "bars_closed": 8,
+    "trades": 13564,
+    "trades_per_s": 2510,
+    "provisional_applied_per_s": 5.7
+   },
+   "play_max": {
+    "seconds": 10.22,
+    "replay_seconds": 28264,
+    "bars_closed": 472,
+    "trades": 888400,
+    "trades_per_s": 86945,
+    "provisional_applied_per_s": 4.2
+   },
+   "stats": {
+    "closed": 486,
+    "verified": 486,
+    "mismatches": 0,
+    "delta_mismatches": 0,
+    "cvd_mismatches": 0,
+    "prov_requests": 97,
+    "prov_applied": 86,
+    "prov_bars": 63,
+    "prov_verified": 441,
+    "prov_mismatches": 0,
+    "tf_switches": 3,
+    "tf_anomalies": 0,
+    "early_closes": 0,
+    "consumed": 1116452
+   },
+   "audit": {
+    "n": 5002,
+    "bars_equal": true,
+    "bar_diffs": 0,
+    "ind_values": 45018,
+    "ind_diffs": 0,
+    "end_index": 8702
+   }
+  }
+ ],
+ "load_end": "23.0",
+ "page_errors": 0,
+ "note": "headless Chromium through dev-browser on the private stack; SYNA-style run on BTCUSDT 1m from page bar 3000 of 5000; then timeframe 1m -> 15m -> 1h -> 1m, two bars each; prov_*: forming-bar provisional values checked at closes (===); audit: page against a fresh service read with end = the clock. No prices, rows or screenshots (D39).",
+ "commit": "bd948b6"
+}

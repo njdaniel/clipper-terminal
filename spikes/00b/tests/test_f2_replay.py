@@ -53,7 +53,7 @@ with open(os.path.join(tmp, "TESTUSDT-ticks.json"), "w") as f:
     json.dump({"record": "<qqqb", "count": len(recs), "price_scale": 100, "size_scale": 100000}, f)
 
 sys.path.insert(0, os.path.join(HERE, "..", "src"))
-from clipper_spike import fixtures, indicators, replay, tape  # noqa: E402
+from clipper_spike import fixtures, indicators, provisional, replay, tape  # noqa: E402
 
 results = []
 
@@ -166,6 +166,85 @@ r = replay.ticks("NOTICKS", "1m", day, day + 60)
 check("real symbol without a tick file: available false with the reason, no trades", r["available"] is False
       and r["count"] == 0 and "replay_ticks.py" in r["reason"], r)
 
+# ---------------------------------------------------------------- the forming bar's indicators (provisional.py)
+# With the closed bar's own OHLCV as the forming bar, every kind's provisional value is the closed series' value,
+# the same float (tolerance zero), by the step method (O(period), from the service's own state at end - 1) and,
+# near the start of the data, the prefix method (the indicator code over the closed bars and the forming bar).
+# With any other forming bar, the step equals the indicator code run over the closed bars plus that bar.
+BAR_KINDS = [k for k in indicators.KINDS if k not in provisional.FROM_PAGE]
+prng = random.Random(11)
+for sym, tf in (("SYNA", "1m"), ("SYNM", "15m"), ("SYNU", "5m"), ("SYNU", "1d"), ("SYNB", "1h"), ("TESTUSDT", "1m"), ("TESTUSDT", "15m")):
+    t_, o_, h_, l_, c_, v_ = fixtures.series(sym, tf)
+    n_ = len(t_)
+    ends = sorted({e for e in [1, 2, 3, 30, provisional.PREFIX_BELOW - 1, provisional.PREFIX_BELOW, n_ - 1]
+                   + [prng.randrange(1, n_) for _ in range(25)] if 0 < e < n_})
+    bad, raw_bad, cnt, methods = [], [], 0, set()
+    for kind in BAR_KINDS:
+        d = indicators.KINDS[kind][0]
+        F = indicators.full(sym, tf, kind, d)
+        for e in ends:
+            bar = (o_[e], h_[e], l_[e], c_[e], v_[e])
+            r = provisional.provisional(sym, tf, e, kind, bar)
+            methods.add(r["method"])
+            got = r["indicators"][0]["lines"]
+            want = {k: vs[0] for k, vs in indicators.indicators(sym, tf, 1, e + 1, kind)["indicators"][0]["lines"].items()}
+            cnt += 1
+            if got != want:
+                bad.append((kind, e, got, want))
+            if e >= provisional.PREFIX_BELOW:
+                rr = provisional._step(sym, tf, kind, d, e, bar)
+                if any(rr[k] != F[k][e] for k in rr):
+                    raw_bad.append((kind, e))
+    check(f"{sym} {tf}: provisional with the closed bar's own OHLCV is the closed value, every bar kind ({cnt} values, "
+          f"{'/'.join(sorted(methods))})", not bad, bad[:2])
+    check(f"{sym} {tf}: ...and unrounded, the same float (step method)", not raw_bad, raw_bad[:3])
+    hb = [e for e in ends if (lambda a, b: (a["o"], a["h"], a["l"], a["c"]) != (b["o"][0], b["h"][0], b["l"][0], b["c"][0]))(
+          provisional.heikin_ashi_bar(sym, tf, e, (o_[e], h_[e], l_[e], c_[e], v_[e])), indicators.heikin_ashi(fixtures.bars(sym, tf, 1, e + 1)))]
+    check(f"{sym} {tf}: the provisional Heikin Ashi bar is the closed HA bar", not hb, hb[:3])
+    # a forming bar unlike the closed one (part of a bar): the step equals the indicator code over closed + that bar
+    big = [e for e in ends if e >= provisional.PREFIX_BELOW][:6]
+    sbad = []
+    for e in big:
+        pc = c_[e - 1]
+        bar = (pc, pc * 1.004, pc * 0.997, pc * 1.001, v_[e] * 0.4)
+        for kind in BAR_KINDS:
+            d = indicators.KINDS[kind][0]
+            if provisional._step(sym, tf, kind, d, e, bar) != provisional._prefix(sym, tf, kind, d, e, bar):
+                sbad.append((kind, e))
+    check(f"{sym} {tf}: a partial forming bar: the step is the indicator code over the closed bars and that bar", big and not sbad
+          or not big and n_ < provisional.PREFIX_BELOW, sbad[:3])
+
+pb = fixtures.series("SYNA", "1m")
+check("provisional refuses a bar past the series, a bad bar, an unknown kind",
+      raises(lambda: provisional.provisional("SYNA", "1m", len(pb[0]), "ema", (1, 1, 1, 1, 1)), provisional.ProvisionalError)
+      and raises(lambda: provisional.provisional("SYNA", "1m", 100, "ema", (1, 0.5, 2, 1, 1)), provisional.ProvisionalError)
+      and raises(lambda: provisional.provisional("SYNA", "1m", 100, "ema", (1, 2, 0.5, 1, -1)), provisional.ProvisionalError)
+      and raises(lambda: provisional.provisional("SYNA", "1m", 100, "nope", (1, 2, 0.5, 1, 1)), indicators.SpecError))
+pr = provisional.provisional("SYNA", "1m", 50000, "vdelta,cvd,ema", (100, 101, 99, 100, 5))
+check("volume delta and CVD are left to the page (built from the trades)", [x.get("from_page") for x in pr["indicators"]]
+      == [True, True, None] and pr["indicators"][2]["lines"]["ema"] is not None)
+import time as _time  # noqa: E402
+_t0 = _time.perf_counter()
+for e in range(60000, 60200):
+    provisional.provisional("SYNA", "1m", e, SPEC_8 := "ema,sma,bb,rsi,macd,atr,rmi,vwap", (100, 101, 99, 100.5, 1000))
+_ms = (_time.perf_counter() - _t0) * 1000 / 200
+print(f"  provisional step, 8 kinds on SYNA 1m (100,000 bars): {_ms:.3f} ms a request (state cached; load {os.getloadavg()[0]:.0f})")
+check("the step method is cheap once a series' state is cached (under 20 ms for 8 kinds)", _ms < 20, _ms)
+
+# bar_at: the bar a replay clock is in, on any timeframe (times only)
+ok_at = []
+for sym, tf in (("SYNM", "5m"), ("SYNM", "1h"), ("SYNA", "15m"), ("SYNU", "1h"), ("SYNU", "1d"), ("TESTUSDT", "15m")):
+    tt_ = fixtures.series(sym, tf)[0]
+    for i in (len(tt_) - 3, len(tt_) - 40):
+        trs = window(sym, tf, tt_[i], tt_[i + 1])[0]
+        if not trs:
+            continue
+        mid_t = trs[len(trs) // 2][0]
+        r = provisional.bar_at(sym, tf, mid_t)
+        ok_at.append(r["index"] == trs[len(trs) // 2][4] == i and r["bar_t"] == tt_[i])
+check("bar_at: a clock inside a bar's trades names that bar (coherent, sessioned, real 15m, daily)", ok_at and all(ok_at), ok_at)
+check("bar_at: before the first bar", provisional.bar_at("SYNA", "1m", 0)["before_first"])
+
 # ---------------------------------------------------------------- no look-ahead
 # What replay reads at clock bar e (bars and indicators with end=e, trades before t[e]) must not change when every
 # bar from e on is replaced by something else. The future is perturbed through fixtures.series itself (prices x1.5,
@@ -191,6 +270,7 @@ def perturbed(cut):
 
 def clear():
     indicators.full.cache_clear(); tape._chunk.cache_clear(); indicators._heikin_ashi_full.cache_clear()
+    provisional._state.cache_clear(); provisional._sids.cache_clear()
     for fn in ("_crossover_full",):
         getattr(indicators, fn).cache_clear() if hasattr(getattr(indicators, fn), "cache_clear") else None
 
@@ -202,13 +282,20 @@ def snapshot(sym, tf, e):
     ha = indicators.heikin_ashi(fixtures.bars(sym, tf, 400, e))
     tr = indicators.trades(sym, tf, 400, e, 10, 30)
     tk = window(sym, tf, tt[e - 30], tt[e])[0]
+    fb = FORMING[(sym, tf)]                            # the forming bar as the page would send it (fixed)
+    prov = [provisional.provisional(sym, tf, e, sp, fb, "heikin_ashi") for sp in (SPEC_A, SPEC_B)]
     return {"ind": [x["lines"] for x in ind], "bars": [bars[k] for k in "tohlcv"],
-            "ha": [ha[k] for k in "ohlc"], "trades": tr["trades"], "ticks": tk}
+            "ha": [ha[k] for k in "ohlc"], "trades": tr["trades"], "ticks": tk,
+            "provisional": [[x["lines"] for x in r["indicators"]] + [r["heikin_ashi"]] for r in prov],
+            "bar_at": provisional.bar_at(sym, tf, tt[e] + 1)}
 
 
+FORMING = {}
 for sym, tf in (("SYNA", "1m"), ("SYNM", "15m"), ("SYNU", "1h")):
     tt = orig_series(sym, tf)[0]
     e = len(tt) - 37
+    pc_ = orig_series(sym, tf)[4][e - 1]
+    FORMING[(sym, tf)] = (pc_, pc_ * 1.003, pc_ * 0.998, pc_ * 1.001, 1234)
     clear()
     base = snapshot(sym, tf, e)
     fixtures.series = perturbed(tt[e])
@@ -216,14 +303,33 @@ for sym, tf in (("SYNA", "1m"), ("SYNM", "15m"), ("SYNU", "1h")):
     try:
         after = snapshot(sym, tf, e)
         leak = {k for k in base if base[k] != after[k]}
-        check(f"{sym} {tf}: no look-ahead: bars, every indicator kind, HA, trade markers and trades before the clock "
-              f"are unchanged when the future is replaced", not leak, sorted(leak))
+        check(f"{sym} {tf}: no look-ahead: bars, every indicator kind, HA, trade markers, trades before the clock, the "
+              f"forming bar's provisional values (every kind, HA) and bar_at are unchanged when the future is replaced",
+              not leak, sorted(leak))
         b1 = fixtures.bars(sym, tf, 1, e + 1)
         check(f"{sym} {tf}: the perturbation is live (bar e itself did change)", b1["c"][0] != orig_series(sym, tf)[4][e],
               (b1["c"], orig_series(sym, tf)[4][e]))
     finally:
         fixtures.series = orig_series
         clear()
+
+# The check catches a leak: a provisional step that reads the service's own bar e (the future at the clock).
+orig_step = provisional._step
+provisional._step = lambda sym, tf, kind, params, end, bar: orig_step(sym, tf, kind, params, end,
+                                                                     (bar[0], bar[1], bar[2], fixtures.series(sym, tf)[4][end], bar[4]))
+try:
+    sym, tf = "SYNA", "1m"
+    tt = orig_series(sym, tf)[0]
+    e = len(tt) - 37
+    clear(); base = snapshot(sym, tf, e)
+    fixtures.series = perturbed(tt[e]); clear()
+    after = snapshot(sym, tf, e)
+    check("a deliberately leaking provisional step (reads bar e's own close) is caught by the same comparison",
+          base["provisional"] != after["provisional"])
+finally:
+    fixtures.series = orig_series
+    provisional._step = orig_step
+    clear()
 
 # ---------------------------------------------------------------- routes (both apps) and the dev proxy
 from fastapi.testclient import TestClient  # noqa: E402
@@ -276,8 +382,26 @@ check("CLI market ticks: one batch as rows (aggressor, bar index), next to conti
 check("MCP view: the same rows (market.tick_rows on the native route)", market.tick_rows(rn.json())["trades"] == v.get("trades"))
 src_mcp = open(os.path.join(HERE, "..", "src", "clipper_spike", "mcp_stub.py")).read()
 check("MCP tool get_replay_ticks calls the native replay route", "def get_replay_ticks" in src_mcp and '"replay/ticks"' in src_mcp)
+pq = {"symbol": "SYNA", "timeframe": "1m", "end": 50000, "o": 100, "h": 101, "l": 99, "c": 100.5, "v": 1000,
+      "spec": "ema:20,rsi:14,vdelta", "transform": "heikin_ashi"}
+pn, pw = native.get("/v1/market/replay/provisional", params=pq), web.get("/v1/replay/provisional", params=pq)
+check("provisional: native and web routes serve the same values", pn.status_code == pw.status_code == 200 and pn.json() == pw.json()
+      and pw.json()["heikin_ashi"] and pw.json()["indicators"][0]["lines"]["ema"] is not None, (pn.status_code, pw.status_code, pw.text[:200]))
+check("provisional: a bad bar, an end past the data, a bad spec or transform refused (400)",
+      web.get("/v1/replay/provisional", params={**pq, "l": 102}).status_code == 400
+      and web.get("/v1/replay/provisional", params={**pq, "end": 10 ** 7}).status_code == 400
+      and web.get("/v1/replay/provisional", params={**pq, "spec": "nope"}).status_code == 400
+      and native.get("/v1/market/replay/provisional", params={**pq, "transform": "x"}).status_code == 400)
+check("provisional and bar_at: unknown series 404", web.get("/v1/replay/provisional", params={**pq, "symbol": "NOPE"}).status_code == 404
+      and web.get("/v1/replay/at", params={"symbol": "NOPE", "timeframe": "1m", "t": 1}).status_code == 404)
+aq = {"symbol": "SYNM", "timeframe": "5m", "t": fixtures.series("SYNM", "5m")[0][-5] + 61}
+an, aw = native.get("/v1/market/replay/at", params=aq), web.get("/v1/replay/at", params=aq)
+check("bar_at: native and web routes agree", an.status_code == aw.status_code == 200 and an.json() == aw.json()
+      and aw.json()["index"] == len(fixtures.series("SYNM", "5m")[0]) - 5)
+check("MCP principal with market:read is served provisional values", native.get("/v1/market/replay/provisional", params=pq,
+      headers={"X-Clipper-Grant": "test"}).status_code == 200)
 src = open(os.path.join(HERE, "..", "..", "00c", "dev-browser.py")).read()
-check("dev proxy allows the web route", '"/v1/replay/ticks"' in src)
+check("dev proxy allows the web routes", all(f'"{r_}"' in src for r_ in ("/v1/replay/ticks", "/v1/replay/provisional", "/v1/replay/at")))
 
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

@@ -37,7 +37,7 @@ from fastapi import Depends, FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import __version__, control, fixtures, indicators, launcher, workspace, lease, paths, publication, drawings, templates, layouts, datasets, symbols, replay
+from . import __version__, control, fixtures, indicators, launcher, workspace, lease, paths, publication, drawings, templates, layouts, datasets, symbols, replay, provisional
 from .auth import Credentials, open_db
 from .peer import PROTOCOL_VERSION, PeerCheckedH11
 
@@ -673,6 +673,38 @@ def market_replay_ticks(request: Request, symbol: str, timeframe: str, start: fl
     return _replay(symbol, timeframe, start, end, cursor, limit)
 
 
+def _provisional(symbol, timeframe, end, spec, o, h, l, c, v, transform):
+    """Draft F2: indicators with the replay's forming bar as a provisional last bar (provisional.py)."""
+    if transform not in ("", "heikin_ashi"):
+        return JSONResponse(status_code=400, content={"error": "unknown_transform", "known": ["heikin_ashi"]})
+
+    def go():
+        try:
+            return provisional.provisional(symbol, timeframe, end, spec, (o, h, l, c, v), transform)
+        except provisional.ProvisionalError as x:
+            return JSONResponse(status_code=400, content={"error": "bad_bar", "detail": str(x)})
+    return _market(go)
+
+
+def _bar_at(symbol: str, timeframe: str, t: float):
+    return _market(lambda: provisional.bar_at(symbol, timeframe, t))
+
+
+@native.get("/v1/market/replay/provisional")
+def market_replay_provisional(request: Request, symbol: str, timeframe: str, end: int, o: float, h: float, l: float,
+                              c: float, v: float, spec: str = "", transform: str = "", purpose: str = "personal"):
+    if err := _market_read(request, 1, 1) or _licence(symbol, purpose):
+        return err
+    return _provisional(symbol, timeframe, end, spec, o, h, l, c, v, transform)
+
+
+@native.get("/v1/market/replay/at")
+def market_replay_at(request: Request, symbol: str, timeframe: str, t: float, purpose: str = "personal"):
+    if err := _market_read(request, 1, 1) or _licence(symbol, purpose):
+        return err
+    return _bar_at(symbol, timeframe, t)
+
+
 # ---- 0D prototype: chart workspace (state of record, revisions, change log). CLI needs no grant (same UID);
 # an MCP principal needs workspace:read to read and workspace:write to change a chart.
 def _ws_scope(request: Request, scope: str) -> str:
@@ -1084,6 +1116,22 @@ def web_replay_ticks(request: Request, symbol: str, timeframe: str, start: float
     if err := _licence(symbol):
         return err
     return _replay(symbol, timeframe, start, end, cursor, limit)
+
+
+# Draft F2: the forming bar's indicator values (provisional last bar), and the bar a replay clock is in.
+@web.get("/v1/replay/provisional")
+def web_replay_provisional(request: Request, symbol: str, timeframe: str, end: int, o: float, h: float, l: float,
+                           c: float, v: float, spec: str = "", transform: str = ""):
+    if err := _read_scope(request, 1) or _licence(symbol):
+        return err
+    return _provisional(symbol, timeframe, end, spec, o, h, l, c, v, transform)
+
+
+@web.get("/v1/replay/at")
+def web_replay_at(request: Request, symbol: str, timeframe: str, t: float):
+    if err := _read_scope(request, 1) or _licence(symbol):
+        return err
+    return _bar_at(symbol, timeframe, t)
 
 
 # 0D prototype: the chart page reads and changes its chart through the workspace, and follows the change log
