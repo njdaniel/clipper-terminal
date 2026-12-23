@@ -333,11 +333,53 @@ views. Issues in different lanes can run at the same time; dependencies are list
   page values equal a fresh service read (22,688 indicator values on 1m); 100x ran 500 replay seconds in 5.0 s;
   as fast as possible about 116k trades/s on 1m (66 bars/s) and 147k on 1h, bounded by the 20k-trade batches
   (about 120 ms each under that load); stepping one 1h bar (about 200k trades) about 1 s. Left: quotes (D38 has trades and quotes; only trades are replayed, as there
-  are no real quotes yet); indicators other than delta and CVD on the forming bar (TradingView updates them live;
-  here they appear at the close, from the service); replay across a timeframe change (it ends replay); compare
-  lines are off in replay; trade markers and the equity pane are as of the replay start until a reload; the forming
-  Heikin Ashi bar is drawn from rounded values (the service's at close); the native shell embeds `replay.js` but
-  was not rebuilt or checked on the virtual desktop; D26 pan/zoom FPS with replay on not measured in the shell.
+  are no real quotes yet); the native shell embeds `replay.js` but was not rebuilt or checked on the virtual
+  desktop; D26 pan/zoom FPS with replay on not measured in the shell. (12-23 rest: the forming bar's other
+  indicators, compare, trades and timeframe changes, below.)
+- **Progress (spike, 12-23, rest; #40 follow-ups):** every indicator kind now has a live value on the forming bar,
+  and Heikin Ashi a live forming HA bar. Choice: a service route (`GET /v1/replay/provisional`, native
+  `/v1/market/replay/provisional`; `provisional.py`) rather than a second implementation in the page: fifteen kinds
+  with their own seeds, warm-ups, Wilder smoothing, session calendars and the HA seed would have to be kept equal in
+  JavaScript, and overview §3 has indicators computed in the service so agents and the chart agree. The page sends
+  the forming bar's OHLCV (built from the trades up to the clock) with `end` = the forming bar; the service steps
+  each indicator once from its own unrounded running state at the previous bar (running sums, averages and session
+  totals, recorded by small `keep` hooks in the indicator code itself) in the same order of floating-point
+  operations, O(period) a request (about 0.03 ms for eight kinds with the state cached, 1.9 ms including building
+  it; load 46). Near the start of the data (`end` < 1,600, the warm-ups and seeds) it runs the indicator code over
+  the closed bars plus the forming bar instead. Volume delta and CVD stay in the page (from the trades, as before).
+  Tolerance zero: with the closed bar as the forming bar the step gives the same float as the closed series (no
+  rounding in between; both are then rounded to 8 places by the same function), so the page checks equality with
+  `===`: at every close it asks for the provisional values of the final forming bar together with the closed
+  values and counts any difference (`prov_mismatches`, `ha_mismatches`). The page asks at most about seven times a
+  second, one request in flight, the latest forming bar only, so the values may trail the candle by up to one
+  request while playing fast. `GET /v1/replay/at` (native `/v1/market/replay/at`) says which bar a clock time is in
+  on any symbol and timeframe (times only). Compare lines in replay: each compared symbol's bars closed by the clock
+  (`end` = the bar the clock is in on that symbol), added at every close; the forming bar has no compare point
+  until it closes; D6 view times. Trade markers, the trade list and the equity pane are read again with `end` =
+  the forming bar at every close. A timeframe change keeps the replay: the new timeframe's bar the clock is in
+  becomes the forming bar, rebuilt from its trades up to the clock (the clock does not move), and play resumes if it
+  was playing; a symbol change still ends replay. Tests: `test_f2_replay.py` 86/86 (provisional equal to the closed
+  value for every bar kind on seven series incl. the made-up real one, step and prefix methods, unrounded too; HA;
+  a partial forming bar equals the indicator code over closed + that bar; refusals; cheap; `bar_at` on coherent,
+  sessioned, real 15m and daily; no look-ahead extended to the provisional values, HA and `bar_at`, and a
+  deliberately leaking step caught; both routes, MCP grant, proxy), A4 inventory 57/57 with the four routes.
+  Browser (chart-976..984): live values for all 13 bar kinds equal to a fresh provisional read, equal at every close
+  stepping and at 100x, HA, the prefix method near the start, compare growing and ending before the forming bar in
+  New York, trades and equity re-read and growing, 1m -> 5m -> 1h (while playing) -> 1m on SYNM and 5m -> 1h -> 1d
+  on SYNU with every close equal, a symbol change ends replay: 227/227 with `AXE` set without real data; with
+  `CLIPPER_REAL_DATA` 228/229, the one failure an axe target-size finding on `#drawcolor` with the compare menu
+  open (a drawing control, not touched here; not checked on the branch start). Binance week, manual run (12-23,
+  load 16-23; `evidence/f2-replay/real-run-2026-12-23-rest.json`, counts and timings only): two pages on BTCUSDT 1m
+  (8 and 7 indicators), 998 closes in all, 128 of them checked against the provisional values of the final
+  forming bar (1,156 values) with no difference, no OHLCV, delta or CVD mismatch, a provisional request about
+  10-16 ms through the dev proxy, every forming value present; 100x as before (about 2,500 trades/s); as fast as
+  possible about 87-91k trades/s (47-49 bars/s, against 116k and 66 without the provisional requests);
+  1m -> 15m -> 1h -> 1m keeps the clock with no anomaly; page values equal a fresh service read (55,022 and 45,018
+  indicator values).
+  Left: an MCP tool and CLI command for the provisional route (the route is there; agents read closed bars today);
+  the compared symbols' own forming bars (they appear at the close); a compared symbol in a closed market shows its
+  last bar only once the clock passes the next one; while playing fast the forming values trail the trades by up to
+  one request.
 
 ---
 
