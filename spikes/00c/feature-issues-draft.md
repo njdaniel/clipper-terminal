@@ -179,6 +179,56 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Depends on:** none. **Lane:** D. **Plan:** E07.
 
 ### D7. Accessibility plugin and screen-reader pass (#35)
+- **Spike progress (2026-12-23), the browser page only:** an automated audit and a chart accessibility layer.
+  - **Audit:** axe-core 4.14.1 (MPL-2.0; taken from the local npm cache, sha512 checked, injected by the browser test
+    through the debugger only, so the page and its CSP stay as they are; the test needs `AXE=<axe.min.js>` and
+    skips the audit without it), WCAG 2.0-2.2 A/AA and best-practice rules, on the page closed, in the light theme,
+    with each menu open on its own and with the bar table focused. Before: 3 serious (contrast of the pressed
+    timeframe button, the footer credit in both themes; target size of the indicator checkboxes) and 4 moderate or
+    minor (`role="toolbar"` on the header, which also took away its banner landmark; no level-one heading; content
+    outside landmarks). After: no violation of any level. Fixed in `style.css`/`index.html`: the pressed timeframe
+    button's white text now wins over the toolbar colour, the footer uses the muted colour, indicator rows are 24 px
+    and the menu panel covers the toolbar row it hangs over, the header is a banner landmark (no toolbar role: it
+    has no arrow-key navigation, so the role promised behaviour it did not have), a hidden `h1` names the chart.
+  - **Own rules, where axe cannot judge:** the legend over the canvas (axe cannot see the background) is held to
+    4.5:1 against the chart in both themes (dark key text was 4.47, light up/down colours 3.0; now darker in the
+    light theme); the date input's inner fields had no focus outline; Escape in a menu reset the chart view and
+    left the menu open. Now Escape closes the menu focus is in and puts focus on its button, the view kept; only
+    one menu is open at a time (panels covered each other); every Tab stop shows an outline and Tab goes round the
+    page (no trap). Menus stay native `details`/`summary` disclosures (expanded state exposed by the browser).
+  - **Chart layer** (`chart.js`, `A11Y`, in the spirit of the Lightweight Charts accessibility plugin, not vendored:
+    the plugin knows nothing of the D6 zone or the D2 merged candles). The chart's description (its
+    `aria-describedby`, read when it takes focus): symbol, timeframe, chart type, zone with its abbreviation, bars on
+    screen and their range in the zone, last close on screen and its change from the first open, high, low,
+    indicators, compared symbols. A table of the bars on screen after the chart in Tab order, hidden visually until
+    focused (then shown over the chart; Escape goes back to the chart): one row per bar up to 100 bars, beyond that
+    100 rows of consecutive real bars (first open, highest high, lowest low, last close, total volume, indicators
+    at the row's last bar), with indicator and compare columns. Description and table read `bars` (the service's
+    bars, never the merged candles) and give times in the chart's zone (daily bars by date); they follow pans and
+    zooms 400 ms after they settle. The keyboard readout now names indicators as spoken words (EMA 20, RSI 14,
+    volume delta, Bollinger 20, 2 upper...), includes histogram lines (MACD hist) and compared symbols' values.
+    Keyboard zoom (+/-) and scroll (Page Up/Down) on the chart, each read out as the new range. One writer for the
+    live region: a message goes out once input pauses (150 ms) and at most once a second while it does not, so
+    held arrows or zoom keys give one or two announcements (checked: 30 quick arrow presses give at most 3, 8 zoom
+    presses at most 2, the last reading the final state); pointer pans and zooms announce nothing. The library's own layout table and canvases are
+    `aria-hidden`, so a screen reader meets the layer, not empty cells.
+  - **Tests:** 16 browser checks (with `AXE` set; 15 without): the audit, legend contrast, library hidden, the
+    description on a New York chart, the grouped table on merged candles against the real bars, the per-bar table
+    zoomed in with New York times, Tab to the table and back, keyboard zoom and scroll, throttling of arrows and zoom
+    keys, indicator and compare values in the readout, pointer zoom silent, Escape in menus, one menu at a time,
+    no keyboard trap, focus outlines. The suite: 158/158 with `AXE`, 157/157 without (no real data). Service suites
+    unchanged (17 suites pass; no service change).
+  - **Left:** a real screen reader. Nothing here was heard: Orca on WebKitGTK through AT-SPI is untried, and the
+    vdesk runs with `NO_AT_BRIDGE=1`, so the native shell exposes none of this there. Whether WebKitGTK maps the
+    description, the table and the polite region the way Chromium's tree does is the next check (an AT-SPI walk
+    like `evidence/issue-12`'s listener, then Orca by ear on the real desktop). The `NO_AT_BRIDGE` decision stays
+    with the maintainer (README, crash 1: not reproduced on the vdesk; turning the bridge off removes screen-reader
+    access); this change does not touch it. Also left: the native-shell check on the virtual desktop and pan/zoom
+    FPS with the layer on (not run; the layer does one timer reset per range change and its work after 400 ms
+    quiet, so no cost is expected mid-gesture, but that is not measured); drawings on the canvas are reached only
+    through the Drawings list (no spatial description); the sonification and "jump to the next high/low" keys of
+    other chart a11y tools; the target-size result depends on the toolbar's wrap at the test's 1,400 px width.
+    Nothing here changes chart state, so there is no MCP or CLI path to add.
 - **Depends on:** none. **Lane:** D. **Plan:** E07 (ADR-009); the a11y bridge decision (`NO_AT_BRIDGE`) is open.
 
 ## Lane E: layouts and sync
