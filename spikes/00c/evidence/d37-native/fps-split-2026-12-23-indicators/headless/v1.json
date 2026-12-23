@@ -1,0 +1,10 @@
+[
+ {"name": "plain", "inds": ""},
+ {"name": "all5"},
+ {"name": "ind-hidden", "js": "for (const x of indSeries) x.series.applyOptions({visible: false})"},
+ {"name": "no-grid", "js": "chart.applyOptions({grid: {vertLines: {visible: false}, horzLines: {visible: false}}})"},
+ {"name": "no-labels", "js": "for (const x of indSeries) x.series.applyOptions({lastValueVisible: false, title: ''})"},
+ {"name": "fixed-scales", "js": "for (let i = 1; i < chart.panes().length; i++) chart.panes()[i].priceScale('right').applyOptions({autoScale: false})"},
+ {"name": "vdelta-hidden", "js": "for (const x of indSeries) if (x.histogram) x.series.applyOptions({visible: false})"},
+ {"name": "lines-hidden", "js": "for (const x of indSeries) if (!x.histogram) x.series.applyOptions({visible: false})"}
+]
