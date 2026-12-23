@@ -17,7 +17,7 @@ import time
 from . import fixtures
 from .workspace import WorkspaceError
 
-KINDS = {"trend": 2, "ray": 2, "hline": 1, "rect": 2}          # kind -> number of points
+KINDS = {"trend": 2, "ray": 2, "xline": 2, "hline": 1, "rect": 2}          # kind -> number of points
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 MAX_PER_SYMBOL = 500
 T_MIN, T_MAX = 0, 4102444800                                 # 1970 .. 2100

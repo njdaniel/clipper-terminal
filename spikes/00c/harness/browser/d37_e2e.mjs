@@ -243,6 +243,21 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   check("undo refuses over a change made elsewhere", after.length === 1 && after[0].style.color === "#ff0000"
         && /changed or deleted elsewhere/.test(await u.textContent("#status")), JSON.stringify([depth, after, await u.textContent("#status")]));
   for (const d of after) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
+  // Extended line: drawn through two points; a click well beyond both (on the line's extension) still selects it.
+  await u.keyboard.press("Escape");
+  await u.click('#drawtools button[data-tool="xline"]');
+  for (const p of [[0.40, 0.30], [0.50, 0.35]]) { const q = uat(...p); await u.mouse.move(q.x, q.y); await u.mouse.click(q.x, q.y); await u.waitForTimeout(150); }
+  await u.waitForTimeout(500);
+  const xl = await listU();
+  check("extended line stored", xl.length === 1 && xl[0].kind === "xline", JSON.stringify(xl));
+  await u.keyboard.press("Escape"); await u.waitForTimeout(200);
+  const far = uat(0.70, 0.45), near = uat(0.20, 0.20);
+  await u.mouse.click(far.x, far.y); await u.waitForTimeout(300);
+  const selFar = await u.isEnabled("#drawdel");
+  await u.keyboard.press("Escape"); await u.waitForTimeout(200);
+  await u.mouse.click(near.x, near.y); await u.waitForTimeout(300);
+  check("extended line selectable beyond both points, both ways", selFar && await u.isEnabled("#drawdel"));
+  for (const d of await listU()) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
   await u.close();
 }
 // D4: compare symbols are lines in percent from the chart's state; a second window follows; removing restores the

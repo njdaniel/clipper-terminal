@@ -176,7 +176,7 @@ def main() -> int:
     drs.add_parser("list").add_argument("symbol")
     dc = drs.add_parser("create", help="points as TIME:PRICE (unix seconds), e.g. 1795000000:101.5")
     dc.add_argument("symbol")
-    dc.add_argument("kind", choices=["trend", "ray", "hline", "rect"])
+    dc.add_argument("kind", choices=["trend", "ray", "xline", "hline", "rect"])
     dc.add_argument("points", nargs="+")
     dc.add_argument("--color")
     dc.add_argument("--width", type=int)

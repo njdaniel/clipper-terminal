@@ -238,13 +238,13 @@ def main() -> int:
     # ---- D37 prototype: drawings belong to a symbol and show in every window on it, on any timeframe.
     @server.tool()
     def list_drawings(symbol: str) -> dict:
-        """The drawings on a symbol (trend, ray, hline, rect), each with points [{t: unix seconds, p: price}],
+        """The drawings on a symbol (trend, ray, xline, hline, rect), each with points [{t: unix seconds, p: price}],
         style and revision. Read this before changing a drawing: changes need its revision."""
         return ws_call("GET", f"/v1/workspace/drawings?symbol={symbol}")
 
     @server.tool()
     def create_drawing(symbol: str, kind: str, points: list[dict], color: str = "#2962ff", width: int = 2) -> dict:
-        """Draw on a symbol's charts. kind: trend (2 points), ray (2 points, extends past the second), hline
+        """Draw on a symbol's charts. kind: trend (2 points), ray (2 points, extends past the second), xline (2 points, extends both ways), hline
         (1 point; only its price matters) or rect (2 opposite corners). points: [{"t": unix seconds, "p": price}].
         color #rrggbb, width 1..6. Open windows on the symbol show it at once."""
         return ws_call("POST", "/v1/workspace/drawings",

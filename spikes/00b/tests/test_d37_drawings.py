@@ -78,6 +78,12 @@ for name, fn in bad.items():
     r = err(fn)
     check(f"refused: {name}", r is not None and r[0] == 400, r)
 check("refusals left no rows", len(drawings.snapshot(c, "SYNA")["drawings"]) == 1)
+x = drawings.create(c, "SYNA", "xline", P2, None, "x")
+check("xline (extended both ways) takes two points", x["kind"] == "xline" and len(x["points"]) == 2)
+try:
+    drawings.create(c, "SYNA", "xline", P2[:1], None, "x"); check("xline refuses one point", False)
+except Exception as e:
+    check("xline refuses one point", "point" in str(getattr(e, "detail", e)).lower() or "bad" in str(e).lower())
 
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

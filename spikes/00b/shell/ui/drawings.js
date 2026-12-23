@@ -6,10 +6,10 @@
 // Loaded after chart.js: it uses chart.js's top-level bindings (chart, main, bars, st, api, status, $).
 "use strict";
 const DRAW = (() => {
-  const POINTS = { trend: 2, ray: 2, hline: 1, rect: 2 };
+  const POINTS = { trend: 2, ray: 2, xline: 2, hline: 1, rect: 2 };
   const HIT_PX = 6, HANDLE_PX = 5;
   const items = new Map();          // id -> drawing from the service
-  let tool = "cursor";              // cursor | trend | ray | hline | rect
+  let tool = "cursor";              // cursor | trend | ray | xline | hline | rect
   let pending = null;               // first point of a drawing being placed: {t, p}
   let hover = null;                 // crosshair point while placing: {t, p}
   let selected = null;              // id
@@ -84,6 +84,7 @@ const DRAW = (() => {
     if (d.kind === "hline") return Math.abs(p.y - s[0].y);
     if (d.kind === "trend") return segDist(p, s[0], s[1]);
     if (d.kind === "ray") return segDist(p, s[0], rayEnd(s[0], s[1], w, h));
+    if (d.kind === "xline") return segDist(p, rayEnd(s[1], s[0], w, h), rayEnd(s[0], s[1], w, h));
     const x0 = Math.min(s[0].x, s[1].x), x1 = Math.max(s[0].x, s[1].x), y0 = Math.min(s[0].y, s[1].y), y1 = Math.max(s[0].y, s[1].y);
     if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1) return 0;
     return Math.min(segDist(p, { x: x0, y: y0 }, { x: x1, y: y0 }), segDist(p, { x: x1, y: y0 }, { x: x1, y: y1 }),
@@ -101,6 +102,9 @@ const DRAW = (() => {
     if (d.kind === "hline") { ctx.moveTo(0, s[0].y); ctx.lineTo(w, s[0].y); }
     else if (d.kind === "trend") { ctx.moveTo(s[0].x, s[0].y); ctx.lineTo(s[1].x, s[1].y); }
     else if (d.kind === "ray") { const e = rayEnd(s[0], s[1], w, h); ctx.moveTo(s[0].x, s[0].y); ctx.lineTo(e.x, e.y); }
+    else if (d.kind === "xline") {                     // through both points, out to both edges
+      const a = rayEnd(s[1], s[0], w, h), e = rayEnd(s[0], s[1], w, h); ctx.moveTo(a.x, a.y); ctx.lineTo(e.x, e.y);
+    }
     else { ctx.rect(Math.min(s[0].x, s[1].x), Math.min(s[0].y, s[1].y), Math.abs(s[1].x - s[0].x), Math.abs(s[1].y - s[0].y));
            ctx.fillStyle = d.style.color + "22"; ctx.fill(); }
     ctx.stroke();
@@ -232,7 +236,7 @@ const DRAW = (() => {
   }
   // The drawings list: the canvas is not readable by a screen reader or reachable by keyboard, so every drawing is
   // also a button here (select it and bring it into view) with its own delete button.
-  const NAMES = { trend: "Trend line", ray: "Ray", hline: "Horizontal line", rect: "Rectangle" };
+  const NAMES = { trend: "Trend line", ray: "Ray", xline: "Extended line", hline: "Horizontal line", rect: "Rectangle" };
   const when = (t) => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ");
   function describe(d) {
     const [a, b] = d.points;
@@ -371,7 +375,7 @@ const DRAW = (() => {
       if ((e.ctrlKey || e.metaKey) && k === "z" && !e.shiftKey) { e.preventDefault(); undo().catch((x) => status("undo: " + x)); }
       if ((e.ctrlKey || e.metaKey) && (k === "y" || (k === "z" && e.shiftKey))) { e.preventDefault(); redo().catch((x) => status("redo: " + x)); }
       if (e.altKey && e.key.toLowerCase() === "m") { e.preventDefault(); setMagnet(!magnet); }   // Alt+M: magnet
-      const keys = { t: "trend", r: "ray", h: "hline", g: "rect" };           // Alt+T / R / H / G pick a tool
+      const keys = { t: "trend", r: "ray", e: "xline", h: "hline", g: "rect" };   // Alt+T / R / E / H / G pick a tool
       if (e.altKey && keys[e.key.toLowerCase()]) { e.preventDefault(); setTool(keys[e.key.toLowerCase()]); }
     }, true);
     setTool("cursor");
