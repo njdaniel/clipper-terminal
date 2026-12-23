@@ -32,6 +32,16 @@ const REPLAY = (() => {
   };
   // Every step and every played frame runs one at a time: two quick clicks on Step bar must not close one bar twice.
   const serial = (fn) => (R.chain = R.chain.then(fn, fn));
+  // A request that fails (the service or the dev proxy busy) is tried twice more before replay pauses; nothing in
+  // the replay state changes until a request has succeeded, so a later Play or step carries on from the same place.
+  async function retrying(f, gen) {
+    for (let attempt = 0; ; attempt++) {
+      try { return await f(); } catch (e) {
+        if (attempt >= 2 || gen !== R.gen || String(e).includes("licence")) throw e;
+        await new Promise((res) => setTimeout(res, 300 * (attempt + 1)));
+      }
+    }
+  }
   const secs = () => TF_SECONDS[st.timeframe] || 60;
   const freshStats = () => ({ ticks: 0, consumed: 0, batches: 0, fetch_ms: [], closed: 0, verified: 0, mismatches: [], delta_verified: 0,
                               delta_mismatches: [], cvd_verified: 0, cvd_mismatches: [], unverified_ha: 0, skipped_gaps: 0,
@@ -50,8 +60,8 @@ const REPLAY = (() => {
     R.fetching = (async () => {
       const end = R.fetchT + Math.min(7 * 86400, Math.max(3600, 50 * secs()));
       const t0 = performance.now();
-      const r = await api(`/v1/replay/ticks?symbol=${encodeURIComponent(R.sym)}&timeframe=${encodeURIComponent(R.tf)}` +
-                          `&start=${R.fetchT}&end=${end}&limit=${BATCH}` + (R.cursor ? `&cursor=${encodeURIComponent(R.cursor)}` : ""));
+      const r = await retrying(() => api(`/v1/replay/ticks?symbol=${encodeURIComponent(R.sym)}&timeframe=${encodeURIComponent(R.tf)}` +
+                          `&start=${R.fetchT}&end=${end}&limit=${BATCH}` + (R.cursor ? `&cursor=${encodeURIComponent(R.cursor)}` : "")), gen);
       if (gen !== R.gen) return;
       R.stats.batches++; R.stats.fetch_ms.push(Math.round(performance.now() - t0));
       if (r.available === false) { R.done = true; R.through = Infinity; status(`replay: ${r.reason}`); return; }
@@ -174,9 +184,8 @@ const REPLAY = (() => {
   async function closeTo(n) {
     const old = R.pendFrom ?? R.cur, k = n - old, gen = R.gen;
     if (k <= 0) return;
-    const fbs = R.pend;
-    if (R.fb && R.fb.i < n) { fbs.set(R.fb.i, R.fb); R.fb = null; }
-    R.pend = new Map(); R.pendFrom = null;
+    const fbs = new Map(R.pend);                       // committed only once the requests succeed
+    if (R.fb && R.fb.i < n) fbs.set(R.fb.i, R.fb);
     // the bars closed here must have ended by the clock (intraday: start + timeframe; daily bars close on a later
     // bar's trade); must stay 0 (browser check)
     const lastStart = R.barT.has(n - 1) ? R.barT.get(n - 1).t : fbs.has(n - 1) ? fbs.get(n - 1).t : null;
@@ -189,9 +198,11 @@ const REPLAY = (() => {
     try {
       const q = `symbol=${encodeURIComponent(R.sym)}&timeframe=${encodeURIComponent(R.tf)}&count=${k}&end=${n}`;
       const spec = [...st.inds].join(",");
-      const [b, ind] = await Promise.all([api(`/v1/bars?${q}${st.ctype === "ha" ? "&transform=heikin_ashi" : ""}`),
-                                          spec ? api(`/v1/indicators?${q}&spec=${encodeURIComponent(spec)}`) : null]);
+      const [b, ind] = await retrying(() => Promise.all([api(`/v1/bars?${q}${st.ctype === "ha" ? "&transform=heikin_ashi" : ""}`),
+                                          spec ? api(`/v1/indicators?${q}&spec=${encodeURIComponent(spec)}`) : null]), gen);
       if (gen !== R.gen) return;
+      R.pend = new Map(); R.pendFrom = null;
+      if (R.fb && R.fb.i < n) R.fb = null;
       const skip = Math.max(0, old - b.start_index);     // past the series' end the service clamps `end`: drop repeats
       if (skip) {
         for (const key of ["t", "o", "h", "l", "c", "v"]) b[key] = b[key].slice(skip);
@@ -501,7 +512,8 @@ const REPLAY = (() => {
              slot: R.slot, buffered: R.buf.length - R.bi, done: R.done, stats: R.stats,
              fb: f && { i: f.i, t: f.t, o: f.o, h: f.h, l: f.l, c: f.c, v: r8(f.vi / R.scale), delta: fbDelta(f), n: f.n } };
   }
-  async function audit() {                             // every closed bar on the page against the service (end = cur)
+  const audit = () => serial(audit_);                  // between steps and frames, never inside a close
+  async function audit_() {                            // every closed bar on the page against the service (end = cur)
     const n = local(), q = `symbol=${encodeURIComponent(st.symbol)}&timeframe=${encodeURIComponent(st.timeframe)}&count=${n}&end=${R.cur}`;
     const b = await api(`/v1/bars?${q}${st.ctype === "ha" ? "&transform=heikin_ashi" : ""}`);
     const spec = [...st.inds].join(",");
@@ -516,7 +528,7 @@ const REPLAY = (() => {
              end_index: b.end_index, last_t: b.t[n - 1] };
   }
   return Object.freeze({ init, toggle, startAt, exit, stepBar, stepTick, setPlaying, speedBy, beforeLoad, afterLoad, patchInd,
-                         state, audit, on: () => R.on, clock: () => R.clock,
+                         state, audit, on: () => R.on, clock: () => R.clock, idle: () => serial(() => {}),
                          setSpeed: (s) => { R.speed = s; $("rpspeed").value = String(s); } });
 })();
 REPLAY.init();

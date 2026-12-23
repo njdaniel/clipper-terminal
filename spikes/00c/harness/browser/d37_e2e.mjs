@@ -1154,7 +1154,7 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
         s.on && s.cur === full.end - 5000 + 1001 && trunc.end === s.cur && trunc.ind === s.cur && trunc.indn === trunc.n
         && trunc.last < s.clock && trunc.libLast, JSON.stringify({ s, trunc, full }));
   // one tick batch: a forming bar appears, built from its first trade(s)
-  await p.click("#rptick"); await p.waitForTimeout(300);
+  await p.click("#rptick"); await p.evaluate(() => REPLAY.idle());
   s = await rs(p);
   const fb1 = await p.evaluate(() => ({ n: bars.t.length, o: bars.o.at(-1), c: bars.c.at(-1), t: bars.t.at(-1), lib: main.data().at(-1),
                                         legend: $("legend").textContent, d: indData.indicators.find((x) => x.kind === "vdelta").lines.delta.at(-1),
@@ -1163,14 +1163,13 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
         s.fb && s.fb.n >= 1 && fb1.n === trunc.n + 1 && fb1.o === s.fb.o && fb1.c === s.fb.c && fb1.lib.time === fb1.t
         && fb1.lib.close === s.fb.c && fb1.d === s.fb.delta && fb1.ema === null && s.clock >= fb1.t, JSON.stringify({ s, fb1 }));
   for (let i = 0; i < 4; i++) await p.click("#rptick");
-  await p.waitForTimeout(400);
+  await p.evaluate(() => REPLAY.idle());
   const s5 = await rs(p);
   check("F2: tick batches accumulate in the forming bar (or close it)", s5.fb && (s5.fb.n > s.fb.n || s5.cur > s.cur), JSON.stringify(s5.fb));
   // step bars (five quick clicks): each close is checked against the service's bar, vdelta and CVD
   const cur5 = s5.cur;
   for (let i = 0; i < 5; i++) await p.click("#rpbar");
-  await p.waitForFunction((c) => REPLAY.state().cur === c + 5, cur5, { timeout: 10000 }).catch(() => {});
-  await p.waitForTimeout(300);
+  await p.evaluate(() => REPLAY.idle());
   s = await rs(p);
   check("F2: step one bar x5: five bars closed, each equal to the service's (OHLCV, delta, CVD)", s.cur === cur5 + 5
         && s.stats.verified >= 5 && s.stats.mismatches.length === 0 && s.stats.delta_verified >= 5 && s.stats.delta_mismatches.length === 0
@@ -1185,6 +1184,7 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
   await p.waitForTimeout(3000);
   await p.click("#rpplay");
   const el = (Date.now() - w0) / 1000;
+  await p.evaluate(() => REPLAY.idle());               // a close in flight lands
   s = await rs(p);
   check("F2: 100x: the clock ran about 100 replay seconds a second, bars closed on the way, all equal to the service's",
         !s.playing && s.clock - c0 > 150 && s.clock - c0 < 100 * el + 5 && s.stats.mismatches.length === 0
@@ -1196,7 +1196,7 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
   await p.waitForTimeout(3000);
   await p.click("#rpplay");
   const mx = (Date.now() - m0) / 1000;
-  await p.waitForTimeout(500);                         // a close in flight lands
+  await p.evaluate(() => REPLAY.idle());
   s = await rs(p);
   const maxRate = { bars_per_s: +((s.stats.closed - k0) / mx).toFixed(1), trades_per_s: Math.round((s.stats.consumed - t0n) / mx) };
   console.log("F2 max speed (SYNA 1m, headless, host load in the report):", JSON.stringify(maxRate));
@@ -1230,9 +1230,9 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
   check("F2: keyboard: arrows to a bar, Alt+K starts replay after it", s.on && s.cur === full.end - 5000 + kb + 1, JSON.stringify({ kb, cur: s.cur }));
   await p.selectOption("#rpspeed", "1");
   await p.focus("#chart");
-  await p.keyboard.press(","); await p.waitForTimeout(150);
+  await p.keyboard.press(","); await p.evaluate(() => REPLAY.idle());
   const kt = await rs(p);
-  await p.keyboard.press("."); await p.waitForTimeout(300);
+  await p.keyboard.press("."); await p.evaluate(() => REPLAY.idle());
   const kbar = await rs(p);
   await p.keyboard.press("+"); await p.keyboard.press("+");
   const sp = (await rs(p)).speed;
@@ -1256,7 +1256,7 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
   await z.evaluate(() => REPLAY.startAt(900));
   await waitStatus(z, /replay from/);
   for (let i = 0; i < 3; i++) await z.click("#rptick");
-  await z.click("#rpbar"); await z.click("#rptick"); await z.waitForTimeout(500);
+  await z.click("#rpbar"); await z.click("#rptick"); await z.evaluate(() => REPLAY.idle());
   const zz = await z.evaluate(() => ({ t: bars.t.at(-1), v: vt.at(-1), lib: main.data().at(-1).time, off: TZ.offsetAt("America/New_York", bars.t.at(-1)),
                                        clock: $("rpclock").textContent, st: REPLAY.state(), back: U(vt.at(-1)) }));
   check("D6+F2: New York: the forming bar goes to the library in view time (UTC + offset) and maps back; clock in EST",
@@ -1278,7 +1278,7 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
   await d.waitForTimeout(400);
   await d.click("#rpbar"); await d.click("#rpbar");
   for (let i = 0; i < 4; i++) await d.click("#rptick");
-  await d.waitForTimeout(600);
+  await d.evaluate(() => REPLAY.idle()); await d.waitForTimeout(300);   // and the throttled zoomed-out redraw
   const dd = await d.evaluate(() => {
     const k = thinLevel, n = bars.t.length, data = main.data(), at = new Map(data.map((x) => [x.time, x]));
     const s0 = Math.floor((n - 1) / k) * k, x = at.get(vt[s0]);
@@ -1305,6 +1305,7 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
   await u.waitForFunction(() => REPLAY.state().cur >= REPLAY.state().stats.closed + 0 && REPLAY.state().stats.skipped_gaps >= 1 && REPLAY.state().stats.closed >= 6,
                           null, { timeout: 30000 }).catch(() => {});
   await u.click("#rpplay");
+  await u.evaluate(() => REPLAY.idle());
   const uu = await u.evaluate(() => ({ st: REPLAY.state(), brk: bars.sessions.breaks.length, gap: bars.t.at(-1) - bars.t[bars.t.length - 2] }));
   const ua = await u.evaluate(() => REPLAY.audit());
   check("F2: SYNU: the overnight close is skipped at 100x; a session break on the new session's bar; CVD resets as the service's",
@@ -1321,7 +1322,7 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
   await h.evaluate(() => REPLAY.startAt(1500));
   await waitStatus(h, /replay from/);
   for (let i = 0; i < 3; i++) await h.click("#rpbar");
-  await h.waitForTimeout(500);
+  await h.evaluate(() => REPLAY.idle());
   const hs = await h.evaluate(async () => ({ st: REPLAY.state(), au: await REPLAY.audit(), tr: tradeData && tradeData.end_index,
                                              lastTrade: tradeData && tradeData.trades.length ? tradeData.trades.at(-1).time : null, t0: bars.t[0] }));
   check("F2: Heikin Ashi in replay: closed HA bars equal the service's; trade markers end before the clock",
