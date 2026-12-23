@@ -380,6 +380,7 @@ function drawIndicators() {
   }
   layoutPanes();
   applyScaleMode();
+  A11Y.later();                                        // D7: description and table follow
 }
 // The price pane's scale mode: the menu's choice, or percent while compare lines are shown. Indicator panes stay
 // linear: new panes take the price pane's right-scale options, so a pane made while percent or log was on kept it
@@ -491,7 +492,7 @@ function syncTradeList() {
       const r = chart.timeScale().getVisibleLogicalRange(), half = r ? (r.to - r.from) / 2 : 50;
       chart.timeScale().setVisibleLogicalRange({ from: j - half, to: j + half });
       chart.setCrosshairPosition(bars.c[j], vt[j], main);
-      const a = $("announce"); if (a) a.textContent = b.textContent;
+      A11Y.say(b.textContent);
     });
     li.append(b); list.append(li);
   }
@@ -596,6 +597,7 @@ async function drawCompare() {
     cmpSeries.push(x);
   }
   cmpAnchor();
+  A11Y.later();                                        // D7
   if (missing.length) status(`no bars in common with ${st.symbol}: ${missing.join(", ")}`);
 }
 function syncCompareList() {
@@ -777,20 +779,14 @@ setInterval(updateCountdown, 1000);
 // Draft issue D7 (part): the chart from the keyboard. With the chart focused, arrows step a crosshair bar by bar
 // (Shift: ten), Home/End jump to the first/last bar on screen, Escape stops; the bar's values are read out through
 // a polite live region (the visual legend stays aria-live off so pointer moves are not read).
-let kbIndex = null, announceTimer = null;
+let kbIndex = null;
 function barText(i) {
   const z = viewZone(), d = (TF_SECONDS[st.timeframe] || 0) >= 86400 ? TZ.wall("UTC", bars.t[i]).slice(0, 10)
     : `${TZ.wall(z, bars.t[i])} ${TZ.abbr(z, bars.t[i])}`;                   // D6: in the chart's zone
   const prev = i > 0 ? bars.c[i - 1] : bars.o[i], pct = (100 * (bars.c[i] - prev)) / prev;
   const parts = [`${st.symbol} ${st.timeframe}, ${d}: open ${fmt(bars.o[i])}, high ${fmt(bars.h[i])}, low ${fmt(bars.l[i])}, ` +
                  `close ${fmt(bars.c[i])}, ${pct >= 0 ? "up" : "down"} ${Math.abs(pct).toFixed(2)} percent, volume ${fmtVol(bars.v[i])}`];
-  for (const s of indSeries) {
-    if (s.line === "hist") continue;
-    if (s.id === "equity") { const e = equityAt(bars.t[i]); if (e !== null) parts.push(`closed equity ${fmt(e)}`); continue; }
-    const iv = indData && indData.indicators.find((x) => x.id === s.id);
-    const v = iv ? iv.lines[s.line][i] : null;
-    if (v !== null && v !== undefined) parts.push(`${s.id.replace(/:/g, " ")}${s.line !== s.kind ? " " + s.line : ""} ${fmt(v)}`);
-  }
+  for (const [label, v] of A11Y.values(i)) parts.push(`${label} ${v}`);
   return parts.join("; ") + ".";
 }
 function kbMove(i) {
@@ -803,8 +799,7 @@ function kbMove(i) {
   }
   chart.setCrosshairPosition(bars.c[kbIndex], vt[kbIndex], main);
   updateLegend({ time: vt[kbIndex] });
-  clearTimeout(announceTimer);
-  announceTimer = setTimeout(() => { $("announce").textContent = barText(kbIndex); }, 150);
+  A11Y.say(() => (kbIndex === null ? null : barText(kbIndex)));      // D7: throttled, read when the keys settle
 }
 function kbStop() { kbIndex = null; chart.clearCrosshairPosition(); updateLegend(null); }
 $("chart").addEventListener("keydown", (e) => {
@@ -817,10 +812,143 @@ $("chart").addEventListener("keydown", (e) => {
   else if (e.key === "Home" && vr) kbMove(Math.ceil(vr.from));
   else if (e.key === "End" && vr) kbMove(Math.floor(vr.to));
   else if (e.key === "Escape" && kbIndex !== null) { kbStop(); e.stopPropagation(); }
+  else if ((e.key === "+" || e.key === "=" || e.key === "-") && vr) A11Y.zoom(vr, e.key === "-" ? 1.25 : 0.8);
+  else if ((e.key === "PageUp" || e.key === "PageDown") && vr) A11Y.scroll(vr, e.key === "PageUp" ? -0.5 : 0.5);
   else return;
   e.preventDefault();
 });
 $("chart").addEventListener("blur", () => { if (kbIndex !== null) kbStop(); });
+
+// Draft issue D7: a chart accessibility layer, in the spirit of the Lightweight Charts accessibility plugin (not
+// vendored: it is a separate npm package, and this page needs the D6 zone and the D2 merged candles handled).
+// - #chartdesc (the chart's aria-describedby, read when it takes focus): symbol, timeframe, chart type, zone, the
+//   bars on screen and their range, the last close on screen and its change, high and low, indicators, compare.
+// - #chartdata: the bars on screen as a table (Tab from the chart; hidden visually until it has focus). Up to
+//   ROWS bars one row each; more are grouped into ROWS rows of consecutive real bars (first open, highest high,
+//   lowest low, last close, total volume, indicators at the group's last bar). Both read `bars`, the service's
+//   bars, never main.data() (merged per bucket when zoomed out), and give times in the chart's zone.
+// - say(): the one writer of the polite #announce region. A message is written once input pauses (150 ms), and
+//   at most once a second while it does not, so held arrow keys, zoom keys and range changes cannot flood it.
+//   Pointer pans and zooms update the description and the table (after 400 ms quiet) but announce nothing.
+const A11Y = (() => {
+  const ROWS = 100, QUIET = 150, GAP = 1000, SETTLE = 400;
+  const SPOKEN = { ema: "EMA", sma: "SMA", wma: "WMA", bb: "Bollinger", rsi: "RSI", macd: "MACD", atr: "ATR", rmi: "RMI",
+                   vwap: "VWAP", vdelta: "volume delta", vdelta_est: "volume delta estimate", cvd: "cumulative delta",
+                   cvd_est: "cumulative delta estimate", stoch: "stochastic", vma: "volume MA" };
+  const CTYPES = { candles: "candles", hollow: "hollow candles", ha: "Heikin Ashi candles", bars: "OHLC bars", line: "line", area: "area" };
+  const TFS = { "1m": "1 minute", "5m": "5 minute", "15m": "15 minute", "1h": "1 hour", "1d": "daily" };
+  let pend = null, quietT = 0, gapT = 0, lastSaid = -Infinity, settleT = 0, key = "";
+  const stats = { said: 0, built: 0 };
+  function flush() {
+    clearTimeout(quietT); clearTimeout(gapT); quietT = gapT = 0;
+    const f = pend; pend = null; if (!f) return;
+    const text = typeof f === "function" ? f() : f;
+    if (!text) return;
+    $("announce").textContent = text; lastSaid = performance.now(); stats.said++;
+  }
+  function say(text) {                     // text, or a function giving it when it is read (the latest state)
+    pend = text;
+    clearTimeout(quietT); quietT = setTimeout(flush, QUIET);
+    if (!gapT) gapT = setTimeout(flush, Math.max(QUIET, GAP - (performance.now() - lastSaid)));
+  }
+  const daily = () => (TF_SECONDS[st.timeframe] || 0) >= 86400;
+  const when = (t) => (daily() ? TZ.wall("UTC", t).slice(0, 10) : TZ.wall(viewZone(), t));
+  const zoneText = () => (daily() ? "dated by day" : `times in ${TZ.isUtc(viewZone()) ? "UTC" : TZ.resolve(tzName).replace(/_/g, " ")}` +
+                          (bars && bars.t.length && !TZ.isUtc(viewZone()) ? ` (${TZ.abbr(tzName, bars.t[bars.t.length - 1])})` : ""));
+  function label(s) {
+    if (s.id === "equity") return "closed equity";
+    const [kind, ...params] = s.id.split(":");
+    return `${SPOKEN[kind] || kind.toUpperCase()}${params.length ? " " + params.join(", ") : ""}${s.line !== s.kind && s.line !== kind ? " " + s.line : ""}`;
+  }
+  function values(i) {                     // [label, formatted value] for every indicator line and compared symbol at bar i
+    const out = [];
+    for (const s of indSeries) {
+      let v = null;
+      if (s.id === "equity") v = equityAt(bars.t[i]);
+      else { const iv = indData && indData.indicators.find((x) => x.id === s.id); v = iv && iv.lines[s.line] ? iv.lines[s.line][i] : null; }
+      if (v !== null && v !== undefined) out.push([label(s), fmt(v)]);
+    }
+    for (const x of cmpSeries) {
+      const j = firstAtOrAfter(x.full, bars.t[i]);
+      if (j < x.full.length && x.full[j].time === bars.t[i]) out.push([x.sym, fmt(x.full[j].value)]);
+    }
+    return out;
+  }
+  function onScreen() {
+    const n = bars ? bars.t.length : 0, r = n ? chart.timeScale().getVisibleLogicalRange() : null;
+    if (!r) return null;
+    const a = Math.max(0, Math.ceil(r.from)), b = Math.min(n - 1, Math.floor(r.to));
+    return a <= b ? [a, b] : null;
+  }
+  function rangeText(a, b) { return `${b - a + 1} bars on screen, from ${when(bars.t[a])} to ${when(bars.t[b])}`; }
+  function describe() {
+    const v = onScreen();
+    if (!v) return `${st.symbol} ${TFS[st.timeframe] || st.timeframe} chart, no bars on screen.`;
+    const [a, b] = v;
+    let hi = -Infinity, lo = Infinity;
+    for (let i = a; i <= b; i++) { if (bars.h[i] > hi) hi = bars.h[i]; if (bars.l[i] < lo) lo = bars.l[i]; }
+    const pct = (100 * (bars.c[b] - bars.o[a])) / bars.o[a];
+    const inds = [...new Set(indSeries.map((s) => label({ ...s, line: s.kind })))];
+    return `${st.symbol} ${TFS[st.timeframe] || st.timeframe} ${CTYPES[st.ctype] || st.ctype} chart, ${zoneText()}. ` +
+      `${rangeText(a, b)}. Last close on screen ${fmt(bars.c[b])}, ${pct >= 0 ? "up" : "down"} ${Math.abs(pct).toFixed(2)} percent ` +
+      `from the first open on screen; high ${fmt(hi)}, low ${fmt(lo)}.` +
+      (inds.length ? ` Indicators: ${inds.join(", ")}.` : "") +
+      (cmpSeries.length ? ` Compared with ${cmpSeries.map((x) => x.sym).join(", ")}.` : "");
+  }
+  const cell = (tag, text, scope) => { const c = document.createElement(tag); c.textContent = text; if (scope) c.scope = scope; return c; };
+  function table() {
+    const v = onScreen(), head = $("bartable").tHead, body = $("bartable").tBodies[0];
+    const k = v ? Math.ceil((v[1] - v[0] + 1) / ROWS) : 1;
+    const cols = v ? values(v[1]).map(([l]) => l) : [];
+    $("bartablecap").textContent = !v ? "No bars on screen" : `${st.symbol} ${st.timeframe}, ${rangeText(v[0], v[1])}, ${zoneText()}.` +
+      (k > 1 ? ` One row per ${k} bars: first open, highest high, lowest low, last close, total volume; indicators at the last bar of the row.` : "");
+    const hr = document.createElement("tr");
+    for (const h of [k > 1 ? "Bars" : "Time", "Open", "High", "Low", "Close", "Change %", "Volume", ...cols]) hr.append(cell("th", h, "col"));
+    head.replaceChildren(hr);
+    const rows = [];
+    if (v) for (let s = v[0]; s <= v[1]; s += k) {
+      const e = Math.min(v[1], s + k - 1);
+      let h = -Infinity, l = Infinity, vol = 0;
+      for (let i = s; i <= e; i++) { if (bars.h[i] > h) h = bars.h[i]; if (bars.l[i] < l) l = bars.l[i]; vol += bars.v[i]; }
+      const prev = s > 0 ? bars.c[s - 1] : bars.o[s], pct = (100 * (bars.c[e] - prev)) / prev;
+      const tr = document.createElement("tr");
+      tr.append(cell("th", s === e ? when(bars.t[s]) : `${when(bars.t[s])} to ${when(bars.t[e])}`, "row"));
+      for (const x of [fmt(bars.o[s]), fmt(h), fmt(l), fmt(bars.c[e]), `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}`, fmtVol(vol)]) tr.append(cell("td", x));
+      const iv = new Map(values(e));
+      for (const c of cols) tr.append(cell("td", iv.get(c) ?? "–"));
+      rows.push(tr);
+    }
+    body.replaceChildren(...rows);
+    stats.built++;
+  }
+  function refresh() {                     // now: the description and, if what is on screen changed, the table
+    clearTimeout(settleT); settleT = 0;
+    if (!bars) return;
+    const v = onScreen();
+    $("charttitle").textContent = `${st.symbol} ${st.timeframe} chart`;
+    $("chartdesc").textContent = describe();
+    const k = JSON.stringify([v, st.symbol, st.timeframe, tzName, indSeries.length, cmpSeries.length, indData && indData.t.length, bars.t.length]);
+    if (k !== key || !$("bartable").tBodies[0].rows.length) { key = k; table(); }
+  }
+  const later = () => { clearTimeout(settleT); settleT = setTimeout(refresh, SETTLE); };
+  chart.timeScale().subscribeVisibleLogicalRangeChange(later);
+  // keyboard zoom (about the right edge, like the wheel with the chart scrolled to the end) and scroll, read out
+  function zoom(vr, f) {
+    const w = Math.max(5, (vr.to - vr.from) * f);
+    chart.timeScale().setVisibleLogicalRange({ from: vr.to - w, to: vr.to });
+    sayRange();
+  }
+  function scroll(vr, f) {
+    const d = (vr.to - vr.from) * f;
+    chart.timeScale().setVisibleLogicalRange({ from: vr.from + d, to: vr.to + d });
+    sayRange();
+  }
+  function sayRange() { say(() => { refresh(); const v = onScreen(); return v ? rangeText(v[0], v[1]) + "." : "No bars on screen."; }); }
+  $("chartdata").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); $("chart").focus(); } });
+  // the library's own table and canvases say nothing to assistive technology: hide them, the layer above speaks
+  const lib = $("chart").querySelector(".tv-lightweight-charts"); if (lib) lib.setAttribute("aria-hidden", "true");
+  return Object.freeze({ say, values, describe, refresh, later, zoom, scroll, sayRange, stats, ROWS });
+})();
 
 function bisect(ts, t) {
   let lo = 0, hi = ts.length - 1;
@@ -1024,6 +1152,8 @@ const TF_KEYS = { "1": "1m", "1m": "1m", "5": "5m", "5m": "5m", "15": "15m", "15
 let typed = "";
 function prompt(text) { const p = $("tfprompt"); p.hidden = !text; p.textContent = text; }
 document.addEventListener("keydown", (e) => {
+  const menu = e.key === "Escape" && e.target.closest && e.target.closest("details[open]");
+  if (menu) { menu.open = false; menu.querySelector("summary").focus(); e.preventDefault(); return; }   // D7
   if (e.target.closest("select, input, summary") && e.key !== "Escape") return;
   if (e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); screenshot(); return; }
   if (e.altKey && e.key.toLowerCase() === "b") { e.preventDefault(); SESS.set(!SESS.on()); return; }
@@ -1368,10 +1498,12 @@ async function main_() {
   });
   $("scale").addEventListener("change", applyScaleMode);
   $("auto").addEventListener("click", () => setAuto($("auto").getAttribute("aria-pressed") !== "true"));
-  for (const b of $("ranges").children) b.addEventListener("click", () => showDays(+b.dataset.days));
-  $("goto").addEventListener("change", () => gotoDate($("goto").value));
+  for (const b of $("ranges").children) b.addEventListener("click", () => { showDays(+b.dataset.days); A11Y.sayRange(); });
+  $("goto").addEventListener("change", () => { gotoDate($("goto").value); A11Y.sayRange(); });
   $("shot").addEventListener("click", screenshot);
   document.addEventListener("click", (e) => { if (!e.target.closest("#indmenu")) $("indmenu").open = false; });
+  for (const d of document.querySelectorAll("#bar details"))     // D7: one menu open at a time, so none covers another
+    d.addEventListener("toggle", () => { if (d.open) for (const o of document.querySelectorAll("#bar details[open]")) if (o !== d) o.open = false; });
   $("detach").addEventListener("click", () =>
     inv("detach_chart", { symbol: st.symbol, timeframe: st.timeframe }).catch((e) => status("detach: " + e)));
   async function runBench(seconds, visible, trigger) {

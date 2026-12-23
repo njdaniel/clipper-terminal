@@ -5,7 +5,7 @@
 <script src="drawings.js" defer></script>
 <script src="chart.js" defer></script></head>
 <body>
-<header id="bar" role="toolbar" aria-label="Chart controls">
+<header id="bar" aria-label="Chart controls">
   <select id="symbol" aria-label="Symbol" title="Symbol"></select>
   <input id="symsearch" list="symresults" placeholder="Search" aria-label="Search symbols" title="Search symbols (Enter opens the first match; /)" autocomplete="off" size="10">
   <datalist id="symresults"></datalist>
@@ -106,10 +106,15 @@
   <span id="fps" aria-live="off">– FPS</span>
   <span class="badge" id="databadge" title="Proof 0C prototype: synthetic data only (D25)">SYNTHETIC</span>
 </header>
-<main id="chart" tabindex="0" aria-label="Price chart" aria-describedby="charthelp">
+<main id="chart" tabindex="0" aria-label="Price chart" aria-describedby="chartdesc charthelp">
+  <h1 id="charttitle" class="sr-only">Chart</h1>
   <div id="legend" aria-live="off"></div>
-  <p id="charthelp" class="sr-only">Arrow keys step through the bars, Shift with an arrow by ten, Home and End jump to the first and last bar on screen, Escape stops. Each bar is read out.</p>
+  <p id="chartdesc" class="sr-only"></p>
+  <p id="charthelp" class="sr-only">Arrow keys step through the bars, Shift with an arrow by ten, Home and End jump to the first and last bar on screen, Escape stops. Each bar is read out. Plus and minus zoom, Page Up and Page Down scroll. Tab moves to a table of the bars on screen.</p>
   <div id="announce" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="chartdata" tabindex="0" role="region" aria-labelledby="bartablecap">
+    <table id="bartable"><caption id="bartablecap">Bars on screen</caption><thead></thead><tbody></tbody></table>
+  </div>
   <div id="tfprompt" hidden></div>
 </main>
 <footer><span id="status" role="status"></span><span id="summary"></span>

@@ -1,6 +1,6 @@
 /* D6 (part): themes. Dark is the default; light is a per-browser preference (Theme button, Alt+L). */
 :root { --bg: #0f1117; --fg: #d1d4dc; --panel: #161a23; --line: #2a2e39; --ctl: #1e222d; --ctl-border: #363a45;
-        --muted: #9598a1; --muted2: #787b86; --faint: #6a6d78; --strong: #fff; --warn: #f0b90b; --scheme: dark; }
+        --muted: #9598a1; --muted2: #868993; --faint: #6a6d78; --strong: #fff; --warn: #f0b90b; --scheme: dark; }
 :root[data-theme="light"] { --bg: #ffffff; --fg: #131722; --panel: #f8f9fd; --line: #e0e3eb; --ctl: #ffffff;
         --ctl-border: #c9ccd6; --muted: #5d606b; --muted2: #6a6d78; --faint: #787b86; --strong: #131722; --warn: #9a6700;
         --scheme: light; }
@@ -11,21 +11,21 @@ body { display: flex; flex-direction: column; }
 #bar select, #bar button, #bar input, #bar summary { background: var(--ctl); color: var(--fg); border: 1px solid var(--ctl-border);
        border-radius: 3px; padding: 3px 7px; font: inherit; color-scheme: var(--scheme); }
 #bar button:hover, #bar summary:hover { background: var(--line); }
-#bar :focus-visible { outline: 2px solid #2962ff; outline-offset: 1px; }
+#bar :focus-visible, #bar input:focus, #bar input:focus-within { outline: 2px solid #2962ff; outline-offset: 1px; }   /* D7: date inputs focus inside */
 #bar button:disabled { opacity: 0.5; }
 #bar button[aria-pressed="true"] { border-color: #2962ff; color: var(--strong); }
 .seg { display: flex; }
 .seg button { border-radius: 0 !important; margin-left: -1px; }
 .seg button:first-child { border-radius: 3px 0 0 3px !important; }
 .seg button:last-child { border-radius: 0 3px 3px 0 !important; }
-.seg button.on { background: #2962ff !important; border-color: #2962ff !important; color: #fff; }
+.seg button.on { background: #2962ff !important; border-color: #2962ff !important; color: #fff !important; }
 details { position: relative; }
 summary { list-style: none; cursor: pointer; }
 summary::after { content: " ▾"; color: var(--muted); }
-#inds { position: absolute; z-index: 10; top: 30px; left: 0; display: grid; gap: 4px; min-width: 15em; margin: 0;
-        padding: 8px 10px; background: var(--ctl); border: 1px solid var(--ctl-border); border-radius: 4px;
+#inds { position: absolute; z-index: 10; top: 30px; left: -2px; display: grid; gap: 4px; min-width: 15em; margin: 0;
+        padding: 12px 10px 8px; background: var(--ctl); border: 1px solid var(--ctl-border); border-radius: 4px;
         box-shadow: 0 6px 18px #0008; }
-#inds label { display: flex; gap: 6px; align-items: center; white-space: nowrap; cursor: pointer; }
+#inds label { display: flex; gap: 6px; align-items: center; white-space: nowrap; cursor: pointer; min-height: 24px; }
 #inds .sep { border-top: 1px solid var(--ctl-border); padding-top: 6px; margin-top: 2px; }
 .spacer { flex: 1; }
 #fps { font-variant-numeric: tabular-nums; min-width: 5em; color: var(--muted); }
@@ -39,10 +39,11 @@ header { position: relative; z-index: 30; }   /* menus that hang over the chart 
 #legend .k { color: var(--muted2); margin: 0 4px 0 10px; }
 #legend br + .k { margin-left: 0; }
 #legend .up { color: #26a69a; } #legend .down { color: #ef5350; }
+:root[data-theme="light"] #legend .up { color: #00796b; } :root[data-theme="light"] #legend .down { color: #c62828; }   /* D7: 4.5:1 on white */
 #legend .ind { color: var(--muted); }
 #tfprompt { position: absolute; z-index: 6; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 10px 18px;
             background: var(--ctl); border: 1px solid #2962ff; border-radius: 6px; font-size: 20px; color: var(--strong); }
-footer { display: flex; gap: 14px; padding: 3px 10px; color: var(--faint); font-size: 11px; border-top: 1px solid var(--line); }
+footer { display: flex; gap: 14px; padding: 3px 10px; color: var(--muted); font-size: 11px; border-top: 1px solid var(--line); }
 #status { color: var(--muted); }
 #summary { color: var(--muted); }
 footer .credit { margin-left: auto; }
@@ -83,3 +84,13 @@ footer .credit { margin-left: auto; }
   border: 1px solid var(--line); padding: 6px 8px; border-radius: 4px; display: flex; gap: 6px; align-items: center; }
 #notebox[hidden] { display: none; }
 #notebox input { width: 160px; }
+
+/* D7: the chart as a table (#chartdata): kept for screen readers, shown over the chart only while it has focus */
+#chartdata { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#chartdata:focus-within { z-index: 40; clip: auto; width: auto; height: auto; top: 40px; left: 8px; right: 80px;
+  max-height: 60%; overflow: auto; white-space: normal; background: var(--panel); color: var(--fg);
+  border: 1px solid var(--ctl-border); border-radius: 4px; outline: 2px solid #2962ff; }
+#bartable { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+#bartable caption { text-align: left; padding: 6px 8px; color: var(--fg); }
+#bartable th, #bartable td { padding: 2px 8px; text-align: right; border-top: 1px solid var(--line); white-space: nowrap; }
+#bartable th[scope="row"], #bartable thead th:first-child { text-align: left; }
