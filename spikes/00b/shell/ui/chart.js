@@ -6,7 +6,7 @@
 // range presets, go-to date, crosshair legend, trade markers, keyboard timeframe entry, screenshot.
 "use strict";
 const LWC = window.LightweightCharts;
-const inv = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args || {});
+const inv = (cmd, args) => GRID.tauri().invoke(cmd, args || {});   // E3: a grid cell uses its window's (grid.js)
 const q = new URLSearchParams(location.search);
 const chartId = q.get("chart");            // null in the main window
 const $ = (id) => document.getElementById(id);
@@ -39,7 +39,7 @@ async function api(path, body, okStatuses, signal) {
     return okStatuses ? { status: x.status, body: j } : j;
   }
 }
-const report = (payload) => inv("chart_report", { payload: { chart: chartId, at: Date.now(), ...payload } })
+const report = (payload) => inv("chart_report", { payload: { chart: GRID.cell || chartId, at: Date.now(), ...payload } })
   .catch((e) => console.warn("chart_report failed", e));
 
 // ---------------------------------------------------------------- state
@@ -869,8 +869,9 @@ async function load() {
   loadedBars = b.t.length;
   updateLegend(null);
   status(`${b.t.length} bars in ${(t2 - t0).toFixed(0)} ms`);
+  GRID.stateChanged(cid, { symbol: st.symbol, timeframe: st.timeframe });   // E3: a cell's title in its window
   if (typeof REPLAY !== "undefined") REPLAY.afterLoad();    // F2: the forming bar again
-  inv("chart_state", { symbol: st.symbol, timeframe: st.timeframe }).catch(() => {});
+  if (!GRID.cell) inv("chart_state", { symbol: st.symbol, timeframe: st.timeframe }).catch(() => {});
   return { symbol: st.symbol, timeframe: st.timeframe, bars: b.t.length, chart_type: st.ctype,
            indicators: [...st.inds], fetch_ms: t1 - t0, total_ms: t2 - t0 };
 }
@@ -1359,7 +1360,7 @@ document.addEventListener("keydown", (e) => {
 // The service holds this chart's state of record (symbol, timeframe, chart type, indicators) with a revision.
 // The page loads it, sends its own changes with the revision it expects, and follows the change log from its
 // snapshot cursor, so changes made elsewhere (CLI, an agent over MCP, another window) show up here.
-const cid = chartId ? `chart-${chartId}` : "main";   // the shell's window label; the service accepts main|chart-N|bN
+const cid = GRID.cell || (chartId ? `chart-${chartId}` : "main");   // the shell's window label (E3: or a grid cell's chart)
 let rev = 0, cursor = 0;
 const wsPath = `/v1/workspace/charts/${encodeURIComponent(cid)}`;
 
@@ -1430,6 +1431,8 @@ function sameSet(a, b) { return a.size === b.size && [...a].every((x) => b.has(x
 // the browser test). Nothing is lost: if another window's change came first, ours is refused as a conflict and the
 // service's state is applied with force; if ours came first, later changes arrive on the feed as usual.
 async function applyState(w, quiet, force = false) {
+  if (GRID.active) { rev = w.revision; GRID.update(w.grid); return; }   // E3: this window shows a grid of cells
+  GRID.stateChanged(cid, w);
   if (!force && pendingPushes > 0) { skippedState = true; return; }
   const inds = new Set(w.indicators);
   const needBars = w.symbol !== st.symbol || w.timeframe !== st.timeframe || (w.chart_type === "ha") !== (st.ctype === "ha");
@@ -1627,6 +1630,12 @@ async function main_() {
     if (b.dataset.del) deleteLayout(b.dataset.del).catch((x) => status("layout: " + x));
   });
   $("lytsave").addEventListener("click", () => saveLayout().catch((e) => status("layout: " + e)));
+  for (const [k, v] of Object.entries(GRID.NAMES)) $("gridsel").add(new Option(v, k));   // E3: charts in this window
+  $("gridsel").addEventListener("change", () => {
+    const v = $("gridsel").value; if (v === "single") return;
+    GRID.setArrangement(v, api, wsPath).then(() => location.reload())
+      .catch((e) => { status("grid: " + e); $("gridsel").value = "single"; });
+  });
   $("lytname").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("lytsave").click(); } });
   // Draft issue D3: symbol search, a keyboard-first combobox (WAI-ARIA 1.2 combobox with a listbox popup). Typing
   // asks the service's search, debounced (SEARCH_MS) and with an older reply dropped; Up/Down move the active option
@@ -1779,7 +1788,7 @@ async function main_() {
   // Proof 0C harness (no synthetic input): the shell's CLIPPER_HARNESS socket calls this through webview eval.
   // It only runs the page's own benchmark, which any user can start from the button.
   window.__clipperHarness = Object.freeze({
-    bench: (seconds, visible) => { runBench(Math.min(Math.max(+seconds || 30, 1), 600), +visible || 10000, "harness"); return true; },
+    bench: (seconds, visible) => { if (GRID.active) return GRID.bench(seconds, visible); runBench(Math.min(Math.max(+seconds || 30, 1), 600), +visible || 10000, "harness"); return true; },
     // D27 "reconnects streams": drop the live workspace connection and renew the bearer, as after a network drop
     reconnect: () => { renewSession = true; followAbort?.abort(); report({ kind: "reconnect", trigger: "harness" }); return true; },
     // checks 13.2/13.3 (the shell runs it in chart-* windows only)
@@ -1819,6 +1828,14 @@ async function main_() {
   tzName = snap.state.timezone || "UTC";
   st.sync = { ...st.sync, ...(snap.state.sync || {}) }; syncSyncControls();
   SESS.apply(snap.state.sessions);
+  // E3: this window's chart shows a grid: the page becomes the grid's container (grid.js) and its own chart stays
+  // hidden. Only the native main window keeps following (layouts); the host cell follows the chart for the rest.
+  if (GRID.enter(snap.state, { cid, api, path: wsPath })) {
+    if (!chartId) arranger = (await shellWindows()) !== null;
+    if (arranger) { reportWindows().catch(() => {}); setInterval(() => reportWindows().catch(() => {}), 3000); follow(); }
+    return;
+  }
+  GRID.stateChanged(cid, snap.state);
   const fromUrl = {};
   for (const [k, f] of [["symbol", "symbol"], ["timeframe", "timeframe"], ["ctype", "chart_type"]])
     if (q.get(k) && q.get(k) !== snap.state[f]) { fromUrl[f] = q.get(k); st[k] = q.get(k); }
@@ -1828,7 +1845,7 @@ async function main_() {
   await reload();
   if (Object.keys(fromUrl).length) await push(fromUrl);
   migrateTimeSyncPref();
-  if (!chartId) arranger = (await shellWindows()) !== null;      // E2: the native shell's main window
+  if (!chartId && !GRID.cell) arranger = (await shellWindows()) !== null;      // E2: the native shell's main window
   if (arranger) { reportWindows().catch(() => {}); setInterval(() => reportWindows().catch(() => {}), 3000); }
   follow();
 }

@@ -39,7 +39,7 @@ WS_DRAW = re.compile(r"/v1/workspace/(drawings(/d[0-9a-f]{12})?|templates|layout
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".css": "text/css; charset=utf-8", ".md": "text/plain; charset=utf-8"}
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
-       "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+       "object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'")   # E3: grid cells are same-origin frames
 
 SHIM = r"""// dev-browser shim (spikes/00c/dev-browser.py): stands in for the shell's Tauri commands. Never shipped.
 "use strict";
