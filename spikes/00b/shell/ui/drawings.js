@@ -38,10 +38,29 @@ const DRAW = (() => {
   }
   const xOf = (time) => { const l = logicalOf(time); return l === null ? null : chart.timeScale().logicalToCoordinate(l); };
   const yOf = (price) => main.priceToCoordinate(price);
+  // Magnet (draft issue C2): a point within MAGNET_PX of the open, high, low or close of the bar under the pointer
+  // snaps to that price and to the bar's time. A view preference kept in this browser, not chart state.
+  const MAGNET_PX = 30;
+  let magnet = localStorage.getItem("clipper.magnet") === "1";
+  function snap(l, y) {
+    const i = Math.round(l);
+    if (!magnet || i < 0 || i >= bars.t.length) return null;
+    let best = null;
+    for (const v of [bars.o[i], bars.h[i], bars.l[i], bars.c[i]]) {
+      const vy = main.priceToCoordinate(v);
+      if (vy !== null && Math.abs(vy - y) <= MAGNET_PX && (!best || Math.abs(vy - y) < best.d)) best = { d: Math.abs(vy - y), p: v };
+    }
+    return best && { t: bars.t[i], p: best.p };
+  }
   function pointAt(x, y) {
     const l = chart.timeScale().coordinateToLogical(x), p = main.coordinateToPrice(y);
     if (l === null || p === null || !bars) return null;
-    return { t: Math.round(timeOf(l)), p: +p.toFixed(4) };
+    return snap(l, y) || { t: Math.round(timeOf(l)), p: +p.toFixed(4) };
+  }
+  function setMagnet(on) {
+    magnet = on;
+    localStorage.setItem("clipper.magnet", on ? "1" : "0");
+    $("magnet").setAttribute("aria-pressed", String(on));
   }
 
   // ------------------------------------------------------------ geometry
@@ -276,6 +295,8 @@ const DRAW = (() => {
     for (const b of $("drawtools").querySelectorAll("button[data-tool]"))
       b.addEventListener("click", () => setTool(tool === b.dataset.tool ? "cursor" : b.dataset.tool));
     $("drawdel").addEventListener("click", deleteSelected);
+    $("magnet").addEventListener("click", () => setMagnet(!magnet));
+    setMagnet(magnet);
     $("drawcolor").addEventListener("change", () => {
       const d = selected && items.get(selected);
       if (d) change(d, { style: { color: $("drawcolor").value } }).catch((e) => status("drawing: " + e));
@@ -294,11 +315,12 @@ const DRAW = (() => {
       if (e.target.closest("select, input, textarea")) return;
       if (e.key === "Escape" && (tool !== "cursor" || selected)) { setTool("cursor"); selected = null; redraw(); syncButtons(); }
       if ((e.key === "Delete" || e.key === "Backspace") && selected) { e.preventDefault(); deleteSelected(); }
+      if (e.altKey && e.key.toLowerCase() === "m") { e.preventDefault(); setMagnet(!magnet); }   // Alt+M: magnet
       const keys = { t: "trend", r: "ray", h: "hline", g: "rect" };           // Alt+T / R / H / G pick a tool
       if (e.altKey && keys[e.key.toLowerCase()]) { e.preventDefault(); setTool(keys[e.key.toLowerCase()]); }
     }, true);
     setTool("cursor");
   }
   return Object.freeze({ init, load, onMainSeries, redraw, key: (sym) => `drawings:${sym}`,
-                         count: () => items.size, _items: items });
+                         count: () => items.size, _items: items, magnet: () => magnet, setMagnet, _pointAt: pointAt });
 })();

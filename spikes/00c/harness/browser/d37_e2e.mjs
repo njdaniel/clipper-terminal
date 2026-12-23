@@ -199,6 +199,23 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   check("leaving the chart clears the other window", await y.evaluate(() => xhShown) === null);
   for (const q of [x, y, z]) await q.close();
 }
+// C2: magnet snaps a point near a bar's open/high/low/close to that price and the bar's time; off, it does not.
+{
+  const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));
+  await q.goto(`${BASE}/?chart=909&symbol=SYNM&timeframe=1h&inds=`);
+  await q.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  const r = await q.evaluate(async () => {
+    const ts = chart.timeScale(); ts.setVisibleLogicalRange({ from: bars.t.length - 60, to: bars.t.length });
+    await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));   // laid out at the new zoom
+    const i = bars.t.length - 30, x = ts.logicalToCoordinate(i), yh = main.priceToCoordinate(bars.h[i]);
+    DRAW.setMagnet(true); const on = DRAW._pointAt(x + 1, yh + 6);
+    DRAW.setMagnet(false); const off = DRAW._pointAt(x + 1, yh + 6);
+    return { on, off, t: bars.t[i], h: bars.h[i], pressed: document.getElementById("magnet").getAttribute("aria-pressed") };
+  });
+  check("magnet snaps to the bar's high and time", r.on && r.on.t === r.t && r.on.p === r.h, JSON.stringify(r));
+  check("without magnet the raw price is kept", r.off && r.off.p !== r.h && r.pressed === "false", JSON.stringify(r));
+  await q.close();
+}
 // B4: indicator styles live in the chart's workspace state: colour, width, hide; a second window on the same chart
 // follows; a bad value is refused by the service.
 {
@@ -227,6 +244,16 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   await s2.waitForFunction(() => indSeries.some((x) => x.id === "rmi:14:5" && x.series.options().lineWidth === 3), null,
     { timeout: 30000 }).then(() => check("second window on the chart follows the style", true),
     () => check("second window on the chart follows the style", false));
+  // A change made from a stale revision (another window got in first) is applied once more on top, not lost.
+  await s1.evaluate(() => { rev -= 1; });
+  await s1.selectOption(`${row} select`, "2");
+  await s1.waitForTimeout(800);
+  const wr = await api("/v1/workspace/charts/chart-908");
+  check("a change from a stale revision is re-applied on top, not lost",
+        wr.state.styles["rmi:14:5"] && wr.state.styles["rmi:14:5"].width === 2
+        && /applied on top/.test(await s1.textContent("#status"))
+        && JSON.stringify(await look(s1)) === JSON.stringify([["#00ff00", 2]]),
+        JSON.stringify([wr.state.styles, await s1.textContent("#status"), await look(s1)]));
   const panesBefore = await s1.evaluate(() => chart.panes().length);
   await s1.check(`${row} input[type=checkbox]`);
   await s1.waitForTimeout(600);

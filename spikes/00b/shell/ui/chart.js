@@ -532,8 +532,12 @@ function styleChanged(e) {
 }
 function sameSet(a, b) { return a.size === b.size && [...a].every((x) => b.has(x)); }
 
-// Apply a state from the service; redraw only what changed.
-async function applyState(w, quiet) {
+// Apply a state from the service; redraw only what changed. A snapshot from the change feed is skipped while this
+// window has changes in flight: it can predate them and would undo them here (a style set a moment ago, found by
+// the browser test). Nothing is lost: if another window's change came first, ours is refused as a conflict and the
+// service's state is applied with force; if ours came first, later changes arrive on the feed as usual.
+async function applyState(w, quiet, force = false) {
+  if (!force && pendingPushes > 0) { skippedState = true; return; }
   const inds = new Set(w.indicators);
   const needBars = w.symbol !== st.symbol || w.timeframe !== st.timeframe || (w.chart_type === "ha") !== (st.ctype === "ha");
   const typeChanged = w.chart_type !== st.ctype;
@@ -554,12 +558,24 @@ async function applyState(w, quiet) {
 }
 
 // Send a change made in this window; on a conflict the service's state wins and is applied here.
-let pushChain = Promise.resolve();
+let pushChain = Promise.resolve(), pendingPushes = 0, skippedState = false;
 function push(fields) {                 // one at a time, so this window's quick changes never conflict with each other
+  pendingPushes++;
   pushChain = pushChain.then(async () => {
     try {
-      const r = await api(wsPath, { expected_revision: rev, ...fields }, [409]);
-      if (r.status === 409) { status("changed elsewhere; showing the latest"); await applyState(r.body.current); return; }
+      let r = await api(wsPath, { expected_revision: rev, ...fields }, [409]);
+      if (r.status === 409) {
+        // Another window or an agent changed the chart first. Show their state, then make this window's change
+        // once more on top of it: a person's click should not be lost to a race (the service still refuses stale
+        // writes; this is the page choosing to re-apply its own change). A second conflict gives up.
+        r = await api(wsPath, { expected_revision: r.body.current.revision, ...fields }, [409]);
+        if (r.status === 409) { status("changed elsewhere; showing the latest"); await applyState(r.body.current, false, true); return; }
+        // Theirs and ours, as the service now holds it; if newer changes from this window are queued behind this
+        // one, only the revision is taken (adopting this older state would undo them here until they land).
+        if (pendingPushes === 1) await applyState(r.body, true, true); else rev = r.body.revision;
+        status("changed elsewhere; your change was applied on top");
+        return;
+      }
       rev = r.body.revision;
       // The service's canonical ids (e.g. macd -> macd:12:26:9) replace ours only if the set is still the one this
       // change sent: after a quicker second change, adopting this reply would undo it (D37 browser test).
@@ -568,6 +584,13 @@ function push(fields) {                 // one at a time, so this window's quick
         st.inds = canon; syncControls();
       }
     } catch (e) { status("workspace: " + e); }
+    finally { pendingPushes--; }
+    // A feed snapshot skipped meanwhile may hold a change made after ours: read the state once more.
+    if (!pendingPushes && skippedState) {
+      skippedState = false;
+      try { const snap = await api(wsPath); if (snap.state.revision > rev) await applyState(snap.state); }
+      catch (e) { status("workspace: " + e); }
+    }
   });
   return pushChain;
 }
