@@ -7,8 +7,13 @@
 <body>
 <header id="bar" role="toolbar" aria-label="Chart controls">
   <select id="symbol" aria-label="Symbol" title="Symbol"></select>
-  <input id="symsearch" list="symresults" placeholder="Search" aria-label="Search symbols" title="Search symbols (Enter opens the first match; /)" autocomplete="off" size="10">
-  <datalist id="symresults"></datalist>
+  <div id="symsearchbox">
+    <input id="symsearch" role="combobox" aria-expanded="false" aria-controls="symresults" aria-autocomplete="list"
+      placeholder="Search" aria-label="Search symbols" title="Search symbols (/): arrows pick, Enter opens, Escape closes"
+      autocomplete="off" spellcheck="false" size="10">
+    <ul id="symresults" role="listbox" aria-label="Symbol search results" hidden></ul>
+    <span id="symcount" class="sr-only" role="status"></span>
+  </div>
   <div class="seg" id="tfs" role="group" aria-label="Timeframe"></div>
   <select id="ctype" aria-label="Chart type" title="Chart type">
     <option value="candles">Candles</option><option value="hollow">Hollow candles</option>
