@@ -40,7 +40,10 @@ views. Issues in different lanes can run at the same time; dependencies are list
 ### A3. Bars aggregated from ticks, matching the chart
 - **Why:** ADR-012's acceptance evidence: bars built from ticks agree with what the chart shows.
 - **Scope:** service aggregation (1m and up) from catalog ticks; property tests against provider bars.
-- **Depends on:** A1 or A2. **Lane:** A. **Plan:** D38.
+- **Spike done on crypto (D39, 2026-12-22):** 33.45M Binance BTCUSDT trades through the Nautilus catalog; all
+  10,080 1m bars built from the read-back ticks equal Binance's klines (`d37-charting.md`, "Real development
+  data"). Left for this issue: the product service path and equity data (A1 or A2).
+- **Depends on:** A1 or A2 for equities. **Lane:** A. **Plan:** D38.
 
 ### A4. Dataset licence and provenance in the catalog; export filter and purge on licence end
 - **Scope:** each dataset records provider, licence, plan and retrieval date; exports pass the D25 filter; a
@@ -50,6 +53,8 @@ views. Issues in different lanes can run at the same time; dependencies are list
 ## Lane B: indicators
 
 ### B1. Volume delta and CVD on real trades
+- **Spike done on crypto (D39):** exchange-flagged delta on real BTCUSDT trades in the chart. Left: equities with
+  Lee–Ready on real quotes (Databento `tbbo`), and the product path.
 - **Scope:** `vdelta`/`cvd` read classified real trades from the catalog when present; the synthetic tape stays
   for fixtures; the pane title names the source ("IEX trades", "consolidated trades").
 - **Depends on:** A1 or A2. **Lane:** B. **Plan:** E07 (D37).
@@ -86,11 +91,17 @@ views. Issues in different lanes can run at the same time; dependencies are list
 ### D1. Indicator pane sizing
 - **Why:** with three or more own-pane indicators the panes shrink to about 40 px (native check 2026-12-22).
 - **Scope:** minimum pane height, price pane share, user resizing persisted in the workspace.
+- **Spike done (31403f1):** panes ≥ 90 px each while the price pane keeps 40%, shared equally past that; the chart
+  is its own stacking context so separators can't cover menus. Left: persisting a user's dragged sizes.
 - **Depends on:** none. **Lane:** D. **Plan:** E07.
 
 ### D2. Pan/zoom headroom with indicators and drawings
 - **Why:** median 40 FPS, p5 30.3 with five indicators and four drawings (software rendering); D26 floor is 30.
 - **Scope:** split the cost (indicators vs drawings vs panes); fix the larger; rerun on the reference machine.
+- **Spike progress (2026-12-22):** drawings cost nothing measurable; jagged indicator lines do. Min/max thinning
+  zoomed out: five indicators about 11.6 → 17.5 FPS with 10k bars shown. **Found:** the benchmark showed at most
+  about 2,640 bars (library `minBarSpacing` 0.5 px); fixed, and with 10k really shown the plain chart is about
+  27 FPS in software rendering. Left: candles and volume at 7+ bars per pixel, and the reference-machine rerun.
 - **Depends on:** none. **Lane:** D. **Plan:** E07, D26.
 
 ### D3. Symbol search backed by the catalog

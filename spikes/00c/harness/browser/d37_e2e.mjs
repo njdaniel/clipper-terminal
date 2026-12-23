@@ -44,6 +44,18 @@ check("pane sizing: each indicator pane >= 90 px, price pane >= 40%",
 const many = await a.evaluate(() => paneHeights(600, 6));
 check("pane sizing: too many panes share 60%, price keeps 40%",
       Math.abs(many[0] - 240) < 1e-6 && many.slice(1).every((h) => Math.abs(h - 60) < 1e-6), many.join(","));
+// D2: zoomed out (5,000 bars in ~1,400 px) indicator lines are thinned; zoomed in they carry every point.
+const thinOut = await a.evaluate(() => ({ k: thinLevel, n: indSeries.map((x) => [x.series.data().length, x.full.length]) }));
+check("zoomed out: indicator lines thinned, first and last points kept", thinOut.k >= 2
+      && thinOut.n.every(([d, f]) => d < f) && await a.evaluate(() => indSeries.every((x) => {
+        const d = x.series.data(); return d[0].time === x.full[0].time && d[d.length - 1].time === x.full[x.full.length - 1].time; })),
+      JSON.stringify(thinOut));
+await a.evaluate(() => chart.timeScale().setVisibleLogicalRange({ from: bars.t.length - 300, to: bars.t.length }));
+await a.waitForTimeout(300);
+const thinIn = await a.evaluate(() => ({ k: thinLevel, n: indSeries.map((x) => [x.series.data().length, x.full.length]) }));
+check("zoomed in: full indicator data", thinIn.k === 1 && thinIn.n.every(([d, f]) => d === f), JSON.stringify(thinIn));
+await a.evaluate(() => chart.timeScale().fitContent());
+await a.waitForTimeout(300);
 const legend = await a.textContent("#legend");
 check("legend shows VWAP, RMI, delta and CVD estimate", /VWAP/.test(legend) && /RMI 14,5/.test(legend) && /Δ\s*-?\d/.test(legend)
       && /CVD est\./.test(legend), legend);

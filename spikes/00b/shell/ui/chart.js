@@ -55,10 +55,13 @@ const chart = LWC.createChart($("chart"), {
   layout: { background: { type: "solid", color: "#0f1117" }, textColor: "#d1d4dc", attributionLogo: false,
             panes: { separatorColor: "#2a2e39", separatorHoverColor: "#2962ff55", enableResize: true } },
   grid: { vertLines: { color: "#1e222d" }, horzLines: { color: "#1e222d" } },
-  timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#2a2e39", rightOffset: 8 },
+  // minBarSpacing: the library's default (0.5 px) caps a 1,320 px chart at about 2,640 visible bars, so the
+  // 10k-visible-bar pan/zoom check (overview §10) could not show 10k bars; 0.05 px allows about 26,000.
+  timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#2a2e39", rightOffset: 8, minBarSpacing: 0.05 },
   rightPriceScale: { borderColor: "#2a2e39" },
   crosshair: { mode: LWC.CrosshairMode.Normal },
 });
+chart.timeScale().subscribeVisibleLogicalRangeChange(() => applyThin());   // D2: thinned indicator lines
 const volume = chart.addSeries(LWC.HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" },
                                                       lastValueVisible: false, priceLineVisible: false });
 chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
@@ -110,9 +113,46 @@ const indTitle = (ind) => `${(IND_NAMES[ind.kind] || ind.kind.toUpperCase())}${i
   (ind.estimate && ind.estimate.measured === false ? " (estimate from bars)"
    : ind.source && ind.source.from === "trades" ? (ind.source.tape && ind.source.tape.real_market_data === false
      ? " (synthetic trades)" : " (trades)") : "");
+// Pan/zoom headroom (D2): zoomed out past THIN_FROM bars per pixel, each indicator line is drawn from the min and
+// max of every k bars (k a power of two near the bars per pixel), and a histogram from each bucket's largest bar.
+// The picture is the same at that zoom (each bucket is about a pixel wide) with far fewer segments to rasterise;
+// zoomed in, the full data comes back. The first and last points are always kept (the last-value label), and the
+// legend reads values from the service response, never from the thinned series.
+const THIN_FROM = 2;
+let thinLevel = 1;
+function thin(pts, k, histogram) {
+  if (k <= 1 || pts.length < 3) return pts;
+  const out = [pts[0]];
+  for (let a = 1; a < pts.length - 1; a += k) {
+    const b = Math.min(pts.length - 1, a + k);
+    if (histogram) {
+      let m = a;
+      for (let i = a + 1; i < b; i++) if (Math.abs(pts[i].value) > Math.abs(pts[m].value)) m = i;
+      out.push(pts[m]);
+      continue;
+    }
+    let lo = a, hi = a;
+    for (let i = a + 1; i < b; i++) { if (pts[i].value < pts[lo].value) lo = i; if (pts[i].value > pts[hi].value) hi = i; }
+    if (lo === hi) out.push(pts[lo]); else if (lo < hi) out.push(pts[lo], pts[hi]); else out.push(pts[hi], pts[lo]);
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+function thinFor() {
+  const r = chart.timeScale().getVisibleLogicalRange();
+  const bpp = r ? (r.to - r.from) / Math.max(1, chart.timeScale().width()) : 0;
+  return bpp < THIN_FROM ? 1 : 2 ** Math.round(Math.log2(bpp));
+}
+function applyThin(force = false) {
+  const k = thinFor();
+  if (k === thinLevel && !force) return;
+  thinLevel = k;
+  for (const x of indSeries) x.series.setData(thin(x.full, k, x.histogram));
+}
 function drawIndicators() {
   clearIndicators();
   if (!indData) return;
+  thinLevel = thinFor();
   const t = indData.t;
   let pane = 0;
   for (const ind of indData.indicators) {
@@ -121,23 +161,24 @@ function drawIndicators() {
     Object.entries(ind.lines).forEach(([name, vals], k) => {
       const pts = [];
       for (let i = 0; i < vals.length; i++) if (vals[i] !== null) pts.push({ time: t[i], value: vals[i] });
-      let s;
+      let s, full = pts;
       const histogram = ind.line_types ? ind.line_types[name] === "histogram" : name === "hist";
       if (histogram) {
         s = chart.addSeries(LWC.HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, p);
-        s.setData(pts.map((x) => ({ ...x, color: x.value >= 0 ? UP + "99" : DOWN + "99" })));
+        full = pts.map((x) => ({ ...x, color: x.value >= 0 ? UP + "99" : DOWN + "99" }));
+        s.setData(thin(full, thinLevel, true));
       } else {
         s = chart.addSeries(LWC.LineSeries, { color: colors[k % colors.length], lineWidth: name === "middle" ? 1 : 1.5,
           lineStyle: name === "middle" ? LWC.LineStyle.Dashed : LWC.LineStyle.Solid,
           priceLineVisible: false, lastValueVisible: p > 0, crosshairMarkerVisible: false,
           title: p > 0 && k === 0 ? indTitle(ind) : "" }, p);
-        s.setData(pts);
+        s.setData(thin(full, thinLevel, false));
       }
       if (histogram && p > 0 && k === 0) s.applyOptions({ title: indTitle(ind) });
       if (ind.kind === "rsi" || ind.kind === "rmi") for (const lvl of [70, 30])
         s.createPriceLine({ price: lvl, color: "#787b86", lineStyle: LWC.LineStyle.Dotted, lineWidth: 1,
                             axisLabelVisible: false });
-      indSeries.push({ id: ind.id, kind: ind.kind, line: name, series: s });
+      indSeries.push({ id: ind.id, kind: ind.kind, line: name, series: s, full, histogram });
     });
   }
   layoutPanes();
@@ -205,6 +246,7 @@ async function load() {
   drawIndicators();
   DRAW.load(st.symbol).catch((e) => status("drawings: " + e));   // D37: this symbol's drawings
   chart.timeScale().fitContent();
+  applyThin(true);                                    // D2: the range may not have changed, so no event
   await frame(); await frame();                       // rendered: two frames after setData
   const t2 = performance.now();
   loadedBars = b.t.length;
@@ -324,7 +366,7 @@ function quantile(sorted, p) { return sorted[Math.min(sorted.length - 1, Math.ma
 async function panZoomBenchmark(seconds, visible) {
   const ts = chart.timeScale();
   const total = loadedBars;
-  const dts = [];
+  const dts = [], shown = [];
   const start = performance.now();
   let prev = start;
   for (;;) {
@@ -335,6 +377,8 @@ async function panZoomBenchmark(seconds, visible) {
     const width = visible * (1 + 0.2 * Math.sin(2 * Math.PI * el / 6));            // zoom ±20% around `visible`
     const centre = visible / 2 + (total - visible) * (0.5 - 0.5 * Math.cos(2 * Math.PI * el / 15)); // pan across
     ts.setVisibleLogicalRange({ from: centre - width / 2, to: centre + width / 2 });
+    const r = ts.getVisibleLogicalRange();
+    if (r) shown.push(r.to - r.from);              // what the chart actually shows, after its own clamping
   }
   const elapsed = prev - start;
   // worst 1 s window (frames whose end falls in it): "sustained" means no second drops below the floor
@@ -350,6 +394,8 @@ async function panZoomBenchmark(seconds, visible) {
   ts.fitContent();
   return { kind: "pan_zoom", seconds, elapsed_ms: elapsed, min_1s_fps: Number.isFinite(worst) ? worst : null,
            visible_bars: visible, loaded_bars: total, frames: fps.length,
+           shown_bars_median: shown.length ? quantile([...shown].sort((a, b) => a - b), 0.5) : null,
+           shown_bars_min: shown.length ? Math.min(...shown) : null, thinning_from_bars_per_px: THIN_FROM,
            median_fps: quantile(fps, 0.5), p5_fps: quantile(fps, 0.05), p1_fps: quantile(fps, 0.01),
            max_frame_ms: ms[ms.length - 1], p99_frame_ms: quantile(ms, 0.99), chart_type: st.ctype,
            indicators: [...st.inds], device_pixel_ratio: window.devicePixelRatio, viewport: [innerWidth, innerHeight] };
