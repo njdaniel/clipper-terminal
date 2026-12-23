@@ -247,6 +247,8 @@ def main() -> int:
         "America/New_York", "Europe/London", "Asia/Tokyo". Display only: bar, drawing and trade times you read or
         send stay unix seconds (UTC). Windows on the chart follow."""
         return change(chart_id, expected_revision, timezone=timezone)
+
+    @server.tool()
     def set_chart_sync(expected_revision: int, chart_id: str = "main", link: str | None = None,
                        crosshair: bool | None = None, time: bool | None = None) -> dict:
         """How a chart follows other open charts. link: a sync group name (letters, digits, _ or -, up to 16), or ""
@@ -256,6 +258,17 @@ def main() -> int:
         Arguments left out are kept."""
         sync = {k: v for k, v in (("link", link), ("crosshair", crosshair), ("time", time)) if v is not None}
         return change(chart_id, expected_revision, sync=sync)
+
+    @server.tool()
+    def set_chart_sessions(expected_revision: int, chart_id: str = "main", breaks: bool | None = None,
+                           shading: bool | None = None) -> dict:
+        """Session marks on an intraday chart: breaks (a dashed line where each trading session opens) and shading
+        (extended hours, pre-market and after hours, hatched and labelled). Shading shows only for symbols with a
+        regular session inside a longer one (US-style equities such as SYNU); continuous symbols (24/7, crypto)
+        have none. Nothing shows on daily and longer timeframes. The session times are in get_bars'
+        "sessions" field (UTC seconds). Arguments left out are kept."""
+        sessions = {k: v for k, v in (("breaks", breaks), ("shading", shading)) if v is not None}
+        return change(chart_id, expected_revision, sessions=sessions)
 
     @server.tool()
     def search_symbols(query: str = "", kind: str | None = None, limit: int = 20) -> dict:

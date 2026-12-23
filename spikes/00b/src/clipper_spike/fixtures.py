@@ -41,8 +41,9 @@ SYMBOLS.update(COHERENT)
 # days; regular hours 09:30-16:00), so session VWAP, session breaks and extended-hours shading can be tried before
 # real US data. 1m bars are generated at session minutes only, with an overnight gap move and lighter volume
 # outside regular hours; every other timeframe is built from them by time bucket (1d: one bar per session day).
+# 300 days (from 2026-02-04), so both 2026 US DST changes (03-08, 11-01) are in the history (D5, D6 checks).
 SESSIONED = {"SYNU": (50.0, 0.35)}
-SESSIONED_CALENDAR, SESSIONED_REGULAR, SESSIONED_DAYS = "us-equity-eth", "us-equity-rth", 120
+SESSIONED_CALENDAR, SESSIONED_REGULAR, SESSIONED_DAYS = "us-equity-eth", "us-equity-rth", 300
 SYMBOLS.update(SESSIONED)
 REAL = set(realdata.symbols())          # D39: real development data; every timeframe aggregated from 1m
 SYMBOLS.update({sym: (None, None) for sym in REAL})
@@ -205,20 +206,26 @@ def sma(closes: list, period: int, start: int, end: int) -> list:
 
 def session_marks(symbol: str, timeframe: str, start: int, end: int) -> dict:
     """Draft D5: where sessions start in bars [start, end) (offsets from start) and, for a symbol with a regular
-    session inside a longer one, which bars are outside regular hours (offsets). Daily and longer bars: none."""
+    session inside a longer one, which bars are outside regular hours (offsets). `days`: the calendar's sessions
+    over the bars' time span, in UTC seconds (sessions.session_days; the chart page shades from these). A
+    continuous calendar has no extended hours. Daily and longer bars: none (the chart hides session marks there)."""
     t = series(symbol, timeframe)[0]
     secs = TIMEFRAMES[timeframe]
     cal = provenance(symbol, timeframe).get("calendar", "utc-day")
-    out = {"calendar": cal, "breaks": [], "extended": []}
+    out = {"calendar": cal, "breaks": [], "extended": [], "days": [], "intraday": secs < 86400}
+    if symbol in SESSIONED:
+        out["regular_calendar"] = SESSIONED_REGULAR
+        out["extended_hours"] = ("pre-market 04:00-09:30 and after hours 16:00-20:00 New York "
+                                 "(after hours from 13:00 on early-close days)")
     if secs >= 86400 or end <= start:
         return out
+    out["days"] = sessions.session_days(cal, t[start], t[end - 1] + secs, out.get("regular_calendar"))
     lo = max(0, start - 1)
     ids = sessions.session_ids(t[lo:end], cal, secs)
     out["breaks"] = [i - (start - lo) for i in range(start - lo, len(ids))
                      if ids[i] is not None and (i == 0 or ids[i] != ids[i - 1])]
     if symbol in SESSIONED:
         reg = sessions.session_ids(t[start:end], SESSIONED_REGULAR, secs)
-        out["regular_calendar"] = SESSIONED_REGULAR
         out["extended"] = [i for i, r in enumerate(reg) if r is None]
     return out
 

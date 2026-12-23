@@ -677,6 +677,7 @@ class ChartChange(BaseModel):
     compare: list[str] | None = None                   # D4: symbols overlaid in percent
     timezone: str | None = None                        # D6: UTC, local or an IANA zone (display only)
     sync: dict | None = None                           # E1: {link, crosshair, time}, keys given are changed
+    sessions: dict | None = None                       # D5: {breaks, shading}, keys given are changed
 
     def fields(self) -> dict:
         return {k: v for k, v in self.model_dump().items() if k != "expected_revision" and v is not None}

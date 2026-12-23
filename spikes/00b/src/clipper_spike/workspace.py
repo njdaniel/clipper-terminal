@@ -1,7 +1,7 @@
 """Proof 0D prototype: chart workspace state of record, with revisions and a change log (overview §5, §8).
 
 The service owns each chart's state (symbol, timeframe, chart type, indicators, indicator styles, compare symbols,
-sync settings). Every change
+sync settings, session marks). Every change
 bumps the chart's
 revision and appends to `ws_changes`; the change-log sequence number is the durable cursor a window follows, so a
 change committed between a window's snapshot and its subscription is never lost. A mutation carries the revision
@@ -36,6 +36,9 @@ TIMEZONE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_+-]{0,30}(/[A-Za-z0-9_+-]{1,30})
 # their group, on any symbol (see chart.js). A change may give some keys; the others are kept.
 DEFAULT_SYNC = {"link": None, "crosshair": True, "time": False}
 SYNC_LINK = re.compile(r"[A-Za-z0-9_-]{1,16}")
+# Draft issue D5: session marks on intraday charts. `breaks`: a dashed line at each session's open; `shading`: the
+# extended hours (pre-market, after hours) hatched and labelled. Display only; a change may give either key.
+DEFAULT_SESSIONS = {"breaks": True, "shading": True}
 FOLLOWING_TTL = 40.0          # a window that polled within this many seconds is following the chart
 
 _followers: dict[str, float] = {}     # chart_id -> last poll (in-memory presentation hint, reset on restart)
@@ -49,7 +52,7 @@ class WorkspaceError(Exception):
 
 
 # Named columns: migrations add columns in the order a database met them, so never rely on SELECT * order.
-CHART_COLS = "chart_id, symbol, timeframe, chart_type, indicators, revision, updated, updated_by, styles, compare, timezone, sync"
+CHART_COLS = "chart_id, symbol, timeframe, chart_type, indicators, revision, updated, updated_by, styles, compare, timezone, sync, sessions"
 
 
 def init_db(c: sqlite3.Connection) -> None:
@@ -69,6 +72,8 @@ def init_db(c: sqlite3.Connection) -> None:
         c.execute("ALTER TABLE ws_charts ADD COLUMN timezone TEXT NOT NULL DEFAULT 'UTC'")
     if "sync" not in cols:                             # draft issue E1: crosshair and time sync per chart
         c.execute("ALTER TABLE ws_charts ADD COLUMN sync TEXT NOT NULL DEFAULT '{}'")
+    if "sessions" not in cols:                         # draft issue D5: session breaks and extended-hours shading
+        c.execute("ALTER TABLE ws_charts ADD COLUMN sessions TEXT NOT NULL DEFAULT '{}'")
 
 
 def check_id(chart_id: str) -> str:
@@ -81,7 +86,8 @@ def _row(r) -> dict:
     return {"chart_id": r[0], "symbol": r[1], "timeframe": r[2], "chart_type": r[3], "indicators": json.loads(r[4]),
             "revision": r[5], "updated": r[6], "updated_by": r[7], "styles": json.loads(r[8]) if len(r) > 8 else {},
             "compare": json.loads(r[9]) if len(r) > 9 else [], "timezone": r[10] if len(r) > 10 else "UTC",
-            "sync": {**DEFAULT_SYNC, **(json.loads(r[11]) if len(r) > 11 else {})}}
+            "sync": {**DEFAULT_SYNC, **(json.loads(r[11]) if len(r) > 11 else {})},
+            "sessions": {**DEFAULT_SESSIONS, **(json.loads(r[12]) if len(r) > 12 else {})}}
 
 
 def presentation(chart_id: str) -> str:
@@ -131,9 +137,12 @@ def validate(fields: dict) -> dict:
         out["timezone"] = validate_timezone(fields["timezone"])
     if "sync" in fields:
         out["sync"] = validate_sync(fields["sync"])
+    if "sessions" in fields:
+        out["sessions"] = validate_sessions(fields["sessions"])
     if not out:
         raise WorkspaceError(400, "nothing_to_change",
-                             fields=["symbol", "timeframe", "chart_type", "indicators", "styles", "compare", "timezone", "sync"])
+                             fields=["symbol", "timeframe", "chart_type", "indicators", "styles", "compare", "timezone", "sync",
+                                     "sessions"])
     return out
 
 
@@ -154,6 +163,16 @@ def validate_sync(raw) -> dict:
                 raise WorkspaceError(400, "bad_sync", detail=f"{k} is true or false")
             out[k] = raw[k]
     return out
+
+
+def validate_sessions(raw) -> dict:
+    """{"breaks": bool, "shading": bool}, either or both (merged into the chart's current settings)."""
+    if not isinstance(raw, dict) or not raw or not set(raw) <= set(DEFAULT_SESSIONS):
+        raise WorkspaceError(400, "bad_sessions", detail="an object with breaks and/or shading, each true or false")
+    for k, v in raw.items():
+        if not isinstance(v, bool):
+            raise WorkspaceError(400, "bad_sessions", detail=f"{k} is true or false")
+    return dict(raw)
 
 
 def validate_timezone(tz) -> str:
@@ -222,9 +241,9 @@ def get(c: sqlite3.Connection, chart_id: str, create: bool = True) -> dict:
         now = time.time()
         c.execute("BEGIN IMMEDIATE")
         try:
-            c.execute(f"INSERT OR IGNORE INTO ws_charts({CHART_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            c.execute(f"INSERT OR IGNORE INTO ws_charts({CHART_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                       (chart_id, DEFAULT["symbol"], DEFAULT["timeframe"], DEFAULT["chart_type"],
-                       json.dumps(DEFAULT["indicators"]), 1, now, "service", "{}", "[]", "UTC", "{}"))
+                       json.dumps(DEFAULT["indicators"]), 1, now, "service", "{}", "[]", "UTC", "{}", "{}"))
             c.execute("COMMIT")
         except BaseException:
             c.execute("ROLLBACK")
@@ -251,11 +270,13 @@ def update(c: sqlite3.Connection, chart_id: str, expected_revision: int, fields:
         new = {**cur, **changes, "revision": cur["revision"] + 1, "updated": time.time(), "updated_by": actor}
         if "sync" in changes:                          # E1: the keys given are changed, the rest kept
             new["sync"] = {**cur["sync"], **changes["sync"]}
+        if "sessions" in changes:                      # D5: likewise
+            new["sessions"] = {**cur["sessions"], **changes["sessions"]}
         c.execute("UPDATE ws_charts SET symbol=?, timeframe=?, chart_type=?, indicators=?, revision=?, updated=?, "
-                  "updated_by=?, styles=?, compare=?, timezone=?, sync=? WHERE chart_id=?",
+                  "updated_by=?, styles=?, compare=?, timezone=?, sync=?, sessions=? WHERE chart_id=?",
                   (new["symbol"], new["timeframe"], new["chart_type"], json.dumps(new["indicators"]),
                    new["revision"], new["updated"], actor, json.dumps(new["styles"]), json.dumps(new["compare"]),
-                   new["timezone"], json.dumps(new["sync"]), chart_id))
+                   new["timezone"], json.dumps(new["sync"]), json.dumps(new["sessions"]), chart_id))
         seq = c.execute("INSERT INTO ws_changes(chart_id, revision, actor, fields, at) VALUES (?,?,?,?,?)",
                         (chart_id, new["revision"], actor, json.dumps(changes), new["updated"])).lastrowid
         c.execute("COMMIT")

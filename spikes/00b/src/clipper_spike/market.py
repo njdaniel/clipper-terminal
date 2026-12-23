@@ -23,7 +23,15 @@ def bar_rows(d: dict) -> dict:
             for t, o, h, l, c, v in zip(d["t"], d["o"], d["h"], d["l"], d["c"], d["v"])]
     return {"symbol": d["symbol"], "timeframe": d["timeframe"], "transform": d.get("transform"),
             "bar_index_range": [d["start_index"], d["end_index"]], "bars": rows,
+            **({"sessions": session_rows(d["sessions"])} if "sessions" in d else {}),
             "synthetic": not d["provenance"]["real_market_data"]}
+
+
+def session_rows(m: dict) -> dict:
+    """Draft D5: the sessions over the bars, as the chart marks them (ISO times; daily bars: none)."""
+    keep = ("calendar", "regular_calendar", "extended_hours", "intraday")
+    return {**{k: m[k] for k in keep if k in m},
+            "days": [{k: (v if k == "day" else iso(v)) for k, v in x.items()} for x in m.get("days", [])]}
 
 
 def indicator_rows(d: dict) -> dict:

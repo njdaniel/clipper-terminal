@@ -180,6 +180,8 @@ def main() -> int:
     cs.add_argument("--link", help="sync group name for crosshair and time sync ('' unlinks)")
     cs.add_argument("--sync-crosshair", choices=["on", "off"], help="show synced charts' crosshair here")
     cs.add_argument("--sync-time", choices=["on", "off"], help="scroll and zoom with synced charts")
+    cs.add_argument("--session-breaks", choices=["on", "off"], help="dashed line at each session open (intraday)")
+    cs.add_argument("--session-shading", choices=["on", "off"], help="hatch and label extended hours (intraday)")
     cs.add_argument("--rev", type=int, default=None, help="expected revision (default: read it first)")
     dr = sub.add_parser("drawing", help="chart drawings per symbol (workspace, D37)")
     drs = dr.add_subparsers(dest="sub", required=True)
@@ -331,6 +333,10 @@ def main() -> int:
                                               ("time", a.sync_time)) if v is not None}
                 if sync:                                       # E1: only the settings given change
                     change["sync"] = {k: (v == "on" if k != "link" else v) for k, v in sync.items()}
+                marks = {k: v == "on" for k, v in (("breaks", a.session_breaks), ("shading", a.session_shading))
+                         if v is not None}
+                if marks:                                      # D5: only the settings given change
+                    change["sessions"] = marks
                 if a.styles is not None:
                     try:
                         change["styles"] = json.loads(a.styles)

@@ -171,6 +171,22 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Depends on:** none. **Lane:** D. **Plan:** E07.
 
 ### D5. Session breaks and extended-hours shading (session-highlighting plugin) (#33)
+- **Spike progress (2026-12-23):** built against the B2 calendars and SYNU (now 300 days, so both 2026 US DST
+  changes are in its history). Every bar response lists the calendar's sessions over its bars (`sessions.days`,
+  UTC; regular hours inside the extended session), and MCP `get_bars` / `clipper market bars` carry them with ISO
+  times. The page draws them with a series primitive behind the bars: a dashed line at each session open, extended
+  hours tinted, hatched and labelled Pre/Post, the legend naming the hovered bar's session; culled to the visible
+  range by binary search, no per-frame allocation (about 0.03 ms a frame with 10,000 1m bars visible, headless).
+  Shading is by bar index, so it stays on the same bars in every time zone (browser-checked in New York and Tokyo
+  across 2026-03-08, and the 11-27 early close). None on daily bars, none (shading) on continuous symbols, and left
+  out when zoomed out past 12 px a session. Per-chart setting `sessions: {breaks, shading}` in workspace state
+  (migration, validation, merge), MCP `set_chart_sessions`, `clipper chart set --session-breaks/--session-shading`;
+  the Sessions button and Alt+B set both (it was a per-browser preference before). Tests 40/40; 13 browser checks
+  (suite 155/155); native screenshots and pan/zoom with marks on and off (no cost visible at the display cap,
+  loaded host) in `evidence/d37-native/sessions-2026-12-23`. MCP `set_chart_sync` had lost its tool decorator in a
+  merge; restored. Left: real US sessions and an exchange calendar (A1/A2, Epic 03; holidays typed in for 2025-2026
+  only); after hours on early-close days are taken as 13:00-20:00 (to check against the venue); per-key toggles
+  exist in state, MCP and CLI but the page has one button for both; the reference-machine FPS rerun.
 - **Depends on:** real sessions (A1) and a calendar. **Lane:** D. **Plan:** E07 (ADR-009).
 
 ### D6. Time zone selection, countdown to bar close, light theme (#34)
