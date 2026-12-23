@@ -1,0 +1,49 @@
+{
+ "name": "degenview",
+ "cmd": [
+  "env",
+  "NO_AT_BRIDGE=1",
+  "/home/clipper/e17/degenview/x/degenview"
+ ],
+ "started": "2026-12-23T23:07:13+0000",
+ "pid": 5564,
+ "window_s": 0.77,
+ "window_name": "New tab",
+ "geometry": [
+  0,
+  0,
+  1600,
+  900
+ ],
+ "after_settle": {
+  "t": 30.8,
+  "tree_pss_mib": 254.9,
+  "cgroup_pss_mib": 0.0,
+  "procs": 1
+ },
+ "procs": {
+  "degenview": 1
+ },
+ "idle_updates_per_s": 28.5,
+ "gesture": {
+  "seconds": 30.7,
+  "updates_per_s_mean": 36.65,
+  "updates_per_s_median": 37.0,
+  "updates_per_s_p5": 25,
+  "cpu_cores_mean": 2.21
+ },
+ "after_gesture": {
+  "t": 76.0,
+  "tree_pss_mib": 255.1,
+  "cgroup_pss_mib": 0.0,
+  "procs": 1
+ },
+ "alive_at_end": true,
+ "final": {
+  "t": 76.3,
+  "tree_pss_mib": 255.1,
+  "cgroup_pss_mib": 0.0,
+  "procs": 1
+ },
+ "rc": -15
+}
