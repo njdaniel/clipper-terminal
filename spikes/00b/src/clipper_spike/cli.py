@@ -157,6 +157,8 @@ def main() -> int:
         p.add_argument("--count", type=int, default=5000 if name == "trades" else 20)
         p.add_argument("--end", type=int, default=None, help="bar index to end before (default: latest)")
         p.add_argument("--json", action="store_true")
+        p.add_argument("--purpose", choices=["personal", "commercial", "share", "publish"], default="personal",
+                       help="what the data is for (A4): refused if the dataset's licence does not allow it")
         if name == "bars":
             p.add_argument("--ha", action="store_true", help="Heikin Ashi")
         if name == "trades":
@@ -201,6 +203,8 @@ def main() -> int:
     dk = das.add_parser("check", help="may this symbol's data be used for a purpose?")
     dk.add_argument("symbol")
     dk.add_argument("purpose", choices=["personal", "commercial", "share", "publish"])
+    dp = das.add_parser("purge", help="delete datasets whose licence ended: shows the plan; --confirm PLAN_ID deletes")
+    dp.add_argument("--confirm", metavar="PLAN_ID", help="the plan_id of the plan just shown (deletes its files)")
     tp = sub.add_parser("template", help="chart templates: named indicator sets with styles (workspace, E2)")
     tps = tp.add_subparsers(dest="sub", required=True)
     tps.add_parser("list")
@@ -361,8 +365,13 @@ def main() -> int:
         elif a.cmd == "data":
             if a.sub == "list":
                 code, body = call("GET", "/v1/datasets")
-            else:
+            elif a.sub == "check":
                 code, body = call("GET", f"/v1/datasets/check?symbol={a.symbol}&purpose={a.purpose}")
+            else:                                          # purge: no --confirm only shows the plan
+                code, body = call("POST", "/v1/datasets/purge", {"confirm": a.confirm})
+                if code == 200 and a.confirm is None and body.get("plan_id"):
+                    print(f"clipper: dry run; to delete these files run: clipper data purge --confirm {body['plan_id']}",
+                          file=sys.stderr)
         elif a.cmd == "template":
             def find(name):
                 code, lst = call("GET", "/v1/workspace/templates")
@@ -409,7 +418,7 @@ def main() -> int:
                 qs = urlencode({k: v for k, v in (("q", a.query), ("kind", a.kind), ("limit", a.limit)) if v is not None})
                 code, body = call("GET", f"/v1/symbols/search?{qs}")
             else:
-                q = dict(symbol=a.symbol, timeframe=a.timeframe, count=a.count, end=a.end)
+                q = dict(symbol=a.symbol, timeframe=a.timeframe, count=a.count, end=a.end, purpose=a.purpose)
                 if a.sub == "bars":
                     code, body = call("GET", market.path("bars", **q, transform="heikin_ashi" if a.ha else ""))
                     view, key = market.bar_rows, "bars"

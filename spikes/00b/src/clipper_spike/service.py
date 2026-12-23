@@ -228,6 +228,8 @@ def start_job(req: JobRequest):
                 spec = backtest_worker.parse_spec(json.dumps(req.spec))
             except (ValueError, TypeError, KeyError) as e:
                 return JSONResponse(status_code=400, content={"error": "bad_backtest_spec", "detail": str(e)})
+            if err := _licence(spec["symbol"]):         # A4: a backtest reads the symbol's data
+                return err
             exec_start = [python, "-I", "-m", "clipper_spike.backtest_worker", job_id, json.dumps(spec, sort_keys=True)]
         elif req.kind == "sleep":
             exec_start = [python, "-I", "-m", "clipper_spike.worker", job_id, str(req.seconds)]
@@ -592,6 +594,15 @@ def _market_read(request: Request, count: int, cap: int) -> JSONResponse | None:
     return None
 
 
+def _licence(symbol: str, purpose: str = "personal") -> JSONResponse | None:
+    """Draft A4: every route that hands out a symbol's data (bars, indicators, trades, backtests) asks whether its
+    dataset's licence allows the purpose; 451 with the reasons when it does not (an ended licence allows nothing)."""
+    r = datasets.guard(symbol, purpose)
+    if r is None:
+        return None
+    return JSONResponse(status_code=400 if r["error"] == "bad_purpose" else 451, content=r)
+
+
 def _market(fn):
     try:
         return fn()
@@ -611,8 +622,8 @@ def market_catalog(request: Request):
 
 @native.get("/v1/market/bars")
 def market_bars(request: Request, symbol: str, timeframe: str, count: int = 50, end: int | None = None,
-                transform: str = ""):
-    if err := _market_read(request, count, MCP_MAX_BARS):
+                transform: str = "", purpose: str = "personal"):
+    if err := _market_read(request, count, MCP_MAX_BARS) or _licence(symbol, purpose):
         return err
     if transform not in ("", "heikin_ashi"):
         return JSONResponse(status_code=400, content={"error": "unknown_transform", "known": ["heikin_ashi"]})
@@ -625,16 +636,16 @@ def market_bars(request: Request, symbol: str, timeframe: str, count: int = 50, 
 
 @native.get("/v1/market/indicators")
 def market_indicators(request: Request, symbol: str, timeframe: str, spec: str, count: int = 50,
-                      end: int | None = None):
-    if err := _market_read(request, count, MCP_MAX_BARS):
+                      end: int | None = None, purpose: str = "personal"):
+    if err := _market_read(request, count, MCP_MAX_BARS) or _licence(symbol, purpose):
         return err
     return _market(lambda: indicators.indicators(symbol, timeframe, count, end, spec))
 
 
 @native.get("/v1/market/trades")
 def market_trades(request: Request, symbol: str, timeframe: str, count: int = 5000, end: int | None = None,
-                  fast: int = 10, slow: int = 30):
-    if err := _market_read(request, count, fixtures.MAX_BARS):
+                  fast: int = 10, slow: int = 30, purpose: str = "personal"):
+    if err := _market_read(request, count, fixtures.MAX_BARS) or _licence(symbol, purpose):
         return err
     return _market(lambda: indicators.trades(symbol, timeframe, count, end, fast, slow))
 
@@ -745,7 +756,23 @@ def symbols_search(q: str = "", kind: str | None = None, limit: int = 20):
 # Draft issue A4 (part): dataset licences and what each allows.
 @native.get("/v1/datasets")
 def datasets_list():
-    return {"datasets": datasets.records(), "purge_plan": datasets.purge_plan()}
+    return {"datasets": datasets.records(), "purge_plan": datasets.purge_plan(), "purges": datasets.purges()}
+
+
+class PurgeRequest(BaseModel):
+    confirm: str | None = None                         # the plan_id of the plan shown; absent: show the plan
+
+
+@native.post("/v1/datasets/purge")
+def datasets_purge(req: PurgeRequest, request: Request):
+    """Draft A4: delete the files of datasets whose licence ended. The human's CLI only: an MCP grant is refused,
+    like grant management. Without confirm (or with a stale plan_id) nothing is deleted."""
+    if _grant(request) is not None:
+        return JSONResponse(status_code=403, content={"error": "human_only", "detail": "purge from the CLI"})
+    if req.confirm is None:
+        return datasets.purge_plan()
+    r = datasets.purge(req.confirm)
+    return JSONResponse(status_code=409, content=r) if "error" in r else r   # the purge log is the record
 
 
 @native.get("/v1/datasets/check")
@@ -921,6 +948,8 @@ def web_bars(request: Request, symbol: str, timeframe: str, count: int = 5000, e
         return JSONResponse(status_code=403, content={"error": "scope"})
     if count < 1 or count > fixtures.MAX_BARS or not 0 <= sma <= 500:
         return JSONResponse(status_code=400, content={"error": "count_out_of_range", "max": fixtures.MAX_BARS})
+    if err := _licence(symbol):                        # A4: the chart page is personal use on this machine
+        return err
     if transform not in ("", "heikin_ashi"):
         return JSONResponse(status_code=400, content={"error": "unknown_transform", "known": ["heikin_ashi"]})
     try:
@@ -945,7 +974,7 @@ def _read_scope(request: Request, count: int):
 @web.get("/v1/indicators")
 def web_indicators(request: Request, symbol: str, timeframe: str, spec: str, count: int = 5000,
                    end: int | None = None):
-    if err := _read_scope(request, count):
+    if err := _read_scope(request, count) or _licence(symbol):
         return err
     try:
         return indicators.indicators(symbol, timeframe, count, end, spec)
@@ -958,7 +987,7 @@ def web_indicators(request: Request, symbol: str, timeframe: str, spec: str, cou
 @web.get("/v1/trades")
 def web_trades(request: Request, symbol: str, timeframe: str, count: int = 5000, end: int | None = None,
                fast: int = 10, slow: int = 30):
-    if err := _read_scope(request, count):
+    if err := _read_scope(request, count) or _licence(symbol):
         return err
     try:
         return indicators.trades(symbol, timeframe, count, end, fast, slow)

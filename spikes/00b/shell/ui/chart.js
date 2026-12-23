@@ -30,6 +30,10 @@ async function api(path, body, okStatuses, signal) {
     }
     const x = await fetch(`http://127.0.0.1:${s.port}${path}`, init);
     if (x.status === 401 && attempt === 0) continue;   // bearer expired or rotated: ask the shell for a new one
+    if (x.status === 451) {                            // A4: the dataset's licence refuses this use (e.g. it ended)
+      const r = await x.json().catch(() => ({}));
+      throw new Error(`${r.symbol || path}: licence refused: ${(r.reasons || []).join("; ")}`);
+    }
     if (x.status !== 200 && !(okStatuses || []).includes(x.status)) throw new Error(`${path}: HTTP ${x.status}`);
     const j = await x.json();
     return okStatuses ? { status: x.status, body: j } : j;
