@@ -1,6 +1,6 @@
 # Draft feature issues (charting, real data), 2026-12-22
 
-**Status: draft for the maintainer, not filed.** The ADR review protocol creates the backlog after Phase 0
+**Status: filed 2026-12-23 as GitHub issues #18–#40** (labels `feature`, `lane:*`, `needs account`); the issues are now the source of truth and this file is kept as the record of the drafts. The ADR review protocol creates the backlog after Phase 0
 acceptance; D37 is an approved overlap. These drafts turn the [feature inventory](charting-feature-inventory.md)
 into pickable issues so work can run in parallel once filed. Labels and epics follow the implementation plan
 (E07 = Epic 07 alpha charting; E10 = later; D37 = moved into alpha).
@@ -20,7 +20,7 @@ views. Issues in different lanes can run at the same time; dependencies are list
 
 ## Lane A: real data
 
-### A1. Free real US-equity bars and trades through an import adapter (Alpaca free plan)
+### A1. Free real US-equity bars and trades through an import adapter (Alpaca free plan) (#18)
 - **Why:** real data without paying (D5, D38). Alpaca's free plan has bars since 2016 and historical trades and
   quotes; Nautilus has no Alpaca adapter, so this is an import into the Nautilus catalog.
 - **Scope:** `clipper data import alpaca SYMBOL --from --to --kind bars|trades|quotes`; writes `Bar`, `TradeTick`,
@@ -31,13 +31,13 @@ views. Issues in different lanes can run at the same time; dependencies are list
   and volume delta run on them; licence and provider show in the dataset's provenance.
 - **Depends on:** the maintainer's Alpaca account and key. **Lane:** A. **Plan:** E03 (data), D38.
 
-### A2. Databento trades and quotes through the Nautilus adapter
+### A2. Databento trades and quotes through the Nautilus adapter (#19)
 - **Why:** D38's first source; consolidated trades with the BBO (`tbbo`), the exact Lee–Ready input.
 - **Scope:** pull a few symbols for a few days within the free credit; catalog round-trip; cost per GB recorded.
 - **Done when:** real `TradeTick`/`QuoteTick` in the catalog; measured size and cost per symbol-day in the D5 doc.
 - **Depends on:** the maintainer's Databento account and key. **Lane:** A. **Plan:** E03, D38.
 
-### A3. Bars aggregated from ticks, matching the chart
+### A3. Bars aggregated from ticks, matching the chart (#20)
 - **Why:** ADR-012's acceptance evidence: bars built from ticks agree with what the chart shows.
 - **Scope:** service aggregation (1m and up) from catalog ticks; property tests against provider bars.
 - **Spike done on crypto (D39, 2026-12-22):** 33.45M Binance BTCUSDT trades through the Nautilus catalog; all
@@ -45,7 +45,7 @@ views. Issues in different lanes can run at the same time; dependencies are list
   data"). Left for this issue: the product service path and equity data (A1 or A2).
 - **Depends on:** A1 or A2 for equities. **Lane:** A. **Plan:** D38.
 
-### A4. Dataset licence and provenance in the catalog; export filter and purge on licence end
+### A4. Dataset licence and provenance in the catalog; export filter and purge on licence end (#21)
 - **Spike progress (2026-12-22):** dataset records, a use check per purpose (licence terms plus D39), MCP/CLI, and a
   dry-run purge plan; tests 15/15. Left: records inside the Nautilus catalog itself, enforcing the check on every
   export path, an actual purge with confirmation.
@@ -55,14 +55,14 @@ views. Issues in different lanes can run at the same time; dependencies are list
 
 ## Lane B: indicators
 
-### B1. Volume delta and CVD on real trades
+### B1. Volume delta and CVD on real trades (#22)
 - **Spike done on crypto (D39):** exchange-flagged delta on real BTCUSDT trades in the chart. Left: equities with
   Lee–Ready on real quotes (Databento `tbbo`), and the product path.
 - **Scope:** `vdelta`/`cvd` read classified real trades from the catalog when present; the synthetic tape stays
   for fixtures; the pane title names the source ("IEX trades", "consolidated trades").
 - **Depends on:** A1 or A2. **Lane:** B. **Plan:** E07 (D37).
 
-### B2. Session-anchored VWAP on real trading sessions
+### B2. Session-anchored VWAP on real trading sessions (#23)
 - **Spike progress (2026-12-22):** session calendars (continuous UTC day; US RTH and ETH with DST, weekends, NYSE
   2025–2026 holidays and early closes) drive VWAP and CVD resets; tests 19/19. Left: a real exchange calendar,
   real US sessions (needs A1/A2), anchors other than session (week, month, custom).
@@ -70,11 +70,11 @@ views. Issues in different lanes can run at the same time; dependencies are list
   extended hours option.
 - **Depends on:** A1 (real sessions) and a calendar. **Lane:** B. **Plan:** E07 (D37).
 
-### B3. Remaining alpha basics: WMA, Stochastic, volume MA
+### B3. Remaining alpha basics: WMA, Stochastic, volume MA (#24)
 - **Spike done (2026-12-22):** service-computed with hand-value tests, drawn in the browser page. Left: product path.
 - **Depends on:** none. **Lane:** B. **Plan:** E07.
 
-### B4. Indicator style and visibility settings
+### B4. Indicator style and visibility settings (#25)
 - **Spike done (2026-12-22):** colours, width and hidden per indicator in the chart's workspace state; Styles menu,
   MCP `set_chart_styles`, CLI `--styles`; tests 19/19, browser-checked. Left: product path, per-line widths.
 - **Scope:** colour, width, visibility per indicator line, stored in the chart's workspace state; MCP and CLI can
@@ -83,18 +83,18 @@ views. Issues in different lanes can run at the same time; dependencies are list
 
 ## Lane C: drawings
 
-### C1. Productise the D37 basic drawings
+### C1. Productise the D37 basic drawings (#26)
 - **Scope:** port the spike (`drawings.js`, `drawings.py`) into the product UI and service with the Epic 07 code
   structure; revisions and change log; MCP `list/create/change_drawing`; `clipper drawing`.
 - **Done when:** the D37 browser test (23 checks) and native check pass against product code.
 - **Depends on:** Phase 0 acceptance (product code). **Lane:** C. **Plan:** E07 (D37).
 
-### C2. Drawing usability: magnet snap to OHLC, extended lines, undo/redo
+### C2. Drawing usability: magnet snap to OHLC, extended lines, undo/redo (#27)
 - **Spike progress (2026-12-22):** magnet snap to OHLC (toolbar, Alt+M); per-window undo/redo under revision checks
   (no service history needed); extended line (`xline`); all browser-checked. Left: undo across windows if wanted.
 - **Depends on:** C1. **Lane:** C. **Plan:** E07 basics (undo) / E10 (snap, extend) — maintainer to place.
 
-### C3. Advanced drawings: vertical line, text, Fibonacci, channels, measure, long/short tool
+### C3. Advanced drawings: vertical line, text, Fibonacci, channels, measure, long/short tool (#28)
 - **Depends on:** C1. **Lane:** C. **Plan:** E10.
 - **Spike progress (12-22):** vertical line (1 point), Fib retracement (2 points; levels 0, .236, .382, .5, .618,
   .786, 1 labelled with their prices) and parallel channel (3 points; the third sets the parallel's offset; filled,
@@ -108,7 +108,7 @@ views. Issues in different lanes can run at the same time; dependencies are list
 
 ## Lane D: chart UI
 
-### D1. Indicator pane sizing
+### D1. Indicator pane sizing (#29)
 - **Why:** with three or more own-pane indicators the panes shrink to about 40 px (native check 2026-12-22).
 - **Scope:** minimum pane height, price pane share, user resizing persisted in the workspace.
 - **Spike done (31403f1):** panes ≥ 90 px each while the price pane keeps 40%, shared equally past that; the chart
@@ -118,7 +118,7 @@ views. Issues in different lanes can run at the same time; dependencies are list
   Compared as shares, so a window resize is not taken for a drag. Browser-checked.
 - **Depends on:** none. **Lane:** D. **Plan:** E07.
 
-### D2. Pan/zoom headroom with indicators and drawings
+### D2. Pan/zoom headroom with indicators and drawings (#30)
 - **Why:** median 40 FPS, p5 30.3 with five indicators and four drawings (software rendering); D26 floor is 30.
 - **Scope:** split the cost (indicators vs drawings vs panes); fix the larger; rerun on the reference machine.
 - **Spike progress (2026-12-22):** drawings cost nothing measurable; jagged indicator lines do. Min/max thinning
@@ -127,50 +127,50 @@ views. Issues in different lanes can run at the same time; dependencies are list
   27 FPS in software rendering. Left: candles and volume at 7+ bars per pixel, and the reference-machine rerun.
 - **Depends on:** none. **Lane:** D. **Plan:** E07, D26.
 
-### D3. Symbol search backed by the catalog
+### D3. Symbol search backed by the catalog (#31)
 - **Spike progress (2026-12-22):** search endpoint, MCP `search_symbols`, CLI `market search` over fixtures and real
   files; tests 13/13. Left: the page's search box, the Nautilus catalog's instruments as the source.
 - **Depends on:** A1 or A2 for real symbols (works on fixtures meanwhile). **Lane:** D. **Plan:** E07.
 
-### D4. Compare / overlay a second symbol (percent scale)
+### D4. Compare / overlay a second symbol (percent scale) (#32)
 - **Spike done (2026-12-22):** up to three symbols in percent, in the chart's workspace state; Compare menu, MCP
   `set_chart_compare`, CLI `--compare`; browser-checked. Left: product path, compare on real data with gaps.
 - **Depends on:** none. **Lane:** D. **Plan:** E07.
 
-### D5. Session breaks and extended-hours shading (session-highlighting plugin)
+### D5. Session breaks and extended-hours shading (session-highlighting plugin) (#33)
 - **Depends on:** real sessions (A1) and a calendar. **Lane:** D. **Plan:** E07 (ADR-009).
 
-### D6. Time zone selection, countdown to bar close, light theme
+### D6. Time zone selection, countdown to bar close, light theme (#34)
 - **Spike progress (2026-12-22):** light theme done (per-browser preference, Theme button, Alt+L), browser-checked.
 - **Note (2026-12-22):** the chart library places day and month ticks in UTC, so a time-zone view means shifting
   every timestamp the page hands it (bars, indicators, drawings, crosshair sync, legend lookups) through one
   conversion; plan it as one change with tests, not a formatter tweak. The countdown needs live data.
 - **Depends on:** none. **Lane:** D. **Plan:** E07.
 
-### D7. Accessibility plugin and screen-reader pass
+### D7. Accessibility plugin and screen-reader pass (#35)
 - **Depends on:** none. **Lane:** D. **Plan:** E07 (ADR-009); the a11y bridge decision (`NO_AT_BRIDGE`) is open.
 
 ## Lane E: layouts and sync
 
-### E1. Crosshair and time sync across charts and windows
+### E1. Crosshair and time sync across charts and windows (#36)
 - **Spike progress (2026-12-22):** crosshair sync by symbol across windows and timeframes over a BroadcastChannel,
   browser- and native-checked. Time sync (12-22): a "Sync time" toggle (per browser, off by default) moves every
   window with it on to the same time range on any symbol or timeframe; only a person's scroll or zoom is sent, at
   most once a frame, so applying one never echoes; browser-checked. Left: a native check; the setting per chart.
 - **Depends on:** none. **Lane:** E. **Plan:** E07 (0D workspace).
 
-### E2. Saved layouts and chart templates
+### E2. Saved layouts and chart templates (#37)
 - **Spike progress (2026-12-22):** chart templates done (indicators and styles by name; page, MCP, CLI; revisioned),
   tests 18/18 and browser-checked. Left: saved layouts (dock tree, detached windows), which need the product shell.
 - **Scope:** named layouts (dock tree, detached windows, charts with indicators and styles); MCP `get/set_layout`.
 - **Depends on:** none. **Lane:** E. **Plan:** E07.
 
-### E3. Multi-chart grid in one window
+### E3. Multi-chart grid in one window (#38)
 - **Depends on:** E2. **Lane:** E. **Plan:** E07 docked; grids later.
 
 ## Lane F: research views
 
-### F1. Backtest trade markers and strategy report on the chart
+### F1. Backtest trade markers and strategy report on the chart (#39)
 - **Scope:** markers from a real Nautilus backtest (not the spike's SMA cross); equity, drawdown, trade list.
 - **Depends on:** Epic 02/03 backtests. **Lane:** F. **Plan:** E07 (Phase 3 core).
 - **Progress (spike, 12-22):** markers from a real NautilusTrader 2.0.0rc9 BacktestNode run on real trades
@@ -187,7 +187,7 @@ views. Issues in different lanes can run at the same time; dependencies are list
   the equity at the bar. Same for the synthetic strategy. Left: the product path (Epic 02/03 run records, not a
   file beside the bars).
 
-### F2. Tick replay for research (bar replay with ticks)
+### F2. Tick replay for research (bar replay with ticks) (#40)
 - **Depends on:** A1 or A2 (ticks), D38. **Lane:** F. **Plan:** later — maintainer to place.
 
 ---

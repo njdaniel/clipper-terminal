@@ -131,4 +131,4 @@ between indicators and drawings is the next measurement.
 ## Next
 
 The 2026-12-14 "first batch" is done in the spike. Proposed issues for the rest:
-[`feature-issues-draft.md`](feature-issues-draft.md) (draft, not filed).
+[`feature-issues-draft.md`](feature-issues-draft.md) (filed as #18–#40).
