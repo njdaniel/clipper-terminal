@@ -64,6 +64,24 @@ const chart = LWC.createChart($("chart"), {
   crosshair: { mode: LWC.CrosshairMode.Normal },
 });
 chart.timeScale().subscribeVisibleLogicalRangeChange(() => applyThin());   // D2: thinned indicator lines
+
+// D6 (part): dark or light, a preference kept in this browser (not chart state: every chart in it follows).
+const THEMES = {
+  dark: { bg: "#0f1117", fg: "#d1d4dc", grid: "#1e222d", line: "#2a2e39" },
+  light: { bg: "#ffffff", fg: "#131722", grid: "#f0f3fa", line: "#e0e3eb" },
+};
+let theme = localStorage.getItem("clipper.theme") === "light" ? "light" : "dark";
+function applyTheme(t) {
+  theme = t; localStorage.setItem("clipper.theme", t);
+  document.documentElement.dataset.theme = t;
+  const c = THEMES[t];
+  chart.applyOptions({ layout: { background: { type: "solid", color: c.bg }, textColor: c.fg, panes: { separatorColor: c.line } },
+                       grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
+                       timeScale: { borderColor: c.line }, rightPriceScale: { borderColor: c.line } });
+  if ($("theme")) { $("theme").textContent = t === "light" ? "Dark" : "Light"; $("theme").setAttribute("aria-label", `Switch to ${t === "light" ? "dark" : "light"} theme`); }
+  if (typeof DRAW !== "undefined") DRAW.redraw();
+}
+applyTheme(theme);
 const volume = chart.addSeries(LWC.HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" },
                                                       lastValueVisible: false, priceLineVisible: false });
 chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
@@ -498,6 +516,7 @@ function prompt(text) { const p = $("tfprompt"); p.hidden = !text; p.textContent
 document.addEventListener("keydown", (e) => {
   if (e.target.closest("select, input, summary") && e.key !== "Escape") return;
   if (e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); screenshot(); return; }
+  if (e.altKey && e.key.toLowerCase() === "l") { e.preventDefault(); applyTheme(theme === "light" ? "dark" : "light"); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === "Escape") {
     if (typed) { typed = ""; prompt(""); return; }
@@ -724,6 +743,8 @@ async function main_() {
     setMainData(); updateLegend(null);
   });
   $("indstyles").addEventListener("change", styleChanged);
+  $("theme").addEventListener("click", () => applyTheme(theme === "light" ? "dark" : "light"));
+  applyTheme(theme);
   $("cmpadd").addEventListener("click", () => {
     const sym = $("cmpsym").value;
     if (sym === st.symbol || st.compare.includes(sym)) return status(`${sym} is already on the chart`);

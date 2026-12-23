@@ -115,7 +115,7 @@ const DRAW = (() => {
       ctx.fillStyle = "#ffffff"; ctx.fillText(label, w - tw + 4, s[0].y + 4);
     }
     if (isSel) for (const q of s) {
-      ctx.setLineDash([]); ctx.fillStyle = "#0f1117"; ctx.lineWidth = 1.5;
+      ctx.setLineDash([]); ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#0f1117"; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(q.x, q.y, HANDLE_PX, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
     }
     ctx.restore();

@@ -326,6 +326,31 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   check("after compare, the price pane and the indicator pane are linear", JSON.stringify(modes) === "[0,0]", JSON.stringify(modes));
   await c3.close();
 }
+// D6 (part): light theme from the button; page colours and chart background follow; kept after a reload; back to dark.
+{
+  const t = await ctx.newPage(); t.on("pageerror", (e) => errors.push(String(e)));
+  const url = `${BASE}/?chart=914&symbol=SYNM&timeframe=1h&inds=ema:20,rsi:14`;
+  await t.goto(url);
+  await t.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  const look = () => t.evaluate(() => ({ theme: document.documentElement.dataset.theme,
+    body: getComputedStyle(document.body).backgroundColor, chart: chart.options().layout.background.color }));
+  const d0 = await look();
+  await t.click("#theme"); await t.waitForTimeout(300);
+  const l1 = await look();
+  check("light theme: page and chart switch", d0.theme === "dark" && l1.theme === "light" && l1.body === "rgb(255, 255, 255)"
+        && l1.chart === "#ffffff", JSON.stringify([d0, l1]));
+  await t.screenshot({ path: `${OUT}/light.png` });
+  const auto = await t.evaluate(() => { const b = document.getElementById("auto"), cs = getComputedStyle(b);
+    return [cs.color, getComputedStyle(document.body).backgroundColor, b.getAttribute("aria-pressed")]; });
+  check("light theme: a pressed button's text is not white on white", auto[0] !== "rgb(255, 255, 255)", JSON.stringify(auto));
+  await t.reload();
+  await t.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  check("light theme kept after a reload", (await look()).theme === "light");
+  await t.keyboard.press("Alt+l"); await t.waitForTimeout(300);
+  const d2 = await look();
+  check("Alt+L goes back to dark", d2.theme === "dark" && d2.chart === "#0f1117", JSON.stringify(d2));
+  await t.close();
+}
 // C2: magnet snaps a point near a bar's open/high/low/close to that price and the bar's time; off, it does not.
 {
   const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));

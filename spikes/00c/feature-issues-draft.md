@@ -121,6 +121,7 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Depends on:** real sessions (A1) and a calendar. **Lane:** D. **Plan:** E07 (ADR-009).
 
 ### D6. Time zone selection, countdown to bar close, light theme
+- **Spike progress (2026-12-22):** light theme done (per-browser preference, Theme button, Alt+L), browser-checked.
 - **Note (2026-12-22):** the chart library places day and month ticks in UTC, so a time-zone view means shifting
   every timestamp the page hands it (bars, indicators, drawings, crosshair sync, legend lookups) through one
   conversion; plan it as one change with tests, not a formatter tweak. The countdown needs live data.
