@@ -799,3 +799,25 @@ strategies" from the overview's out-of-scope list. ADR-013's matching rule is
 unchanged: an order still fills only on a new feed event after the decision
 watermark. Read tools gain tick access (`get_ticks`, `research:read`).
 
+
+### D39. Binance public trades as development data
+
+**Decision (2026-12-22):** the maintainer approved using Binance's free public
+data (`data.binance.vision`) to develop tick handling while US-equity data
+waits on a provider account (D38). Scope:
+- **Development and testing only.** Crypto stays outside ADR-012's alpha
+  scope; nothing here adds crypto as a product market.
+- **Through NautilusTrader.** Trades are imported as `TradeTick` into a
+  Parquet catalog and read back from it; bars and volume delta are built from
+  the read-back ticks, which also exercises D38's catalog round trip and
+  bars-from-ticks evidence on real data.
+- **Exchange-flagged aggressor side.** Binance marks each trade's taker
+  (`is_buyer_maker`), so delta needs no Lee–Ready inference; the classifier
+  stays for feeds without a flag.
+- **Licence:** CC BY-NC-SA 4.0 with Binance's terms (personal,
+  non-commercial, attribution "Binance Vision"). Raw files, the catalog and
+  derived bars stay outside the public repo; evidence holds counts, hashes and
+  check results only. The UI badge and credit line name the source when it is
+  shown.
+- **No quotes.** Spot public data has trades and klines but no top-of-book
+  history, so fills against real quotes still wait on D38's equity source.
