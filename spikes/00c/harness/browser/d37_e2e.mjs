@@ -1312,6 +1312,24 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
         && uu.st.stats.cvd_verified >= 6 && ua.bars_equal && ua.ind_diffs === 0, JSON.stringify({ uu, ua }));
   await u.evaluate(() => REPLAY.exit());
   await u.close();
+
+  // Heikin Ashi and trade markers in replay: the closed HA bars are the service's (truncated), the trades list ends
+  // before the clock
+  await setChart("chart-955", { symbol: "SYNA", timeframe: "1h", chart_type: "ha", indicators: ["ema:20"], styles: {}, compare: [],
+                                timezone: "UTC", sync: { link: null, crosshair: true, time: false } });
+  const h = await openR(955, "&count=2000&trades=1");
+  await h.evaluate(() => REPLAY.startAt(1500));
+  await waitStatus(h, /replay from/);
+  for (let i = 0; i < 3; i++) await h.click("#rpbar");
+  await h.waitForTimeout(500);
+  const hs = await h.evaluate(async () => ({ st: REPLAY.state(), au: await REPLAY.audit(), tr: tradeData && tradeData.end_index,
+                                             lastTrade: tradeData && tradeData.trades.length ? tradeData.trades.at(-1).time : null, t0: bars.t[0] }));
+  check("F2: Heikin Ashi in replay: closed HA bars equal the service's; trade markers end before the clock",
+        hs.st.stats.unverified_ha >= 3 && hs.au.bars_equal && hs.au.ind_diffs === 0 && hs.tr !== null && hs.tr <= hs.st.cur
+        && (hs.lastTrade === null || hs.lastTrade < hs.st.clock), JSON.stringify({ st: hs.st.stats, au: hs.au, tr: hs.tr, cur: hs.st.cur }));
+  await h.evaluate(() => REPLAY.exit());
+  await h.close();
+  await setChart("chart-955", { chart_type: "candles" });
 }
 
 for (const d of await drawings()) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });

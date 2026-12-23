@@ -227,6 +227,39 @@ views. Issues in different lanes can run at the same time; dependencies are list
 
 ### F2. Tick replay for research (bar replay with ticks) (#40)
 - **Depends on:** A1 or A2 (ticks), D38. **Lane:** F. **Plan:** later — maintainer to place.
+- **Progress (spike, 12-23):** replay on the chart page (`shell/ui/replay.js`, Replay button or Alt+K). Pick the bar
+  to start after with a click, or with the arrow keys and Enter (or Alt+K on the bar); the chart then shows only the
+  bars up to it. Play/pause (Space), step one bar (.), step one tick batch (,: the next trades with one timestamp,
+  on real data one aggressive order's fills), speed 1x to 100x or as fast as possible (+ and -). The forming bar is
+  built in the page from the service's trades (open, high, low, close, volume, and the trades' delta and CVD, live);
+  when it closes the page asks the service for that bar and its indicator values (`end` = the new forming bar) and
+  checks its own bar, delta and CVD against them. Every bars, indicators and trades request in replay carries `end`,
+  so nothing is computed past the clock; other indicators get a bar's value when it closes. A silence over 30
+  minutes (a closed market) is skipped. The trades come from `GET /v1/replay/ticks` (webview, through the dev proxy)
+  and `/v1/market/replay/ticks` (native: CLI `clipper market ticks`, MCP `get_replay_ticks`): a window of time in
+  bounded batches (at most 20,000, a cursor for the rest), each trade with its aggressor side and chart bar, the
+  bars' session flags, and where trading resumes after an empty window; the A4 licence check applies. Synthetic
+  symbols replay their tapes (coarse coherent and sessioned bars from the 1m tapes; tape v2 now prints every bar's
+  high and low, which v1 missed on about 10% of bars); real symbols a flat tick file made from the Nautilus catalog
+  by `spikes/00c/realdata/replay_ticks.py` (beside the derived bars, never in the repo). Replay is per window and
+  not saved in the workspace (a way of looking at the chart, like the crosshair; other windows and agents keep the
+  chart's state of record). D6: the clock shows in the chart's zone and the forming bar goes through `vt`; D2: the
+  merged candle holding the forming bar is rebuilt as it grows. Tests: `tests/test_f2_replay.py` 47/47 (bars and
+  delta rebuilt from trades on five synthetic series and a made-up real file; batches and cursor; windows; the
+  overnight gap; session flags; no look-ahead: bars, every indicator kind, HA, trade markers and trades before the
+  clock unchanged when every later bar is replaced, and a deliberately leaking indicator is caught; routes, CLI,
+  MCP), A4 inventory and MCP purpose checks extended; browser 20 checks (162/162 without real data, 164/164 with).
+  Binance week, manual run (12-23, load about 27; counts and timings in `evidence/f2-replay/`): tick file of
+  33,451,550 trades, all 10,080 minutes rebuilt equal to the derived bars, all seven daily bars equal from the
+  service; in the page on 1m, 620 closes and on 1h 11 closes, every one equal to the service's (OHLCV, delta, CVD),
+  page values equal a fresh service read (22,480 indicator values on 1m); 100x ran 501 replay seconds in 5.0 s;
+  as fast as possible about 109k trades/s on 1m (61 bars/s) and 141k on 1h, bounded by the 20k-trade batches
+  (about 130 ms each under that load). Left: quotes (D38 has trades and quotes; only trades are replayed, as there
+  are no real quotes yet); indicators other than delta and CVD on the forming bar (TradingView updates them live;
+  here they appear at the close, from the service); replay across a timeframe change (it ends replay); compare
+  lines are off in replay; trade markers and the equity pane are as of the replay start until a reload; the forming
+  Heikin Ashi bar is drawn from rounded values (the service's at close); the native shell embeds `replay.js` but
+  was not rebuilt or checked on the virtual desktop; D26 pan/zoom FPS with replay on not measured in the shell.
 
 ---
 
