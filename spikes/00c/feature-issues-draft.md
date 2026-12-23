@@ -141,6 +141,16 @@ views. Issues in different lanes can run at the same time; dependencies are list
   (p5 23 → 57), five indicators 23 → 33 (p5 17 → 23, still under 30 here). Browser checks added (aggregation,
   real-bar legend and readout inside a bucket, no re-set at a level boundary, full candles zoomed in). Left: the
   reference-machine rerun (the maintainer's desktop), and five indicators' p5 if it is under 30 there too.
+- **Spike progress (2026-12-23, later):** the remaining five-indicator cost split: panes, grid, labels, price-scale
+  autoscale and the delta histogram cost little; the lines' width costs most (WebKitGTK/Skia, software: a line
+  wider than 1 px is outlined and filled, several times a 1 px line; 1.5 and 2 px the same; smooth lines too, not
+  only RMI; half the points per line did nothing on its own). Zoomed out (thinned), lines up to 2 px are now drawn
+  1 px wide, chosen widths back zoomed in, wider (bold) lines keep theirs; values untouched. Native, 6 benchmarks
+  each, alternated, load 13-19: five indicators 26.7 → 45.5 FPS median, p5 20.8 → 35.7 (lowest 33.3), plain
+  unchanged at 62.5. Picture: thinner lines and a less filled RMI band when zoomed out (4.4% of pixels at 10% fuzz).
+  Evidence: `evidence/d37-native/fps-split-2026-12-23-indicators/README.md`. Browser checks added (1 px zoomed
+  out with exact points, a 3 px line kept, widths back zoomed in). Left: the reference-machine rerun; compare lines
+  (also 1.5 px) not changed; maintainer: is the zoomed-out 1 px picture acceptable, and is 2 px the right cut-off.
 - **Depends on:** none. **Lane:** D. **Plan:** E07, D26.
 
 ### D3. Symbol search backed by the catalog (#31)

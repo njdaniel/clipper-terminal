@@ -353,6 +353,16 @@ const indTitle = (ind) => `${(IND_NAMES[ind.kind] || ind.kind.toUpperCase())}${i
 // would rescale the volume pane by k at every level change. The level has hysteresis (THIN_HYST octaves either
 // way, and off only below THIN_FROM / 1.2 bars per pixel), so a zoom that hovers at a boundary does not re-set data.
 const THIN_FROM = 2, THIN_HYST = 0.75;
+// Zoomed out (thinned), indicator lines up to THIN_HAIR_MAX px wide are drawn 1 px wide, and get their width back
+// zoomed in. In software rendering (the native shell here) a line wider than 1 px is stroked as an outline and
+// filled, several times the cost of a 1 px line over thousands of points: with five indicators it was most of the
+// frame (D2 pan/zoom split, 2026-12-23). Wider lines (a chosen bold style) keep their width.
+const THIN_HAIR_MAX = 2;
+function fitWidth(x, k) {
+  if (x.histogram || !(x.width > 1)) return;
+  const w = k > 1 && x.width <= THIN_HAIR_MAX ? 1 : x.width;
+  if (w !== x.shownWidth) { x.shownWidth = w; x.series.applyOptions({ lineWidth: w }); }
+}
 let thinLevel = 1, volFull = [], mainFull = [], mainK = 1;
 function thinMain(pts, k) {
   const n = pts.length;
@@ -401,7 +411,7 @@ function applyThin(force = false) {
   if (k === thinLevel && k === mainK && !force) return;
   thinLevel = k;
   if (main && mainFull.length && k !== mainK) { mainK = k; main.setData(thinMain(mainFull, k)); }
-  for (const x of indSeries) x.series.setData(thin(x.full, k, x.histogram));
+  for (const x of indSeries) { x.series.setData(thin(x.full, k, x.histogram)); fitWidth(x, k); }
   for (const x of cmpSeries) { x.shown = thinBroken(x.full, k); x.anchorKey = undefined; }
   cmpAnchor();
   volume.setData(thin(volFull, k, true));
@@ -424,13 +434,14 @@ function drawIndicators() {
       const pts = [];
       for (let i = 0; i < vals.length; i++) if (vals[i] !== null) pts.push({ time: t[i], value: vals[i] });
       let s, full = pts;
+      const width = name === "middle" ? 1 : sty.width || 1.5;
       const histogram = ind.line_types ? ind.line_types[name] === "histogram" : name === "hist";
       if (histogram) {
         s = chart.addSeries(LWC.HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, p);
         full = pts.map((x) => ({ ...x, color: x.value >= 0 ? UP + "99" : DOWN + "99" }));
         s.setData(thin(full, thinLevel, true));
       } else {
-        s = chart.addSeries(LWC.LineSeries, { color: colors[k % colors.length], lineWidth: name === "middle" ? 1 : sty.width || 1.5,
+        s = chart.addSeries(LWC.LineSeries, { color: colors[k % colors.length], lineWidth: width,
           lineStyle: name === "middle" ? LWC.LineStyle.Dashed : LWC.LineStyle.Solid,
           priceLineVisible: false, lastValueVisible: p > 0, crosshairMarkerVisible: false,
           title: p > 0 && k === 0 ? indTitle(ind) : "", ...onVolume }, p);
@@ -441,7 +452,8 @@ function drawIndicators() {
       for (const lvl of guides)
         s.createPriceLine({ price: lvl, color: "#787b86", lineStyle: LWC.LineStyle.Dotted, lineWidth: 1,
                             axisLabelVisible: false });
-      indSeries.push({ id: ind.id, kind: ind.kind, line: name, series: s, full, histogram });
+      indSeries.push({ id: ind.id, kind: ind.kind, line: name, series: s, full, histogram, width, shownWidth: width });
+      fitWidth(indSeries[indSeries.length - 1], thinLevel);
     });
   }
   // F1: the backtest's closed-trade equity in its own pane, below the indicators, while trade markers are on.
@@ -453,7 +465,8 @@ function drawIndicators() {
       title: `Equity (closed, max DD ${tradeData.summary.max_drawdown})` }, p);
     s.setData(eq);
     s.createPriceLine({ price: 0, color: "#787b86", lineStyle: LWC.LineStyle.Dotted, lineWidth: 1, axisLabelVisible: false });
-    indSeries.push({ id: "equity", kind: "equity", line: "equity", series: s, full: eq, histogram: false });
+    indSeries.push({ id: "equity", kind: "equity", line: "equity", series: s, full: eq, histogram: false, width: 1.5, shownWidth: 1.5 });
+    fitWidth(indSeries[indSeries.length - 1], thinLevel);
   }
   layoutPanes();
   applyScaleMode();

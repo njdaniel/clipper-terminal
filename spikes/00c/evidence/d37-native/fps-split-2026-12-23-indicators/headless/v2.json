@@ -1,0 +1,10 @@
+[
+ {"name": "plain", "inds": ""},
+ {"name": "all5"},
+ {"name": "lines-hidden", "js": "for (const x of indSeries) if (!x.histogram) x.series.applyOptions({visible: false})"},
+ {"name": "lw1", "js": "for (const x of indSeries) if (!x.histogram) x.series.applyOptions({lineWidth: 1})"},
+ {"name": "lw2", "js": "for (const x of indSeries) if (!x.histogram) x.series.applyOptions({lineWidth: 2})"},
+ {"name": "ema-hidden", "js": "for (const x of indSeries) if (x.kind === 'ema') x.series.applyOptions({visible: false})"},
+ {"name": "rmi-hidden", "js": "for (const x of indSeries) if (x.kind === 'rmi') x.series.applyOptions({visible: false})"},
+ {"name": "cvd-hidden", "js": "for (const x of indSeries) if (x.kind === 'cvd') x.series.applyOptions({visible: false})"}
+]

@@ -1,0 +1,8 @@
+[
+ {"name": "all5"},
+ {"name": "lw1", "js": "for (const x of indSeries) if (!x.histogram) x.series.applyOptions({lineWidth: 1})"},
+ {"name": "thin-x2", "js": "{ const t0 = thin; thin = (p, k, h) => t0(p, h || k < 2 ? k : k * 2, h); applyThin(true); }"},
+ {"name": "thin-x4", "js": "{ const t0 = thin; thin = (p, k, h) => t0(p, h || k < 2 ? k : k * 4, h); applyThin(true); }"},
+ {"name": "lw1.2", "js": "for (const x of indSeries) if (!x.histogram) x.series.applyOptions({lineWidth: 1.2})"},
+ {"name": "lw1-dpr-note", "inds": "ema:20,vwap,rmi:14:5,vdelta,cvd", "js": "for (const x of indSeries) if (!x.histogram && x.kind !== 'rmi') x.series.applyOptions({lineWidth: 1})"}
+]

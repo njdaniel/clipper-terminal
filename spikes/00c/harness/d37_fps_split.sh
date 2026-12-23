@@ -2,7 +2,8 @@
 # D37 frame-rate split in the native shell (WebKitGTK, software rendering on a virtual desktop): which costs the
 # pan/zoom frame rate, the indicators (price-pane overlays or own panes) or the drawings?
 #   spikes/00c/harness/d37_fps_split.sh <build_dir> <display> <out_dir> [rounds]
-#   SETUPS="name=spec name=spec ..." ...   benchmarks only those indicator sets (no drawings), e.g. rmi=rmi:14:5
+#   SETUPS="name=spec name=spec ..." ...   benchmarks only those indicator sets (no drawings), e.g. rmi=rmi:14:5;
+#     a spec may end in |<styles JSON without spaces>, e.g. 'ema1=ema:20|{"ema:20":{"width":1}}' (default: no styles)
 #   CHART_TZ=America/New_York ...   the chart shows that zone (D6; default UTC)
 #   NEWDRAW=1 ...   plain against the 12-22 kinds only (vline, Fib, channel, position, note), interleaved
 # Six setups on SYNM 1m, each benchmarked once per round (20 s scripted pan/zoom over 10,000 bars), rounds
@@ -62,7 +63,7 @@ make_drawings() {
   CLI drawing create SYNM ray $((END - 1800 * 60)):$LO $((END - 1200 * 60)):$(mid 0.5) --color '#2196f3' > /dev/null
   CLI drawing create SYNM hline $((END - 1500 * 60)):$HI --color '#e91e63' > /dev/null
   CLI drawing create SYNM rect $((END - 1100 * 60)):$(mid 0.6) $((END - 500 * 60)):$(mid 0.8) --color '#4caf50' > /dev/null; }
-setind() { CLI chart set main --indicators "$1" > /dev/null; sleep 6; }
+setind() { CLI chart set main --indicators "${1%%|*}" --styles "$( [[ $1 == *'|'* ]] && echo "${1#*|}" || echo '{}')" > /dev/null; sleep 6; }
 make_new_drawings() {
   CLI drawing create SYNM vline $((END - 1700 * 60)):$C0 --color '#ff9800' > /dev/null
   CLI drawing create SYNM fib $((END - 1600 * 60)):$LO $((END - 1300 * 60)):$HI --color '#ab47bc' > /dev/null
