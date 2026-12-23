@@ -1,6 +1,7 @@
 """Proof 0C harness development: drive windows on a vdesk display (never the maintainer's session).
 Needs python-xlib. Run through vrun.sh.
-   list | click <title-substr> <x> <y> | move <title> <x> <y> | resize <title> <w> <h> | close <title> | shot <title> <png>"""
+   list | click <title-substr> <x> <y> | move <title> <x> <y> | resize <title> <w> <h> | close <title> | shot <title> <png>
+   | wheel <x> <y> <notches> (screen position; negative: wheel up, zoom in; positive: down)"""
 import os, sys, time, subprocess
 # Refuse anything but a vdesk display: vrun.sh sets XDG_RUNTIME_DIR to the vdesk's run dir, which names its display.
 _vd = os.path.join(os.environ.get("XDG_RUNTIME_DIR", ""), "display")
@@ -43,6 +44,13 @@ elif cmd == 'click':
     xtest.fake_input(d, X.ButtonPress, 1); d.sync(); time.sleep(0.05)
     xtest.fake_input(d, X.ButtonRelease, 1); d.sync()
     print("clicked", tx, ty)
+elif cmd == 'wheel':
+    xtest.fake_input(d, X.MotionNotify, x=int(sys.argv[2]), y=int(sys.argv[3])); d.sync(); time.sleep(0.15)
+    n = int(sys.argv[4]); btn = 4 if n < 0 else 5
+    for _ in range(abs(n)):
+        xtest.fake_input(d, X.ButtonPress, btn); d.sync(); time.sleep(0.02)
+        xtest.fake_input(d, X.ButtonRelease, btn); d.sync(); time.sleep(0.12)
+    print("wheel", n)
 elif cmd == 'move':
     w = find(sys.argv[2])
     # _NET_MOVERESIZE_WINDOW: gravity static + x,y flags, source = pager/user (2)

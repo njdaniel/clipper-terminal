@@ -144,6 +144,11 @@ views. Issues in different lanes can run at the same time; dependencies are list
 ### D4. Compare / overlay a second symbol (percent scale) (#32)
 - **Spike done (2026-12-22):** up to three symbols in percent, in the chart's workspace state; Compare menu, MCP
   `set_chart_compare`, CLI `--compare`; browser-checked. Left: product path, compare on real data with gaps.
+- **Spike progress (2026-12-23):** gaps: the compare line breaks where the compared symbol has no bar (no segment
+  across the gap), keeps only bars both symbols have, and meets the main series at the first common visible bar
+  (an invisible anchor point, because the library measures each series from its own first visible bar). Browser-
+  checked both ways with the synthetic SYNU (sessions) and SYNA (24/7), pixels included. Left: product path; a
+  manual look on real data (dev only, never committed).
 - **Depends on:** none. **Lane:** D. **Plan:** E07.
 
 ### D5. Session breaks and extended-hours shading (session-highlighting plugin) (#33)
@@ -175,7 +180,14 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Spike progress (2026-12-22):** crosshair sync by symbol across windows and timeframes over a BroadcastChannel,
   browser- and native-checked. Time sync (12-22): a "Sync time" toggle (per browser, off by default) moves every
   window with it on to the same time range on any symbol or timeframe; only a person's scroll or zoom is sent, at
-  most once a frame, so applying one never echoes; browser-checked. Left: a native check; the setting per chart.
+  most once a frame, so applying one never echoes; browser-checked.
+- **Spike progress (2026-12-23):** sync settings per chart in the workspace state (`sync`: link group, crosshair,
+  time; partial changes merged), page link menu (A to D) and buttons, MCP `set_chart_sync`, CLI `chart set --link
+  --sync-crosshair --sync-time`. Charts in one link group follow each other on any symbol; unlinked charts keep the
+  old rules (crosshair by symbol, time with every unlinked chart that has Sync time on). The per-browser preference
+  moves onto the first chart opened, once. Tests 24/24, browser suite 116/116, native check of time sync in linked
+  and unlinked windows (`evidence/d37-native/timesync-2026-12-23/`). Left: product path; linking symbol changes too
+  (TradingView-style symbol link) if wanted; how groups appear in saved layouts (E2).
 - **Depends on:** none. **Lane:** E. **Plan:** E07 (0D workspace).
 
 ### E2. Saved layouts and chart templates (#37)

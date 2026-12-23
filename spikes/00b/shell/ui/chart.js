@@ -49,6 +49,7 @@ const st = {
   inds: new Set(q.has("inds") ? q.get("inds").split(",").filter(Boolean) : ["ema:20", "rsi:14"]),
   styles: {},             // B4: indicator id -> {colors, width, hidden}, from the service's chart state
   compare: [],            // D4: symbols overlaid in percent, from the service's chart state
+  sync: { link: null, crosshair: true, time: false },   // E1: from the service's chart state
 };   // query params let a view be reopened or shared, e.g. ?ctype=ha&inds=bb:20:2,macd:12:26:9&trades=1
 let bars = null;          // last /v1/bars response
 let indData = null;       // last /v1/indicators response
@@ -142,7 +143,7 @@ const chart = LWC.createChart($("chart"), {
   rightPriceScale: { borderColor: "#2a2e39" },
   crosshair: { mode: LWC.CrosshairMode.Normal },
 });
-chart.timeScale().subscribeVisibleLogicalRangeChange(() => applyThin());   // D2: thinned indicator lines
+chart.timeScale().subscribeVisibleLogicalRangeChange(() => { applyThin(); cmpAnchor(); });   // D2 thinning; D4 baseline
 
 // D6 (part): dark or light, a preference kept in this browser (not chart state: every chart in it follows).
 const THEMES = {
@@ -295,7 +296,8 @@ function applyThin(force = false) {
   if (k === thinLevel && !force) return;
   thinLevel = k;
   for (const x of indSeries) x.series.setData(thin(x.full, k, x.histogram));
-  for (const x of cmpSeries) x.series.setData(thin(x.full, k, false));
+  for (const x of cmpSeries) { x.shown = thinBroken(x.full, k); x.anchorKey = undefined; }
+  cmpAnchor();
   volume.setData(thin(volFull, k, true));
 }
 let paneIds = [null];       // D1: the indicator id shown in each pane (index 0 is the price pane), for saved heights
@@ -479,8 +481,72 @@ async function fetchTrades() {
 // shown, so every series starts from 0% at the first visible bar (the library normalises each one). A compare
 // series keeps only the main series' bar times, so the time scale (and the drawings, thinning and crosshair code
 // that map its indices to bars) is unchanged; a symbol with no common bars says so.
-const CMP_COLORS = ["#2196f3", "#ff9800", "#e91e63"];
+// Gaps (D4 rest): the compared symbol can lack bars the main symbol has (other sessions, a halt) and the other way
+// round. Where it has no bar the line breaks: the library joins across whitespace, so the last point before a gap
+// draws its segment onward in a transparent colour (a segment takes its first point's colour). Its bars at times the
+// main symbol has none are left out (the time scale has no slot for them). The percent baseline is the first
+// visible bar both symbols have: the library measures each series from its own first visible point, so when the
+// main series' first visible bar is one the compared symbol lacks, an invisible anchor point is put there at the
+// value that makes the line meet the main series at the first common bar (cmpAnchor, on every range change; the
+// data is set again only when the anchor moves).
+const CMP_COLORS = ["#2196f3", "#ff9800", "#e91e63"], CLEAR = "rgba(0,0,0,0)";
 let cmpSeries = [];
+function cmpPoints(d) {           // closes on the main bars' times; gap: the line breaks after this point
+  const at = new Map();
+  for (let j = 0; j < d.t.length; j++) at.set(d.t[j], d.c[j]);
+  const pts = [];
+  let gaps = 0;
+  for (const t of bars.t) {
+    const v = at.get(t);
+    if (v !== undefined) pts.push({ time: t, value: v });
+    else if (pts.length && !pts[pts.length - 1].gap) { pts[pts.length - 1].gap = true; gaps++; }
+  }
+  if (pts.length && pts[pts.length - 1].gap) { delete pts[pts.length - 1].gap; gaps--; }   // ends early: nothing after
+  return { pts, gaps };
+}
+function thinBroken(pts, k) {     // each unbroken run thinned on its own; a run's last point draws nothing onward
+  const out = [];
+  for (let a = 0, i = 0; i < pts.length; i++) {
+    if (!pts[i].gap && i < pts.length - 1) continue;
+    for (const p of thin(pts.slice(a, i + 1), k, false)) out.push({ time: p.time, value: p.value });
+    if (pts[i].gap) out[out.length - 1].color = CLEAR;
+    a = i + 1;
+  }
+  return out;
+}
+// compare points are kept in UTC (bars.t, anchors, thinning); converted to view time only when handed to the library
+const cmpView = (arr) => arr.map((p) => ({ ...p, time: V(p.time) }));
+function firstAtOrAfter(pts, t) { // index of the first point with time >= t
+  let lo = 0, hi = pts.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (pts[m].time < t) lo = m + 1; else hi = m; }
+  return lo;
+}
+const mainValue = (i) => { const d = main.dataByIndex(i); return d ? (d.close ?? d.value) : undefined; };
+let cmpAnchoring = false;
+function cmpAnchor() {
+  if (!cmpSeries.length || !bars || cmpAnchoring) return;
+  const r = chart.timeScale().getVisibleLogicalRange();
+  if (!r) return;
+  // the library measures from the bar at floor(from), partly off the left edge (checked in the browser test)
+  const L = Math.min(bars.t.length - 1, Math.max(0, Math.floor(r.from))), tL = bars.t[L], pL = mainValue(L);
+  cmpAnchoring = true;
+  try {
+    for (const x of cmpSeries) {
+      const j = firstAtOrAfter(x.full, tL);
+      let anchor = null;
+      if (pL !== undefined && j < x.full.length && x.full[j].time !== tL && x.full[j].time <= bars.t[Math.min(bars.t.length - 1, Math.floor(r.to))]) {
+        const b = x.full[j], pb = mainValue(floorIndex(bars.t, b.time));
+        if (pb) anchor = { time: tL, value: b.value * pL / pb, color: CLEAR };
+      }
+      const key = anchor ? `${anchor.time}:${anchor.value}` : null;
+      if (key === x.anchorKey) continue;
+      x.anchorKey = key; x.anchor = anchor;
+      if (!anchor) { x.series.setData(cmpView(x.shown)); continue; }
+      const k = firstAtOrAfter(x.shown, tL);
+      x.series.setData(cmpView([...x.shown.slice(0, k), anchor, ...x.shown.slice(k)]));
+    }
+  } finally { cmpAnchoring = false; }
+}
 async function drawCompare() {
   for (const c of cmpSeries) chart.removeSeries(c.series);
   cmpSeries = [];
@@ -488,17 +554,19 @@ async function drawCompare() {
   applyScaleMode();
   $("scale").disabled = on;
   if (!on || !bars) return;
-  const have = new Set(bars.t), missing = [];
+  const missing = [];
   for (const [i, sym] of st.compare.entries()) {
     const d = await api(`/v1/bars?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(st.timeframe)}&count=${st.count}`);
-    const pts = [];
-    for (let j = 0; j < d.t.length; j++) if (have.has(d.t[j])) pts.push({ time: V(d.t[j]), value: d.c[j] });
+    const { pts, gaps } = cmpPoints(d);
     if (!pts.length) { missing.push(sym); continue; }
     const s = chart.addSeries(LWC.LineSeries, { color: CMP_COLORS[i % CMP_COLORS.length], lineWidth: 1.5, title: sym,
                                                 priceLineVisible: false, crosshairMarkerVisible: false });
-    s.setData(thin(pts, thinLevel, false));                // thinned like the other series (native check: 40 -> 23 FPS unthinned)
-    cmpSeries.push({ sym, series: s, points: pts.length, full: pts });
+    // thinned like the other series (native check: 40 -> 23 FPS unthinned)
+    const x = { sym, series: s, points: pts.length, gaps, full: pts, shown: thinBroken(pts, thinLevel), anchorKey: undefined };
+    s.setData(cmpView(x.shown));
+    cmpSeries.push(x);
   }
+  cmpAnchor();
   if (missing.length) status(`no bars in common with ${st.symbol}: ${missing.join(", ")}`);
 }
 function syncCompareList() {
@@ -740,6 +808,9 @@ chart.subscribeCrosshairMove(updateLegend);
 // its timeframe (at the bar containing that time). Windows of one app share an origin, so a BroadcastChannel
 // carries it; nothing goes through the service. Only moves made by this window's pointer are sent (a position
 // set from another window is never echoed back), and a window that is being pointed at ignores the others.
+// Per chart (workspace state `sync`): crosshair on or off, and a link group. Charts in a group follow each other
+// on any symbol; unlinked charts follow unlinked charts on the same symbol. A chart in a group ignores the rest.
+const xhFollows = (m) => st.sync.crosshair && (m.link || null) === st.sync.link && (st.sync.link !== null || m.symbol === st.symbol);
 const XH = typeof BroadcastChannel === "function" ? new BroadcastChannel("clipper-crosshair") : null;
 const XH_ID = Math.random().toString(36).slice(2);
 const TF_SECONDS = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "1d": 86400 };
@@ -750,12 +821,12 @@ function floorIndex(ts, t) {                       // last index with ts[i] <= t
   return r;
 }
 chart.subscribeCrosshairMove((param) => {
-  if (!XH || xhApplying || !param.sourceEvent && param.time !== undefined) return;
+  if (!XH || xhApplying || !st.sync.crosshair || !param.sourceEvent && param.time !== undefined) return;
   if (param.time !== undefined) xhLocalUntil = performance.now() + 250;
-  XH.postMessage({ from: XH_ID, symbol: st.symbol, time: param.time === undefined ? null : U(param.time) });   // UTC
+  XH.postMessage({ from: XH_ID, symbol: st.symbol, link: st.sync.link, time: param.time === undefined ? null : U(param.time) });   // UTC
 });
 if (XH) XH.onmessage = ({ data: m }) => {
-  if (!m || m.from === XH_ID || m.symbol !== st.symbol || !bars || performance.now() < xhLocalUntil) return;
+  if (!m || m.from === XH_ID || !xhFollows(m) || !bars || performance.now() < xhLocalUntil) return;
   xhApplying = true;
   try {
     const j = m.time === null ? -1 : floorIndex(bars.t, m.time);
@@ -765,12 +836,12 @@ if (XH) XH.onmessage = ({ data: m }) => {
   } finally { xhApplying = false; }
 };
 
-// Draft issue E1 (rest): time sync. With Sync time on (a per-browser preference, off by default), scrolling or zooming
-// a chart moves every other window with Sync time on to the same time range, on any symbol or timeframe. Only
-// changes a person makes (pointer, wheel or keys on the chart in the last half second) are sent, so applying one
-// never echoes back; sends are one per frame.
+// Draft issue E1 (rest): time sync. With Sync time on (per chart, in its workspace state; off by default), scrolling or
+// zooming a chart moves every other chart with Sync time on in the same link group (unlinked charts are one group)
+// to the same time range, on any symbol or timeframe. Only changes a person makes (pointer, wheel or keys on the
+// chart in the last half second) are sent, so applying one never echoes back; sends are one per frame.
 const TS = typeof BroadcastChannel === "function" ? new BroadcastChannel("clipper-timesync") : null;
-let tsOn = localStorage.getItem("clipper.timesync") === "1", tsApplying = false, tsUserUntil = 0, tsFrame = 0;
+let tsApplying = false, tsUserUntil = 0, tsFrame = 0;
 function timeAt(l) {                               // time at a (fractional) logical index, extrapolated past the ends
   const t = bars.t, n = t.length, step = TF_SECONDS[st.timeframe];
   if (l <= 0) return t[0] + l * step;
@@ -787,22 +858,45 @@ for (const ev of ["pointerdown", "pointermove", "wheel", "keydown"])
   $("chart").addEventListener(ev, (e) => { if (ev !== "pointermove" || e.buttons) tsUserUntil = performance.now() + 500; },
                               { capture: true, passive: true });
 chart.timeScale().subscribeVisibleLogicalRangeChange((r) => {
-  if (!TS || !tsOn || tsApplying || !r || !bars || performance.now() > tsUserUntil || tsFrame) return;
+  if (!TS || !st.sync.time || tsApplying || !r || !bars || performance.now() > tsUserUntil || tsFrame) return;
   tsFrame = requestAnimationFrame(() => {
     tsFrame = 0;
     const v = chart.timeScale().getVisibleLogicalRange(); if (!v) return;
-    TS.postMessage({ from: XH_ID, from_t: timeAt(v.from), to_t: timeAt(v.to) });
+    TS.postMessage({ from: XH_ID, link: st.sync.link, from_t: timeAt(v.from), to_t: timeAt(v.to) });
   });
 });
 if (TS) TS.onmessage = ({ data: m }) => {
-  if (!tsOn || !m || m.from === XH_ID || !bars || performance.now() < tsUserUntil) return;
+  if (!st.sync.time || !m || m.from === XH_ID || (m.link || null) !== st.sync.link || !bars
+      || performance.now() < tsUserUntil) return;
   tsApplying = true;
   try { chart.timeScale().setVisibleLogicalRange({ from: logicalAt(m.from_t), to: logicalAt(m.to_t) }); }
   finally { setTimeout(() => { tsApplying = false; }, 0); }
 };
-function setTimeSync(on) {
-  tsOn = on; localStorage.setItem("clipper.timesync", on ? "1" : "0");
-  if ($("timesync")) $("timesync").setAttribute("aria-pressed", String(on));
+// One sync setting changed from this window (the keys given; the service keeps the others, so a retry on a
+// conflict sends the same keys again without undoing another window's or an agent's change to a different key).
+function setSync(part) {
+  st.sync = { ...st.sync, ...part }; syncSyncControls(); xhForget();
+  push({ sync: part }, () => ({ sync: part }));
+  status(`sync: ${st.sync.link ? "link " + st.sync.link : "not linked"} · crosshair ${st.sync.crosshair ? "on" : "off"}` +
+         ` · time ${st.sync.time ? "on" : "off"}`);
+}
+function xhForget() {             // a crosshair shown from another window may no longer be one this chart follows
+  if (xhShown !== null) { chart.clearCrosshairPosition(); xhShown = null; }
+}
+function syncSyncControls() {
+  if (!$("timesync")) return;
+  $("timesync").setAttribute("aria-pressed", String(st.sync.time));
+  $("xhsync").setAttribute("aria-pressed", String(st.sync.crosshair));
+  const sel = $("synclink"), v = st.sync.link || "";
+  if (![...sel.options].some((o) => o.value === v)) sel.add(new Option(`Link ${v}`, v));   // a group set by an agent
+  sel.value = v;
+}
+// Before E1 settled, Sync time was a per-browser preference: carry a "1" over to the first chart opened, once.
+function migrateTimeSyncPref() {
+  if (localStorage.getItem("clipper.timesync") === null) return;
+  const was = localStorage.getItem("clipper.timesync") === "1";
+  localStorage.removeItem("clipper.timesync");
+  if (was && !st.sync.time) { setSync({ time: true }); status("Sync time is now kept per chart (turned on for this one)"); }
 }
 
 // ---------------------------------------------------------------- view: scale, ranges, go-to date
@@ -1007,7 +1101,10 @@ async function applyState(w, quiet, force = false) {
   tzName = w.timezone || "UTC";
   st.symbol = w.symbol; st.timeframe = w.timeframe; st.ctype = w.chart_type; st.inds = inds; rev = w.revision;
   st.styles = w.styles || {}; st.compare = w.compare || [];
-  syncControls(); syncCompareList();
+  const syncChanged = JSON.stringify({ ...st.sync, ...(w.sync || {}) }) !== JSON.stringify(st.sync);
+  st.sync = { ...st.sync, ...(w.sync || {}) };
+  syncControls(); syncCompareList(); syncSyncControls();
+  if (syncChanged) xhForget();
   if (typeChanged) makeMain();
   if (needBars) await reload();
   else {
@@ -1211,9 +1308,10 @@ async function main_() {
     if (e.key === "/" && !e.target.closest("input, select, textarea")) { e.preventDefault(); $("symsearch").focus(); }
   });
   $("sessions").addEventListener("click", () => SESS.set(!SESS.on()));
-  $("timesync").addEventListener("click", () => setTimeSync(!tsOn));
+  $("timesync").addEventListener("click", () => setSync({ time: !st.sync.time }));
+  $("xhsync").addEventListener("click", () => setSync({ crosshair: !st.sync.crosshair }));
+  $("synclink").addEventListener("change", (e) => setSync({ link: e.target.value || null }));
   $("panereset").addEventListener("click", resetPaneHeights);
-  setTimeSync(tsOn);
   SESS.set(SESS.on());
   $("theme").addEventListener("click", () => applyTheme(theme === "light" ? "dark" : "light"));
   applyTheme(theme);
@@ -1301,6 +1399,7 @@ async function main_() {
   st.inds = new Set(snap.state.indicators); rev = snap.state.revision; st.styles = snap.state.styles || {};
   st.compare = snap.state.compare || [];
   tzName = snap.state.timezone || "UTC";
+  st.sync = { ...st.sync, ...(snap.state.sync || {}) }; syncSyncControls();
   const fromUrl = {};
   for (const [k, f] of [["symbol", "symbol"], ["timeframe", "timeframe"], ["ctype", "chart_type"]])
     if (q.get(k) && q.get(k) !== snap.state[f]) { fromUrl[f] = q.get(k); st[k] = q.get(k); }
@@ -1309,6 +1408,7 @@ async function main_() {
   makeMain();
   await reload();
   if (Object.keys(fromUrl).length) await push(fromUrl);
+  migrateTimeSyncPref();
   follow();
 }
 main_().catch((e) => status("error: " + e));

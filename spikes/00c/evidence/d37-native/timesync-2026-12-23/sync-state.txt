@@ -1,0 +1,12 @@
+# before
+main SYNA 1h {"link": "A", "crosshair": true, "time": true}
+chart-1 SYNB 15m {"link": "A", "crosshair": true, "time": true}
+chart-2 SYND 1h {"link": null, "crosshair": true, "time": true}
+# after unlinking chart-1
+main SYNA 1h {"link": "A", "crosshair": true, "time": true}
+chart-1 SYNB 15m {"link": null, "crosshair": true, "time": true}
+chart-2 SYND 1h {"link": null, "crosshair": true, "time": true}
+# after linking chart-2
+main SYNA 1h {"link": "A", "crosshair": true, "time": true}
+chart-1 SYNB 15m {"link": null, "crosshair": true, "time": true}
+chart-2 SYND 1h {"link": "A", "crosshair": true, "time": true}
