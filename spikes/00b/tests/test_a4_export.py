@@ -115,7 +115,12 @@ def get(client, path, symbol, headers=None, **kw):
 
 DATA_ROUTES = {(native, "/v1/market/bars"), (native, "/v1/market/indicators"), (native, "/v1/market/trades"),
                (web, "/v1/bars"), (web, "/v1/indicators"), (web, "/v1/trades"),
-               (native, "/v1/market/replay/ticks"), (web, "/v1/replay/ticks")}          # F2: replay's trades
+               (native, "/v1/market/replay/ticks"), (web, "/v1/replay/ticks"),          # F2: replay's trades
+               (native, "/v1/market/replay/provisional"), (web, "/v1/replay/provisional"),  # F2: the forming bar's values
+               (native, "/v1/market/replay/at"), (web, "/v1/replay/at")}                # F2: the bar a clock is in
+PROV = {"end": 5, "o": 1, "h": 1, "l": 1, "c": 1, "v": 1}
+EXTRA = {"/v1/market/replay/provisional": PROV, "/v1/replay/provisional": PROV,
+         "/v1/market/replay/at": {"t": 1796000000}, "/v1/replay/at": {"t": 1796000000}}
 EXEMPT = {"/v1/workspace/drawings": "the user's own drawings, not vendor data",
           "/v1/datasets/check": "the use check itself"}
 found = set()
@@ -129,12 +134,13 @@ check("inventory: every GET route taking a symbol is a checked data route or exe
       sorted(p for c, p in found))
 for client, path in sorted(DATA_ROUTES, key=lambda x: x[1]):
     who = "native" if client is native else "web"
-    r = get(client, path, "MASSV")
+    ex = EXTRA.get(path, {})
+    r = get(client, path, "MASSV", **ex)
     b = r.json()
     check(f"{who} {path}: ended licence refused (451) with the reason", r.status_code == 451
           and b.get("error") == "licence_refused" and any("licence ended 2026-11-15" in x for x in b.get("reasons", [])), b)
-    check(f"{who} {path}: licensed data still served", get(client, path, "MASSL").status_code == 200
-          and get(client, path, "SYNA").status_code == 200)
+    check(f"{who} {path}: licensed data still served", get(client, path, "MASSL", **ex).status_code == 200
+          and get(client, path, "SYNA", **ex).status_code == 200)
 for path in ("/v1/market/bars", "/v1/market/indicators", "/v1/market/trades"):
     r = get(native, path, "MASSL", purpose="publish")
     check(f"native {path} purpose=publish: refused by the licence terms", r.status_code == 451
