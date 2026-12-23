@@ -4,7 +4,7 @@
   python3 -I hctl.py windows
   python3 -I hctl.py detach [symbol] [timeframe]
   python3 -I hctl.py close chart-<n>
-  python3 -I hctl.py bench [label=main] [seconds=30] [visible=10000]
+  python3 -I hctl.py bench [label=main] [seconds=30] [visible=10000] [cells=all|focused]   (cells: E3 grid windows)
   python3 -I hctl.py reconnect [label=main]
   python3 -I hctl.py probe chart-<n>        (checks 13.2/13.3; report kind privilege_probe)
   python3 -I hctl.py denied                 (navigations and new windows the shell refused)
@@ -38,6 +38,7 @@ def main(argv):
         req["label"] = rest[0] if rest else "main"
         if rest[1:]: req["seconds"] = float(rest[1])
         if rest[2:]: req["visible"] = int(rest[2])
+        if rest[3:]: req["cells"] = rest[3]
     r = call(req)
     print(json.dumps(r))
     return 0 if r.get("ok") else 1

@@ -19,11 +19,24 @@ window.GRID = (() => {
   const NAMES = { single: "One chart", "1x2": "2 side by side (1x2)", "2x1": "2 stacked (2x1)",
                   "1x3": "3 side by side (1x3)", "3x1": "3 stacked (3x1)", "1+2": "1 large + 2 stacked",
                   "2x2": "4 in a 2x2 grid" };
-  const g = { active: false, cell, host: null, grid: null, frames: [], focus: 0, labels: {}, api: null, path: null };
+  const g = { active: false, cell, host: null, grid: null, frames: [], focus: 0, labels: {}, api: null, path: null,
+              report: () => {} };
+  const tell = (what) => g.report({ kind: "grid", what, arrangement: g.grid && g.grid.arrangement,
+                                    cells: g.grid ? shown(g.grid) : [], focus: g.focus + 1 });   // the shell's harness reads these
 
   function tauri() {          // a cell uses the window's IPC (its label and grants), through its parent
     if (cell) { try { if (window.parent.__TAURI_INTERNALS__) return window.parent.__TAURI_INTERNALS__; } catch (e) {} }
     return window.__TAURI_INTERNALS__;
+  }
+  // The window's webview bearer. The shell keeps one per window (label): a new bootstrap replaces it, so the cells
+  // share the container's and renew it only if the one they were refused with is still the current one.
+  let bootP = null, bootV = null;
+  function bootstrap(renew, stale) {
+    if (cell) return parentGrid.bootstrap(renew, stale);
+    if (bootP && !(renew && bootV && bootV.bearer === stale)) return bootP;
+    bootV = null;
+    bootP = tauri().invoke("chart_bootstrap", {}).then((v) => (bootV = v), (e) => { bootP = null; throw e; });
+    return bootP;
   }
   const shown = (gr) => [g.host, ...gr.cells.slice(0, (ARR[gr.arrangement] || 1) - 1)];
   const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids); return e; };
@@ -48,7 +61,7 @@ window.GRID = (() => {
   // ---- the container (the window's page when its chart shows a grid)
   function enter(state, opts) {
     if (cell || !state.grid || (ARR[state.grid.arrangement] || 1) < 2) return false;
-    g.active = true; g.host = opts.cid; g.api = opts.api; g.path = opts.path;
+    g.active = true; g.host = opts.cid; g.api = opts.api; g.path = opts.path; g.report = opts.report || g.report;
     document.body.classList.add("gridhost");
     const sel = el("select", { id: "gridarr", title: "Charts in this window (kept in the window chart's state)" });
     sel.setAttribute("aria-label", "Grid arrangement");
@@ -104,6 +117,7 @@ window.GRID = (() => {
     g.frames = sections.map((s) => s.querySelector("iframe"));
     g.focus = Math.min(g.focus, ids.length - 1);
     relabel();
+    tell("layout");
   }
   function relabel() {
     const ids = shown(g.grid);
@@ -128,11 +142,12 @@ window.GRID = (() => {
       if (ch) ch.focus(); else fr.focus();
     } catch (e) { fr.focus(); }
     relabel();
+    tell("focus");
   }
   function noteFocus(id) {
     if (!g.active) return;
     const i = shown(g.grid).indexOf(id);
-    if (i >= 0 && i !== g.focus) { g.focus = i; relabel(); }
+    if (i >= 0 && i !== g.focus) { g.focus = i; relabel(); tell("focus"); }
   }
   function noteState(id, s) {         // a cell's symbol and timeframe for its title; the host cell's grid
     if (!g.active) return;
@@ -150,10 +165,11 @@ window.GRID = (() => {
     return false;
   }
   function step(d) { if (cell) parentGrid.step(d); else focusCell(g.focus + d); }
-  // Proof 0C harness: the window's benchmark runs in every cell at once (each reports its own pan_zoom).
-  function bench(seconds, visible) {
+  // Proof 0C harness: the window's benchmark runs in every cell at once (each reports its own pan_zoom), or with
+  // cells "focused" in the focused cell only (the others stay idle on screen).
+  function bench(seconds, visible, cells) {
     let n = 0;
-    for (const fr of g.frames) {
+    for (const fr of cells === "focused" ? [g.frames[g.focus]] : g.frames) {
       try { if (fr.contentWindow.__clipperHarness.bench(seconds, visible)) n++; } catch (e) { /* not loaded yet */ }
     }
     return n > 0;
@@ -183,7 +199,7 @@ window.GRID = (() => {
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", cellInit); else cellInit();
   return Object.freeze({
-    get active() { return g.active; }, cell, ARR, NAMES, tauri, enter, update, focusCell, noteFocus, noteState, step,
+    get active() { return g.active; }, cell, ARR, NAMES, tauri, bootstrap, enter, update, focusCell, noteFocus, noteState, step,
     stateChanged, setArrangement, bench, frames: () => g.frames.slice(), focused: () => g.focus,
   });
 })();

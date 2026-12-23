@@ -18,7 +18,8 @@ const esc = (x) => String(x).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};
 let sess = null;
 let renewSession = false;                   // set by a harness reconnect: the next call gets a fresh bearer
 async function session(force) {
-  if (!sess || force || renewSession) { renewSession = false; sess = await inv("chart_bootstrap"); }
+  // E3: one bearer per window, shared by its grid cells (a new bootstrap replaces the window's bearer)
+  if (!sess || force || renewSession) { renewSession = false; sess = await GRID.bootstrap(!!sess, sess && sess.bearer); }
   return sess;
 }
 async function api(path, body, okStatuses, signal) {
@@ -1788,7 +1789,7 @@ async function main_() {
   // Proof 0C harness (no synthetic input): the shell's CLIPPER_HARNESS socket calls this through webview eval.
   // It only runs the page's own benchmark, which any user can start from the button.
   window.__clipperHarness = Object.freeze({
-    bench: (seconds, visible) => { if (GRID.active) return GRID.bench(seconds, visible); runBench(Math.min(Math.max(+seconds || 30, 1), 600), +visible || 10000, "harness"); return true; },
+    bench: (seconds, visible, cells) => { if (GRID.active) return GRID.bench(seconds, visible, cells); runBench(Math.min(Math.max(+seconds || 30, 1), 600), +visible || 10000, "harness"); return true; },
     // D27 "reconnects streams": drop the live workspace connection and renew the bearer, as after a network drop
     reconnect: () => { renewSession = true; followAbort?.abort(); report({ kind: "reconnect", trigger: "harness" }); return true; },
     // checks 13.2/13.3 (the shell runs it in chart-* windows only)
@@ -1830,7 +1831,7 @@ async function main_() {
   SESS.apply(snap.state.sessions);
   // E3: this window's chart shows a grid: the page becomes the grid's container (grid.js) and its own chart stays
   // hidden. Only the native main window keeps following (layouts); the host cell follows the chart for the rest.
-  if (GRID.enter(snap.state, { cid, api, path: wsPath })) {
+  if (GRID.enter(snap.state, { cid, api, path: wsPath, report })) {
     if (!chartId) arranger = (await shellWindows()) !== null;
     if (arranger) { reportWindows().catch(() => {}); setInterval(() => reportWindows().catch(() => {}), 3000); follow(); }
     return;

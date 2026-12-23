@@ -710,8 +710,10 @@ fn harness_call(app: &tauri::AppHandle, req: &serde_json::Value) -> serde_json::
         "bench" => {
             let secs = req.get("seconds").and_then(|v| v.as_f64()).unwrap_or(30.0).clamp(1.0, 600.0);
             let visible = req.get("visible").and_then(|v| v.as_u64()).unwrap_or(10_000).clamp(10, 1_000_000);
+            // E3: in a grid window, "cells": "focused" benchmarks the focused cell only (default: every cell at once)
+            let cells = if req.get("cells").and_then(|v| v.as_str()) == Some("focused") { "focused" } else { "all" };
             match app.get_webview_window(&label) {
-                Some(w) => match w.eval(format!("window.__clipperHarness && window.__clipperHarness.bench({secs}, {visible})")) {
+                Some(w) => match w.eval(format!("window.__clipperHarness && window.__clipperHarness.bench({secs}, {visible}, \"{cells}\")")) {
                     Ok(()) => json!({ "ok": true, "started": true, "report": "chart-reports.jsonl kind pan_zoom" }),
                     Err(e) => json!({ "ok": false, "error": e.to_string() }),
                 },
