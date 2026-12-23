@@ -189,6 +189,12 @@ def main() -> int:
         if name == "style":
             dm.add_argument("--color")
             dm.add_argument("--width", type=int)
+    da = sub.add_parser("data", help="datasets: provider, licence and what each allows (A4)")
+    das = da.add_subparsers(dest="sub", required=True)
+    das.add_parser("list")
+    dk = das.add_parser("check", help="may this symbol's data be used for a purpose?")
+    dk.add_argument("symbol")
+    dk.add_argument("purpose", choices=["personal", "commercial", "share", "publish"])
     tp = sub.add_parser("template", help="chart templates: named indicator sets with styles (workspace, E2)")
     tps = tp.add_subparsers(dest="sub", required=True)
     tps.add_parser("list")
@@ -345,6 +351,11 @@ def main() -> int:
                 else:
                     change["delete"] = True
                 code, body = call("POST", f"/v1/workspace/drawings/{a.drawing_id}", change)
+        elif a.cmd == "data":
+            if a.sub == "list":
+                code, body = call("GET", "/v1/datasets")
+            else:
+                code, body = call("GET", f"/v1/datasets/check?symbol={a.symbol}&purpose={a.purpose}")
         elif a.cmd == "template":
             def find(name):
                 code, lst = call("GET", "/v1/workspace/templates")

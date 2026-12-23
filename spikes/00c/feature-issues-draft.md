@@ -46,6 +46,9 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Depends on:** A1 or A2 for equities. **Lane:** A. **Plan:** D38.
 
 ### A4. Dataset licence and provenance in the catalog; export filter and purge on licence end
+- **Spike progress (2026-12-22):** dataset records, a use check per purpose (licence terms plus D39), MCP/CLI, and a
+  dry-run purge plan; tests 15/15. Left: records inside the Nautilus catalog itself, enforcing the check on every
+  export path, an actual purge with confirmation.
 - **Scope:** each dataset records provider, licence, plan and retrieval date; exports pass the D25 filter; a
   command lists and purges datasets whose licence ended (Massive-style 30-day rule as the test case).
 - **Depends on:** none (can use fixtures). **Lane:** A. **Plan:** ADR-012, D25.

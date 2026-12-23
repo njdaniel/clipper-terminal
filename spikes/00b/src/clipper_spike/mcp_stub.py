@@ -236,6 +236,18 @@ def main() -> int:
         return change(chart_id, expected_revision, compare=symbols)
 
     @server.tool()
+    def list_datasets() -> dict:
+        """The datasets the service charts: provider, licence, plan, retrieval date, licence end, symbols."""
+        return ws_call("GET", "/v1/datasets")
+
+    @server.tool()
+    def check_data_use(symbol: str, purpose: str) -> dict:
+        """Whether a symbol's data may be used for a purpose: personal, commercial, share (privately) or publish.
+        Says why, and the conditions a permitted use must carry (e.g. attribution). Check before data leaves
+        the machine in a report, export or message."""
+        return ws_call("GET", f"/v1/datasets/check?symbol={symbol}&purpose={purpose}")
+
+    @server.tool()
     def list_chart_templates() -> dict:
         """Saved chart templates: named indicator sets with their styles, each with a revision."""
         return ws_call("GET", "/v1/workspace/templates")

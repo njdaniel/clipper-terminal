@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime as dt
 import hashlib
 import io
 import json
@@ -164,7 +165,9 @@ def main() -> None:
     for day in sorted(a.days):
         t0 = time.monotonic()
         tz, kz = (os.path.join(a.raw, f"{a.symbol}-{k}-{day}.zip") for k in ("trades", "1m"))
-        rec = {"day": day, "trades_zip_sha256": verify(tz), "klines_zip_sha256": verify(kz)}
+        rec = {"day": day, "trades_zip_sha256": verify(tz), "klines_zip_sha256": verify(kz),
+               # when the zip was downloaded (its file time), for the dataset record (A4)
+               "retrieved": dt.datetime.fromtimestamp(os.path.getmtime(tz), dt.timezone.utc).date().isoformat()}
         src = import_day(cat, iid, tz)
         got, bars = read_back(cat, iid, src["first_ns"], src["last_ns"])
         k = klines(kz)
@@ -196,7 +199,9 @@ def main() -> None:
                               "aggressor": "exchange flag (is_buyer_maker), not inferred",
                               "days": [d["day"] for d in summary["days"]],
                               "trades_zip_sha256": {d["day"]: d["trades_zip_sha256"] for d in summary["days"]},
-                              "session": "continuous 24/7; VWAP and CVD reset at 00:00 UTC"}}
+                              "session": "continuous 24/7; VWAP and CVD reset at 00:00 UTC",
+                              "retrieved": min(d["retrieved"] for d in summary["days"]),   # A4 dataset record
+                              "plan": "public bulk files (no account)"}}
     with open(os.path.join(a.out, f"{a.symbol}-derived-1m.json"), "w") as f:
         json.dump(derived, f, separators=(",", ":"))
     with open(a.summary, "w") as f:

@@ -29,6 +29,7 @@ def _load() -> dict:
             raise ValueError(f"{path}: expected whole UTC days of 1m bars")
         if any(b - a != 60 for a, b in zip(cols["t"], cols["t"][1:])) or cols["t"][0] % 86400:
             raise ValueError(f"{path}: 1m bars must be contiguous from 00:00 UTC")
+        d["_path"] = path
         out[d["symbol"]] = d
     return out
 
@@ -43,3 +44,8 @@ def columns(symbol: str) -> dict:
 
 def provenance(symbol: str) -> dict:
     return dict(_load()[symbol]["provenance"])
+
+
+def path_of(symbol: str) -> str | None:
+    d = _load().get(symbol)
+    return d["_path"] if d else None

@@ -37,7 +37,7 @@ from fastapi import Depends, FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import __version__, control, fixtures, indicators, launcher, workspace, lease, paths, publication, drawings, templates
+from . import __version__, control, fixtures, indicators, launcher, workspace, lease, paths, publication, drawings, templates, datasets
 from .auth import Credentials, open_db
 from .peer import PROTOCOL_VERSION, PeerCheckedH11
 
@@ -733,6 +733,21 @@ def ws_drawing_get(drawing_id: str, request: Request):
 def ws_drawing_change(drawing_id: str, req: DrawingChange, request: Request):
     return _ws(lambda c: drawings.change(c, drawing_id, req.expected_revision, req.points, req.style, req.delete,
                                          _ws_scope(request, "workspace:write")))
+
+
+# Draft issue A4 (part): dataset licences and what each allows.
+@native.get("/v1/datasets")
+def datasets_list():
+    return {"datasets": datasets.records(), "purge_plan": datasets.purge_plan()}
+
+
+@native.get("/v1/datasets/check")
+def datasets_check(symbol: str, purpose: str):
+    rec = datasets.for_symbol(symbol)
+    if rec is None:
+        return JSONResponse(status_code=404, content={"error": "unknown_symbol", "known": sorted(fixtures.SYMBOLS)})
+    r = datasets.export_check(rec, purpose)
+    return JSONResponse(status_code=400, content=r) if "error" in r else r
 
 
 @native.get("/v1/workspace/templates")
