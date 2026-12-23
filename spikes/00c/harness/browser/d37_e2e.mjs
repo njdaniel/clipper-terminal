@@ -585,6 +585,34 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   check("F1: markers off takes the equity pane and the list away", off.panes === panesBefore && off.hidden, JSON.stringify(off));
   await f.close();
 }
+// D1 (rest): dragging the separator above an indicator pane saves its share in the style; a reload keeps it;
+// Reset pane sizes forgets it.
+{
+  await setChart("chart-925", { symbol: "SYNA", timeframe: "1h", indicators: ["rmi:14:5"], styles: {}, compare: [] });
+  const openP = async () => { const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));
+    await q.goto(`${BASE}/?chart=925`);
+    await q.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+    await q.waitForTimeout(500); return q; };
+  let q = await openP();
+  const box = await q.locator("#chart").boundingBox();
+  const before = await q.evaluate(() => ({ h0: chart.panes()[0].getHeight(), h1: chart.panes()[1].getHeight() }));
+  const y = box.y + before.h0 + 1, x = box.x + box.width * 0.4;
+  await q.mouse.move(x, y); await q.mouse.down(); await q.mouse.move(x, y - 30, { steps: 4 }); await q.mouse.move(x, y - 80, { steps: 6 });
+  await q.mouse.up(); await q.waitForTimeout(900);
+  const dragged = await q.evaluate(() => chart.panes()[1].getHeight() / document.getElementById("chart").clientHeight);
+  const saved = (await api("/v1/workspace/charts/chart-925")).state.styles["rmi:14:5"] || {};
+  check("D1: a dragged pane's share is saved", dragged > before.h1 / box.height + 0.03 && Math.abs((saved.height || 0) - dragged) < 0.01,
+        JSON.stringify({ before, dragged, saved }));
+  await q.close(); q = await openP();
+  const kept = await q.evaluate(() => chart.panes()[1].getHeight() / document.getElementById("chart").clientHeight);
+  check("D1: a reload keeps the size", Math.abs(kept - saved.height) < 0.02, JSON.stringify({ kept, saved }));
+  await q.click("#stylemenu summary"); await q.click("#panereset"); await q.waitForTimeout(800);
+  const after = (await api("/v1/workspace/charts/chart-925")).state.styles["rmi:14:5"] || {};
+  const h1 = await q.evaluate(() => chart.panes()[1].getHeight());
+  check("D1: reset forgets it and lays out as before", after.height === undefined && Math.abs(h1 - before.h1) < 6,
+        JSON.stringify({ after, h1, before }));
+  await q.close();
+}
 // C2: magnet snaps a point near a bar's open/high/low/close to that price and the bar's time; off, it does not.
 {
   const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));

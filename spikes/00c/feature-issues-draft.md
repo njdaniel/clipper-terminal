@@ -112,7 +112,10 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Why:** with three or more own-pane indicators the panes shrink to about 40 px (native check 2026-12-22).
 - **Scope:** minimum pane height, price pane share, user resizing persisted in the workspace.
 - **Spike done (31403f1):** panes ≥ 90 px each while the price pane keeps 40%, shared equally past that; the chart
-  is its own stacking context so separators can't cover menus. Left: persisting a user's dragged sizes.
+  is its own stacking context so separators can't cover menus. Dragged sizes (12-23): a separator drag saves the
+  pane's share of the chart in the indicator's style (`height`, 0.05..0.6), so it survives a reload, syncs to other
+  windows and goes into templates; the price pane keeps at least 25%; Styles → Reset pane sizes forgets them.
+  Compared as shares, so a window resize is not taken for a drag. Browser-checked.
 - **Depends on:** none. **Lane:** D. **Plan:** E07.
 
 ### D2. Pan/zoom headroom with indicators and drawings

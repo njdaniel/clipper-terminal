@@ -11,6 +11,7 @@ Throwaway prototype for 0C/0D; not the Epic 07 workspace.
 from __future__ import annotations
 
 import json
+import math
 import re
 import sqlite3
 import threading
@@ -113,7 +114,8 @@ def validate(fields: dict) -> dict:
 
 
 def validate_styles(raw) -> dict:
-    """{indicator id: {"colors": ["#rrggbb[aa]", ...] (one per line), "width": 1|1.5|2|3|4, "hidden": bool}}.
+    """{indicator id: {"colors": ["#rrggbb[aa]", ...] (one per line), "width": 1|1.5|2|3|4, "hidden": bool,
+    "height": fraction of the chart for its own pane, 0.05..0.6 (draft D1: a dragged pane size, kept)}}.
     Keys are canonicalised like indicator ids (e.g. "rmi" -> "rmi:14:5"); the whole map replaces the old one."""
     if not isinstance(raw, dict) or len(raw) > indicators.MAX_SPECS * 4:
         raise WorkspaceError(400, "bad_styles", detail="an object of indicator id -> style")
@@ -123,8 +125,8 @@ def validate_styles(raw) -> dict:
             (kind, params), = indicators.parse_specs(str(key))
         except (indicators.SpecError, ValueError):
             raise WorkspaceError(400, "bad_styles", detail=f"not an indicator id: {key!r}") from None
-        if not isinstance(st, dict) or not set(st) <= {"colors", "width", "hidden"}:
-            raise WorkspaceError(400, "bad_styles", detail=f"{key}: keys are colors, width, hidden")
+        if not isinstance(st, dict) or not set(st) <= {"colors", "width", "hidden", "height"}:
+            raise WorkspaceError(400, "bad_styles", detail=f"{key}: keys are colors, width, hidden, height")
         lines = indicators.KINDS[kind][2]
         style = {}
         if "colors" in st:
@@ -141,6 +143,11 @@ def validate_styles(raw) -> dict:
             if not isinstance(st["hidden"], bool):
                 raise WorkspaceError(400, "bad_styles", detail=f"{key}: hidden is true or false")
             style["hidden"] = st["hidden"]
+        if "height" in st:
+            h = st["height"]
+            if isinstance(h, bool) or not isinstance(h, (int, float)) or not math.isfinite(h) or not 0.05 <= h <= 0.6:
+                raise WorkspaceError(400, "bad_styles", detail=f"{key}: height is a fraction of the chart, 0.05 to 0.6")
+            style["height"] = round(float(h), 4)
         out[":".join([kind, *map(str, params)])] = style
     return out
 

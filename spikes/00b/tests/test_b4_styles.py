@@ -83,5 +83,12 @@ check("refused: more than three", refused(lambda: ws.update(c3, "main", r3, {"co
                                                            "test"), "bad_compare"))
 check("migrated database reads compare as empty", ws.get(old, "main")["compare"] == [])
 
+ok_ = ws.validate_styles({"rmi": {"height": 0.25}})
+check("D1: a pane height is kept, on the canonical id", ok_ == {"rmi:14:5": {"height": 0.25}}, ok_)
+for bad in (0.01, 0.9, "0.2", True, float("nan")):
+    try:
+        ws.validate_styles({"rmi": {"height": bad}}); check(f"D1: height {bad!r} refused", False)
+    except ws.WorkspaceError:
+        check(f"D1: height {bad!r} refused", True)
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

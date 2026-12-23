@@ -60,8 +60,10 @@ footer .credit { margin-left: auto; }
 #drawlist button[aria-pressed="true"] { outline: 1px solid #2962ff; }
 .addind { display: flex; gap: 4px; align-items: center; }
 .addind input { width: 90px; }
-#indstyles { position: absolute; z-index: 10; top: 30px; left: 0; display: grid; gap: 4px; min-width: 22em; margin: 0;
+#stylepanel { position: absolute; z-index: 10; top: 30px; left: 0; display: grid; gap: 8px; min-width: 22em; margin: 0;
   padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
+#indstyles { display: grid; gap: 4px; }
+#panereset { justify-self: start; }
 #indstyles .row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px; align-items: center; }
 #indstyles input[type="color"] { width: 28px; height: 22px; padding: 0; border: 1px solid var(--line); background: none; }
 #cmpbox { position: absolute; z-index: 10; top: 30px; left: 0; min-width: 14em; padding: 8px; background: var(--panel);

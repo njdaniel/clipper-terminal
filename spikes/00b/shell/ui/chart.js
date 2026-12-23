@@ -217,16 +217,19 @@ function applyThin(force = false) {
   for (const x of cmpSeries) x.series.setData(thin(x.full, k, false));
   volume.setData(thin(volFull, k, true));
 }
+let paneIds = [null];       // D1: the indicator id shown in each pane (index 0 is the price pane), for saved heights
 function drawIndicators() {
   clearIndicators();
   thinLevel = thinFor();
   let pane = 0;
+  paneIds = [null];
   const t = indData ? indData.t : [];
   for (const ind of indData ? indData.indicators : []) {
     const sty = st.styles[ind.id] || {};
     if (sty.hidden) continue;                          // B4: hidden in the chart, still on in the menu and state
     const colors = (IND_STYLE[ind.id] || ["#d1d4dc", "#ff6d00", "#26a69a"]).map((c, i) => (sty.colors || [])[i] || c);
     const p = ind.pane === "price" || ind.pane === "volume" ? 0 : ++pane;
+    if (p > 0) paneIds[p] = ind.id;
     const onVolume = ind.pane === "volume" ? { priceScaleId: "vol", lastValueVisible: false } : {};
     Object.entries(ind.lines).forEach(([name, vals], k) => {
       const pts = [];
@@ -255,6 +258,7 @@ function drawIndicators() {
   // F1: the backtest's closed-trade equity in its own pane, below the indicators, while trade markers are on.
   if (st.trades && tradeData && tradeData.equity && tradeData.equity.length) {
     const p = ++pane, eq = tradeData.equity, last = eq[eq.length - 1].value;
+    paneIds[p] = "equity";
     const s = chart.addSeries(LWC.LineSeries, { color: last >= 0 ? UP : DOWN, lineWidth: 1.5, lineType: 1,   // steps
       priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false,
       title: `Equity (closed, max DD ${tradeData.summary.max_drawdown})` }, p);
@@ -268,6 +272,35 @@ function drawIndicators() {
 // The price pane's scale mode: the menu's choice, or percent while compare lines are shown. Indicator panes stay
 // linear: new panes take the price pane's right-scale options, so a pane made while percent or log was on kept it
 // (seen in the native check: RMI on a percent scale after compare was switched off).
+// After a pointer drag on the chart, a pane whose share moved by more than a few pixels from the layout was resized
+// by its separator (pans and zooms leave heights alone): save the new shares of the indicator panes.
+$("chart").addEventListener("pointerup", () => setTimeout(() => {
+  const panes = chart.panes(), total = $("chart").clientHeight;
+  if (!laidOut.length || panes.length !== laidOut.length || !total) return;
+  const changed = {};
+  for (let i = 1; i < panes.length; i++) {
+    const id = paneIds[i];
+    if (!id || id === "equity") continue;
+    if (Math.abs(panes[i].getHeight() / total - laidOut[i]) * total > 4) changed[id] = Math.min(0.6, Math.max(0.05, +(panes[i].getHeight() / total).toFixed(3)));
+  }
+  laidOut = panes.map((p) => p.getHeight() / total);
+  if (!Object.keys(changed).length) return;
+  for (const [id, h] of Object.entries(changed)) st.styles = { ...st.styles, [id]: { ...(st.styles[id] || {}), height: h } };
+  push({ styles: st.styles }, (latest) => {
+    const out = { ...(latest.styles || {}) };
+    for (const [id, h] of Object.entries(changed)) out[id] = { ...(out[id] || {}), height: h };
+    return { styles: out };
+  });
+  status(`pane size saved (${Object.entries(changed).map(([id, h]) => `${id} ${Math.round(h * 100)}%`).join(", ")})`);
+}, 0));
+function resetPaneHeights() {
+  const ids = Object.keys(st.styles).filter((id) => st.styles[id].height !== undefined);
+  if (!ids.length) { status("no saved pane sizes"); return; }
+  const strip = (m) => Object.fromEntries(Object.entries(m || {}).map(([id, v]) => { const { height, ...rest } = v; return [id, rest]; }));
+  st.styles = strip(st.styles);
+  push({ styles: st.styles }, (latest) => ({ styles: strip(latest.styles) }));
+  layoutPanes(); status("pane sizes reset");
+}
 function applyScaleMode() {
   chart.priceScale("right", 0).applyOptions({ mode: st.compare.length ? 2 : +$("scale").value });
   for (let i = 1; i < chart.panes().length; i++) chart.priceScale("right", i).applyOptions({ mode: 0 });
@@ -283,10 +316,24 @@ function paneHeights(total, k) {
   if (total - k * ind < PRICE_MIN * total) ind = (1 - PRICE_MIN) * total / k;
   return [total - k * ind, ...Array(k).fill(ind)];
 }
+// D1 (rest): a pane whose separator was dragged keeps that size: its share of the chart is saved in the indicator's
+// style ("height"), so it survives a reload, syncs to other windows and goes into templates. Saved panes take
+// their share; the price pane keeps at least PRICE_KEEP, scaling the indicator panes down if it must.
+const PRICE_KEEP = 0.25;
+let laidOut = [];
 function layoutPanes() {
   const panes = chart.panes();
   const total = $("chart").clientHeight;    // not the panes' heights: panes just added have not been sized yet
-  paneHeights(total, panes.length - 1).forEach((h, i) => panes[i].setStretchFactor(h));
+  const hs = paneHeights(total, panes.length - 1);
+  for (let i = 1; i < hs.length; i++) {
+    const saved = paneIds[i] && st.styles[paneIds[i]] && st.styles[paneIds[i]].height;
+    if (saved) hs[i] = saved * total;
+  }
+  let ind = hs.slice(1).reduce((a, b) => a + b, 0);
+  if (ind > (1 - PRICE_KEEP) * total) { const k = (1 - PRICE_KEEP) * total / ind; for (let i = 1; i < hs.length; i++) hs[i] *= k; ind *= k; }
+  hs[0] = total - ind;
+  hs.forEach((h, i) => panes[i].setStretchFactor(h));
+  laidOut = hs.map((h) => h / total);
 }
 
 // ---------------------------------------------------------------- trades (synthetic backtest)
@@ -1018,6 +1065,7 @@ async function main_() {
   });
   $("sessions").addEventListener("click", () => SESS.set(!SESS.on()));
   $("timesync").addEventListener("click", () => setTimeSync(!tsOn));
+  $("panereset").addEventListener("click", resetPaneHeights);
   setTimeSync(tsOn);
   SESS.set(SESS.on());
   $("theme").addEventListener("click", () => applyTheme(theme === "light" ? "dark" : "light"));
