@@ -22,7 +22,7 @@ import random
 from . import fixtures
 
 TAPE_GENERATOR = "clipper_spike.tape.synthetic_tape"
-TAPE_VERSION = 1
+TAPE_VERSION = 2   # v2: the high and the low are always printed (v1 missed them on ~10% of bars; F2 replay)
 
 
 def classify(trades, quotes, last_px: float | None = None) -> list:
@@ -78,6 +78,9 @@ def synthetic_tape(symbol: str, timeframe: str, i: int) -> tuple[tuple, tuple]:
         if 0 < j < k - 1:
             p += rng.gauss(0, (h[i] - l[i]) * 0.05)
         path.append(round(min(h[i], max(l[i], p)), 2))
+    # v2: print the second and third waypoints exactly (the high and the low, in the walk's order), so trades built
+    # into a bar (F2 replay) give the bar's OHLC; with k - 1 not a multiple of 3 v1 passed between them.
+    path[round((k - 1) / 3)], path[round(2 * (k - 1) / 3)] = way[1], way[2]
     w = [rng.random() + 0.05 for _ in range(k)]
     sizes = [int(v[i] * x / sum(w)) for x in w]
     sizes[-1] += v[i] - sum(sizes)

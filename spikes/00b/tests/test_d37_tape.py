@@ -39,6 +39,14 @@ for i in (0, 1, 500, 99_999):
     ok &= sum(x[2] for x in tr) == v[i] and px[0] == o[i] and px[-1] == c[i] and max(px) == h[i] and min(px) == l[i]
     ok &= all(t[i] <= x[0] < t[i] + 300 for x in tr) and all(q[1] < q[2] for q in qu)
 check("tape matches its bar (sizes sum to volume; open, high, low, close touched; inside the bar)", ok)
+bad = []
+for sym, tf in (("SYNA", "1m"), ("SYNM", "1m"), ("SYNU", "1m"), ("SYNB", "1h")):   # v2: every bar, not four
+    t_, o_, h_, l_, c_, v_ = fixtures.series(sym, tf)
+    for i in range(len(t_) - 1500, len(t_)):
+        px = [x[1] for x in tape.synthetic_tape(sym, tf, i)[0]]
+        if px and (px[0], max(px), min(px), px[-1]) != (o_[i], h_[i], l_[i], c_[i]):
+            bad.append((sym, tf, i))
+check("tape v2 prints every bar's open, high, low and close (last 1,500 bars of four series)", not bad, bad[:5])
 check("tape deterministic", tape.synthetic_tape("SYNB", "5m", 77) == tape.synthetic_tape("SYNB", "5m", 77))
 s = tape.bar_sides("SYNB", "5m", 990, 1010)
 check("every bar's volume accounted for", all(b + se + u == v[990 + k] for k, (b, se, u)
