@@ -78,7 +78,7 @@ CLI chart set chart-940 --symbol SYNA --timeframe 1d --type bars --indicators at
     --timezone Europe/London --link '' > /dev/null
 CLI chart set chart-941 --symbol SYNM --timeframe 5m > /dev/null
 HC close chart-941 > "$OUT/2-close.json"; sleep 2
-HC detach SYNM 4h > "$OUT/2-detach.json"; sleep 6
+HC detach SYNM 5m > "$OUT/2-detach.json"; sleep 6
 XD move "Clipper (0C spike)" 700 400; XD resize "Clipper (0C spike)" 900 600
 XD move "chart 940 (" 100 750;       XD resize "chart 940 (" 800 500
 XD move "chart 942 (" 1500 100

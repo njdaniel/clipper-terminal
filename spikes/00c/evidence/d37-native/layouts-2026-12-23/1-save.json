@@ -1,0 +1,104 @@
+{
+ "http_status": 200,
+ "body": {
+  "name": "Desk",
+  "windows": [
+   {
+    "chart_id": "main",
+    "x": 0,
+    "y": 0,
+    "w": 1270,
+    "h": 1380,
+    "monitor": "screen",
+    "state": {
+     "symbol": "SYNA",
+     "timeframe": "1h",
+     "chart_type": "candles",
+     "indicators": [
+      "ema:20",
+      "rsi:14"
+     ],
+     "styles": {},
+     "compare": [
+      "SYNB"
+     ],
+     "timezone": "America/New_York",
+     "sync": {
+      "link": "A",
+      "crosshair": true,
+      "time": false
+     },
+     "sessions": {
+      "breaks": true,
+      "shading": true
+     }
+    },
+    "chart_revision": 3
+   },
+   {
+    "chart_id": "chart-940",
+    "x": 1285,
+    "y": 0,
+    "w": 1260,
+    "h": 690,
+    "monitor": "screen",
+    "state": {
+     "symbol": "SYNB",
+     "timeframe": "15m",
+     "chart_type": "ha",
+     "indicators": [
+      "bb:20:2",
+      "macd:12:26:9"
+     ],
+     "styles": {},
+     "compare": [],
+     "timezone": "UTC",
+     "sync": {
+      "link": "A",
+      "crosshair": true,
+      "time": false
+     },
+     "sessions": {
+      "breaks": true,
+      "shading": true
+     }
+    },
+    "chart_revision": 3
+   },
+   {
+    "chart_id": "chart-941",
+    "x": 1285,
+    "y": 701,
+    "w": 1000,
+    "h": 640,
+    "monitor": "screen",
+    "state": {
+     "symbol": "SYND",
+     "timeframe": "1h",
+     "chart_type": "line",
+     "indicators": [
+      "sma:200"
+     ],
+     "styles": {},
+     "compare": [
+      "SYNA"
+     ],
+     "timezone": "Asia/Tokyo",
+     "sync": {
+      "link": null,
+      "crosshair": true,
+      "time": false
+     },
+     "sessions": {
+      "breaks": true,
+      "shading": true
+     }
+    },
+    "chart_revision": 3
+   }
+  ],
+  "revision": 1,
+  "updated": 1798051652.8044322,
+  "updated_by": "cli"
+ }
+}

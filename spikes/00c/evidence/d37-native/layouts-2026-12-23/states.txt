@@ -1,0 +1,15 @@
+# 1 saved
+main 3 SYNA 1h candles ema:20,rsi:14 cmp=SYNB America/New_York link=A
+chart-940 3 SYNB 15m ha bb:20:2,macd:12:26:9 cmp=- UTC link=A
+chart-941 3 SYND 1h line sma:200 cmp=SYNA Asia/Tokyo link=None
+chart-942 1 SYNA 1m candles ema:20,rsi:14 cmp=- UTC link=None
+# 2 changed
+main 4 SYNM 5m area - cmp=- UTC link=None
+chart-940 4 SYNA 1d bars atr:14 cmp=SYND Europe/London link=None
+chart-941 4 SYNM 5m line sma:200 cmp=SYNA Asia/Tokyo link=None
+chart-942 2 SYNM 5m candles ema:20,rsi:14 cmp=- UTC link=None
+# 3 applied
+main 5 SYNA 1h candles ema:20,rsi:14 cmp=SYNB America/New_York link=A
+chart-940 5 SYNB 15m ha bb:20:2,macd:12:26:9 cmp=- UTC link=A
+chart-941 5 SYND 1h line sma:200 cmp=SYNA Asia/Tokyo link=None
+chart-942 2 SYNM 5m candles ema:20,rsi:14 cmp=- UTC link=None

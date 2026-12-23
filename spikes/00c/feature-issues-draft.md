@@ -278,6 +278,17 @@ views. Issues in different lanes can run at the same time; dependencies are list
 ### E2. Saved layouts and chart templates (#37)
 - **Spike progress (2026-12-22):** chart templates done (indicators and styles by name; page, MCP, CLI; revisioned),
   tests 18/18 and browser-checked. Left: saved layouts (dock tree, detached windows), which need the product shell.
+- **Spike progress (2026-12-23):** saved layouts at spike level: the main window and its detached chart windows, each
+  with its place and size and its chart's whole state (symbol, timeframe, chart type, indicators, styles, compare,
+  timezone, sync, sessions) read from the workspace. Save, list, show, rename, delete (revisioned, logged under
+  `layouts`); apply changes each chart that differs (one revisioned change per chart) and the shell's main window
+  closes, opens and places windows to match. MCP `list_layouts`, `get_layout`, `save_layout` (windows omitted: what
+  the shell has open), `apply_layout`; CLI `clipper layout ...`; page Layouts menu (keyboard, axe-clean). Shell:
+  two main-window commands, `chart_windows` and `arrange_windows` (opening reuses the detach path). Tests 36/36,
+  browser suite 211/211, native check (main + two detached windows saved, everything changed, applied: windows,
+  places and charts restored, 0 px off; `evidence/d37-native/layouts-2026-12-23/`). Left (product): the dock tree
+  (splits, tabs, sizes as fractions), layouts per monitor set and scale, a layout's own drawings and replay state if
+  wanted, layout switching without closing windows that hold unsaved work, link groups across layouts (E1).
 - **Scope:** named layouts (dock tree, detached windows, charts with indicators and styles); MCP `get/set_layout`.
 - **Depends on:** none. **Lane:** E. **Plan:** E07.
 
