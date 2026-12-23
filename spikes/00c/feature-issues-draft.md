@@ -153,7 +153,7 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Spike progress (2026-12-22):** crosshair sync by symbol across windows and timeframes over a BroadcastChannel,
   browser- and native-checked. Time sync (12-22): a "Sync time" toggle (per browser, off by default) moves every
   window with it on to the same time range on any symbol or timeframe; only a person's scroll or zoom is sent, at
-  most once a frame, so applying one never echoes. Left: browser and native checks of time sync; the setting per chart.
+  most once a frame, so applying one never echoes; browser-checked. Left: a native check; the setting per chart.
 - **Depends on:** none. **Lane:** E. **Plan:** E07 (0D workspace).
 
 ### E2. Saved layouts and chart templates
@@ -176,7 +176,10 @@ views. Issues in different lanes can run at the same time; dependencies are list
   are grouped per order (a market order fills in pieces against the trades it meets); round trips carry P&L after
   both fees. The service shows them as that symbol's trade markers, placed on the bar each fill falls in, on every
   timeframe, named by engine and version (`tests/test_f1_markers.py` 6/6). Output is derived from Binance data, so it
-  stays out of the repo (D39). Equity, drawdown and the trade list are still to do.
+  stays out of the repo (D39). Full week run (12-22 night, Dec 14 to 20): 10,079 Nautilus-built 1m bars, 376
+  fills in 207 orders, 103 round trips, 13 wins, net -95.10 USDT after fees (a toy EMA 20/50 losing to the 0.1%
+  fee, as expected), 52.9 s and 8.4 GiB peak; output sha256 afefe17b…8318. Equity, drawdown and the trade list
+  are still to do.
 
 ### F2. Tick replay for research (bar replay with ticks)
 - **Depends on:** A1 or A2 (ticks), D38. **Lane:** F. **Plan:** later — maintainer to place.
