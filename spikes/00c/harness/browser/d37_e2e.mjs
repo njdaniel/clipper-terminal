@@ -495,7 +495,7 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   await k.focus("#chart");
   await k.keyboard.press("ArrowLeft"); await k.waitForTimeout(400);
   const a1 = await k.evaluate(() => [kbIndex, document.getElementById("announce").textContent]);
-  check("arrow key starts at the last bar on screen and reads it", a1[0] !== null && /^SYNM 1h, \d{4}-\d\d-\d\d \d\d:\d\d UTC: open .* close .* volume .*ema 20 /.test(a1[1]),
+  check("arrow key starts at the last bar on screen and reads it", a1[0] !== null && /^SYNM 1h, \d{4}-\d\d-\d\d \d\d:\d\d UTC: open .* close .* volume .*EMA 20 /.test(a1[1]),
         JSON.stringify(a1));
   await k.keyboard.press("Shift+ArrowLeft"); await k.waitForTimeout(400);
   const a2 = await k.evaluate(() => [kbIndex, document.getElementById("announce").textContent, document.getElementById("legend").textContent]);
@@ -1229,6 +1229,179 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
   await s.close();
 }
 
+// D7: accessibility. (1) axe-core audit of the page, injected from the test only (AXE=<path to axe.min.js>; the
+// page never ships it): closed, light theme, each menu open on its own, the bar table focused; no serious or
+// critical violation. (2) The layer: the chart's description, the bar table (real bars when candles are merged,
+// times in the chart's zone), indicator and compare values in the keyboard readout, throttled announcements,
+// keyboard zoom and scroll, menus closed by Escape, one menu at a time, no keyboard trap, focus always visible.
+{
+  const fs = await import("node:fs");
+  await setChart("chart-985", { symbol: "SYNM", timeframe: "5m", chart_type: "candles", indicators: ["ema:20", "rsi:14"],
+                                styles: {}, compare: ["SYNA"], timezone: "America/New_York" });
+  const g = await ctx.newPage();
+  g.on("pageerror", (e) => errors.push(String(e)));
+  g.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await g.goto(`${BASE}/?chart=985&count=5000`);
+  await g.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  await g.waitForTimeout(800);                                   // the description and table settle 400 ms after a change
+  if (process.env.AXE) {
+    await g.evaluate(fs.readFileSync(process.env.AXE, "utf8"));   // through the debugger: the page's CSP is untouched
+    const audit = async (label) => {
+      const r = await g.evaluate(() => axe.run(document, { runOnly: { type: "tag",
+        values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } }));
+      return { label, all: r.violations.map((v) => `${v.impact}:${v.id}(${v.nodes.length})`),
+               bad: r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`) };
+    };
+    const runs = [await audit("closed")];
+    await g.evaluate(() => applyTheme("light")); runs.push(await audit("light")); await g.evaluate(() => applyTheme("dark"));
+    for (const id of await g.evaluate(() => [...document.querySelectorAll("#bar details")].map((d) => d.id))) {
+      await g.evaluate((id) => { const d = document.getElementById(id); d.hidden = false; d.open = true; }, id);
+      runs.push(await audit(id + " open"));
+      await g.evaluate((id) => { const d = document.getElementById(id); d.open = false; if (id === "trademenu") d.hidden = true; }, id);
+    }
+    await g.focus("#chartdata"); runs.push(await audit("table focused")); await g.focus("#chart");
+    // D3's search list open with an active option (merge check 12-23: the search box came in on another branch)
+    await g.focus("#symsearch"); await g.keyboard.type("syn"); await g.waitForTimeout(500); await g.keyboard.press("ArrowDown");
+    runs.push(await audit("search open"));
+    await g.keyboard.press("Escape"); await g.keyboard.press("Escape"); await g.keyboard.press("Escape"); await g.focus("#chart");
+    console.log("  axe-core " + await g.evaluate(() => axe.version) + ": " + runs.map((r) => `${r.label} [${r.all.join(" ") || "none"}]`).join("; "));
+    check("D7: axe audit, no serious or critical violation (closed, light, each menu open, table focused, search open)",
+          runs.length >= 10 && runs.every((r) => !r.bad.length), JSON.stringify(runs.filter((r) => r.bad.length)));
+  } else console.log("SKIP D7: axe audit (set AXE to axe-core's axe.min.js to run it)");
+  // the legend sits over the canvas, so axe cannot judge it: its colours against the chart background, both themes
+  const contrast = await g.evaluate(() => {
+    const lum = (hex) => { const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+                           return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const rgb = (s) => "#" + s.match(/\d+/g).slice(0, 3).map((x) => (+x).toString(16).padStart(2, "0")).join("");
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    const out = {};
+    for (const t of ["dark", "light"]) {
+      applyTheme(t);
+      const bg = THEMES[t].bg, worst = Math.min(...[...document.querySelectorAll("#legend span")].map((e) => ratio(rgb(getComputedStyle(e).color), bg)));
+      out[t] = +worst.toFixed(2);
+    }
+    applyTheme("dark"); return out;
+  });
+  check("D7: legend text contrast >= 4.5:1 against the chart in both themes", contrast.dark >= 4.5 && contrast.light >= 4.5, JSON.stringify(contrast));
+  check("D7: the library's canvases and layout table are hidden from assistive technology",
+        await g.evaluate(() => document.querySelector("#chart .tv-lightweight-charts").getAttribute("aria-hidden") === "true"));
+  // the description: zone, range in the zone's wall time, last close on screen, indicators, compare
+  const desc = await g.evaluate(() => {
+    const r = chart.timeScale().getVisibleLogicalRange(), a = Math.max(0, Math.ceil(r.from)), b = Math.min(bars.t.length - 1, Math.floor(r.to));
+    return { text: $("chartdesc").textContent, by: $("chart").getAttribute("aria-describedby"), a, b, n: b - a + 1,
+             from: TZ.wall("America/New_York", bars.t[a]), to: TZ.wall("America/New_York", bars.t[b]), close: fmt(bars.c[b]),
+             abbr: TZ.abbr("America/New_York", bars.t[bars.t.length - 1]), title: $("charttitle").textContent };
+  });
+  check("D7: chart description: symbol, timeframe, zone, bars on screen and their range in the zone, last close, indicators, compare",
+        desc.by.split(" ").includes("chartdesc") && desc.text.startsWith("SYNM 5 minute candles chart, times in America/New York (" + desc.abbr + ")")
+        && desc.text.includes(`${desc.n} bars on screen, from ${desc.from} to ${desc.to}`) && desc.text.includes(`Last close on screen ${desc.close}`)
+        && /Indicators: EMA 20, RSI 14\./.test(desc.text) && /Compared with SYNA\./.test(desc.text) && desc.title === "SYNM 5m chart",
+        JSON.stringify(desc));
+  // zoomed out (merged candles): the table groups real bars, at most ROWS rows; a row's values come from bars
+  const tbl = await g.evaluate(() => {
+    const rows = [...$("bartable").tBodies[0].rows], heads = [...$("bartable").tHead.rows[0].cells].map((c) => c.textContent);
+    const r = chart.timeScale().getVisibleLogicalRange(), a = Math.max(0, Math.ceil(r.from)), b = Math.min(bars.t.length - 1, Math.floor(r.to));
+    const k = Math.ceil((b - a + 1) / A11Y.ROWS), j = 7, s = a + j * k, e = Math.min(b, s + k - 1);
+    const want = [fmt(bars.o[s]), fmt(Math.max(...bars.h.slice(s, e + 1))), fmt(Math.min(...bars.l.slice(s, e + 1))), fmt(bars.c[e])];
+    const ema = indData.indicators.find((x) => x.id === "ema:20").lines.ema[e];
+    const got = [...rows[j].cells].map((c) => c.textContent);
+    return { thin: mainK, k, rows: rows.length, heads, want, got: got.slice(1, 5), ema: fmt(ema), gotEma: got[heads.indexOf("EMA 20")],
+             when: got[0], wantWhen: `${TZ.wall("America/New_York", bars.t[s])} to ${TZ.wall("America/New_York", bars.t[e])}`,
+             merged: main.data().length < bars.t.length, hidden: $("chartdata").getBoundingClientRect().width <= 1 };
+  });
+  check("D7: zoomed out, the bar table groups real bars (<= 100 rows; open, high, low, close, EMA from the bars, times in the zone)",
+        tbl.merged && tbl.k > 1 && tbl.rows <= 100 && tbl.rows === Math.ceil((desc.n) / tbl.k) && JSON.stringify(tbl.got) === JSON.stringify(tbl.want)
+        && tbl.gotEma === tbl.ema && tbl.when === tbl.wantWhen && tbl.heads.includes("RSI 14") && tbl.heads.includes("SYNA") && tbl.hidden,
+        JSON.stringify(tbl));
+  // keyboard: Tab from the chart reaches the table, which shows while focused; Escape goes back to the chart
+  await g.focus("#chart"); await g.keyboard.press("Tab");
+  const tabbed = await g.evaluate(() => ({ id: document.activeElement.id, w: $("chartdata").getBoundingClientRect().width,
+                                           outline: getComputedStyle($("chartdata")).outlineStyle }));
+  await g.keyboard.press("Escape");
+  const back = await g.evaluate(() => ({ id: document.activeElement.id, w: $("chartdata").getBoundingClientRect().width }));
+  check("D7: Tab from the chart reaches the bar table, shown while focused; Escape returns to the chart",
+        tabbed.id === "chartdata" && tabbed.w > 300 && tabbed.outline !== "none" && back.id === "chart" && back.w <= 1, JSON.stringify([tabbed, back]));
+  // keyboard zoom and scroll; announcements throttled (a burst of keys gives at most a few writes, the last state wins)
+  await g.evaluate(() => { const ts = chart.timeScale(), n = bars.t.length; ts.setVisibleLogicalRange({ from: n - 60, to: n - 1 }); });
+  await g.waitForTimeout(600);
+  const said0 = await g.evaluate(() => A11Y.stats.said);
+  const w0 = await g.evaluate(() => { const r = chart.timeScale().getVisibleLogicalRange(); return r.to - r.from; });
+  await g.focus("#chart");
+  for (let i = 0; i < 8; i++) { await g.keyboard.press("Minus"); await g.waitForTimeout(30); }
+  await g.waitForTimeout(1300);
+  const z = await g.evaluate(() => { const r = chart.timeScale().getVisibleLogicalRange(), a = Math.max(0, Math.ceil(r.from)), b = Math.min(bars.t.length - 1, Math.floor(r.to));
+    return { w: r.to - r.from, said: A11Y.stats.said, text: $("announce").textContent, want: `${b - a + 1} bars on screen, from ${TZ.wall("America/New_York", bars.t[a])}` }; });
+  check("D7: minus zooms out from the keyboard; eight presses make at most two announcements, the last reads the new range",
+        z.w > w0 * 4 && z.said - said0 >= 1 && z.said - said0 <= 2 && z.text.startsWith(z.want), JSON.stringify({ w0, ...z, said0 }));
+  await g.keyboard.press("Equal"); await g.waitForTimeout(300);
+  const r2 = await g.evaluate(() => chart.timeScale().getVisibleLogicalRange()), w2 = r2.to - r2.from;
+  await g.keyboard.press("PageUp"); await g.waitForTimeout(300);
+  const pu = await g.evaluate(() => chart.timeScale().getVisibleLogicalRange());
+  check("D7: plus zooms in, Page Up scrolls back half a screen", w2 < z.w && Math.abs(pu.to - pu.from - w2) < 1e-3
+        && Math.abs(r2.to - pu.to - w2 / 2) < 1e-3, JSON.stringify([r2, pu]));
+  // held arrow keys: 30 steps at about 25 ms give at most 2 writes, and the final one is the bar reached
+  await g.evaluate(() => { const ts = chart.timeScale(), n = bars.t.length; ts.setVisibleLogicalRange({ from: n - 80, to: n - 1 }); });
+  await g.waitForTimeout(1200);
+  const s1 = await g.evaluate(() => A11Y.stats.said);
+  for (let i = 0; i < 30; i++) { await g.keyboard.press("ArrowLeft"); await g.waitForTimeout(25); }
+  await g.waitForTimeout(1300);
+  const held = await g.evaluate(() => { const i = kbIndex;
+    const ema = indData.indicators.find((x) => x.id === "ema:20").lines.ema[i], rsi = indData.indicators.find((x) => x.id === "rsi:14").lines.rsi[i];
+    const c = cmpSeries[0].full.find((p) => p.time === bars.t[i]);
+    return { i, said: A11Y.stats.said, text: $("announce").textContent, when: `${TZ.wall("America/New_York", bars.t[i])} ${TZ.abbr("America/New_York", bars.t[i])}`,
+             ema: `EMA 20 ${fmt(ema)}`, rsi: `RSI 14 ${fmt(rsi)}`, cmp: c ? `SYNA ${fmt(c.value)}` : null, close: `close ${fmt(bars.c[i])}` }; });
+  check("D7: thirty quick arrow presses make at most three announcements; the last reads the bar reached",
+        held.said - s1 >= 1 && held.said - s1 <= 3 && held.text.includes(held.when) && held.text.includes(held.close), JSON.stringify({ s1, ...held }));
+  check("D7: the readout carries indicator and compare values at the bar (EMA, RSI, compared symbol), times in the zone",
+        held.text.includes(held.ema) && held.text.includes(held.rsi) && !!held.cmp && held.text.includes(held.cmp), held.text);
+  await g.keyboard.press("Escape");
+  // pointer zoom announces nothing, but the description follows once it settles
+  const s2 = await g.evaluate(() => A11Y.stats.said), d2 = await g.evaluate(() => $("chartdesc").textContent);
+  const box = await g.locator("#chart").boundingBox();
+  await g.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  for (let i = 0; i < 10; i++) { await g.mouse.wheel(0, 120); await g.waitForTimeout(20); }
+  await g.mouse.move(box.x + box.width + 50, box.y - 30);
+  await g.waitForTimeout(900);
+  const wh = await g.evaluate(() => ({ said: A11Y.stats.said, desc: $("chartdesc").textContent }));
+  check("D7: pointer zoom announces nothing; the description follows after it settles", wh.said === s2 && wh.desc !== d2, JSON.stringify({ s2, ...wh }));
+  // zoomed in to 60 bars: one row per bar, each time the zone's wall time
+  await g.evaluate(() => { const ts = chart.timeScale(), n = bars.t.length; ts.setVisibleLogicalRange({ from: n - 60, to: n - 1 }); });
+  await g.waitForTimeout(700);
+  const t1 = await g.evaluate(() => { const r = chart.timeScale().getVisibleLogicalRange(), a = Math.max(0, Math.ceil(r.from)), b = Math.min(bars.t.length - 1, Math.floor(r.to));
+    const rows = [...$("bartable").tBodies[0].rows];
+    return { n: b - a + 1, rows: rows.length, ok: rows.every((tr, j) => tr.cells[0].textContent === TZ.wall("America/New_York", bars.t[a + j])
+             && tr.cells[4].textContent === fmt(bars.c[a + j])), heads: [...$("bartable").tHead.rows[0].cells].map((c) => c.textContent)[0] }; });
+  check("D7: zoomed in, one table row per bar, its time in the zone and its close", t1.rows === t1.n && t1.ok && t1.heads === "Time", JSON.stringify(t1));
+  // menus: Escape closes the one focus is in and puts focus on its summary, the view is not reset; one menu at a time
+  const vr0 = await g.evaluate(() => chart.timeScale().getVisibleLogicalRange());
+  await g.focus("#indmenu summary"); await g.keyboard.press("Enter"); await g.waitForTimeout(100);
+  await g.keyboard.press("Tab"); await g.keyboard.press("Escape"); await g.waitForTimeout(150);
+  const esc1 = await g.evaluate(() => ({ open: $("indmenu").open, focus: document.activeElement.closest("summary") ? document.activeElement.parentElement.id : document.activeElement.id,
+                                         vr: chart.timeScale().getVisibleLogicalRange() }));
+  check("D7: Escape inside a menu closes it, focus back on its button, the chart view kept",
+        !esc1.open && esc1.focus === "indmenu" && Math.abs(esc1.vr.from - vr0.from) < 1e-6 && Math.abs(esc1.vr.to - vr0.to) < 1e-6, JSON.stringify(esc1));
+  await g.click("#cmpmenu summary"); await g.click("#stylemenu summary"); await g.waitForTimeout(100);
+  const one = await g.evaluate(() => [...document.querySelectorAll("#bar details[open]")].map((d) => d.id));
+  check("D7: opening a menu closes the one that was open", JSON.stringify(one) === '["stylemenu"]', JSON.stringify(one));
+  await g.click("#stylemenu summary");
+  // Tab through the whole page: it comes back round (no trap), and every stop shows a focus outline
+  await g.focus("#symbol");
+  const stops = [];
+  for (let i = 0; i < 80; i++) {
+    const s = await g.evaluate(() => { const e = document.activeElement, cs = getComputedStyle(e);
+      return { id: e.id || e.tagName.toLowerCase() + (e.parentElement ? ">" + (e.parentElement.id || "") : ""), vis: cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0 }; });
+    stops.push(s);
+    if (i > 0 && s.id === "symbol") break;
+    await g.keyboard.press("Tab");
+  }
+  const round = stops.length > 10 && stops[stops.length - 1].id === "symbol";
+  const noVis = stops.filter((s) => !s.vis && s.id !== "BODY" && s.id !== "body>").map((s) => s.id);
+  check("D7: Tab goes round the page and back (no keyboard trap), the chart and the table among the stops", round
+        && stops.some((s) => s.id === "chart") && stops.some((s) => s.id === "chartdata"), stops.map((s) => s.id).join(" "));
+  check("D7: every Tab stop shows a focus outline", noVis.length === 0, noVis.join(" "));
+  await setChart("chart-985", { compare: [], timezone: "UTC" });
+  await g.close();
+}
 for (const d of await drawings()) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
 check("cleanup", (await drawings()).length === 0);
 // one 400 is expected: the deliberate out-of-range indicator parameter (the browser logs the refused request)
