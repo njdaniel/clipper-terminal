@@ -55,6 +55,7 @@ let bars = null;          // last /v1/bars response
 let indData = null;       // last /v1/indicators response
 let tradeData = null;     // last /v1/trades response
 let loadedBars = 0;
+let replayEnd = null;     // F2 (replay.js): while replaying, the forming bar's index; bars and indicators end before it
 
 // ---------------------------------------------------------------- time zones (draft issue D6)
 // Lightweight Charts formats every time as UTC and puts day and month ticks at UTC midnight, so a chart in another
@@ -575,9 +576,11 @@ function syncTradeList() {
 }
 
 // ---------------------------------------------------------------- loading
-const qs = () => `symbol=${encodeURIComponent(st.symbol)}&timeframe=${encodeURIComponent(st.timeframe)}&count=${st.count}`;
+const qs = () => `symbol=${encodeURIComponent(st.symbol)}&timeframe=${encodeURIComponent(st.timeframe)}&count=${st.count}` +
+  (replayEnd !== null ? `&end=${replayEnd}` : "");                       // F2: nothing past the replay clock
 async function fetchIndicators() {
   indData = st.inds.size ? await api(`/v1/indicators?${qs()}&spec=${encodeURIComponent([...st.inds].join(","))}`) : null;
+  if (typeof REPLAY !== "undefined") REPLAY.patchInd();   // F2: the forming bar's slot
 }
 async function fetchTrades() {
   tradeData = st.trades ? await api(`/v1/trades?${qs()}`) : null;
@@ -660,6 +663,7 @@ async function drawCompare() {
   applyScaleMode();
   $("scale").disabled = on;
   if (!on || !bars) return;
+  if (replayEnd !== null) { status("compare lines are off during replay"); return; }   // F2: not truncated yet
   const missing = [];
   for (const [i, sym] of st.compare.entries()) {
     const d = await api(`/v1/bars?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(st.timeframe)}&count=${st.count}`);
@@ -749,6 +753,7 @@ function showProvenance(p) {
   $("datacredit").textContent = real ? `${p.attribution} (${p.licence}).` : "Data: seeded synthetic random walk.";
 }
 async function load() {
+  if (typeof REPLAY !== "undefined") REPLAY.beforeLoad();   // F2: a new symbol or timeframe ends a replay
   const t0 = performance.now();
   status(`loading ${st.symbol} ${st.timeframe} × ${st.count}…`);
   const tf = st.ctype === "ha" ? "&transform=heikin_ashi" : "";
@@ -767,6 +772,7 @@ async function load() {
   loadedBars = b.t.length;
   updateLegend(null);
   status(`${b.t.length} bars in ${(t2 - t0).toFixed(0)} ms`);
+  if (typeof REPLAY !== "undefined") REPLAY.afterLoad();    // F2: the forming bar again
   inv("chart_state", { symbol: st.symbol, timeframe: st.timeframe }).catch(() => {});
   return { symbol: st.symbol, timeframe: st.timeframe, bars: b.t.length, chart_type: st.ctype,
            indicators: [...st.inds], fetch_ms: t1 - t0, total_ms: t2 - t0 };
@@ -829,7 +835,7 @@ function updateLegend(param) {
 // timeframe: shown (in the legend on the last bar, and as a label on the price axis at the last close) only while
 // the last bar's period [t, t + timeframe) holds now, and gone once the bar's time is up. On fixtures, which end
 // 2026-12-01, it stays hidden; the browser test sets the page's clock inside the last bar to see it.
-const nowSec = () => Date.now() / 1000;
+const nowSec = () => (replayEnd !== null && typeof REPLAY !== "undefined" ? REPLAY.clock() : Date.now() / 1000);   // F2: replay clock
 let cdLine = null;
 function countdownLeft() {
   if (!bars || !bars.t.length) return null;

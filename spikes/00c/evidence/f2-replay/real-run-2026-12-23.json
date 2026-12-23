@@ -1,0 +1,123 @@
+{
+ "what": "F2 tick replay on the Binance BTCUSDT development data (D39): counts, hashes and timings only; no rows, prices or screenshots",
+ "date": "2026-12-23",
+ "host_load_1min": {
+  "tick_file_build": "16.2 at start, 10.5 just after",
+  "replay_run": "33.3 at start, 29.0 at end (rerun at 6f7f387; an earlier run on 0e6131a at load 27-29 gave the same results within a few percent)"
+ },
+ "tick_file": {
+  "symbol": "BTCUSDT",
+  "ticks": 33451550,
+  "ticks_per_day": [
+   5292479,
+   7140894,
+   5281946,
+   4864032,
+   4196697,
+   3535924,
+   3139578
+  ],
+  "sha256_ticks_bin": "6423aea977d493cb9f9d47b738562906d40032f11e14c619a13dd56df18a9320",
+  "bytes": 836288750,
+  "minutes": 10080,
+  "bars_rebuilt_match_derived": true,
+  "bar_mismatches": 0,
+  "first_mismatch_minute": null,
+  "nautilus_trader": "2.0.0rc9",
+  "seconds": 88.7
+ },
+ "replay_run_headless_chromium": {
+  "1m": {
+   "start_cur": 8081,
+   "runs": [
+    {
+     "speed": 100,
+     "seconds": 5.01,
+     "replay_seconds": 500,
+     "bars_closed": 8,
+     "trades": 13459,
+     "trades_per_s": 2686,
+     "fps": "58 FPS"
+    },
+    {
+     "speed": "max",
+     "seconds": 10.002,
+     "replay_seconds": 39752,
+     "bars_closed": 663,
+     "trades": 1156598,
+     "trades_per_s": 115637,
+     "fps": "60 FPS"
+    }
+   ],
+   "step_bar_ms": 70,
+   "step_tick_ms_avg": 11.7,
+   "stats": {
+    "closed": 672,
+    "verified": 672,
+    "mismatches": 0,
+    "delta_verified": 672,
+    "delta_mismatches": 0,
+    "cvd_verified": 672,
+    "cvd_mismatches": 0,
+    "early_closes": 0,
+    "trades_loaded": 1190258,
+    "consumed": 1170719,
+    "batches": 65,
+    "batch_ms_median": 123,
+    "batch_ms_p95": 161
+   },
+   "audit": {
+    "n": 5672,
+    "bars_equal": true,
+    "bar_diffs": 0,
+    "ind_values": 22688,
+    "ind_diffs": 0,
+    "end_index": 8753
+   }
+  },
+  "1h": {
+   "start_cur": 101,
+   "runs": [
+    {
+     "speed": "max",
+     "seconds": 15.005,
+     "replay_seconds": 37910,
+     "bars_closed": 10,
+     "trades": 2198644,
+     "trades_per_s": 146527,
+     "fps": "60 FPS"
+    }
+   ],
+   "step_bar_ms": 1010,
+   "step_tick_ms_avg": 1.7,
+   "stats": {
+    "closed": 11,
+    "verified": 11,
+    "mismatches": 0,
+    "delta_verified": 11,
+    "delta_mismatches": 0,
+    "cvd_verified": 11,
+    "cvd_mismatches": 0,
+    "early_closes": 0,
+    "trades_loaded": 2340000,
+    "consumed": 2340000,
+    "batches": 117,
+    "batch_ms_median": 121,
+    "batch_ms_p95": 156
+   },
+   "audit": {
+    "n": 112,
+    "bars_equal": true,
+    "bar_diffs": 0,
+    "ind_values": 448,
+    "ind_diffs": 0,
+    "end_index": 112
+   }
+  },
+  "page_errors": 0
+ },
+ "notes": [
+  "1m max speed is bounded by trade batches (20,000 per request, ~130 ms each under this load) and one bars+indicators request per frame",
+  "1h step_bar_ms: one 1h bar is ~200k trades (10 batches)"
+ ]
+}

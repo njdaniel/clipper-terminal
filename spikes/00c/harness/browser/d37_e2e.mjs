@@ -1263,10 +1263,14 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
     // D3's search list open with an active option (merge check 12-23: the search box came in on another branch)
     await g.focus("#symsearch"); await g.keyboard.type("syn"); await g.waitForTimeout(500); await g.keyboard.press("ArrowDown");
     runs.push(await audit("search open"));
+    // F2's replay toolbar (merge check 12-23: it came in on another branch), shown as it is during a replay
+    await g.evaluate(() => { document.getElementById("replaybar").hidden = false; });
+    runs.push(await audit("replay bar"));
+    await g.evaluate(() => { document.getElementById("replaybar").hidden = true; });
     await g.keyboard.press("Escape"); await g.keyboard.press("Escape"); await g.keyboard.press("Escape"); await g.focus("#chart");
     console.log("  axe-core " + await g.evaluate(() => axe.version) + ": " + runs.map((r) => `${r.label} [${r.all.join(" ") || "none"}]`).join("; "));
-    check("D7: axe audit, no serious or critical violation (closed, light, each menu open, table focused, search open)",
-          runs.length >= 10 && runs.every((r) => !r.bad.length), JSON.stringify(runs.filter((r) => r.bad.length)));
+    check("D7: axe audit, no serious or critical violation (closed, light, each menu open, table focused, search open, replay bar)",
+          runs.length >= 11 && runs.every((r) => !r.bad.length), JSON.stringify(runs.filter((r) => r.bad.length)));
   } else console.log("SKIP D7: axe audit (set AXE to axe-core's axe.min.js to run it)");
   // the legend sits over the canvas, so axe cannot judge it: its colours against the chart background, both themes
   const contrast = await g.evaluate(() => {
@@ -1536,6 +1540,225 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
   check("D5: session drawing costs under 2 ms a frame with 10,000 1m bars visible", cost.ms < 2 && cost.runs > 10, JSON.stringify(cost));
   console.log(`  D5 draw cost: ${JSON.stringify(cost)}`);
   await p.close();
+}
+
+// F2: tick replay. Pick a start bar (click, and keyboard), step a tick batch and a bar, play at 100x and as fast as
+// possible. The page's forming bar and its trade delta must equal the service's bar and vdelta/CVD at every close
+// (stats), its incremental bars and indicator values must equal a fresh service read with end = the forming bar
+// (audit), and no bars/indicators/trades request may reach past the replay clock. D6 (New York) and D2 (zoomed out:
+// merged candles) with the forming bar; SYNU skips the closed market overnight; exit gives the whole chart back.
+{
+  const reqs = [];
+  const openR = async (id, extra = "", c = ctx) => {
+    const p = await c.newPage();
+    p.on("pageerror", (e) => errors.push(String(e.stack || e)));
+    p.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    p.on("request", (q) => { const u = new URL(q.url()); if (/^\/v1\/(bars|indicators|trades|replay\/ticks)$/.test(u.pathname)) reqs.push(u); });
+    await p.goto(`${BASE}/?chart=${id}${extra}`);
+    await p.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+    return p;
+  };
+  const rs = (p) => p.evaluate(() => REPLAY.state());
+  const waitStatus = (p, re) => p.waitForFunction((s) => new RegExp(s).test(document.getElementById("status").textContent), re.source, { timeout: 30000 });
+  await setChart("chart-970", { symbol: "SYNA", timeframe: "1m", chart_type: "candles", indicators: ["ema:20", "rsi:14", "vdelta", "cvd"],
+                                styles: {}, compare: [], timezone: "UTC", sync: { link: null, crosshair: true, time: false } });
+  const p = await openR(970, "&count=5000");
+  const full = await p.evaluate(() => ({ n: bars.t.length, end: bars.end_index, last: bars.t[bars.t.length - 1] }));
+  // click path: the Replay button, then a click on bar 1,000 of the 5,000 loaded
+  await p.click("#replay");
+  const pick = await p.evaluate(() => ({ picking: REPLAY.state().picking, bar: !$("replaybar").hidden, pressed: $("replay").getAttribute("aria-pressed") }));
+  check("F2: Replay button: pick mode, replay bar shown, button pressed", pick.picking && pick.bar && pick.pressed === "true", JSON.stringify(pick));
+  await p.evaluate(() => chart.timeScale().setVisibleLogicalRange({ from: 900, to: 1100 }));
+  await p.waitForTimeout(300);
+  const x700 = await p.evaluate(() => chart.timeScale().logicalToCoordinate(1000));
+  const box = await p.locator("#chart").boundingBox();
+  await p.mouse.click(box.x + x700, box.y + 200);
+  await waitStatus(p, /replay from/);
+  let s = await rs(p);
+  const trunc = await p.evaluate(() => ({ n: bars.t.length, end: bars.end_index, last: bars.t[bars.t.length - 1], ind: indData.end_index,
+                                          indn: indData.t.length, libLast: chart.timeScale().timeToIndex(bars.t.at(-1), false) === bars.t.length - 1
+                                          && chart.timeScale().timeToIndex(bars.t.at(-1) + 60, false) === null }));
+  check("F2: a click on a bar starts replay after it: the chart ends at that bar (bars and indicators end there)",
+        s.on && s.cur === full.end - 5000 + 1001 && trunc.end === s.cur && trunc.ind === s.cur && trunc.indn === trunc.n
+        && trunc.last < s.clock && trunc.libLast, JSON.stringify({ s, trunc, full }));
+  // one tick batch: a forming bar appears, built from its first trade(s)
+  await p.click("#rptick"); await p.evaluate(() => REPLAY.idle());
+  s = await rs(p);
+  const fb1 = await p.evaluate(() => ({ n: bars.t.length, o: bars.o.at(-1), c: bars.c.at(-1), t: bars.t.at(-1), lib: main.data().at(-1),
+                                        legend: $("legend").textContent, d: indData.indicators.find((x) => x.kind === "vdelta").lines.delta.at(-1),
+                                        ema: indData.indicators.find((x) => x.kind === "ema").lines.ema.at(-1) }));
+  check("F2: step one tick batch: a forming bar from its trades, drawn, with live delta; EMA has no value yet (no look-ahead)",
+        s.fb && s.fb.n >= 1 && fb1.n === trunc.n + 1 && fb1.o === s.fb.o && fb1.c === s.fb.c && fb1.lib.time === fb1.t
+        && fb1.lib.close === s.fb.c && fb1.d === s.fb.delta && fb1.ema === null && s.clock >= fb1.t, JSON.stringify({ s, fb1 }));
+  for (let i = 0; i < 4; i++) await p.click("#rptick");
+  await p.evaluate(() => REPLAY.idle());
+  const s5 = await rs(p);
+  check("F2: tick batches accumulate in the forming bar (or close it)", s5.fb && (s5.fb.n > s.fb.n || s5.cur > s.cur), JSON.stringify(s5.fb));
+  // step bars (five quick clicks): each close is checked against the service's bar, vdelta and CVD
+  const cur5 = s5.cur;
+  for (let i = 0; i < 5; i++) await p.click("#rpbar");
+  await p.evaluate(() => REPLAY.idle());
+  s = await rs(p);
+  check("F2: step one bar x5: five bars closed, each equal to the service's (OHLCV, delta, CVD)", s.cur === cur5 + 5
+        && s.stats.verified >= 5 && s.stats.mismatches.length === 0 && s.stats.delta_verified >= 5 && s.stats.delta_mismatches.length === 0
+        && s.stats.cvd_verified >= 5 && s.stats.cvd_mismatches.length === 0, JSON.stringify(s.stats));
+  let au = await p.evaluate(() => REPLAY.audit());
+  check("F2: the page's incremental bars and indicators equal a fresh service read up to the clock", au.bars_equal && au.ind_diffs === 0
+        && au.ind_values > 0 && au.end_index === s.cur, JSON.stringify(au));
+  // play at 100x for about 3 s
+  await p.selectOption("#rpspeed", "100");
+  const c0 = (await rs(p)).clock, w0 = Date.now();
+  await p.click("#rpplay");
+  await p.waitForTimeout(3000);
+  await p.click("#rpplay");
+  const el = (Date.now() - w0) / 1000;
+  await p.evaluate(() => REPLAY.idle());               // a close in flight lands
+  s = await rs(p);
+  check("F2: 100x: the clock ran about 100 replay seconds a second, bars closed on the way, all equal to the service's",
+        !s.playing && s.clock - c0 > 150 && s.clock - c0 < 100 * el + 5 && s.stats.mismatches.length === 0
+        && s.stats.delta_mismatches.length === 0 && s.cur > trunc.end + 6, JSON.stringify({ ran: s.clock - c0, el, cur: s.cur, st: s.stats }));
+  // as fast as possible
+  await p.selectOption("#rpspeed", "0");
+  const k0 = (await rs(p)).stats.closed, m0 = Date.now(), t0n = (await rs(p)).stats.consumed;
+  await p.click("#rpplay");
+  await p.waitForTimeout(3000);
+  await p.click("#rpplay");
+  const mx = (Date.now() - m0) / 1000;
+  await p.evaluate(() => REPLAY.idle());
+  s = await rs(p);
+  const maxRate = { bars_per_s: +((s.stats.closed - k0) / mx).toFixed(1), trades_per_s: Math.round((s.stats.consumed - t0n) / mx) };
+  console.log("F2 max speed (SYNA 1m, headless, host load in the report):", JSON.stringify(maxRate));
+  check("F2: as fast as possible: many bars closed, every one equal to the service's", s.stats.closed - k0 > 20 && s.stats.mismatches.length === 0
+        && s.stats.delta_mismatches.length === 0 && s.stats.cvd_mismatches.length === 0, JSON.stringify({ maxRate, st: s.stats }));
+  au = await p.evaluate(() => REPLAY.audit());
+  check("F2: after playing: page bars and every indicator value still equal the service's read with end = clock", au.bars_equal
+        && au.ind_diffs === 0 && au.end_index === s.cur, JSON.stringify(au));
+  const ahead = reqs.filter((u) => u.pathname !== "/v1/replay/ticks" && u.searchParams.has("end") && +u.searchParams.get("end") > s.cur);
+  const noEnd = reqs.filter((u) => u.pathname !== "/v1/replay/ticks" && !u.searchParams.has("end")).length;
+  check("F2: no look-ahead: no bars/indicators/trades request ends past the forming bar, and no bar closed before the clock passed its end",
+        ahead.length === 0 && noEnd >= 1 && s.stats.early_closes === 0, JSON.stringify({ ahead: ahead.map(String).slice(0, 3), noEnd, early: s.stats.early }));
+  // the replay state is the window's, not the chart's
+  const ws = await api("/v1/workspace/charts/chart-970");
+  check("F2: replay is not saved in the chart's state", !JSON.stringify(ws.state).includes("replay") && ws.state.symbol === "SYNA",
+        JSON.stringify(ws.state).slice(0, 200));
+  // keyboard: Exit, then arrows to a bar, Alt+K, Space plays, Space pauses, . and , step, + and - set the speed
+  await p.click("#rpexit");
+  await p.waitForFunction((e) => !REPLAY.on() && bars && bars.end_index === e && bars.t.length === 5000 && $("replaybar").hidden, full.end, { timeout: 30000 });
+  const back = await p.evaluate(() => ({ end: bars.end_index, n: bars.t.length, last: bars.t.at(-1), pressed: $("replay").getAttribute("aria-pressed") }));
+  check("F2: Exit gives the whole chart back", back.end === full.end && back.last === full.last && back.pressed === "false", JSON.stringify(back));
+  await p.focus("#chart");
+  await p.evaluate(() => chart.timeScale().setVisibleLogicalRange({ from: 300, to: 500 }));
+  await p.waitForTimeout(300);                         // the library applies a range on its next frame
+  await p.keyboard.press("End");
+  for (let i = 0; i < 10; i++) await p.keyboard.press("ArrowLeft");
+  const kb = await p.evaluate(() => kbIndex);
+  await p.keyboard.press("Alt+k");
+  await waitStatus(p, /replay from/);
+  s = await rs(p);
+  check("F2: keyboard: arrows to a bar, Alt+K starts replay after it", s.on && s.cur === full.end - 5000 + kb + 1, JSON.stringify({ kb, cur: s.cur }));
+  await p.selectOption("#rpspeed", "1");
+  await p.focus("#chart");
+  await p.keyboard.press(","); await p.evaluate(() => REPLAY.idle());
+  const kt = await rs(p);
+  await p.keyboard.press("."); await p.evaluate(() => REPLAY.idle());
+  const kbar = await rs(p);
+  await p.keyboard.press("+"); await p.keyboard.press("+");
+  const sp = (await rs(p)).speed;
+  await p.keyboard.press(" "); await p.waitForTimeout(800);
+  const pl = await rs(p);
+  await p.keyboard.press(" "); await p.waitForTimeout(100);
+  const pa = await rs(p);
+  check("F2: keyboard: , steps a tick batch, . a bar, + speeds up, Space plays and pauses", kt.fb && kt.fb.n >= 1 && kbar.cur === s.cur + 1
+        && sp === 5 && pl.playing && !pa.playing && pa.clock > kbar.clock, JSON.stringify({ kt: kt.fb, kbar: kbar.cur, sp, pl: pl.playing, pa: pa.playing }));
+  const rd = await p.evaluate(() => ({ clock: $("rpclock").textContent, info: $("rpinfo").textContent, legend: $("legend").textContent }));
+  check("F2: replay bar shows the clock (UTC here) and the state in words", /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC$/.test(rd.clock)
+        && /paused/.test(rd.info) && /closed/.test(rd.info), JSON.stringify(rd));
+  await p.keyboard.press("Alt+k");
+  await p.waitForFunction(() => !REPLAY.on() && $("replaybar").hidden, null, { timeout: 30000 });
+  await p.close();
+
+  // D6: New York. The forming bar's library time is its UTC time plus the zone's offset; the clock reads EST.
+  await setChart("chart-971", { symbol: "SYNA", timeframe: "5m", chart_type: "candles", indicators: ["vdelta"], styles: {}, compare: [],
+                                timezone: "America/New_York", sync: { link: null, crosshair: true, time: false } });
+  const z = await openR(971, "&count=1000");
+  await z.evaluate(() => REPLAY.startAt(900));
+  await waitStatus(z, /replay from/);
+  for (let i = 0; i < 3; i++) await z.click("#rptick");
+  await z.click("#rpbar"); await z.click("#rptick"); await z.evaluate(() => REPLAY.idle());
+  const zz = await z.evaluate(() => ({ t: bars.t.at(-1), v: vt.at(-1), lib: main.data().at(-1).time, off: TZ.offsetAt("America/New_York", bars.t.at(-1)),
+                                       clock: $("rpclock").textContent, st: REPLAY.state(), back: U(vt.at(-1)) }));
+  check("D6+F2: New York: the forming bar goes to the library in view time (UTC + offset) and maps back; clock in EST",
+        zz.v === zz.t + zz.off && zz.lib === zz.v && zz.back === zz.t && zz.off === -18000 && / EST$/.test(zz.clock)
+        && zz.st.stats.mismatches.length === 0 && zz.st.stats.delta_mismatches.length === 0, JSON.stringify(zz));
+  const wantClock = await z.evaluate(() => { const c = REPLAY.clock(); return new Date((c - 18000) * 1000).toISOString().slice(0, 19).replace("T", " "); });
+  check("D6+F2: the clock is the replay time in New York", zz.clock.startsWith(wantClock.slice(0, 16)), `${zz.clock} vs ${wantClock}`);
+  await z.evaluate(() => REPLAY.exit());
+  await z.close();
+  await setChart("chart-971", { timezone: "UTC" });
+
+  // D2: zoomed out, the merged bucket holding the forming bar is rebuilt as it grows (highest high, last close)
+  await setChart("chart-972", { symbol: "SYNA", timeframe: "1m", chart_type: "candles", indicators: [], styles: {}, compare: [], timezone: "UTC",
+                                sync: { link: null, crosshair: true, time: false } });
+  const d = await openR(972, "&count=5000");
+  await d.evaluate(() => REPLAY.startAt(4000));
+  await waitStatus(d, /replay from/);
+  await d.evaluate(() => { chart.timeScale().fitContent(); });
+  await d.waitForTimeout(400);
+  await d.click("#rpbar"); await d.click("#rpbar");
+  for (let i = 0; i < 4; i++) await d.click("#rptick");
+  await d.evaluate(() => REPLAY.idle()); await d.waitForTimeout(300);   // and the throttled zoomed-out redraw
+  const dd = await d.evaluate(() => {
+    const k = thinLevel, n = bars.t.length, data = main.data(), at = new Map(data.map((x) => [x.time, x]));
+    const s0 = Math.floor((n - 1) / k) * k, x = at.get(vt[s0]);
+    return { k, n, real: data.length, idx: chart.timeScale().timeToIndex(vt[n - 1], false) === n - 1,
+             ok: !!x && x.open === bars.o[s0] && x.close === bars.c[n - 1] && x.high === Math.max(...bars.h.slice(s0, n)) && x.low === Math.min(...bars.l.slice(s0, n)),
+             st: REPLAY.state().stats };
+  });
+  check("D2+F2: zoomed out: the last merged candle includes the forming bar; every bar kept on the time scale",
+        dd.k >= 2 && dd.ok && dd.idx && dd.real === Math.ceil(dd.n / dd.k) && dd.st.mismatches.length === 0, JSON.stringify(dd));
+  await d.evaluate(() => REPLAY.exit());
+  await d.close();
+
+  // SYNU (sessioned): replay over the session's end; the closed market overnight is skipped, the next session's
+  // first bar gets a session break, and every bar still equals the service's
+  await setChart("chart-973", { symbol: "SYNU", timeframe: "5m", chart_type: "candles", indicators: ["vdelta", "cvd"], styles: {}, compare: [],
+                                timezone: "UTC", sync: { link: null, crosshair: true, time: false } });
+  const u = await openR(973, "&count=1000");
+  const i0 = await u.evaluate(() => { for (let i = bars.t.length - 300; i > 0; i--) if (bars.t[i + 1] - bars.t[i] > 3600) return i - 3; return -1; });
+  await u.evaluate((i) => REPLAY.startAt(i), i0);
+  await waitStatus(u, /replay from/);
+  const brk0 = await u.evaluate(() => bars.sessions.breaks.length);
+  await u.evaluate(() => REPLAY.setSpeed(100));
+  await u.click("#rpplay");
+  await u.waitForFunction(() => REPLAY.state().cur >= REPLAY.state().stats.closed + 0 && REPLAY.state().stats.skipped_gaps >= 1 && REPLAY.state().stats.closed >= 6,
+                          null, { timeout: 30000 }).catch(() => {});
+  await u.click("#rpplay");
+  await u.evaluate(() => REPLAY.idle());
+  const uu = await u.evaluate(() => ({ st: REPLAY.state(), brk: bars.sessions.breaks.length, gap: bars.t.at(-1) - bars.t[bars.t.length - 2] }));
+  const ua = await u.evaluate(() => REPLAY.audit());
+  check("F2: SYNU: the overnight close is skipped at 100x; a session break on the new session's bar; CVD resets as the service's",
+        uu.st.stats.skipped_gaps >= 1 && uu.brk > brk0 && uu.st.stats.mismatches.length === 0 && uu.st.stats.cvd_mismatches.length === 0
+        && uu.st.stats.cvd_verified >= 6 && ua.bars_equal && ua.ind_diffs === 0, JSON.stringify({ uu, ua }));
+  await u.evaluate(() => REPLAY.exit());
+  await u.close();
+
+  // Heikin Ashi and trade markers in replay: the closed HA bars are the service's (truncated), the trades list ends
+  // before the clock
+  await setChart("chart-975", { symbol: "SYNA", timeframe: "1h", chart_type: "ha", indicators: ["ema:20"], styles: {}, compare: [],
+                                timezone: "UTC", sync: { link: null, crosshair: true, time: false } });
+  const h = await openR(975, "&count=2000&trades=1");
+  await h.evaluate(() => REPLAY.startAt(1500));
+  await waitStatus(h, /replay from/);
+  for (let i = 0; i < 3; i++) await h.click("#rpbar");
+  await h.evaluate(() => REPLAY.idle());
+  const hs = await h.evaluate(async () => ({ st: REPLAY.state(), au: await REPLAY.audit(), tr: tradeData && tradeData.end_index,
+                                             lastTrade: tradeData && tradeData.trades.length ? tradeData.trades.at(-1).time : null, t0: bars.t[0] }));
+  check("F2: Heikin Ashi in replay: closed HA bars equal the service's; trade markers end before the clock",
+        hs.st.stats.unverified_ha >= 3 && hs.au.bars_equal && hs.au.ind_diffs === 0 && hs.tr !== null && hs.tr <= hs.st.cur
+        && (hs.lastTrade === null || hs.lastTrade < hs.st.clock), JSON.stringify({ st: hs.st.stats, au: hs.au, tr: hs.tr, cur: hs.st.cur }));
+  await h.evaluate(() => REPLAY.exit());
+  await h.close();
+  await setChart("chart-975", { chart_type: "candles" });
 }
 
 for (const d of await drawings()) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });

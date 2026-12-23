@@ -13,6 +13,7 @@ the server's UID and the protocol version on every call.
   clipper runtime info | list | prune [--yes]
   clipper market catalog | bars SYM TF [--count N] [--ha] | indicators SYM TF SPEC [--count N]
   clipper market trades SYM TF [--count N] [--fast F --slow S]    (add --json for JSON; default is a table)
+  clipper market ticks SYM TF [--start T --end T --limit N --cursor C]    (F2: a window's trades, one batch)
   clipper chart list | show [ID] | set [ID] [--symbol S] [--timeframe T] [--type C] [--indicators a,b] [--rev N]
   clipper drawing list SYM | create SYM KIND T:P [T:P [T:P]] [--color #rrggbb] [--width N] [--text TEXT]
                  | move ID T:P ... | style ID [--color] [--width] [--text] | delete ID   [--rev N]
@@ -164,6 +165,15 @@ def main() -> int:
         if name == "trades":
             p.add_argument("--fast", type=int, default=10)
             p.add_argument("--slow", type=int, default=30)
+    mt = mks.add_parser("ticks", help="F2: the trades of a window of time, one bounded batch (replay)")
+    mt.add_argument("symbol")
+    mt.add_argument("timeframe")
+    mt.add_argument("--start", type=float, default=None, help="UTC seconds (default: the last bar's start)")
+    mt.add_argument("--end", type=float, default=None, help="UTC seconds (default: one bar after the start)")
+    mt.add_argument("--limit", type=int, default=50)
+    mt.add_argument("--cursor", default=None, help="the previous batch's next")
+    mt.add_argument("--json", action="store_true")
+    mt.add_argument("--purpose", choices=["personal", "commercial", "share", "publish"], default="personal")
     ch = sub.add_parser("chart", help="read or change what a chart window shows (workspace)")
     chs = ch.add_subparsers(dest="sub", required=True)
     chs.add_parser("list")
@@ -431,6 +441,17 @@ def main() -> int:
                 from urllib.parse import urlencode
                 qs = urlencode({k: v for k, v in (("q", a.query), ("kind", a.kind), ("limit", a.limit)) if v is not None})
                 code, body = call("GET", f"/v1/symbols/search?{qs}")
+            elif a.sub == "ticks":
+                code, body = call("GET", market.path("replay/ticks", symbol=a.symbol, timeframe=a.timeframe, start=a.start,
+                                                     end=a.end, limit=a.limit, cursor=a.cursor, purpose=a.purpose))
+                if code == 200:
+                    v = market.tick_rows(body)
+                    if a.json:
+                        out(v)
+                    else:
+                        print(" ".join(f"{k}={x}" for k, x in v.items() if k != "trades" and x is not None))
+                        print(market.table(v["trades"]))
+                    return 0
             else:
                 q = dict(symbol=a.symbol, timeframe=a.timeframe, count=a.count, end=a.end, purpose=a.purpose)
                 if a.sub == "bars":

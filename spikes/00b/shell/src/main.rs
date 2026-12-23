@@ -42,6 +42,7 @@ const PROTOCOL_VERSION: u64 = 1;
 const INDEX_HTML: &[u8] = include_bytes!("../ui/index.html");
 const CHART_JS: &[u8] = include_bytes!("../ui/chart.js");
 const DRAWINGS_JS: &[u8] = include_bytes!("../ui/drawings.js");   // D37 drawings
+const REPLAY_JS: &[u8] = include_bytes!("../ui/replay.js");       // F2 tick replay
 const STYLE_CSS: &[u8] = include_bytes!("../ui/style.css");
 const LWC_JS: &[u8] = include_bytes!("../ui/vendor/lightweight-charts-5.3.0.standalone.production.js");
 const PROBE_HTML: &[u8] = include_bytes!("../ui/probe.html");
@@ -700,6 +701,7 @@ fn main() {
                 "/" | "/index.html" => (INDEX_HTML, "text/html; charset=utf-8", 200),
                 "/chart.js" => (CHART_JS, "text/javascript; charset=utf-8", 200),
                 "/drawings.js" => (DRAWINGS_JS, "text/javascript; charset=utf-8", 200),
+                "/replay.js" => (REPLAY_JS, "text/javascript; charset=utf-8", 200),
                 "/style.css" => (STYLE_CSS, "text/css; charset=utf-8", 200),
                 "/vendor/lightweight-charts-5.3.0.standalone.production.js" =>
                     (LWC_JS, "text/javascript; charset=utf-8", 200),

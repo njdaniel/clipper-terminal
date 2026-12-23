@@ -114,7 +114,8 @@ def get(client, path, symbol, headers=None, **kw):
 
 
 DATA_ROUTES = {(native, "/v1/market/bars"), (native, "/v1/market/indicators"), (native, "/v1/market/trades"),
-               (web, "/v1/bars"), (web, "/v1/indicators"), (web, "/v1/trades")}
+               (web, "/v1/bars"), (web, "/v1/indicators"), (web, "/v1/trades"),
+               (native, "/v1/market/replay/ticks"), (web, "/v1/replay/ticks")}          # F2: replay's trades
 EXEMPT = {"/v1/workspace/drawings": "the user's own drawings, not vendor data",
           "/v1/datasets/check": "the use check itself"}
 found = set()
@@ -148,9 +149,9 @@ check("backtest job on an ended dataset refused before it starts", r.status_code
 
 # MCP tools pass the purpose through (the tools live inside mcp_stub.main; checked at the source)
 src = open(os.path.join(HERE, "..", "src", "clipper_spike", "mcp_stub.py")).read()
-check("MCP get_bars, get_indicators, get_backtest_trades take and pass purpose",
-      all(f"def {t}(" in src for t in ("get_bars", "get_indicators", "get_backtest_trades"))
-      and src.count("purpose=purpose)") == 3 and src.count('purpose: str = "personal"') == 3)
+check("MCP get_bars, get_indicators, get_backtest_trades, get_replay_ticks take and pass purpose",
+      all(f"def {t}(" in src for t in ("get_bars", "get_indicators", "get_backtest_trades", "get_replay_ticks"))
+      and src.count("purpose=purpose)") == 4 and src.count('purpose: str = "personal"') == 4)
 
 
 def run_cli(*argv):
