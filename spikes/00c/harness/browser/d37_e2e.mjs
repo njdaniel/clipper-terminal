@@ -566,11 +566,13 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   const xb = await gb.evaluate(() => xhShown), xc = await gc.evaluate(() => xhShown);
   check("E1 link A: the crosshair reaches the SYNB chart in the group", xb !== null && xb <= hov && hov < xb + 3600, `${hov} ${xb}`);
   check("E1 link A: the crosshair does not reach the unlinked SYNA chart", xc === null, xc);
-  await ga.mouse.move(box.x + box.width * 0.5, box.y - 30); await ga.waitForTimeout(300);
-  // an agent turns the crosshair off for the SYNB chart; the open window follows and ignores the group's pointer
+  // an agent turns the crosshair off for the SYNB chart while it shows the group's crosshair: the open window
+  // follows, drops the crosshair at once and ignores the group's pointer from then on
   await setChart(T(926), { sync: { crosshair: false } });
   await gb.waitForFunction(() => document.getElementById("xhsync").getAttribute("aria-pressed") === "false", null, { timeout: 30000 })
     .catch(() => {});
+  check("E1: crosshair turned off elsewhere clears the one shown", await gb.evaluate(() => xhShown) === null);
+  await ga.mouse.move(box.x + box.width * 0.5, box.y - 30); await ga.waitForTimeout(300);
   await ga.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.3);
   await ga.mouse.move(box.x + box.width * 0.42, box.y + box.height * 0.3);
   await ga.waitForTimeout(400);

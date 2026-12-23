@@ -756,10 +756,13 @@ if (TS) TS.onmessage = ({ data: m }) => {
 // One sync setting changed from this window (the keys given; the service keeps the others, so a retry on a
 // conflict sends the same keys again without undoing another window's or an agent's change to a different key).
 function setSync(part) {
-  st.sync = { ...st.sync, ...part }; syncSyncControls();
+  st.sync = { ...st.sync, ...part }; syncSyncControls(); xhForget();
   push({ sync: part }, () => ({ sync: part }));
   status(`sync: ${st.sync.link ? "link " + st.sync.link : "not linked"} · crosshair ${st.sync.crosshair ? "on" : "off"}` +
          ` · time ${st.sync.time ? "on" : "off"}`);
+}
+function xhForget() {             // a crosshair shown from another window may no longer be one this chart follows
+  if (xhShown !== null) { chart.clearCrosshairPosition(); xhShown = null; }
 }
 function syncSyncControls() {
   if (!$("timesync")) return;
@@ -976,8 +979,10 @@ async function applyState(w, quiet, force = false) {
   const compareChanged = JSON.stringify(w.compare || []) !== JSON.stringify(st.compare);
   st.symbol = w.symbol; st.timeframe = w.timeframe; st.ctype = w.chart_type; st.inds = inds; rev = w.revision;
   st.styles = w.styles || {}; st.compare = w.compare || [];
+  const syncChanged = JSON.stringify({ ...st.sync, ...(w.sync || {}) }) !== JSON.stringify(st.sync);
   st.sync = { ...st.sync, ...(w.sync || {}) };
   syncControls(); syncCompareList(); syncSyncControls();
+  if (syncChanged) xhForget();
   if (typeChanged) makeMain();
   if (needBars) await reload();
   else {
