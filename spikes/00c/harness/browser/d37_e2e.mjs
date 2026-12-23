@@ -450,6 +450,78 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   check("template deleted from the page", (await api("/v1/workspace/templates")).templates.length === 0);
   await ta.close(); await tb.close();
 }
+// E2: saved layouts. A layout saved from the page holds its chart's whole state (read by the service); every field is
+// changed; applying it from the keyboard restores them in the service and on the page. A layout of two charts saved
+// and applied through the service restores both, one revisioned change per chart. The browser has no shell: the
+// page says windows open only there (the native check covers windows).
+{
+  const layouts = async () => (await api("/v1/workspace/layouts")).layouts;
+  for (const l of await layouts()) await api("/v1/workspace/layouts", { name: l.name, action: "delete", expected_revision: l.revision });
+  const saved = { symbol: "SYNB", timeframe: "15m", chart_type: "ha", indicators: ["ema:50", "macd:12:26:9"],
+                  styles: { "ema:50": { colors: ["#ff9800"], width: 3 } }, compare: ["SYNA"], timezone: "Asia/Tokyo",
+                  sync: { link: "B", crosshair: false, time: true }, sessions: { breaks: false, shading: true } };
+  await setChart("chart-940", saved);
+  const lp = await ctx.newPage();
+  lp.on("pageerror", (e) => errors.push(String(e)));
+  lp.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await lp.goto(`${BASE}/?chart=940`);
+  await lp.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  await lp.focus("#lytmenu summary"); await lp.keyboard.press("Enter"); await lp.waitForTimeout(500);
+  await lp.focus("#lytname"); await lp.keyboard.type("E2 test"); await lp.keyboard.press("Enter");
+  await lp.waitForFunction(() => /layout E2 test saved/.test(document.getElementById("status").textContent), null, { timeout: 10000 });
+  const L = await api(`/v1/workspace/layouts?name=${encodeURIComponent("E2 test")}`);
+  const pick = (x) => Object.fromEntries(Object.keys(saved).map((k) => [k, x[k]]));
+  check("E2: layout saved from the page (keyboard) holds the chart's whole state from the service",
+        L.windows?.length === 1 && L.windows[0].chart_id === "chart-940" && JSON.stringify(L.windows[0].state) === JSON.stringify(pick(saved)),
+        JSON.stringify(L));
+  await setChart("chart-940", { symbol: "SYNM", timeframe: "1h", chart_type: "line", indicators: ["rsi:14"], styles: {},
+                                compare: [], timezone: "UTC", sync: { link: null, crosshair: true, time: false },
+                                sessions: { breaks: true, shading: false } });
+  await lp.waitForFunction(() => st.symbol === "SYNM" && st.ctype === "line", null, { timeout: 15000 });
+  await lp.focus("#lytmenu summary"); await lp.keyboard.press("Enter"); await lp.keyboard.press("Enter"); // close, reopen
+  await lp.waitForSelector('#lytlist button[data-apply="E2 test"]');
+  await lp.evaluate(() => { window.__said = []; new MutationObserver(() => window.__said.push(document.getElementById("status").textContent))
+    .observe(document.getElementById("status"), { childList: true, characterData: true, subtree: true }); });
+  await lp.focus('#lytlist button[data-apply="E2 test"]'); await lp.keyboard.press("Enter");
+  await lp.waitForFunction(() => st.symbol === "SYNB" && st.ctype === "ha" && tzName === "Asia/Tokyo"
+    && /bars in/.test(document.getElementById("status").textContent) && indSeries.some((x) => x.id === "ema:50"), null, { timeout: 30000 })
+    .catch(() => {});
+  const after = (await api("/v1/workspace/charts/chart-940")).state;
+  const pg = await lp.evaluate(() => ({ sym: st.symbol, tf: st.timeframe, ct: st.ctype, inds: [...st.inds], tz: tzName,
+    cmp: st.compare, link: st.sync.link, ema: indSeries.filter((x) => x.id === "ema:50").map((x) => [x.series.options().color, x.series.options().lineWidth]),
+    status: window.__said.join(" | ") }));
+  check("E2: applying it from the keyboard restores every field in the service and on the page",
+        JSON.stringify(pick(after)) === JSON.stringify(pick(saved)) && pg.sym === "SYNB" && pg.tf === "15m" && pg.ct === "ha"
+        && JSON.stringify(pg.inds) === '["ema:50","macd:12:26:9"]' && pg.tz === "Asia/Tokyo" && JSON.stringify(pg.cmp) === '["SYNA"]'
+        && pg.link === "B" && JSON.stringify(pg.ema) === '[["#ff9800",3]]', JSON.stringify({ after: pick(after), pg }));
+  check("E2: outside the shell the page says windows open only there", /windows open only in the shell/.test(pg.status), pg.status);
+  // two charts through the service (the agents' and CLI's path)
+  await setChart("chart-941", { symbol: "SYND", timeframe: "5m", chart_type: "bars", indicators: ["bb:20:2"], styles: {}, compare: [],
+                                timezone: "Europe/London", sync: { link: null, crosshair: true, time: false }, sessions: { breaks: true, shading: true } });
+  await setChart("chart-942", { symbol: "SYNA", timeframe: "1d", chart_type: "area", indicators: [], styles: {}, compare: ["SYNB"],
+                                timezone: "UTC", sync: { link: "B", crosshair: true, time: false }, sessions: { breaks: true, shading: true } });
+  const two = await api("/v1/workspace/layouts", { name: "E2 two", action: "save",
+    windows: [{ chart_id: "chart-941", x: 10, y: 20, w: 900, h: 600 }, "chart-942"] });
+  const s941 = pick((await api("/v1/workspace/charts/chart-941")).state), s942 = pick((await api("/v1/workspace/charts/chart-942")).state);
+  await setChart("chart-941", { symbol: "SYNM", chart_type: "candles", timezone: "UTC" });
+  await setChart("chart-942", { timeframe: "1h", compare: [] });
+  const r941 = (await api("/v1/workspace/charts/chart-941")).state.revision, r942 = (await api("/v1/workspace/charts/chart-942")).state.revision;
+  const ap = await api("/v1/workspace/layouts", { name: "E2 two", action: "apply" });
+  const a941 = (await api("/v1/workspace/charts/chart-941")).state, a942 = (await api("/v1/workspace/charts/chart-942")).state;
+  check("E2: a two-chart layout applied through the service restores both, one revision each, geometry in the window set",
+        two.revision === 1 && JSON.stringify(pick(a941)) === JSON.stringify(s941) && JSON.stringify(pick(a942)) === JSON.stringify(s942)
+        && a941.revision === r941 + 1 && a942.revision === r942 + 1 && ap.windows[0].w === 900 && !("x" in ap.windows[1]),
+        JSON.stringify({ ap, a941: pick(a941), s941 }));
+  // the menu lists both; delete from the page
+  await lp.focus("#lytmenu summary"); await lp.keyboard.press("Enter"); await lp.keyboard.press("Enter");
+  await lp.waitForSelector('#lytlist button[data-del="E2 two"]');
+  const listed = await lp.evaluate(() => [...document.querySelectorAll("#lytlist button[data-apply]")].map((b) => b.dataset.apply));
+  await lp.click('#lytlist button[data-del="E2 two"]'); await lp.waitForTimeout(600);
+  await lp.click('#lytlist button[data-del="E2 test"]'); await lp.waitForTimeout(600);
+  check("E2: the menu lists the layouts; deleted from the page", JSON.stringify(listed) === '["E2 test","E2 two"]'
+        && (await layouts()).length === 0, JSON.stringify(listed));
+  await lp.close();
+}
 // D3: search box opens a symbol from its description. D5: SYNU (sessioned) shows session breaks and extended-hours
 // shading from the service's marks; Alt+B turns them off and on. B2: VWAP there anchors on the session.
 {

@@ -743,6 +743,87 @@ async function deleteTemplate(name) {
   await loadTemplates();
 }
 
+// Layouts (draft issue E2): the open windows and each window's whole chart state, saved by the service (it reads
+// the charts' state itself). Saving lists the windows from the shell (main window), or uses the window set the shell
+// reported (a detached window), or this window alone (the browser). Applying is the service's: each chart takes its
+// saved state (this window follows on its feed), and the native shell's main window opens, closes and places the
+// windows when it sees the apply on the change log (arrangeWindows). The list is read when the menu opens.
+let layouts = [];
+const SHELL_LABEL = /^(main|chart-[0-9]{1,6})$/;
+async function shellWindows() {     // [{chart_id, x, y, w, h, monitor}] from the shell, or null (not the main window)
+  try {
+    const ws = await inv("chart_windows");
+    return ws.filter((w) => SHELL_LABEL.test(w.label)).map((w) => ({ chart_id: w.label,
+      ...(w.position && w.size ? { x: w.position[0], y: w.position[1], w: w.size[0], h: w.size[1] } : {}),
+      ...(w.monitor ? { monitor: w.monitor } : {}) }));
+  } catch { return null; }
+}
+async function loadLayouts() {
+  layouts = (await api("/v1/workspace/layouts")).layouts;
+  const ul = $("lytlist");
+  ul.replaceChildren();
+  if (!layouts.length) { const li = document.createElement("li"); li.textContent = "No layouts yet."; ul.append(li); }
+  for (const l of layouts) {
+    const li = document.createElement("li"), ap = document.createElement("button"), del = document.createElement("button");
+    ap.type = del.type = "button"; ap.dataset.apply = l.name; del.dataset.del = l.name;
+    const n = l.windows.length;
+    ap.textContent = `${l.name} (${n} window${n === 1 ? "" : "s"}: ${l.windows.map((w) => w.symbol + " " + w.timeframe).join(", ")})`;
+    ap.title = "Apply: every chart in it takes its saved state; the shell opens and places its windows";
+    del.textContent = "×"; del.setAttribute("aria-label", `Delete layout ${l.name}`);
+    li.append(ap, del); ul.append(li);
+  }
+  $("lytnote").textContent = arranger ? "Saves and restores the open windows, their places and charts."
+    : "Saves the windows the shell has open, or this chart alone outside the shell.";
+}
+async function saveLayout() {
+  const name = $("lytname").value.trim();
+  if (!name) return status("layout: give it a name");
+  await pushChain;                                   // this window's own changes are in the service first
+  const have = layouts.find((x) => x.name === name);
+  let windows = await shellWindows();
+  if (!windows) {                                    // a detached window: what the shell reported; else this chart
+    const rep = await api("/v1/workspace/windows");
+    windows = rep.fresh ? null : [cid];
+  }
+  const r = await api("/v1/workspace/layouts", { name, action: "save", windows, expected_revision: have ? have.revision : null },
+                      [400, 404, 409]);
+  if (r.status === 409) status(`layout ${name}: changed elsewhere; reopen the menu and save again`);
+  else if (r.status !== 200) status(`layout: ${r.body.detail || r.body.error}`);
+  else status(`layout ${name} saved (${r.body.windows.length} window${r.body.windows.length === 1 ? "" : "s"})`);
+  await loadLayouts();
+}
+async function applyLayout(name) {
+  const r = await api("/v1/workspace/layouts", { name, action: "apply" }, [400, 404, 409]);
+  if (r.status !== 200) return status(`layout ${name}: ${r.body.detail || r.body.error}`);
+  const n = r.body.charts.filter((x) => x.changed.length).length;
+  status(`layout ${name} applied (${n} chart${n === 1 ? "" : "s"} changed)` + (arranger ? "" : "; windows open only in the shell"));
+}
+async function deleteLayout(name) {
+  const l = layouts.find((x) => x.name === name); if (!l) return;
+  const r = await api("/v1/workspace/layouts", { name, action: "delete", expected_revision: l.revision }, [404, 409]);
+  status(r.status === 200 ? `layout ${name} deleted` : `layout ${name}: changed elsewhere`);
+  await loadLayouts();
+}
+// The native shell's main window only: it reports its window set (so an agent can save "what is open now") and
+// arranges the windows on every apply it sees on the change log, whoever applied it (page, CLI, agent).
+let arranger = false, lastWinReport = "", lastWinAt = 0;
+async function reportWindows() {
+  const ws = await shellWindows(); if (!ws) return;
+  const j = JSON.stringify(ws);
+  if (j === lastWinReport && Date.now() - lastWinAt < 15000) return;
+  await api("/v1/workspace/windows", { windows: ws }, [400]);
+  lastWinReport = j; lastWinAt = Date.now();
+}
+async function arrangeWindows(wins) {
+  const ws = wins.filter((w) => SHELL_LABEL.test(w.chart_id)).map((w) => ({ label: w.chart_id, symbol: w.symbol,
+    timeframe: w.timeframe, x: w.x ?? null, y: w.y ?? null, w: w.w ?? null, h: w.h ?? null }));
+  if (!ws.some((w) => w.label === "main")) ws.unshift({ label: "main", x: null, y: null, w: null, h: null });
+  const r = await inv("arrange_windows", { windows: ws });
+  report({ kind: "layout_arranged", ...r });
+  lastWinAt = 0; reportWindows().catch(() => {});
+  return r;
+}
+
 // D39: real development data says so, with its licence and attribution; fixtures keep the SYNTHETIC badge.
 function showProvenance(p) {
   const real = p.real_market_data === true;
@@ -1416,8 +1497,12 @@ async function follow() {
       followAbort = new AbortController();
       const sym = st.symbol;
       const r = await api(`/v1/workspace/changes?after=${cursor}&chart=${encodeURIComponent(cid)}` +
-                          `&drawings_for=${encodeURIComponent(sym)}&wait=25`, undefined, undefined, followAbort.signal);
+                          `&drawings_for=${encodeURIComponent(sym)}${arranger ? "&layouts_too=1" : ""}&wait=25`,
+                          undefined, undefined, followAbort.signal);
       cursor = r.cursor;
+      for (const ch of r.changes)                    // E2: a layout was applied: make the windows match
+        if (arranger && ch.chart_id === "layouts" && ch.changed.applied)
+          await arrangeWindows(ch.changed.windows).catch((e) => status("layout windows: " + e));
       if (r.changes.some((c) => c.chart_id === DRAW.key(sym)) && sym === st.symbol) await DRAW.load(sym);
       if (r.changes.some((c) => c.chart_id === cid && c.revision > rev)) {
         const snap = await api(wsPath);
@@ -1519,6 +1604,14 @@ async function main_() {
     if (b.dataset.del) deleteTemplate(b.dataset.del).catch((x) => status("template: " + x));
   });
   $("tplsave").addEventListener("click", () => saveTemplate().catch((e) => status("template: " + e)));
+  $("lytmenu").addEventListener("toggle", () => { if ($("lytmenu").open) loadLayouts().catch((e) => status("layouts: " + e)); });
+  $("lytlist").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.apply) applyLayout(b.dataset.apply).catch((x) => status("layout: " + x));
+    if (b.dataset.del) deleteLayout(b.dataset.del).catch((x) => status("layout: " + x));
+  });
+  $("lytsave").addEventListener("click", () => saveLayout().catch((e) => status("layout: " + e)));
+  $("lytname").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("lytsave").click(); } });
   // Draft issue D3: symbol search, a keyboard-first combobox (WAI-ARIA 1.2 combobox with a listbox popup). Typing
   // asks the service's search, debounced (SEARCH_MS) and with an older reply dropped; Up/Down move the active option
   // (aria-activedescendant, the focus stays in the box), Enter opens it, or the best match, on this chart through
@@ -1679,7 +1772,8 @@ async function main_() {
   async function privilegeProbe() {
     const res = { kind: "privilege_probe", commands: {} };
     const tries = { bootstrap: {}, rebootstrap: {}, report: { payload: { kind: "probe_must_be_denied" } },
-                    detach_chart: { symbol: "SYNA", timeframe: "1m" } };
+                    detach_chart: { symbol: "SYNA", timeframe: "1m" }, chart_windows: {},
+                    arrange_windows: { windows: [] } };
     for (const [cmd, args] of Object.entries(tries)) {
       try { await inv(cmd, args); res.commands[cmd] = "ALLOWED"; }
       catch (e) {
@@ -1718,6 +1812,8 @@ async function main_() {
   await reload();
   if (Object.keys(fromUrl).length) await push(fromUrl);
   migrateTimeSyncPref();
+  if (!chartId) arranger = (await shellWindows()) !== null;      // E2: the native shell's main window
+  if (arranger) { reportWindows().catch(() => {}); setInterval(() => reportWindows().catch(() => {}), 3000); }
   follow();
 }
 main_().catch((e) => status("error: " + e));

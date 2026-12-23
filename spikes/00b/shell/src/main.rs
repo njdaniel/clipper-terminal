@@ -23,6 +23,10 @@
 // * Chart windows' monitor, position, size and series are saved to layout.json as they change, and restored at
 //   launch. A window whose monitor is gone, or whose saved rectangle no longer intersects it, is placed on the
 //   primary (or first) monitor instead, and the fallback is recorded in shell-events.jsonl.
+// * Draft issue E2 (saved layouts): `chart_windows` and `arrange_windows` (main window only). The page lists the
+//   open windows (label, outer position, inner size, monitor) to save a layout, and on a layout apply asks the shell
+//   to make the windows match: chart-* windows not in the layout close (the user's close path), missing ones open
+//   through the detach path with the layout's chart id, and every window listed is moved and sized.
 // * CLIPPER_HARNESS=1 only: the harness socket ($XDG_RUNTIME_DIR/clipper/harness.sock, same UID) for measured runs
 //   without synthetic input: windows, detach, close chart-*, bench, reconnect, probe (checks 13.2/13.3), denied. See `start_harness`.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -343,6 +347,88 @@ async fn detach_chart(app: tauri::AppHandle, symbol: String, timeframe: String) 
     Ok(w.label().to_string())
 }
 
+/// E2: one window of a layout, as the main window's page asks for it (label = chart id: main or chart-N).
+#[derive(Clone, Deserialize, Debug)]
+struct WinSpec {
+    label: String,
+    symbol: Option<String>,
+    timeframe: Option<String>,
+    x: Option<i32>,
+    y: Option<i32>,
+    w: Option<u32>,
+    h: Option<u32>,
+}
+
+fn window_info(l: &str, w: &tauri::WebviewWindow) -> serde_json::Value {
+    serde_json::json!({ "label": l, "visible": w.is_visible().ok(),
+        "position": w.outer_position().ok().map(|p| [p.x, p.y]),
+        "size": w.inner_size().ok().map(|s| [s.width, s.height]),
+        "monitor": w.current_monitor().ok().flatten().and_then(|m| m.name().cloned()) })
+}
+
+/// Main window only (E2): the main and chart windows open now, for saving a layout.
+#[tauri::command]
+fn chart_windows(app: tauri::AppHandle) -> Vec<serde_json::Value> {
+    let mut ws: Vec<(String, tauri::WebviewWindow)> = app.webview_windows().into_iter()
+        .filter(|(l, _)| l == "main" || l.starts_with("chart-")).collect();
+    ws.sort_by_key(|(l, _)| (l != "main", l.strip_prefix("chart-").and_then(|n| n.parse::<u64>().ok())));
+    ws.iter().map(|(l, w)| window_info(l, w)).collect()
+}
+
+/// Main window only (E2): make the open windows match a layout. Charts already hold their saved state (the service
+/// applied it); this only opens, closes and places windows.
+#[tauri::command]
+async fn arrange_windows(app: tauri::AppHandle, windows: Vec<WinSpec>) -> Result<serde_json::Value, String> {
+    let id_of = |l: &str| l.strip_prefix("chart-").filter(|n| !n.is_empty() && n.len() <= 6
+                                                          && n.bytes().all(|b| b.is_ascii_digit())).map(str::to_string);
+    if windows.len() > 16 || windows.iter().any(|w| w.label != "main" && id_of(&w.label).is_none()) {
+        return Err("windows: up to 16, each main or chart-N".into());
+    }
+    let (mut opened, mut closed, mut placed) = (vec![], vec![], vec![]);
+    for (l, w) in app.webview_windows() {
+        if l.starts_with("chart-") && !windows.iter().any(|s| s.label == l) {
+            w.close().map_err(|e| e.to_string())?;     // CloseRequested drops it from layout.json, as a user close
+            closed.push(l);
+        }
+    }
+    for s in &windows {
+        let w = match app.get_webview_window(&s.label) {
+            Some(w) => w,
+            None => {
+                let id = id_of(&s.label).expect("checked");
+                let (sym, tf) = (s.symbol.clone().unwrap_or_else(|| "SYNA".into()), s.timeframe.clone().unwrap_or_else(|| "1m".into()));
+                if !valid_series_name(&sym) || !valid_series_name(&tf) {
+                    return Err(format!("{}: invalid series", s.label));
+                }
+                let rec = {
+                    let state = app.state::<AppState>();
+                    let mut l = state.layout.lock().unwrap();
+                    l.next_id = l.next_id.max(id.parse().unwrap_or(0));   // detach never reuses a layout's id
+                    let rec = ChartRec { id: id.clone(), symbol: sym, timeframe: tf, monitor: None, x: None, y: None,
+                                         w: s.w.unwrap_or(960), h: s.h.unwrap_or(600) };
+                    l.charts.retain(|r| r.id != id);
+                    l.charts.push(rec.clone());
+                    save_layout(&l);
+                    rec
+                };
+                let w = open_chart_window(&app, &rec).map_err(|e| e.to_string())?;
+                opened.push(s.label.clone());
+                w
+            }
+        };
+        if let (Some(x), Some(y), Some(ww), Some(hh)) = (s.x, s.y, s.w, s.h) {
+            let _ = w.unmaximize();
+            let _ = w.set_size(tauri::PhysicalSize::new(ww, hh));
+            let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
+            record_geometry(&w);
+            placed.push(s.label.clone());
+        }
+    }
+    let r = serde_json::json!({ "opened": opened, "closed": closed, "placed": placed });
+    shell_event("layout_arranged", r.clone());
+    Ok(r)
+}
+
 fn harden<'a, R: tauri::Runtime, M: Manager<R>>(app: &tauri::AppHandle, b: WebviewWindowBuilder<'a, R, M>)
                                                 -> WebviewWindowBuilder<'a, R, M> {
     let nav_handle = app.clone();
@@ -595,12 +681,11 @@ fn harness_call(app: &tauri::AppHandle, req: &serde_json::Value) -> serde_json::
     shell_event("harness_command", json!({ "cmd": cmd, "label": label }));
     match cmd.as_str() {
         "windows" => {
-            let ws: Vec<serde_json::Value> = app.webview_windows().into_iter().map(|(l, w)| json!({
-                "label": l, "visible": w.is_visible().ok(),
-                "position": w.outer_position().ok().map(|p| [p.x, p.y]),
-                "size": w.inner_size().ok().map(|s| [s.width, s.height]),
-                "monitor": w.current_monitor().ok().flatten().and_then(|m| m.name().cloned()),
-                "scale_factor": w.scale_factor().ok() })).collect();
+            let ws: Vec<serde_json::Value> = app.webview_windows().into_iter().map(|(l, w)| {
+                let mut v = window_info(&l, &w);
+                v["scale_factor"] = json!(w.scale_factor().ok());
+                v
+            }).collect();
             json!({ "ok": true, "windows": ws })
         }
         "detach" => {
@@ -726,7 +811,7 @@ fn main() {
                 .unwrap()
         })
         .invoke_handler(tauri::generate_handler![bootstrap, rebootstrap, report, chart_bootstrap, chart_report,
-                                                 chart_state, detach_chart])
+                                                 chart_state, detach_chart, chart_windows, arrange_windows])
         .setup(|app| {
             let state = app.state::<AppState>();
             match do_bootstrap(true) {

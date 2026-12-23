@@ -332,6 +332,36 @@ def main() -> int:
             return {"error": "unknown_template", "name": name}
         return change(chart_id, expected_revision, indicators=t["indicators"], styles=t["styles"])
 
+    # ---- draft issue E2: saved layouts (the open windows and each window's whole chart state)
+    @server.tool()
+    def list_layouts() -> dict:
+        """Saved layouts: name, revision and each window's chart (chart_id, symbol, timeframe). Also the window set
+        the native shell reports as open now (open_windows), which save_layout uses when windows is omitted."""
+        lst = ws_call("GET", "/v1/workspace/layouts")
+        return {**lst, "open_windows": ws_call("GET", "/v1/workspace/windows")}
+
+    @server.tool()
+    def get_layout(name: str) -> dict:
+        """One layout in full: each window's chart_id, position and size (x, y, w, h, physical pixels, when known)
+        and the chart state it restores (symbol, timeframe, chart type, indicators, styles, compare, timezone,
+        sync, sessions)."""
+        from urllib.parse import quote
+        return ws_call("GET", f"/v1/workspace/layouts?name={quote(name)}")
+
+    @server.tool()
+    def save_layout(name: str, windows: list | None = None, expected_revision: int | None = None) -> dict:
+        """Save the windows and their charts' current state under a name. windows: chart ids ("main",
+        "chart-N") or {chart_id, x, y, w, h}; omit it to save what the shell has open now. Omit expected_revision
+        to create (refused if the name exists); pass the layout's revision to replace it."""
+        return ws_call("POST", "/v1/workspace/layouts", {"name": name, "action": "save", "windows": windows,
+                                                          "expected_revision": expected_revision})
+
+    @server.tool()
+    def apply_layout(name: str) -> dict:
+        """Restore a layout: every chart in it takes its saved state (one revisioned change per chart that
+        differs; open windows follow), and the native shell opens, closes and places detached windows to match."""
+        return ws_call("POST", "/v1/workspace/layouts", {"name": name, "action": "apply"})
+
     # ---- D37 prototype: drawings belong to a symbol and show in every window on it, on any timeframe.
     @server.tool()
     def list_drawings(symbol: str) -> dict:

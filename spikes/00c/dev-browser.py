@@ -35,7 +35,7 @@ PROTOCOL_VERSION = 1
 PROXIED = ("/v1/fixtures", "/v1/bars", "/v1/indicators", "/v1/trades", "/v1/workspace/changes", "/v1/symbols/search",
            "/v1/replay/ticks")
 WS_CHART = re.compile(r"/v1/workspace/charts/(main|chart-[0-9]{1,6}|b[0-9]{1,6})")   # GET and POST
-WS_DRAW = re.compile(r"/v1/workspace/(drawings(/d[0-9a-f]{12})?|templates)")            # GET and POST (D37, E2)
+WS_DRAW = re.compile(r"/v1/workspace/(drawings(/d[0-9a-f]{12})?|templates|layouts|windows)")   # GET and POST (D37, E2)
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".css": "text/css; charset=utf-8", ".md": "text/plain; charset=utf-8"}
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
