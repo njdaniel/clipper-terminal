@@ -147,7 +147,9 @@ def main() -> int:
         return body if code == 200 else {**body, "http_status": code}
 
     # ---- 0C/0D prototype: read-only market data. Same service code as the chart, so the numbers match it.
-    # Needs the market:read scope on the grant. All data is synthetic (D25).
+    # Needs the market:read scope on the grant. Fixtures are synthetic (D25); real symbols are development data (D39).
+    # A4: every data tool takes the purpose the data is for; the service refuses (451, with the reasons) when the
+    # dataset's licence does not allow it, and refuses everything once a licence has ended.
     def market_call(kind: str, view, **params) -> dict:
         code, body = session.call("GET", market.path(kind, **params))
         return view(body) if code == 200 else {**body, "http_status": code}
@@ -160,14 +162,16 @@ def main() -> int:
 
     @server.tool()
     def get_bars(symbol: str, timeframe: str, count: int = 50, end_index: int | None = None,
-                 heikin_ashi: bool = False) -> dict:
+                 heikin_ashi: bool = False, purpose: str = "personal") -> dict:
         """OHLCV bars for a symbol and timeframe (1m, 5m, 15m, 1h, 1d), newest last; at most 2000.
-        end_index: bar index to end before (default: the latest bar). heikin_ashi: return Heikin Ashi candles."""
+        end_index: bar index to end before (default: the latest bar). heikin_ashi: return Heikin Ashi candles.
+        purpose: see check_data_use; "personal" unless the data will leave the machine."""
         return market_call("bars", market.bar_rows, symbol=symbol, timeframe=timeframe, count=count, end=end_index,
-                           transform="heikin_ashi" if heikin_ashi else "")
+                           transform="heikin_ashi" if heikin_ashi else "", purpose=purpose)
 
     @server.tool()
-    def get_indicators(symbol: str, timeframe: str, spec: str, count: int = 50, end_index: int | None = None) -> dict:
+    def get_indicators(symbol: str, timeframe: str, spec: str, count: int = 50, end_index: int | None = None,
+                       purpose: str = "personal") -> dict:
         """Indicator values computed by the Clipper service, exactly as the chart draws them; newest last.
         spec: comma-separated kind[:params], e.g. "ema:20,sma:200,bb:20:2,rsi:14,macd:12:26:9,atr:14", and D37's
         "rmi:14:5,vwap,vdelta,cvd,vdelta_est,cvd_est", and "wma:20,stoch:14:1:3,vma:20" (stoch lines k and d;
@@ -175,16 +179,18 @@ def main() -> int:
         vdelta and cvd come from trades: on real symbols (e.g. BTCUSDT, development data) the exchange's
         aggressor flag, on fixtures a synthetic tape classified with Lee-Ready (see each series' "source");
         vdelta_est and cvd_est are estimates from bars ("estimate" field).
-        Values are null during an indicator's warm-up. At most 2000 rows."""
+        Values are null during an indicator's warm-up. At most 2000 rows.
+        purpose: see check_data_use; "personal" unless the data will leave the machine."""
         return market_call("indicators", market.indicator_rows, symbol=symbol, timeframe=timeframe, spec=spec,
-                           count=count, end=end_index)
+                           count=count, end=end_index, purpose=purpose)
 
     @server.tool()
-    def get_backtest_trades(symbol: str, timeframe: str, bars: int = 5000, fast: int = 10, slow: int = 30) -> dict:
+    def get_backtest_trades(symbol: str, timeframe: str, bars: int = 5000, fast: int = 10, slow: int = 30,
+                            purpose: str = "personal") -> dict:
         """Trades and summary of a long-only SMA(fast)/SMA(slow) crossover backtest over the last `bars` bars,
         the same trades the chart marks. Synthetic prototype strategy, not a real backtest engine run."""
         return market_call("trades", market.trade_rows, symbol=symbol, timeframe=timeframe, count=bars,
-                           fast=fast, slow=slow)
+                           fast=fast, slow=slow, purpose=purpose)
 
     # ---- 0D prototype: chart workspace. Needs workspace:read to read and workspace:write to change a chart.
     # Every change carries the revision the agent last saw; a stale one returns conflict with the current state.
@@ -246,7 +252,8 @@ def main() -> int:
 
     @server.tool()
     def list_datasets() -> dict:
-        """The datasets the service charts: provider, licence, plan, retrieval date, licence end, symbols."""
+        """The datasets the service charts: provider, licence, plan, retrieval date, licence end, purge-by date,
+        symbols; the purge plan for ended licences and the purges done. Purging itself is the human's (CLI)."""
         return ws_call("GET", "/v1/datasets")
 
     @server.tool()

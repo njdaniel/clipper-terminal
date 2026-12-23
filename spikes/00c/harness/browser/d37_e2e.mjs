@@ -695,6 +695,21 @@ if (cat.real_symbols && cat.real_symbols.BTCUSDT) {
   await r.screenshot({ path: `${OUT}/d39-btcusdt-15m.png` });
   await r.close();
 } else console.log("SKIP real-data checks (no BTCUSDT: CLIPPER_REAL_DATA unset)");
+// A4: a dataset whose licence ended is refused on the chart too (451), with the reason in the status line. Needs a
+// made-up derived file A4ENDED-derived-1m.json with an ended licence in CLIPPER_REAL_DATA (never real data).
+let n451 = 0;
+if (cat.real_symbols && cat.real_symbols.A4ENDED) {
+  const r = await ctx.newPage();
+  r.on("console", (m) => { if (m.type() === "error" && /status of 451/.test(m.text())) n451++; });
+  await r.goto(`${BASE}/?chart=902&symbol=A4ENDED&timeframe=15m`);
+  await r.waitForFunction(() => /licence refused/.test(document.getElementById("status").textContent), null, { timeout: 30000 })
+    .catch(() => {});
+  const s = await r.textContent("#status");
+  check("ended licence: chart refused, status gives the reason", /A4ENDED: licence refused: .*licence ended/.test(s), s);
+  const direct = await fetch(`${BASE}/v1/bars?symbol=A4ENDED&timeframe=15m&count=10`);
+  check("ended licence: /v1/bars answers 451", direct.status === 451, direct.status);
+  await r.close();
+} else console.log("SKIP A4 licence check (no A4ENDED fixture in CLIPPER_REAL_DATA)");
 
 for (const d of await drawings()) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
 check("cleanup", (await drawings()).length === 0);
@@ -704,7 +719,8 @@ const n400 = errors.filter((e) => /status of 400/.test(e)).length;
 // fetched instead (the browser's own favicon request is not reported as one, and the page has no favicon).
 const bad404 = notFound.filter((u) => u !== "/favicon.ico");
 check("no 404 on any page request", bad404.length === 0, bad404.join(" "));
-const real = errors.filter((e) => !/favicon/.test(e) && !/status of 400/.test(e) && !/status of 404/.test(e));
+const real = errors.filter((e) => !/favicon/.test(e) && !/status of 400/.test(e) && !/status of 404/.test(e)
+                                  && !(n451 && /status of 451/.test(e)));
 check("exactly the one expected 400", n400 === 1, n400);
 check("no page errors", real.length === 0, real.join(" | ").slice(0, 400));
 await browser.close();

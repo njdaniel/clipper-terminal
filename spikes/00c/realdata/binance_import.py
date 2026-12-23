@@ -35,6 +35,9 @@ from nautilus_trader.model import (AggressorSide, Currency, CurrencyPair, Instru
                                    TradeId, TradeTick)
 from nautilus_trader.persistence import ParquetDataCatalog
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "00b", "src"))
+from clipper_spike import catalog_provenance  # noqa: E402  (pure Python: A4 provenance beside the catalog data)
+
 PRICE_PREC, SIZE_PREC = 2, 5              # BTCUSDT spot: tick 0.01, lot step 0.00001
 SCALE_P, SCALE_Q = 10 ** PRICE_PREC, 10 ** SIZE_PREC
 CHUNK = 500_000
@@ -202,6 +205,15 @@ def main() -> None:
                               "session": "continuous 24/7; VWAP and CVD reset at 00:00 UTC",
                               "retrieved": min(d["retrieved"] for d in summary["days"]),   # A4 dataset record
                               "plan": "public bulk files (no account)"}}
+    # A4: the dataset's record in the catalog itself, beside data/trades/<instrument>/ (days accumulate over runs)
+    prev = next((e["record"] for e in catalog_provenance.read_all(catdir) if e["instrument_id"] == str(iid)
+                 and e["data_type"] == "trades"), {})
+    days = sorted(set(prev.get("days", [])) | {d["day"] for d in summary["days"]})
+    catalog_provenance.write(catdir, "trades", str(iid), {
+        **LICENCE, "real_market_data": True, "plan": "public bulk files (no account)", "licence_ends": None,
+        "retrieved": min(([prev["retrieved"]] if prev.get("retrieved") else []) + [d["retrieved"] for d in summary["days"]]),
+        "days": days, "trades_zip_sha256": {**prev.get("trades_zip_sha256", {}),
+                                            **{d["day"]: d["trades_zip_sha256"] for d in summary["days"]}}})
     with open(os.path.join(a.out, f"{a.symbol}-derived-1m.json"), "w") as f:
         json.dump(derived, f, separators=(",", ":"))
     with open(a.summary, "w") as f:

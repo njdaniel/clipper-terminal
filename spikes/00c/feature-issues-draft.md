@@ -47,8 +47,17 @@ views. Issues in different lanes can run at the same time; dependencies are list
 
 ### A4. Dataset licence and provenance in the catalog; export filter and purge on licence end (#21)
 - **Spike progress (2026-12-22):** dataset records, a use check per purpose (licence terms plus D39), MCP/CLI, and a
-  dry-run purge plan; tests 15/15. Left: records inside the Nautilus catalog itself, enforcing the check on every
-  export path, an actual purge with confirmation.
+  dry-run purge plan; tests 15/15.
+- **Spike progress (2026-12-23, branch feat/21-provenance):** records inside the Nautilus catalog (one JSON per
+  dataset at `<catalog>/clipper-provenance/<data_type>/<instrument_id>.json`, outside Nautilus's `data/`, written
+  by `binance_import.py`); the check enforced on every route that hands out a symbol's data (native market routes
+  for CLI and MCP with a `purpose`, the webview's bars/indicators/trades, backtest jobs; 451 with the reasons); a
+  purge that shows the plan and deletes only with `clipper data purge --confirm <plan id>`, inside the data root
+  only, human only (MCP refused), logged. Massive-style 30-day rule as the test case. Tests: test_a4_export 45/45,
+  test_a4_catalog 14/14 (fixture ticks, temp dirs), browser 101/101 with a made-up ended dataset. Left: the
+  existing real Binance catalog has no record until the next import; the screenshot button is a local save
+  (personal) and is not checked separately; purpose is declared by the caller (an agent could say "personal" and
+  still publish); the licence table is hand-written (two real licences plus the test one).
 - **Scope:** each dataset records provider, licence, plan and retrieval date; exports pass the D25 filter; a
   command lists and purges datasets whose licence ended (Massive-style 30-day rule as the test case).
 - **Depends on:** none (can use fixtures). **Lane:** A. **Plan:** ADR-012, D25.
