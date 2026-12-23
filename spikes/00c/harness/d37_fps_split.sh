@@ -3,6 +3,7 @@
 # pan/zoom frame rate, the indicators (price-pane overlays or own panes) or the drawings?
 #   spikes/00c/harness/d37_fps_split.sh <build_dir> <display> <out_dir> [rounds]
 #   SETUPS="name=spec name=spec ..." ...   benchmarks only those indicator sets (no drawings), e.g. rmi=rmi:14:5
+#   CHART_TZ=America/New_York ...   the chart shows that zone (D6; default UTC)
 #   NEWDRAW=1 ...   plain against the 12-22 kinds only (vline, Fib, channel, position, note), interleaved
 # Six setups on SYNM 1m, each benchmarked once per round (20 s scripted pan/zoom over 10,000 bars), rounds
 # interleaved so host-load drift spreads over all setups; the host load average is recorded with each run.
@@ -49,7 +50,7 @@ bench() {  # bench <setup> <round>
 }
 
 END=1796083200
-CLI chart set main --symbol SYNM --timeframe 1m --indicators '' > /dev/null; sleep 6
+CLI chart set main --symbol SYNM --timeframe 1m --indicators '' --timezone "${CHART_TZ:-UTC}" > /dev/null; sleep 6   # CHART_TZ: D6 zone for the run
 P=$(CLI market bars SYNM 1m --count 2000 --json | python3 -I -c 'import json,sys; b=json.load(sys.stdin)["bars"]; print(min(x["low"] for x in b), max(x["high"] for x in b), b[0]["close"], b[-1]["close"])')
 read -r LO HI C0 C1 <<< "$P"
 mid() { python3 -c "print(round($LO+($HI-$LO)*$1,2))"; }
