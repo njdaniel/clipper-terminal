@@ -1,6 +1,7 @@
 """Proof 0D prototype: chart workspace state of record, with revisions and a change log (overview §5, §8).
 
-The service owns each chart's state (symbol, timeframe, chart type, indicators). Every change bumps the chart's
+The service owns each chart's state (symbol, timeframe, chart type, indicators, indicator styles). Every change
+bumps the chart's
 revision and appends to `ws_changes`; the change-log sequence number is the durable cursor a window follows, so a
 change committed between a window's snapshot and its subscription is never lost. A mutation carries the revision
 it expects; a stale one is a `conflict`. Humans (chart page, CLI) and agents (MCP) go through the same code.
@@ -20,6 +21,8 @@ from . import fixtures, indicators
 CHART_TYPES = ("candles", "hollow", "ha", "bars", "line", "area")
 CHART_ID = re.compile(r"(main|chart-[0-9]{1,6}|b[0-9]{1,6})")
 DEFAULT = {"symbol": "SYNA", "timeframe": "1m", "chart_type": "candles", "indicators": ["ema:20", "rsi:14"]}
+STYLE_COLOR = re.compile(r"#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?")
+STYLE_WIDTHS = (1, 1.5, 2, 3, 4)
 FOLLOWING_TTL = 40.0          # a window that polled within this many seconds is following the chart
 
 _followers: dict[str, float] = {}     # chart_id -> last poll (in-memory presentation hint, reset on restart)
@@ -39,6 +42,9 @@ def init_db(c: sqlite3.Connection) -> None:
     c.execute("""CREATE TABLE IF NOT EXISTS ws_changes(
         seq INTEGER PRIMARY KEY AUTOINCREMENT, chart_id TEXT NOT NULL, revision INTEGER NOT NULL,
         actor TEXT NOT NULL, fields TEXT NOT NULL, at REAL NOT NULL)""")
+    # Indicator styles (draft issue B4), added after the first databases were made: add the column if missing.
+    if "styles" not in [r[1] for r in c.execute("PRAGMA table_info(ws_charts)")]:
+        c.execute("ALTER TABLE ws_charts ADD COLUMN styles TEXT NOT NULL DEFAULT '{}'")
 
 
 def check_id(chart_id: str) -> str:
@@ -49,7 +55,7 @@ def check_id(chart_id: str) -> str:
 
 def _row(r) -> dict:
     return {"chart_id": r[0], "symbol": r[1], "timeframe": r[2], "chart_type": r[3], "indicators": json.loads(r[4]),
-            "revision": r[5], "updated": r[6], "updated_by": r[7]}
+            "revision": r[5], "updated": r[6], "updated_by": r[7], "styles": json.loads(r[8]) if len(r) > 8 else {}}
 
 
 def presentation(chart_id: str) -> str:
@@ -85,8 +91,44 @@ def validate(fields: dict) -> dict:
             raise WorkspaceError(400, "bad_indicators", detail=str(e)) from None
         ids = [":".join([k, *map(str, p)]) for k, p in specs]
         out["indicators"] = list(dict.fromkeys(ids))          # canonical ids, order kept, no duplicates
+    if "styles" in fields:
+        out["styles"] = validate_styles(fields["styles"])
     if not out:
-        raise WorkspaceError(400, "nothing_to_change", fields=["symbol", "timeframe", "chart_type", "indicators"])
+        raise WorkspaceError(400, "nothing_to_change",
+                             fields=["symbol", "timeframe", "chart_type", "indicators", "styles"])
+    return out
+
+
+def validate_styles(raw) -> dict:
+    """{indicator id: {"colors": ["#rrggbb[aa]", ...] (one per line), "width": 1|1.5|2|3|4, "hidden": bool}}.
+    Keys are canonicalised like indicator ids (e.g. "rmi" -> "rmi:14:5"); the whole map replaces the old one."""
+    if not isinstance(raw, dict) or len(raw) > indicators.MAX_SPECS * 4:
+        raise WorkspaceError(400, "bad_styles", detail="an object of indicator id -> style")
+    out = {}
+    for key, st in raw.items():
+        try:
+            (kind, params), = indicators.parse_specs(str(key))
+        except (indicators.SpecError, ValueError):
+            raise WorkspaceError(400, "bad_styles", detail=f"not an indicator id: {key!r}") from None
+        if not isinstance(st, dict) or not set(st) <= {"colors", "width", "hidden"}:
+            raise WorkspaceError(400, "bad_styles", detail=f"{key}: keys are colors, width, hidden")
+        lines = indicators.KINDS[kind][2]
+        style = {}
+        if "colors" in st:
+            cs = st["colors"]
+            if not isinstance(cs, list) or not 1 <= len(cs) <= len(lines) \
+                    or not all(isinstance(x, str) and STYLE_COLOR.fullmatch(x) for x in cs):
+                raise WorkspaceError(400, "bad_styles", detail=f"{key}: colors is 1 to {len(lines)} of #rrggbb[aa]")
+            style["colors"] = [x.lower() for x in cs]
+        if "width" in st:
+            if isinstance(st["width"], bool) or st["width"] not in STYLE_WIDTHS:
+                raise WorkspaceError(400, "bad_styles", detail=f"{key}: width is one of {list(STYLE_WIDTHS)}")
+            style["width"] = st["width"]
+        if "hidden" in st:
+            if not isinstance(st["hidden"], bool):
+                raise WorkspaceError(400, "bad_styles", detail=f"{key}: hidden is true or false")
+            style["hidden"] = st["hidden"]
+        out[":".join([kind, *map(str, params)])] = style
     return out
 
 
@@ -99,9 +141,9 @@ def get(c: sqlite3.Connection, chart_id: str, create: bool = True) -> dict:
         now = time.time()
         c.execute("BEGIN IMMEDIATE")
         try:
-            c.execute("INSERT OR IGNORE INTO ws_charts VALUES (?,?,?,?,?,?,?,?)",
+            c.execute("INSERT OR IGNORE INTO ws_charts VALUES (?,?,?,?,?,?,?,?,?)",
                       (chart_id, DEFAULT["symbol"], DEFAULT["timeframe"], DEFAULT["chart_type"],
-                       json.dumps(DEFAULT["indicators"]), 1, now, "service"))
+                       json.dumps(DEFAULT["indicators"]), 1, now, "service", "{}"))
             c.execute("COMMIT")
         except BaseException:
             c.execute("ROLLBACK")
@@ -127,9 +169,9 @@ def update(c: sqlite3.Connection, chart_id: str, expected_revision: int, fields:
             raise WorkspaceError(409, "conflict", current=_with_presentation(cur))
         new = {**cur, **changes, "revision": cur["revision"] + 1, "updated": time.time(), "updated_by": actor}
         c.execute("UPDATE ws_charts SET symbol=?, timeframe=?, chart_type=?, indicators=?, revision=?, updated=?, "
-                  "updated_by=? WHERE chart_id=?",
+                  "updated_by=?, styles=? WHERE chart_id=?",
                   (new["symbol"], new["timeframe"], new["chart_type"], json.dumps(new["indicators"]),
-                   new["revision"], new["updated"], actor, chart_id))
+                   new["revision"], new["updated"], actor, json.dumps(new["styles"]), chart_id))
         seq = c.execute("INSERT INTO ws_changes(chart_id, revision, actor, fields, at) VALUES (?,?,?,?,?)",
                         (chart_id, new["revision"], actor, json.dumps(changes), new["updated"])).lastrowid
         c.execute("COMMIT")

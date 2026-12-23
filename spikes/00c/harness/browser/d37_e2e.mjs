@@ -199,6 +199,45 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   check("leaving the chart clears the other window", await y.evaluate(() => xhShown) === null);
   for (const q of [x, y, z]) await q.close();
 }
+// B4: indicator styles live in the chart's workspace state: colour, width, hide; a second window on the same chart
+// follows; a bad value is refused by the service.
+{
+  const url908 = `${BASE}/?chart=908&symbol=SYNM&timeframe=5m&inds=ema:20,rmi:14:5`;
+  const open908 = async () => { const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));
+    await q.goto(url908);
+    await q.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+    return q; };
+  const s1 = await open908();
+  const w0 = await api("/v1/workspace/charts/chart-908");
+  await api("/v1/workspace/charts/chart-908", { expected_revision: w0.state.revision, styles: {} });
+  await s1.reload();
+  await s1.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  const s2 = await open908();
+  await s1.click("#stylemenu summary");
+  const row = '#indstyles .row[data-id="rmi:14:5"]';
+  await s1.locator(`${row} input[type=color]`).evaluate((el) => { el.value = "#00ff00"; el.dispatchEvent(new Event("change", { bubbles: true })); });
+  await s1.selectOption(`${row} select`, "3");
+  await s1.waitForTimeout(600);
+  const look = (q) => q.evaluate(() => indSeries.filter((x) => x.id === "rmi:14:5").map((x) => [x.series.options().color, x.series.options().lineWidth]));
+  check("style applied in this window (colour, width)", JSON.stringify(await look(s1)) === JSON.stringify([["#00ff00", 3]]),
+        JSON.stringify(await look(s1)));
+  const w1 = await api("/v1/workspace/charts/chart-908");
+  check("style stored in the chart state", JSON.stringify(w1.state.styles) === JSON.stringify({ "rmi:14:5": { colors: ["#00ff00"], width: 3 } }),
+        JSON.stringify(w1.state.styles));
+  await s2.waitForFunction(() => indSeries.some((x) => x.id === "rmi:14:5" && x.series.options().lineWidth === 3), null,
+    { timeout: 30000 }).then(() => check("second window on the chart follows the style", true),
+    () => check("second window on the chart follows the style", false));
+  const panesBefore = await s1.evaluate(() => chart.panes().length);
+  await s1.check(`${row} input[type=checkbox]`);
+  await s1.waitForTimeout(600);
+  check("hide removes the indicator from the chart, keeps it on", await s1.evaluate(() => chart.panes().length) === panesBefore - 1
+        && await s1.evaluate(() => st.inds.has("rmi:14:5") && !indSeries.some((x) => x.id === "rmi:14:5")));
+  const w2 = await api("/v1/workspace/charts/chart-908");
+  const bad = await api("/v1/workspace/charts/chart-908", { expected_revision: w2.state.revision, styles: { "rmi": { width: 9 } } });
+  check("service refuses a bad style", bad.error === "bad_styles", JSON.stringify(bad));
+  await api("/v1/workspace/charts/chart-908", { expected_revision: w2.state.revision, styles: {} });
+  await s1.close(); await s2.close();
+}
 // D39: real development data is labelled as such and credited; fixtures keep the SYNTHETIC badge.
 check("fixture chart shows the SYNTHETIC badge", (await a.textContent("#databadge")).trim() === "SYNTHETIC");
 const cat = await api("/v1/fixtures");

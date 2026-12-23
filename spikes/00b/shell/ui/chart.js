@@ -43,6 +43,7 @@ const st = {
   symbol: q.get("symbol") || "SYNA", timeframe: q.get("timeframe") || "1m", count: +(q.get("count") || 5000),
   ctype: q.get("ctype") || "candles", trades: q.get("trades") === "1",
   inds: new Set(q.has("inds") ? q.get("inds").split(",").filter(Boolean) : ["ema:20", "rsi:14"]),
+  styles: {},             // B4: indicator id -> {colors, width, hidden}, from the service's chart state
 };   // query params let a view be reopened or shared, e.g. ?ctype=ha&inds=bb:20:2,macd:12:26:9&trades=1
 let bars = null;          // last /v1/bars response
 let indData = null;       // last /v1/indicators response
@@ -159,7 +160,9 @@ function drawIndicators() {
   const t = indData.t;
   let pane = 0;
   for (const ind of indData.indicators) {
-    const colors = IND_STYLE[ind.id] || ["#d1d4dc", "#ff6d00", "#26a69a"];
+    const sty = st.styles[ind.id] || {};
+    if (sty.hidden) continue;                          // B4: hidden in the chart, still on in the menu and state
+    const colors = (IND_STYLE[ind.id] || ["#d1d4dc", "#ff6d00", "#26a69a"]).map((c, i) => (sty.colors || [])[i] || c);
     const p = ind.pane === "price" || ind.pane === "volume" ? 0 : ++pane;
     const onVolume = ind.pane === "volume" ? { priceScaleId: "vol", lastValueVisible: false } : {};
     Object.entries(ind.lines).forEach(([name, vals], k) => {
@@ -172,7 +175,7 @@ function drawIndicators() {
         full = pts.map((x) => ({ ...x, color: x.value >= 0 ? UP + "99" : DOWN + "99" }));
         s.setData(thin(full, thinLevel, true));
       } else {
-        s = chart.addSeries(LWC.LineSeries, { color: colors[k % colors.length], lineWidth: name === "middle" ? 1 : 1.5,
+        s = chart.addSeries(LWC.LineSeries, { color: colors[k % colors.length], lineWidth: name === "middle" ? 1 : sty.width || 1.5,
           lineStyle: name === "middle" ? LWC.LineStyle.Dashed : LWC.LineStyle.Solid,
           priceLineVisible: false, lastValueVisible: p > 0, crosshairMarkerVisible: false,
           title: p > 0 && k === 0 ? indTitle(ind) : "", ...onVolume }, p);
@@ -487,8 +490,45 @@ function syncControls() {
   $("symbol").value = st.symbol;
   for (const b of $("tfs").children) b.classList.toggle("on", b.dataset.tf === st.timeframe);
   syncCustomIndicators();
+  syncStyleRows();
   for (const cb of $("inds").querySelectorAll("input[value]")) cb.checked = st.inds.has(cb.value);
   $("ctype").value = st.ctype;
+}
+// B4: one row per active indicator: first line's colour, width, hide. Changes go to the service as the chart's
+// whole style map (same revision rules as any chart change), so other windows and agents see them.
+function syncStyleRows() {
+  const box = $("indstyles");
+  const want = [...st.inds];
+  if (box.dataset.ids === JSON.stringify(want) + JSON.stringify(st.styles)) return;
+  box.dataset.ids = JSON.stringify(want) + JSON.stringify(st.styles);
+  box.replaceChildren();
+  if (!want.length) { box.textContent = "No indicators."; return; }
+  for (const id of want) {
+    const sty = st.styles[id] || {};
+    const row = document.createElement("div"); row.className = "row"; row.dataset.id = id;
+    const [kind, ...params] = id.split(":");
+    const name = document.createElement("span"); name.textContent = `${kind.toUpperCase()} ${params.join(", ")}`;
+    const col = document.createElement("input"); col.type = "color"; col.dataset.f = "color";
+    col.value = ((sty.colors || [])[0] || (IND_STYLE[id] || ["#d1d4dc"])[0]).slice(0, 7);
+    col.setAttribute("aria-label", `${name.textContent} colour`);
+    const wd = document.createElement("select"); wd.dataset.f = "width"; wd.setAttribute("aria-label", `${name.textContent} width`);
+    for (const w of [1, 1.5, 2, 3, 4]) wd.add(new Option(`${w}px`, w, false, (sty.width || 1.5) === w));
+    const hide = document.createElement("label");
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.dataset.f = "hidden"; cb.checked = !!sty.hidden;
+    hide.append(cb, " hide");
+    row.append(name, col, wd, hide);
+    box.append(row);
+  }
+}
+function styleChanged(e) {
+  const row = e.target.closest(".row"); if (!row) return;
+  const id = row.dataset.id, cur = { ...(st.styles[id] || {}) };
+  if (e.target.dataset.f === "color") cur.colors = [e.target.value, ...((cur.colors || []).slice(1))];
+  if (e.target.dataset.f === "width") cur.width = +e.target.value;
+  if (e.target.dataset.f === "hidden") cur.hidden = e.target.checked;
+  st.styles = { ...st.styles, [id]: cur };
+  push({ styles: st.styles });
+  drawIndicators(); updateLegend(null);
 }
 function sameSet(a, b) { return a.size === b.size && [...a].every((x) => b.has(x)); }
 
@@ -498,13 +538,16 @@ async function applyState(w, quiet) {
   const needBars = w.symbol !== st.symbol || w.timeframe !== st.timeframe || (w.chart_type === "ha") !== (st.ctype === "ha");
   const typeChanged = w.chart_type !== st.ctype;
   const indsChanged = !sameSet(inds, st.inds);
+  const stylesChanged = JSON.stringify(w.styles || {}) !== JSON.stringify(st.styles);
   st.symbol = w.symbol; st.timeframe = w.timeframe; st.ctype = w.chart_type; st.inds = inds; rev = w.revision;
+  st.styles = w.styles || {};
   syncControls();
   if (typeChanged) makeMain();
   if (needBars) await reload();
   else {
     if (typeChanged) { setMainData(); }
     if (indsChanged) { await fetchIndicators(); drawIndicators(); }
+    else if (stylesChanged) drawIndicators();
     updateLegend(null);
   }
   if (!quiet) status(`${w.symbol} ${w.timeframe} · ${w.chart_type} · set by ${w.updated_by}`);
@@ -604,6 +647,7 @@ async function main_() {
     if (wasHa || st.ctype === "ha") return reload();    // HA bars come from the service
     setMainData(); updateLegend(null);
   });
+  $("indstyles").addEventListener("change", styleChanged);
   $("inds").addEventListener("change", async (e) => {
     if (e.target.type !== "checkbox") return;          // the add-indicator select and parameter box are in here too
     try {
@@ -672,7 +716,7 @@ async function main_() {
   const snap = await api(wsPath);
   cursor = snap.cursor;
   st.symbol = snap.state.symbol; st.timeframe = snap.state.timeframe; st.ctype = snap.state.chart_type;
-  st.inds = new Set(snap.state.indicators); rev = snap.state.revision;
+  st.inds = new Set(snap.state.indicators); rev = snap.state.revision; st.styles = snap.state.styles || {};
   const fromUrl = {};
   for (const [k, f] of [["symbol", "symbol"], ["timeframe", "timeframe"], ["ctype", "chart_type"]])
     if (q.get(k) && q.get(k) !== snap.state[f]) { fromUrl[f] = q.get(k); st[k] = q.get(k); }

@@ -69,6 +69,8 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Depends on:** none. **Lane:** B. **Plan:** E07.
 
 ### B4. Indicator style and visibility settings
+- **Spike done (2026-12-22):** colours, width and hidden per indicator in the chart's workspace state; Styles menu,
+  MCP `set_chart_styles`, CLI `--styles`; tests 19/19, browser-checked. Left: product path, per-line widths.
 - **Scope:** colour, width, visibility per indicator line, stored in the chart's workspace state; MCP and CLI can
   set them.
 - **Depends on:** none. **Lane:** B (with D). **Plan:** E07.
@@ -115,6 +117,9 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Depends on:** real sessions (A1) and a calendar. **Lane:** D. **Plan:** E07 (ADR-009).
 
 ### D6. Time zone selection, countdown to bar close, light theme
+- **Note (2026-12-22):** the chart library places day and month ticks in UTC, so a time-zone view means shifting
+  every timestamp the page hands it (bars, indicators, drawings, crosshair sync, legend lookups) through one
+  conversion; plan it as one change with tests, not a formatter tweak. The countdown needs live data.
 - **Depends on:** none. **Lane:** D. **Plan:** E07.
 
 ### D7. Accessibility plugin and screen-reader pass

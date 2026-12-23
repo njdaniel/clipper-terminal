@@ -168,6 +168,7 @@ def main() -> int:
     cs.add_argument("--timeframe")
     cs.add_argument("--type", dest="chart_type")
     cs.add_argument("--indicators", help="comma-separated, e.g. ema:20,rsi:14 (replaces the list; '' clears it)")
+    cs.add_argument("--styles", help='indicator styles as JSON, e.g. \'{"rmi:14:5": {"width": 2}}\' (replaces them)')
     cs.add_argument("--rev", type=int, default=None, help="expected revision (default: read it first)")
     dr = sub.add_parser("drawing", help="chart drawings per symbol (workspace, D37)")
     drs = dr.add_subparsers(dest="sub", required=True)
@@ -288,6 +289,12 @@ def main() -> int:
                         change[k] = getattr(a, k)
                 if a.indicators is not None:
                     change["indicators"] = [x for x in a.indicators.split(",") if x]
+                if a.styles is not None:
+                    try:
+                        change["styles"] = json.loads(a.styles)
+                    except ValueError as e:
+                        out({"error": "bad_styles_json", "detail": str(e)})
+                        return 2
                 code, body = call("POST", f"/v1/workspace/charts/{a.chart_id}", change)
         elif a.cmd == "drawing":
             def pts(items):

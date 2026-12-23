@@ -222,6 +222,13 @@ def main() -> int:
         Values are computed by the service; get_indicators returns the same numbers the chart draws."""
         return change(chart_id, expected_revision, indicators=indicators)
 
+    @server.tool()
+    def set_chart_styles(styles: dict, expected_revision: int, chart_id: str = "main") -> dict:
+        """Replace a chart's indicator styles: {indicator id: {"colors": ["#rrggbb", ...] one per line,
+        "width": 1|1.5|2|3|4, "hidden": true|false}}, e.g. {"rmi:14:5": {"colors": ["#00ff00"], "width": 2}};
+        {} resets every indicator to its default look. Hidden indicators stay on the chart's list."""
+        return change(chart_id, expected_revision, styles=styles)
+
     # ---- D37 prototype: drawings belong to a symbol and show in every window on it, on any timeframe.
     @server.tool()
     def list_drawings(symbol: str) -> dict:
