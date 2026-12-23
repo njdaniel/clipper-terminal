@@ -317,6 +317,35 @@ function bisect(ts, t) {
 }
 chart.subscribeCrosshairMove(updateLegend);
 
+// Crosshair sync (draft issue E1): every window on the same symbol shows the crosshair at the same time, whatever
+// its timeframe (at the bar containing that time). Windows of one app share an origin, so a BroadcastChannel
+// carries it; nothing goes through the service. Only moves made by this window's pointer are sent (a position
+// set from another window is never echoed back), and a window that is being pointed at ignores the others.
+const XH = typeof BroadcastChannel === "function" ? new BroadcastChannel("clipper-crosshair") : null;
+const XH_ID = Math.random().toString(36).slice(2);
+const TF_SECONDS = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "1d": 86400 };
+let xhApplying = false, xhLocalUntil = 0, xhShown = null;   // xhShown: bar time shown from another window
+function floorIndex(ts, t) {                       // last index with ts[i] <= t, or -1
+  let lo = 0, hi = ts.length - 1, r = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (ts[m] <= t) { r = m; lo = m + 1; } else hi = m - 1; }
+  return r;
+}
+chart.subscribeCrosshairMove((param) => {
+  if (!XH || xhApplying || !param.sourceEvent && param.time !== undefined) return;
+  if (param.time !== undefined) xhLocalUntil = performance.now() + 250;
+  XH.postMessage({ from: XH_ID, symbol: st.symbol, time: param.time === undefined ? null : param.time });
+});
+if (XH) XH.onmessage = ({ data: m }) => {
+  if (!m || m.from === XH_ID || m.symbol !== st.symbol || !bars || performance.now() < xhLocalUntil) return;
+  xhApplying = true;
+  try {
+    const j = m.time === null ? -1 : floorIndex(bars.t, m.time);
+    if (j < 0 || (j === bars.t.length - 1 && m.time >= bars.t[j] + TF_SECONDS[st.timeframe])) {
+      chart.clearCrosshairPosition(); xhShown = null;
+    } else { chart.setCrosshairPosition(bars.c[j], bars.t[j], main); xhShown = bars.t[j]; }
+  } finally { xhApplying = false; }
+};
+
 // ---------------------------------------------------------------- view: scale, ranges, go-to date
 function setAuto(on) {
   chart.priceScale("right").applyOptions({ autoScale: on });

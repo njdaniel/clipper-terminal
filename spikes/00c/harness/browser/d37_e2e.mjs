@@ -174,6 +174,31 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   await q.screenshot({ path: `${OUT}/b3-synm-5m.png` });
   await q.close();
 }
+// E1: crosshair sync between windows on the same symbol (any timeframe), not to other symbols, no echo.
+{
+  const mk = async (id, sym, tf) => { const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));
+    await q.goto(`${BASE}/?chart=${id}&symbol=${sym}&timeframe=${tf}&inds=`);
+    await q.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+    return q; };
+  const x = await mk(905, "SYNM", "1m"), y = await mk(906, "SYNM", "15m"), z = await mk(907, "SYND", "1m");
+  await x.evaluate(() => { window.__sent = 0; const pm = XH.postMessage.bind(XH); XH.postMessage = (m) => { window.__sent++; pm(m); }; });
+  await y.evaluate(() => { window.__sent = 0; const pm = XH.postMessage.bind(XH); XH.postMessage = (m) => { window.__sent++; pm(m); }; });
+  const xb = await x.locator("#chart").boundingBox();
+  await x.mouse.move(xb.x + xb.width * 0.5, xb.y + xb.height * 0.3);
+  await x.mouse.move(xb.x + xb.width * 0.52, xb.y + xb.height * 0.3);
+  await x.waitForTimeout(400);
+  const hovered = await x.evaluate((px) => chart.timeScale().coordinateToTime(px), xb.width * 0.52);
+  const yShown = await y.evaluate(() => xhShown), zShown = await z.evaluate(() => xhShown);
+  check("crosshair reaches the 15m window at the bar containing the hovered minute",
+        yShown !== null && hovered !== null && yShown <= hovered && hovered < yShown + 900, `${hovered} ${yShown}`);
+  check("crosshair does not reach another symbol", zShown === null, zShown);
+  check("no echo: the receiving window sends nothing", await y.evaluate(() => window.__sent) === 0,
+        await y.evaluate(() => window.__sent));
+  await x.mouse.move(xb.x + xb.width * 0.5, xb.y - 30);       // leave the chart
+  await x.waitForTimeout(400);
+  check("leaving the chart clears the other window", await y.evaluate(() => xhShown) === null);
+  for (const q of [x, y, z]) await q.close();
+}
 // D39: real development data is labelled as such and credited; fixtures keep the SYNTHETIC badge.
 check("fixture chart shows the SYNTHETIC badge", (await a.textContent("#databadge")).trim() === "SYNTHETIC");
 const cat = await api("/v1/fixtures");
