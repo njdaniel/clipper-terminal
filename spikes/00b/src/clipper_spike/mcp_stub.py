@@ -170,9 +170,11 @@ def main() -> int:
     def get_indicators(symbol: str, timeframe: str, spec: str, count: int = 50, end_index: int | None = None) -> dict:
         """Indicator values computed by the Clipper service, exactly as the chart draws them; newest last.
         spec: comma-separated kind[:params], e.g. "ema:20,sma:200,bb:20:2,rsi:14,macd:12:26:9,atr:14", and D37's
-        "rmi:14:5,vwap,vdelta,cvd,vdelta_est,cvd_est". vwap and cvd reset at the session start (UTC day on the
-        synthetic data). vdelta and cvd come from trades classified buy or sell (Lee-Ready; here a synthetic
-        tape: see each series' "source"); vdelta_est and cvd_est are estimates from bars ("estimate" field).
+        "rmi:14:5,vwap,vdelta,cvd,vdelta_est,cvd_est", and "wma:20,stoch:14:1:3,vma:20" (stoch lines k and d;
+        vma is the volume's moving average). vwap and cvd reset at the session start (the UTC day here).
+        vdelta and cvd come from trades: on real symbols (e.g. BTCUSDT, development data) the exchange's
+        aggressor flag, on fixtures a synthetic tape classified with Lee-Ready (see each series' "source");
+        vdelta_est and cvd_est are estimates from bars ("estimate" field).
         Values are null during an indicator's warm-up. At most 2000 rows."""
         return market_call("indicators", market.indicator_rows, symbol=symbol, timeframe=timeframe, spec=spec,
                            count=count, end=end_index)
