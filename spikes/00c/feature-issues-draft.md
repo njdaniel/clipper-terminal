@@ -84,8 +84,8 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Depends on:** Phase 0 acceptance (product code). **Lane:** C. **Plan:** E07 (D37).
 
 ### C2. Drawing usability: magnet snap to OHLC, extended lines, undo/redo
-- **Spike progress (2026-12-22):** magnet snap to OHLC (toolbar, Alt+M), browser-checked. Left: extended lines,
-  undo/redo (needs a per-symbol drawing history in the service).
+- **Spike progress (2026-12-22):** magnet snap to OHLC (toolbar, Alt+M); per-window undo/redo under revision checks
+  (no service history needed); both browser-checked. Left: extended lines (both ends), undo across windows if wanted.
 - **Depends on:** C1. **Lane:** C. **Plan:** E07 basics (undo) / E10 (snap, extend) — maintainer to place.
 
 ### C3. Advanced drawings: vertical line, text, Fibonacci, channels, measure, long/short tool

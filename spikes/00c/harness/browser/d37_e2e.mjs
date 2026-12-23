@@ -199,6 +199,52 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   check("leaving the chart clears the other window", await y.evaluate(() => xhShown) === null);
   for (const q of [x, y, z]) await q.close();
 }
+// C2: undo/redo of this window's drawing changes, under revision checks.
+{
+  const U = "SYNC";
+  for (const d of (await api(`/v1/workspace/drawings?symbol=${U}`)).drawings)
+    await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
+  const u = await ctx.newPage(); u.on("pageerror", (e) => errors.push(String(e)));
+  await u.goto(`${BASE}/?chart=912&symbol=${U}&timeframe=1h&inds=`);
+  await u.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  const ub = await u.locator("#chart").boundingBox();
+  const uat = (fx, fy) => ({ x: ub.x + ub.width * fx, y: ub.y + ub.height * fy });
+  await u.click('#drawtools button[data-tool="trend"]');
+  for (const p of [[0.3, 0.3], [0.5, 0.4]]) { const q = uat(...p); await u.mouse.move(q.x, q.y); await u.mouse.click(q.x, q.y); await u.waitForTimeout(150); }
+  await u.waitForTimeout(400);
+  const listU = async () => (await api(`/v1/workspace/drawings?symbol=${U}`)).drawings;
+  let d0 = (await listU())[0];
+  const mid = uat(0.4, 0.35);
+  await u.mouse.move(mid.x, mid.y); await u.mouse.down();
+  await u.mouse.move(mid.x + 40, mid.y + 20, { steps: 6 }); await u.mouse.up(); await u.waitForTimeout(600);
+  const d1 = (await listU())[0];
+  check("undo: the drag moved the line", d1 && JSON.stringify(d1.points) !== JSON.stringify(d0.points));
+  await u.keyboard.press("Control+z"); await u.waitForTimeout(600);
+  const d2 = (await listU())[0];
+  check("Ctrl+Z puts the dragged line back", d2 && JSON.stringify(d2.points) === JSON.stringify(d0.points),
+        JSON.stringify([d0.points, d2 && d2.points]));
+  await u.keyboard.press("Control+Shift+z"); await u.waitForTimeout(600);
+  const d3 = (await listU())[0];
+  check("Ctrl+Shift+Z moves it again", d3 && JSON.stringify(d3.points) === JSON.stringify(d1.points));
+  await u.click("#drawdel"); await u.waitForTimeout(600);
+  check("deleted", (await listU()).length === 0);
+  await u.click("#drawundo"); await u.waitForTimeout(800);
+  const back = await listU();
+  check("undo of a delete draws it again (new id, same points)", back.length === 1 && back[0].id !== d3.id
+        && JSON.stringify(back[0].points) === JSON.stringify(d1.points), JSON.stringify(back));
+  // another actor changes it: this window's next undo (of the delete's undo = delete again via redo, or the move)
+  // must not overwrite it
+  await api(`/v1/workspace/drawings/${back[0].id}`, { expected_revision: back[0].revision, style: { color: "#ff0000" } });
+  await u.waitForFunction(() => [...DRAW._items.values()].some((d) => d.style && d.style.color === "#ff0000"), null,
+    { timeout: 30000 }).catch(() => {});
+  const depth = await u.evaluate(() => DRAW._undoDepth());
+  await u.click("#drawundo"); await u.waitForTimeout(600);
+  const after = await listU();
+  check("undo refuses over a change made elsewhere", after.length === 1 && after[0].style.color === "#ff0000"
+        && /changed or deleted elsewhere/.test(await u.textContent("#status")), JSON.stringify([depth, after, await u.textContent("#status")]));
+  for (const d of after) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
+  await u.close();
+}
 // D4: compare symbols are lines in percent from the chart's state; a second window follows; removing restores the
 // chosen price scale.
 {

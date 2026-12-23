@@ -143,6 +143,7 @@ const DRAW = (() => {
 
   // ------------------------------------------------------------ service
   async function load(sym) {
+    if (sym !== symbol) { undoStack.length = 0; redoStack.length = 0; }   // history belongs to one symbol
     symbol = sym;
     const r = await api(`/v1/workspace/drawings?symbol=${encodeURIComponent(sym)}`);
     if (sym !== symbol) return;                      // the symbol changed while loading
@@ -151,26 +152,73 @@ const DRAW = (() => {
     if (selected && !items.has(selected)) selected = null;
     redraw(); syncButtons();
   }
-  async function create(kind, points) {
+  async function create(kind, points, style, record = true) {
     try {
-      const d = await api("/v1/workspace/drawings", { symbol, kind, points, style: { color: $("drawcolor").value } });
+      const d = await api("/v1/workspace/drawings", { symbol, kind, points, style: style || { color: $("drawcolor").value } });
       items.set(d.id, d); selected = d.id; redraw(); syncButtons();
+      if (record) remember({ type: "create", id: d.id, rev: d.revision });
       status(`${kind} drawn`);
-    } catch (e) { status("drawing: " + e); }
+      return d;
+    } catch (e) { status("drawing: " + e); return null; }
   }
-  async function change(d, fields) {
+  // `before` is what this change replaces (the fields to send back on undo); null for undo/redo's own changes.
+  async function change(d, fields, before = null) {
     const r = await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, ...fields }, [404, 409]);
+    let ok = false;
     if (r.status === 409) { items.set(d.id, r.body.current); status("drawing changed elsewhere; showing the latest"); }
     else if (r.status === 404) { items.delete(d.id); status("drawing was deleted elsewhere"); }
-    else if (r.body.deleted) items.delete(d.id);
-    else items.set(d.id, r.body);
+    else if (r.body.deleted) { items.delete(d.id); ok = true; }
+    else { items.set(d.id, r.body); ok = true; }
+    if (ok && before) {
+      if (fields.delete) remember({ type: "delete", id: d.id, was: { kind: d.kind, points: d.points, style: d.style } });
+      else remember({ type: "change", id: d.id, before, after: pick(fields), rev: r.body.revision });
+    }
     if (selected && !items.has(selected)) selected = null;
     redraw(); syncButtons();
+    return ok ? r.body : null;
+  }
+
+  // Undo/redo (draft issue C2): this window's own drawing changes, newest first, for the symbol on show. Each step
+  // is an ordinary change under the service's revision rules: a drawing someone else changed since (its revision
+  // moved on) is not undone over their change, and the step is dropped with a message. Undoing a delete draws it
+  // again (it gets a new id, which later steps follow).
+  const UNDO_MAX = 100, undoStack = [], redoStack = [];
+  function pick(fields) { const o = {}; for (const k of ["points", "style"]) if (k in fields) o[k] = fields[k]; return o; }
+  function remember(step) { undoStack.push(step); if (undoStack.length > UNDO_MAX) undoStack.shift(); redoStack.length = 0;
+                            syncUndo(); }
+  function renameId(from, to) { for (const st of [...undoStack, ...redoStack]) if (st.id === from) st.id = to; }
+  async function step(fromStack, toStack, undo) {
+    const s = fromStack.pop(); syncUndo();
+    if (!s) return;
+    const cur = items.get(s.id);
+    const gone = () => status(`can't ${undo ? "undo" : "redo"}: the drawing was changed or deleted elsewhere`);
+    // Which way this step goes: create<->delete flip on undo; a change sends `before` on undo and `after` on redo.
+    const makes = (s.type === "create") !== undo;      // re-draw it (undo a delete, redo a create)
+    if (s.type === "change") {
+      if (!cur || cur.revision !== s.rev) return gone();
+      const d = await change(cur, undo ? s.before : s.after);
+      if (!d) return;
+      s.rev = d.revision;
+    } else if (makes) {
+      const d = await create(s.was.kind, s.was.points, s.was.style, false);
+      if (!d) return;
+      renameId(s.id, d.id); s.id = d.id; s.rev = d.revision;
+    } else {
+      if (!cur || cur.revision !== s.rev) return gone();
+      s.was = { kind: cur.kind, points: cur.points, style: cur.style };
+      if (!(await change(cur, { delete: true }))) return;
+    }
+    toStack.push(s); syncUndo();
+    status(undo ? "undone" : "redone");
+  }
+  const undo = () => step(undoStack, redoStack, true), redo = () => step(redoStack, undoStack, false);
+  function syncUndo() {
+    if ($("drawundo")) { $("drawundo").disabled = !undoStack.length; $("drawredo").disabled = !redoStack.length; }
   }
   function deleteSelected() {
     const d = selected && items.get(selected);
     if (!d) return;
-    change(d, { delete: true }).then(() => status("drawing deleted")).catch((e) => status("drawing: " + e));
+    change(d, { delete: true }, {}).then(() => status("drawing deleted")).catch((e) => status("drawing: " + e));
   }
 
   // ------------------------------------------------------------ tools and input
@@ -209,7 +257,7 @@ const DRAW = (() => {
       b.addEventListener("click", () => { selected = d.id; show(d); redraw(); syncButtons(); });
       const x = document.createElement("button");
       x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "Delete " + describe(d));
-      x.addEventListener("click", () => change(d, { delete: true }).catch((e) => status("drawing: " + e)));
+      x.addEventListener("click", () => change(d, { delete: true }, {}).catch((e) => status("drawing: " + e)));
       li.append(b, x);
       return li;
     }));
@@ -285,10 +333,10 @@ const DRAW = (() => {
     }
     if (!drag) return;
     e.stopPropagation();
-    const d = items.get(drag.id), moved = drag.moved;
+    const d = items.get(drag.id), moved = drag.moved, orig = drag.orig;
     drag = null;
     if (!d || !moved) return;
-    change({ ...d, points: d.points }, { points: d.points }).catch((err) => status("drawing: " + err));
+    change({ ...d, points: d.points }, { points: d.points }, { points: orig }).catch((err) => status("drawing: " + err));
   }
 
   function init() {
@@ -296,10 +344,14 @@ const DRAW = (() => {
       b.addEventListener("click", () => setTool(tool === b.dataset.tool ? "cursor" : b.dataset.tool));
     $("drawdel").addEventListener("click", deleteSelected);
     $("magnet").addEventListener("click", () => setMagnet(!magnet));
+    $("drawundo").addEventListener("click", () => undo().catch((e) => status("undo: " + e)));
+    $("drawredo").addEventListener("click", () => redo().catch((e) => status("redo: " + e)));
+    syncUndo();
     setMagnet(magnet);
     $("drawcolor").addEventListener("change", () => {
       const d = selected && items.get(selected);
-      if (d) change(d, { style: { color: $("drawcolor").value } }).catch((e) => status("drawing: " + e));
+      if (d) change(d, { style: { ...d.style, color: $("drawcolor").value } }, { style: d.style })
+        .catch((e) => status("drawing: " + e));
     });
     chart.subscribeClick(onClick);
     chart.subscribeCrosshairMove(onMove);
@@ -315,6 +367,9 @@ const DRAW = (() => {
       if (e.target.closest("select, input, textarea")) return;
       if (e.key === "Escape" && (tool !== "cursor" || selected)) { setTool("cursor"); selected = null; redraw(); syncButtons(); }
       if ((e.key === "Delete" || e.key === "Backspace") && selected) { e.preventDefault(); deleteSelected(); }
+      const k = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && k === "z" && !e.shiftKey) { e.preventDefault(); undo().catch((x) => status("undo: " + x)); }
+      if ((e.ctrlKey || e.metaKey) && (k === "y" || (k === "z" && e.shiftKey))) { e.preventDefault(); redo().catch((x) => status("redo: " + x)); }
       if (e.altKey && e.key.toLowerCase() === "m") { e.preventDefault(); setMagnet(!magnet); }   // Alt+M: magnet
       const keys = { t: "trend", r: "ray", h: "hline", g: "rect" };           // Alt+T / R / H / G pick a tool
       if (e.altKey && keys[e.key.toLowerCase()]) { e.preventDefault(); setTool(keys[e.key.toLowerCase()]); }
@@ -322,5 +377,6 @@ const DRAW = (() => {
     setTool("cursor");
   }
   return Object.freeze({ init, load, onMainSeries, redraw, key: (sym) => `drawings:${sym}`,
-                         count: () => items.size, _items: items, magnet: () => magnet, setMagnet, _pointAt: pointAt });
+                         count: () => items.size, _items: items, magnet: () => magnet, setMagnet, _pointAt: pointAt,
+                         undo, redo, _undoDepth: () => [undoStack.length, redoStack.length] });
 })();
