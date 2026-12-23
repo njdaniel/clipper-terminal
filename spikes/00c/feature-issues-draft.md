@@ -172,7 +172,7 @@ views. Issues in different lanes can run at the same time; dependencies are list
   changes, a drawing placed in New York shows at the same bar in a Tokyo window, sync messages and saved data stay
   UTC. Daily bars are not shifted. Countdown to the bar's close on the wall clock, shown only while the last bar's
   period holds now (hidden on fixtures; the browser test sets the page's clock). Tests 24/24; 20 browser checks.
-  Left: the native-shell check on the virtual desktop and pan/zoom FPS with a zone on (not run); on sub-hour
+  Native check and FPS with a zone on done (12-23, `evidence/d37-native/timezone-2026-12-23/`: synced crosshair on one bar in New York, Tokyo and UTC windows; no measurable FPS cost). Left: on sub-hour
   timeframes the second pass of the hour repeated in November shows as the minute before 02:00; the countdown
   against a live feed (a new bar at the close) waits for live data; zone choices beyond the menu's list are taken
   from the state but not offered.
