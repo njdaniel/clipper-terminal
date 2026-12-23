@@ -236,6 +236,15 @@ def main() -> int:
         return change(chart_id, expected_revision, compare=symbols)
 
     @server.tool()
+    def search_symbols(query: str = "", kind: str | None = None, limit: int = 20) -> dict:
+        """Find chartable symbols by symbol or description (case ignored): exact symbol first, then prefix, then
+        contains, then description. kind: synthetic, crypto or equity. Each result says whether it is real market
+        data, its provider and licence, and the bars per timeframe."""
+        from urllib.parse import urlencode
+        qs = urlencode({k: v for k, v in (("q", query), ("kind", kind), ("limit", limit)) if v is not None})
+        return ws_call("GET", f"/v1/symbols/search?{qs}")
+
+    @server.tool()
     def list_datasets() -> dict:
         """The datasets the service charts: provider, licence, plan, retrieval date, licence end, symbols."""
         return ws_call("GET", "/v1/datasets")

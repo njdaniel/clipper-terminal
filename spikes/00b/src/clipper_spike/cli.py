@@ -144,6 +144,10 @@ def main() -> int:
     mk = sub.add_parser("market", help="synthetic market data, bars, indicators, backtest trades (read-only)")
     mks = mk.add_subparsers(dest="sub", required=True)
     mks.add_parser("catalog")
+    ms = mks.add_parser("search", help="find symbols by symbol or description (D3)")
+    ms.add_argument("query", nargs="?", default="")
+    ms.add_argument("--kind", choices=["synthetic", "crypto", "equity"])
+    ms.add_argument("--limit", type=int, default=20)
     for name in ("bars", "indicators", "trades"):
         p = mks.add_parser(name)
         p.add_argument("symbol")
@@ -397,6 +401,10 @@ def main() -> int:
         elif a.cmd == "market":
             if a.sub == "catalog":
                 code, body = call("GET", "/v1/market/catalog")
+            elif a.sub == "search":
+                from urllib.parse import urlencode
+                qs = urlencode({k: v for k, v in (("q", a.query), ("kind", a.kind), ("limit", a.limit)) if v is not None})
+                code, body = call("GET", f"/v1/symbols/search?{qs}")
             else:
                 q = dict(symbol=a.symbol, timeframe=a.timeframe, count=a.count, end=a.end)
                 if a.sub == "bars":

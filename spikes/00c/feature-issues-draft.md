@@ -116,6 +116,8 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Depends on:** none. **Lane:** D. **Plan:** E07, D26.
 
 ### D3. Symbol search backed by the catalog
+- **Spike progress (2026-12-22):** search endpoint, MCP `search_symbols`, CLI `market search` over fixtures and real
+  files; tests 13/13. Left: the page's search box, the Nautilus catalog's instruments as the source.
 - **Depends on:** A1 or A2 for real symbols (works on fixtures meanwhile). **Lane:** D. **Plan:** E07.
 
 ### D4. Compare / overlay a second symbol (percent scale)

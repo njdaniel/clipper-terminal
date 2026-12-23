@@ -37,7 +37,7 @@ from fastapi import Depends, FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import __version__, control, fixtures, indicators, launcher, workspace, lease, paths, publication, drawings, templates, datasets
+from . import __version__, control, fixtures, indicators, launcher, workspace, lease, paths, publication, drawings, templates, datasets, symbols
 from .auth import Credentials, open_db
 from .peer import PROTOCOL_VERSION, PeerCheckedH11
 
@@ -735,6 +735,13 @@ def ws_drawing_change(drawing_id: str, req: DrawingChange, request: Request):
                                          _ws_scope(request, "workspace:write")))
 
 
+# Draft issue D3 (part): symbol search over what the service can chart.
+@native.get("/v1/symbols/search")
+def symbols_search(q: str = "", kind: str | None = None, limit: int = 20):
+    r = symbols.search(q, kind, limit)
+    return JSONResponse(status_code=400, content=r) if "error" in r else r
+
+
 # Draft issue A4 (part): dataset licences and what each allows.
 @native.get("/v1/datasets")
 def datasets_list():
@@ -1050,6 +1057,14 @@ def web_drawing_change(drawing_id: str, req: DrawingChange, request: Request):
                                   "revision": r["revision"], "actor": actor})
         return r
     return _ws(go)
+
+
+@web.get("/v1/symbols/search")
+def web_symbols_search(request: Request, q: str = "", kind: str | None = None, limit: int = 20):
+    if err := _read_scope(request, 1):
+        return err
+    r = symbols.search(q, kind, limit)
+    return JSONResponse(status_code=400, content=r) if "error" in r else r
 
 
 # Draft issue E2 (part): chart templates, the same rules as on the native socket.
