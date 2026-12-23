@@ -351,6 +351,36 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   check("Alt+L goes back to dark", d2.theme === "dark" && d2.chart === "#0f1117", JSON.stringify(d2));
   await t.close();
 }
+// E2 (part): save this chart's indicators and styles as a template; another window's chart applies it; delete it.
+{
+  for (const t of (await api("/v1/workspace/templates")).templates)
+    await api("/v1/workspace/templates", { name: t.name, delete: true, expected_revision: t.revision });
+  await setChart("chart-916", { indicators: ["ema:20", "rmi:14:5"], styles: { "ema:20": { colors: ["#00e5ff"], width: 3 } },
+                                symbol: "SYNM", timeframe: "1h", compare: [] });
+  await setChart("chart-917", { indicators: ["rsi:14"], styles: {}, symbol: "SYNM", timeframe: "1h", compare: [] });
+  const openC = async (n) => { const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));
+    await q.goto(`${BASE}/?chart=${n}`);
+    await q.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+    return q; };
+  const ta = await openC(916), tb = await openC(917);
+  await ta.click("#tplmenu summary"); await ta.waitForTimeout(400);
+  await ta.fill("#tplname", "Momentum test");
+  await ta.click("#tplsave"); await ta.waitForTimeout(600);
+  const saved = (await api("/v1/workspace/templates")).templates;
+  check("template saved from the page", saved.length === 1 && saved[0].name === "Momentum test"
+        && JSON.stringify(saved[0].indicators) === '["ema:20","rmi:14:5"]' && saved[0].styles["ema:20"].width === 3,
+        JSON.stringify(saved));
+  await tb.click("#tplmenu summary"); await tb.waitForTimeout(600);
+  await tb.click('#tpllist button[data-apply="Momentum test"]');
+  await tb.waitForTimeout(1000);
+  const sb = (await api("/v1/workspace/charts/chart-917")).state;
+  const drawn = await tb.evaluate(() => indSeries.filter((x) => x.id === "ema:20").map((x) => [x.series.options().color, x.series.options().lineWidth]));
+  check("another window applies it: chart state and drawing", JSON.stringify(sb.indicators) === '["ema:20","rmi:14:5"]'
+        && sb.styles["ema:20"].width === 3 && JSON.stringify(drawn) === '[["#00e5ff",3]]', JSON.stringify([sb, drawn]));
+  await tb.click('#tpllist button[data-del="Momentum test"]'); await tb.waitForTimeout(600);
+  check("template deleted from the page", (await api("/v1/workspace/templates")).templates.length === 0);
+  await ta.close(); await tb.close();
+}
 // C2: magnet snaps a point near a bar's open/high/low/close to that price and the bar's time; off, it does not.
 {
   const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));

@@ -37,7 +37,7 @@ from fastapi import Depends, FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import __version__, control, fixtures, indicators, launcher, workspace, lease, paths, publication, drawings
+from . import __version__, control, fixtures, indicators, launcher, workspace, lease, paths, publication, drawings, templates
 from .auth import Credentials, open_db
 from .peer import PROTOCOL_VERSION, PeerCheckedH11
 
@@ -89,6 +89,7 @@ def db():
     Credentials.init_db(c)
     workspace.init_db(c)
     drawings.init_db(c)
+    templates.init_db(c)
     return c
 
 
@@ -676,6 +677,14 @@ class DrawingNew(BaseModel):
     style: dict | None = None
 
 
+class TemplateSave(BaseModel):
+    name: str
+    indicators: list[str] = []
+    styles: dict = {}
+    expected_revision: int | None = None               # None: create only; the current revision: replace
+    delete: bool = False
+
+
 class DrawingChange(BaseModel):
     expected_revision: int
     points: list | None = None
@@ -724,6 +733,21 @@ def ws_drawing_get(drawing_id: str, request: Request):
 def ws_drawing_change(drawing_id: str, req: DrawingChange, request: Request):
     return _ws(lambda c: drawings.change(c, drawing_id, req.expected_revision, req.points, req.style, req.delete,
                                          _ws_scope(request, "workspace:write")))
+
+
+@native.get("/v1/workspace/templates")
+def ws_templates(request: Request):
+    return _ws(lambda c: (_ws_scope(request, "workspace:read"), templates.list_all(c))[1])
+
+
+@native.post("/v1/workspace/templates")
+def ws_template_save(req: TemplateSave, request: Request):
+    def run(c):
+        actor = _ws_scope(request, "workspace:write")
+        if req.delete:
+            return templates.delete(c, req.name, req.expected_revision, actor)
+        return templates.save(c, req.name, req.indicators, req.styles, req.expected_revision, actor)
+    return _ws(run)
 
 
 @native.get("/v1/mcp/whoami")
@@ -1009,6 +1033,29 @@ def web_drawing_change(drawing_id: str, req: DrawingChange, request: Request):
         r = drawings.change(c, drawing_id, req.expected_revision, req.points, req.style, req.delete, actor)
         _append("workspace.log", {"event": "drawing_deleted" if req.delete else "drawing_changed", "id": drawing_id,
                                   "revision": r["revision"], "actor": actor})
+        return r
+    return _ws(go)
+
+
+# Draft issue E2 (part): chart templates, the same rules as on the native socket.
+@web.get("/v1/workspace/templates")
+def web_templates(request: Request):
+    if err := _read_scope(request, 1):
+        return err
+    return _ws(lambda c: templates.list_all(c))
+
+
+@web.post("/v1/workspace/templates")
+def web_template_save(req: TemplateSave, request: Request):
+    actor, err = _web_write(request)
+    if err:
+        return err
+
+    def go(c):
+        r = (templates.delete(c, req.name, req.expected_revision, actor) if req.delete
+             else templates.save(c, req.name, req.indicators, req.styles, req.expected_revision, actor))
+        _append("workspace.log", {"event": "template_deleted" if req.delete else "template_saved", "name": req.name,
+                                  "actor": actor})
         return r
     return _ws(go)
 

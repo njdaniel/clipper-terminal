@@ -138,6 +138,8 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Depends on:** none. **Lane:** E. **Plan:** E07 (0D workspace).
 
 ### E2. Saved layouts and chart templates
+- **Spike progress (2026-12-22):** chart templates done (indicators and styles by name; page, MCP, CLI; revisioned),
+  tests 18/18 and browser-checked. Left: saved layouts (dock tree, detached windows), which need the product shell.
 - **Scope:** named layouts (dock tree, detached windows, charts with indicators and styles); MCP `get/set_layout`.
 - **Depends on:** none. **Lane:** E. **Plan:** E07.
 

@@ -189,6 +189,21 @@ def main() -> int:
         if name == "style":
             dm.add_argument("--color")
             dm.add_argument("--width", type=int)
+    tp = sub.add_parser("template", help="chart templates: named indicator sets with styles (workspace, E2)")
+    tps = tp.add_subparsers(dest="sub", required=True)
+    tps.add_parser("list")
+    ts = tps.add_parser("save", help="create, or replace with --rev")
+    ts.add_argument("name")
+    ts.add_argument("--indicators", required=True, help="comma-separated, e.g. ema:20,rsi:14")
+    ts.add_argument("--styles", default="{}", help="JSON, e.g. '{\"ema:20\": {\"width\": 2}}'")
+    ts.add_argument("--rev", type=int, default=None, help="the template's revision, to replace it")
+    td = tps.add_parser("delete")
+    td.add_argument("name")
+    td.add_argument("--rev", type=int, default=None, help="expected revision (default: read it first)")
+    ta = tps.add_parser("apply", help="set a chart's indicators and styles from a template")
+    ta.add_argument("name")
+    ta.add_argument("chart_id", nargs="?", default="main")
+    ta.add_argument("--rev", type=int, default=None, help="the chart's expected revision (default: read it first)")
     mcp = sub.add_parser("mcp").add_subparsers(dest="sub", required=True)
     g = mcp.add_parser("grant")
     g.add_argument("--client", required=True)
@@ -330,6 +345,44 @@ def main() -> int:
                 else:
                     change["delete"] = True
                 code, body = call("POST", f"/v1/workspace/drawings/{a.drawing_id}", change)
+        elif a.cmd == "template":
+            def find(name):
+                code, lst = call("GET", "/v1/workspace/templates")
+                return code, next((t for t in lst.get("templates", []) if t["name"] == name), None) if code == 200 else lst
+            if a.sub == "list":
+                code, body = call("GET", "/v1/workspace/templates")
+            elif a.sub == "save":
+                try:
+                    styles = json.loads(a.styles)
+                except ValueError as e:
+                    out({"error": "bad_styles_json", "detail": str(e)})
+                    return 2
+                code, body = call("POST", "/v1/workspace/templates",
+                                  {"name": a.name, "indicators": [x for x in a.indicators.split(",") if x],
+                                   "styles": styles, "expected_revision": a.rev})
+            elif a.sub == "delete":
+                rev = a.rev
+                if rev is None:
+                    code, t = find(a.name)
+                    if code != 200 or t is None:
+                        out({"error": "unknown_template", "name": a.name} if code == 200 else {"http_status": code, "body": t})
+                        return 1
+                    rev = t["revision"]
+                code, body = call("POST", "/v1/workspace/templates", {"name": a.name, "delete": True, "expected_revision": rev})
+            else:                                          # apply: one chart change, under the chart's revision
+                code, t = find(a.name)
+                if code != 200 or t is None:
+                    out({"error": "unknown_template", "name": a.name} if code == 200 else {"http_status": code, "body": t})
+                    return 1
+                rev = a.rev
+                if rev is None:
+                    code, cur = call("GET", f"/v1/workspace/charts/{a.chart_id}")
+                    if code != 200:
+                        out({"http_status": code, "body": cur})
+                        return 1
+                    rev = cur["state"]["revision"] if "state" in cur else cur["revision"]
+                code, body = call("POST", f"/v1/workspace/charts/{a.chart_id}",
+                                  {"expected_revision": rev, "indicators": t["indicators"], "styles": t["styles"]})
         elif a.cmd == "market":
             if a.sub == "catalog":
                 code, body = call("GET", "/v1/market/catalog")

@@ -235,6 +235,34 @@ def main() -> int:
         market_catalog); [] removes them. Windows on the chart follow."""
         return change(chart_id, expected_revision, compare=symbols)
 
+    @server.tool()
+    def list_chart_templates() -> dict:
+        """Saved chart templates: named indicator sets with their styles, each with a revision."""
+        return ws_call("GET", "/v1/workspace/templates")
+
+    @server.tool()
+    def save_chart_template(name: str, indicators: list[str], styles: dict | None = None,
+                            expected_revision: int | None = None) -> dict:
+        """Save a template. Omit expected_revision to create one (refused if the name exists); pass the template's
+        revision to replace it. styles as in set_chart_styles, only for the template's own indicators."""
+        return ws_call("POST", "/v1/workspace/templates", {"name": name, "indicators": indicators,
+                                                            "styles": styles or {}, "expected_revision": expected_revision})
+
+    @server.tool()
+    def delete_chart_template(name: str, expected_revision: int) -> dict:
+        """Delete a template (its current revision from list_chart_templates)."""
+        return ws_call("POST", "/v1/workspace/templates", {"name": name, "delete": True,
+                                                            "expected_revision": expected_revision})
+
+    @server.tool()
+    def apply_chart_template(name: str, expected_revision: int, chart_id: str = "main") -> dict:
+        """Replace a chart's indicators and styles with a template's, as one chart change (the chart's revision)."""
+        lst = ws_call("GET", "/v1/workspace/templates")
+        t = next((x for x in lst.get("templates", []) if x["name"] == name), None)
+        if t is None:
+            return {"error": "unknown_template", "name": name}
+        return change(chart_id, expected_revision, indicators=t["indicators"], styles=t["styles"])
+
     # ---- D37 prototype: drawings belong to a symbol and show in every window on it, on any timeframe.
     @server.tool()
     def list_drawings(symbol: str) -> dict:

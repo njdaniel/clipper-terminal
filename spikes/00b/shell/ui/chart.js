@@ -301,6 +301,50 @@ function setCompare(list) {
   drawCompare().catch((e) => status("compare: " + e));
 }
 
+// Templates (draft issue E2, part): named indicator sets with their styles, shared by every window, the CLI and
+// agents. Applying one is one chart change (indicators and styles together). The list is read when the menu opens.
+let templates = [];
+async function loadTemplates() {
+  templates = (await api("/v1/workspace/templates")).templates;
+  const ul = $("tpllist");
+  ul.replaceChildren();
+  if (!templates.length) { const li = document.createElement("li"); li.textContent = "No templates yet."; ul.append(li); }
+  for (const t of templates) {
+    const li = document.createElement("li"), ap = document.createElement("button"), del = document.createElement("button");
+    ap.type = del.type = "button"; ap.dataset.apply = t.name; del.dataset.del = t.name;
+    ap.textContent = `${t.name} (${t.indicators.join(", ")})`; ap.title = "Apply to this chart";
+    del.textContent = "×"; del.setAttribute("aria-label", `Delete template ${t.name}`);
+    li.append(ap, del); ul.append(li);
+  }
+}
+async function applyTemplate(name) {
+  const t = templates.find((x) => x.name === name); if (!t) return;
+  st.inds = new Set(t.indicators); st.styles = { ...t.styles };
+  syncControls();
+  await fetchIndicators(); drawIndicators(); updateLegend(null);
+  push({ indicators: t.indicators, styles: t.styles });
+  status(`template ${name} applied`);
+}
+async function saveTemplate() {
+  const name = $("tplname").value.trim();
+  if (!name) return status("template: give it a name");
+  const styles = {};
+  for (const id of st.inds) if (st.styles[id]) styles[id] = st.styles[id];
+  const have = templates.find((x) => x.name === name);
+  const r = await api("/v1/workspace/templates", { name, indicators: [...st.inds], styles,
+                                                    expected_revision: have ? have.revision : null }, [400, 409]);
+  if (r.status === 409) status(`template ${name}: changed elsewhere; reopen the menu and save again`);
+  else if (r.status === 400) status(`template: ${r.body.detail || r.body.error}`);
+  else status(`template ${name} saved`);
+  await loadTemplates();
+}
+async function deleteTemplate(name) {
+  const t = templates.find((x) => x.name === name); if (!t) return;
+  const r = await api("/v1/workspace/templates", { name, delete: true, expected_revision: t.revision }, [404, 409]);
+  status(r.status === 200 ? `template ${name} deleted` : `template ${name}: changed elsewhere`);
+  await loadTemplates();
+}
+
 // D39: real development data says so, with its licence and attribution; fixtures keep the SYNTHETIC badge.
 function showProvenance(p) {
   const real = p.real_market_data === true;
@@ -743,6 +787,13 @@ async function main_() {
     setMainData(); updateLegend(null);
   });
   $("indstyles").addEventListener("change", styleChanged);
+  $("tplmenu").addEventListener("toggle", () => { if ($("tplmenu").open) loadTemplates().catch((e) => status("templates: " + e)); });
+  $("tpllist").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.apply) applyTemplate(b.dataset.apply).catch((x) => status("template: " + x));
+    if (b.dataset.del) deleteTemplate(b.dataset.del).catch((x) => status("template: " + x));
+  });
+  $("tplsave").addEventListener("click", () => saveTemplate().catch((e) => status("template: " + e)));
   $("theme").addEventListener("click", () => applyTheme(theme === "light" ? "dark" : "light"));
   applyTheme(theme);
   $("cmpadd").addEventListener("click", () => {
