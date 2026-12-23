@@ -29,3 +29,27 @@ First soak judged under the persistent-processes rule for web pages (f113787).
 - **Verdicts as the rules stand:** 10.8 FAIL and 10.9 FAIL on web pages; stability PASS. Not relaxed.
 - **Next:** a rerun on an otherwise idle machine, then #14 on the reference session. If web pages still fail growth
   with no trend, the growth rule (single first-to-last comparison) needs a maintainer ruling, like the trend rule.
+
+## soak-2h-c (2026-12-22, 21:28 to 23:28): shell and service PASS; web pages FAIL growth again, no trend
+
+Same shell and rules as soak-2h-b; meant as the idle-machine rerun, but the machine was not idle.
+
+| group | steady | growth | trend |
+|---|---|---|---|
+| shell | 76 MiB | -1.48% PASS | PASS |
+| web pages (3 persistent processes) | 789 MiB | +6.37% FAIL | PASS (projected +4.97%, Mann-Kendall z 1.09, no stepping up) |
+| service | 561 MiB | +0.65% PASS | PASS |
+
+- Web-page cycle medians: 638, 695, 672, 671, 642, 657, 712, 674, 735, 667, 679 MiB. As in soak-2h-b they wander by
+  about 95 MiB with no significant trend; growth compares the first cycle (638) with the last (679). Release pairs
+  (10.9) swing from 0.62 to 1.37 both ways; 4 of 11 judged pairs fail the ratio, then fall back in the next cycle.
+- **Host load was high again:** 1-minute load average median 10.5, max 30.6, min 5.1. This was other work on the
+  workstation (Go builds and tests, Godot jobs, a Codex session), not this spike; I ran only light unit tests
+  (niced) and one 0.3 s Nautilus backtest during it. The chart held a median 62.5 FPS; the worst 5th percentile was
+  23.8 FPS, at a load spike.
+- **Verdicts as the rules stand:** 10.8 FAIL and 10.9 FAIL on web pages; stability PASS. Not relaxed.
+- **Two soaks in a row now agree:** shell and service flat; web pages noisy around 640 to 750 MiB with no trend, and
+  the first-to-last growth check lands at +6 to +7.5% on that noise. A truly idle run may not be possible on this
+  workstation while it is in use, so the useful next step is a maintainer ruling on the growth rule (for example,
+  judge growth on the median of the last three cycles against the first three, or let a PASS trend decide when growth
+  is within the noise), and then #14 on the reference session.
