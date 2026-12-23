@@ -61,6 +61,19 @@ check("zoomed out: indicator lines and volume thinned, first and last points kep
       && thinOut.n.every(([d, f]) => d < f) && await a.evaluate(() => indSeries.every((x) => {
         const d = x.series.data(); return d[0].time === x.full[0].time && d[d.length - 1].time === x.full[x.full.length - 1].time; })),
       JSON.stringify(thinOut));
+// D2 (lines): zoomed out, lines up to 2 px wide are drawn 1 px wide (a wide line costs several times more to draw in
+// software rendering); each thinned point is a real point of the full line, at its time with its exact value.
+const hair = await a.evaluate(() => indSeries.filter((x) => !x.histogram).map((x) => {
+  const at = new Map(x.full.map((q) => [q.time, q.value]));
+  return { id: x.id, k: thinLevel, chosen: x.width, shown: x.series.options().lineWidth,
+           exact: x.series.data().every((q) => at.get(q.time) === q.value) }; }));
+check("zoomed out: indicator lines drawn 1 px wide, every thinned point exact",
+      hair.length >= 4 && hair.every((h) => h.k >= 2 && h.shown === 1 && h.exact), JSON.stringify(hair));
+const bold = await a.evaluate(async () => {     // a bold style (3 px) keeps its width zoomed out (local only, not saved)
+  const was = st.styles; st.styles = { ...was, "ema:20": { ...(was["ema:20"] || {}), width: 3 } }; drawIndicators(); await frame();
+  const e = indSeries.find((x) => x.id === "ema:20"), out = { k: thinLevel, shown: e && e.series.options().lineWidth };
+  st.styles = was; drawIndicators(); await frame(); return out; });
+check("zoomed out: a line chosen wider than 2 px keeps its width", bold.k >= 2 && bold.shown === 3, JSON.stringify(bold));
 // D2 (candles): zoomed out the main series is one OHLC bar per bucket (first open, highest high, lowest low, last
 // close), every other bar whitespace, so the time scale still has every bar; the crosshair legend and the keyboard
 // readout show the real bar under the pointer, not its bucket.
@@ -117,6 +130,9 @@ await a.waitForTimeout(300);
 const thinIn = await a.evaluate(() => ({ k: thinLevel, n: indSeries.map((x) => [x.series.data().length, x.full.length])
   .concat([[volume.data().length, volFull.length]]) }));
 check("zoomed in: full indicator and volume data", thinIn.k === 1 && thinIn.n.every(([d, f]) => d === f), JSON.stringify(thinIn));
+const widthIn = await a.evaluate(() => indSeries.filter((x) => !x.histogram).map((x) => [x.id, x.width, x.series.options().lineWidth]));
+check("zoomed in: indicator lines back at their chosen width", widthIn.every(([, w, s]) => w === s) && widthIn.some(([, w]) => w > 1),
+      JSON.stringify(widthIn));
 const mainIn = await a.evaluate(() => ({ k: mainK, real: main.data().length, n: bars.t.length }));
 check("zoomed in: every candle drawn again", mainIn.k === 1 && mainIn.real === mainIn.n, JSON.stringify(mainIn));
 await a.evaluate(() => chart.timeScale().fitContent());
@@ -886,13 +902,15 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   await s1.locator(`${row} input[type=color]`).evaluate((el) => { el.value = "#00ff00"; el.dispatchEvent(new Event("change", { bubbles: true })); });
   await s1.selectOption(`${row} select`, "3");
   await s1.waitForTimeout(600);
-  const look = (q) => q.evaluate(() => indSeries.filter((x) => x.id === "rmi:14:5").map((x) => [x.series.options().color, x.series.options().lineWidth]));
+  // the chosen width; the drawn width must follow it (D2: up to 2 px drawn 1 px wide while zoomed out)
+  const look = (q) => q.evaluate(() => indSeries.filter((x) => x.id === "rmi:14:5").map((x) => [x.series.options().color,
+    x.series.options().lineWidth === (thinLevel > 1 && x.width <= 2 ? 1 : x.width) ? x.width : `drawn ${x.series.options().lineWidth}`]));
   check("style applied in this window (colour, width)", JSON.stringify(await look(s1)) === JSON.stringify([["#00ff00", 3]]),
         JSON.stringify(await look(s1)));
   const w1 = await api("/v1/workspace/charts/chart-908");
   check("style stored in the chart state", JSON.stringify(w1.state.styles) === JSON.stringify({ "rmi:14:5": { colors: ["#00ff00"], width: 3 } }),
         JSON.stringify(w1.state.styles));
-  await s2.waitForFunction(() => indSeries.some((x) => x.id === "rmi:14:5" && x.series.options().lineWidth === 3), null,
+  await s2.waitForFunction(() => indSeries.some((x) => x.id === "rmi:14:5" && x.width === 3 && x.series.options().lineWidth === 3), null,
     { timeout: 30000 }).then(() => check("second window on the chart follows the style", true),
     () => check("second window on the chart follows the style", false));
   // A change made from a stale revision (another window got in first) is applied once more on top, not lost.
