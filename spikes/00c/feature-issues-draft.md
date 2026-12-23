@@ -63,6 +63,9 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Depends on:** A1 or A2. **Lane:** B. **Plan:** E07 (D37).
 
 ### B2. Session-anchored VWAP on real trading sessions
+- **Spike progress (2026-12-22):** session calendars (continuous UTC day; US RTH and ETH with DST, weekends, NYSE
+  2025–2026 holidays and early closes) drive VWAP and CVD resets; tests 19/19. Left: a real exchange calendar,
+  real US sessions (needs A1/A2), anchors other than session (week, month, custom).
 - **Scope:** VWAP resets at the instrument's session open from the exchange calendar (not the UTC day); regular vs
   extended hours option.
 - **Depends on:** A1 (real sessions) and a calendar. **Lane:** B. **Plan:** E07 (D37).

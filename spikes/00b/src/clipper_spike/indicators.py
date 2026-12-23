@@ -8,7 +8,7 @@ D37 adds RMI, session VWAP, and bar-estimated volume delta and cumulative delta 
 import functools
 import math
 
-from . import fixtures, tape
+from . import fixtures, sessions, tape
 
 MAX_PERIOD = 500
 MAX_SPECS = 8
@@ -37,7 +37,12 @@ TRADE_KINDS = ("vdelta", "cvd")                       # computed over the reques
 HISTOGRAM_LINES = {("macd", "hist"), ("vdelta", "delta"), ("vdelta_est", "delta")}
 # VWAP and CVD reset at each session start. The fixtures trade 24/7 (fixtures.provenance "session"), so the
 # session here is the UTC calendar day; real data will anchor at its calendar's regular-hours open (D37, Epic 03).
-SESSION_ANCHOR = "utc_day"
+SESSION_ANCHOR = "utc_day"                            # kept for older readers; "session" below says which calendar
+
+
+def calendar_for(symbol: str, timeframe: str = "1m") -> str:
+    """The session calendar for a symbol: its data's provenance names one, else continuous (UTC day) (draft B2)."""
+    return fixtures.provenance(symbol, timeframe).get("calendar", "utc-day")
 # Volume delta from bars alone is an estimate (D37): the bar's volume split by where it closed in its range,
 # delta = volume * ((close - low) - (high - close)) / (high - low), 0 for a bar with no range.
 # True delta needs trades classified by aggressor side; this series never claims to be that.
@@ -192,20 +197,22 @@ def full(symbol: str, timeframe: str, kind: str, params: tuple) -> dict:
     if kind == "vma":
         return {"vma": _sma(v, int(params[0]))}
     if kind == "vwap":
-        return {"vwap": _vwap(t, h, l, c, v)}
+        return {"vwap": _vwap(t, h, l, c, v, calendar_for(symbol, timeframe))}
     if kind == "vdelta_est":
         return {"delta": _delta_estimate(h, l, c, v)}
     if kind == "cvd_est":
-        return {"cvd": _session_cumsum(t, _delta_estimate(h, l, c, v))}
+        return {"cvd": _session_cumsum(t, _delta_estimate(h, l, c, v), calendar_for(symbol, timeframe))}
     raise SpecError(kind)
 
 
 def _trade_lines(symbol: str, timeframe: str, kind: str, start: int, end: int) -> tuple[dict, dict]:
     """vdelta / cvd over [start, end) from classified trades. CVD starts at its session's first bar."""
     t = fixtures.series(symbol, timeframe)[0]
+    cal = calendar_for(symbol, timeframe)
     s0 = start
-    if kind == "cvd":
-        while s0 > 0 and t[s0 - 1] // 86400 == t[start] // 86400:
+    if kind == "cvd" and start < len(t):
+        sid = session_ids(t, cal)
+        while s0 > 0 and sid[start] is not None and sid[s0 - 1] == sid[start]:
             s0 -= 1
     sides = tape.bar_sides(symbol, timeframe, s0, end)
     delta = [b - s for b, s in zip(sides["buy"], sides["sell"])]
@@ -215,7 +222,8 @@ def _trade_lines(symbol: str, timeframe: str, kind: str, start: int, end: int) -
               "unclassified_volume": unk, "tape": tape.provenance(symbol, timeframe)}
     if kind == "vdelta":
         return {"delta": [float(x) for x in delta[start - s0:]]}, source
-    return {"cvd": _session_cumsum(t[s0:end], [float(x) for x in delta])[start - s0:]}, source
+    return {"cvd": _session_cumsum(t[s0:end], [float(x) for x in delta], cal,
+                                   sessions.bar_seconds(t))[start - s0:]}, source
 
 
 def _rmi(c: list, n: int, m: int) -> list:
@@ -230,16 +238,19 @@ def _rmi(c: list, n: int, m: int) -> list:
     return [None if u is None else (50.0 if u + d == 0 else 100.0 * u / (u + d)) for u, d in zip(au, ad)]
 
 
-def session_ids(t: list) -> list:
-    """Session of each bar under SESSION_ANCHOR (the UTC day)."""
-    return [x // 86400 for x in t]
+def session_ids(t: list, calendar: str = "utc-day", bar_s: int | None = None) -> list:
+    """Session of each bar under a calendar (sessions.py); None outside every session."""
+    return sessions.session_ids(t, calendar, bar_s)
 
 
-def _vwap(t: list, h: list, l: list, c: list, v: list) -> list:
+def _vwap(t: list, h: list, l: list, c: list, v: list, calendar: str = "utc-day") -> list:
     """Session-anchored VWAP of the typical price (h + l + c) / 3, reset at each session start.
-    Before any volume in the session the value is the typical price itself."""
+    Before any volume in the session the value is the typical price itself; no value outside a session."""
     out, sid, pv, vv = [None] * len(c), None, 0.0, 0.0
-    for i, s in enumerate(session_ids(t)):
+    for i, s in enumerate(session_ids(t, calendar)):
+        if s is None:
+            sid = None
+            continue
         if s != sid:
             sid, pv, vv = s, 0.0, 0.0
         tp = (h[i] + l[i] + c[i]) / 3
@@ -253,9 +264,12 @@ def _delta_estimate(h: list, l: list, c: list, v: list) -> list:
     return [0.0 if h[i] == l[i] else v[i] * ((c[i] - l[i]) - (h[i] - c[i])) / (h[i] - l[i]) for i in range(len(c))]
 
 
-def _session_cumsum(t: list, xs: list) -> list:
+def _session_cumsum(t: list, xs: list, calendar: str = "utc-day", bar_s: int | None = None) -> list:
     out, sid, acc = [None] * len(xs), None, 0.0
-    for i, s in enumerate(session_ids(t)):
+    for i, s in enumerate(session_ids(t, calendar, bar_s)):
+        if s is None:
+            sid = None
+            continue
         if s != sid:
             sid, acc = s, 0.0
         acc += xs[i]
@@ -284,7 +298,9 @@ def indicators(symbol: str, timeframe: str, count: int, end: int | None, spec_te
                 "pane": KINDS[kind][1], "lines": {k: [_r(x) for x in vs] for k, vs in lines.items()},
                 "line_types": {k: "histogram" if (kind, k) in HISTOGRAM_LINES else "line" for k in lines}}
         if kind in ("vwap", "cvd", "cvd_est"):
-            item["anchor"] = SESSION_ANCHOR
+            cal = calendar_for(symbol, timeframe)
+            item["anchor"] = SESSION_ANCHOR if cal == "utc-day" else "session"
+            item["session"] = sessions.describe(cal, fixtures.series(symbol, timeframe)[0])
         if kind in ("vdelta_est", "cvd_est"):
             item["estimate"] = DELTA_ESTIMATE
         if source:
