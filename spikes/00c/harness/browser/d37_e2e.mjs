@@ -37,6 +37,13 @@ for (const d of await drawings()) await api(`/v1/workspace/drawings/${d.id}`, { 
 const a = await open();
 const panes = await a.evaluate(() => chart.panes().length);
 check("indicator panes: price + RMI + delta + CVD", panes === 4, panes);
+const hs = await a.evaluate(() => chart.panes().map((p) => p.getHeight()));
+const tot = hs.reduce((x, y) => x + y, 0);
+check("pane sizing: each indicator pane >= 90 px, price pane >= 40%",
+      hs.slice(1).every((h) => h >= 89) && hs[0] >= 0.4 * tot, hs.join(","));
+const many = await a.evaluate(() => paneHeights(600, 6));
+check("pane sizing: too many panes share 60%, price keeps 40%",
+      Math.abs(many[0] - 240) < 1e-6 && many.slice(1).every((h) => Math.abs(h - 60) < 1e-6), many.join(","));
 const legend = await a.textContent("#legend");
 check("legend shows VWAP, RMI, delta and CVD estimate", /VWAP/.test(legend) && /RMI 14,5/.test(legend) && /Δ\s*-?\d/.test(legend)
       && /CVD est\./.test(legend), legend);
@@ -66,6 +73,7 @@ check("custom indicators removed", !ids.includes("ema:21") && !ids.includes("rmi
 await a.click("#indmenu summary");
 
 const b = await open();
+// every point below sits in the price pane (top ~55% of the chart with three indicator panes, D1 sizing)
 const box = await a.locator("#chart").boundingBox();
 const at = (fx, fy) => ({ x: box.x + box.width * fx, y: box.y + box.height * fy });
 async function place(tool, pts) {
@@ -92,7 +100,7 @@ check("drag moved it (revision 2, both points later)", after.revision === 2 && a
 const vr = await a.evaluate(() => chart.timeScale().getVisibleLogicalRange());
 check("drag did not pan the chart", vr !== null, JSON.stringify(vr));
 
-await place("ray", [[0.20, 0.60], [0.35, 0.55]]);
+await place("ray", [[0.20, 0.48], [0.35, 0.42]]);
 await place("hline", [[0.50, 0.25]]);
 await place("rect", [[0.62, 0.20], [0.78, 0.40]]);
 ds = await drawings();

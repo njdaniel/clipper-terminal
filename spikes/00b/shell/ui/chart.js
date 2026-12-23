@@ -140,9 +140,23 @@ function drawIndicators() {
       indSeries.push({ id: ind.id, kind: ind.kind, line: name, series: s });
     });
   }
+  layoutPanes();
+}
+// Pane heights (D1): each indicator pane gets up to a fifth of the chart and at least IND_MIN_PX, as long as the
+// price pane keeps PRICE_MIN of the height; past that the indicator panes share the rest equally. Set as stretch
+// factors, so the split keeps its proportions when the window resizes and a dragged separator is respected
+// until the indicator set changes.
+const IND_MIN_PX = 90, IND_MAX = 0.2, IND_SHARE = 0.45, PRICE_MIN = 0.4;
+function paneHeights(total, k) {
+  if (!k) return [total];
+  let ind = Math.min(IND_MAX * total, Math.max(IND_MIN_PX, IND_SHARE * total / k));
+  if (total - k * ind < PRICE_MIN * total) ind = (1 - PRICE_MIN) * total / k;
+  return [total - k * ind, ...Array(k).fill(ind)];
+}
+function layoutPanes() {
   const panes = chart.panes();
-  panes[0].setStretchFactor(Math.max(2, 3 * (panes.length - 1)));
-  for (let i = 1; i < panes.length; i++) panes[i].setStretchFactor(1);
+  const total = $("chart").clientHeight;    // not the panes' heights: panes just added have not been sized yet
+  paneHeights(total, panes.length - 1).forEach((h, i) => panes[i].setStretchFactor(h));
 }
 
 // ---------------------------------------------------------------- trades (synthetic backtest)
