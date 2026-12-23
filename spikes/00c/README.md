@@ -221,6 +221,11 @@ from this trace's samples in which only the persistent processes were alive (24 
 a weak check): webviews 10.8 PASS (growth −34%, Mann-Kendall z −1.4). The 0.0.9 soak, which has per-process
 samples, is the real check. Evidence: `evidence/pkg-0.0.8/soak-2h/`.
 
+**Growth on the last three cycles (maintainer decision 2026-12-23).** 10.8 growth compares the median of the last
+three cycle medians with the first cycle after warm-up, so one noisy final cycle neither fails nor passes a run.
+Re-judging the two 0.0.9 soaks also found they had been reported with a 60 s warm-up, not D27's 15 minutes; with
+D27's warm-up both pass 10.8 and still fail 10.9 on web pages. Details: `evidence/pkg-0.0.9/SOAK.md`.
+
 **0.0.7 packages (2026-12-21, #13), for the official runs (#14).** 0.0.6 predates c58a632, so its shell still
 ran with the DMABUF renderer unset (the `sync_file` leak). 0.0.7 is built from `b8984b3` with the same 22.04 image,
 engine wheel and scripts (`build-shell22.sh`, `build-packages22.sh <out> 0.0.7`); its shell binary is

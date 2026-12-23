@@ -53,3 +53,28 @@ Same shell and rules as soak-2h-b; meant as the idle-machine rerun, but the mach
   workstation while it is in use, so the useful next step is a maintainer ruling on the growth rule (for example,
   judge growth on the median of the last three cycles against the first three, or let a PASS trend decide when growth
   is within the noise), and then #14 on the reference session.
+
+## Re-judged 2026-12-23: growth on the last three cycles, and D27's 15-minute warm-up
+
+**Maintainer decision (2026-12-23): judge growth on the last three cycles.** 10.8 growth is now the median of the
+last three cycle medians against the first cycle after warm-up (D27's post-warm-up level), not the last cycle alone.
+`memreport.py` and its tests are updated (37/37; two new cases: one high final cycle passes, a rise held over the
+last three cycles fails).
+
+**A harness error found while re-judging:** both soaks above were reported with `--warmup 60` (passed by the wrapper
+script used to launch them), not D27's 15-minute warm-up (`memreport.py`'s default, which `soak.py` uses). The first
+cycle then started at the run's beginning, while caches were still filling, and its low median set the level.
+
+| soak | warm-up | first judged cycle | growth, old rule (last cycle) | growth, new rule (last three) | trend |
+|---|---|---|---|---|---|
+| soak-2h-b | 60 s (as reported) | 658 MiB | +7.48% | +7.32% | PASS |
+| soak-2h-b | 15 min (D27) | 683 MiB | +3.43% | +3.27% PASS | PASS (projected +4.21%) |
+| soak-2h-c | 60 s (as reported) | 638 MiB | +6.37% | +6.37% | PASS |
+| soak-2h-c | 15 min (D27) | 695 MiB | −2.32% | −2.32% PASS | PASS (projected +1.21%) |
+
+The verdicts that count are the D27 rows (`report-d27-warmup.json`/`.txt` in each soak's folder; the original
+`report.*` files are kept). **10.8: PASS for both soaks** (shell, web pages on the persistent processes, service).
+The warm-up, not the new rule, decides these two runs; the new rule protects later runs from one noisy final cycle.
+**10.9 still FAILS on web pages:** 2 of 10 judged release pairs in soak-2h-b (1.87, 1.22) and 3 of 10 in soak-2h-c
+(1.37, 1.15, 1.16) are over 1.10; each falls back by the next cycle. Shell and service pairs all pass. Stability
+PASS. These remain virtual-desktop pre-checks; the D27 verdict comes from #14 on the reference session.

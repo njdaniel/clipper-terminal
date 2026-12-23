@@ -22,7 +22,10 @@ How D27's words are made testable (harness interpretation, for review; revised a
               were still filling. If fewer than 90% of cycles after warm-up count, 10.8 is NOT RUN.
   cycles      per-cycle medians (cycle_start events to the next, the last up to workload_done); cycles after
               warm-up only. Whole-cycle medians compare like with like (every cycle has the same phases).
-  10.8 growth (median of the last cycle - median of the first) / first < 5%           (needs 4 cycles)
+  10.8 growth (median of the last three cycle medians - median of the first) / first < 5%   (needs 4 cycles)
+              maintainer decision 2026-12-23: judged on the last three cycles, not the last one alone, so one noisy
+              final cycle neither fails nor passes a run (two 0.0.9 soaks failed on first-to-last noise with no
+              trend). The level stays the first cycle after warm-up (D27's "post-warm-up level").
               webviews are judged on the persistent processes only (those alive at the first judged release
               baseline; maintainer decision 2026-12-22): the transient window's process is excluded. Peak and steady
               (10.11) and 10.9 still use the whole group. The measure everywhere is PSS + SwapPss.
@@ -113,7 +116,7 @@ def growth_and_trend(ser, spans):
     if len(cyc) < 4:
         out.update(growth="NOT RUN", trend="NOT RUN", reason=f"{len(cyc)} cycles after warm-up (need 4)")
         return out
-    lvl, final = cyc[0], cyc[-1]
+    lvl, final = cyc[0], med(cyc[-3:])
     g = (final - lvl) / lvl
     proj = theil_sen(cyc) * (len(cyc) - 1)
     z = mann_kendall_z(cyc)

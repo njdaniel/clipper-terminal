@@ -195,5 +195,13 @@ r18 = mr.report(trace(), cycles(), A)
 results.append(check("a trace without per-process samples falls back to the whole group",
                      {"on": r18["groups"]["webviews"]["judged_on"]}, {"on": "whole group (trace has no per-process samples)"}))
 
+# Maintainer decision 2026-12-23: growth is the median of the last three cycles against the level. One high
+# final cycle (+8%, as noisy web pages give) no longer fails; a rise held over the last three cycles still does.
+spike = trace(lambda g, t: 300 * MIB * (1.08 if g == "webviews" and t >= 6600 else 1))
+r18 = mr.report(spike, cycles(), A)
+results.append(check("one high last cycle does not fail growth", {"g": r18["groups"]["webviews"]["growth"]}, {"g": "PASS"}))
+held = trace(lambda g, t: 300 * MIB * (1.08 if g == "webviews" and t >= 5400 else 1))
+r19 = mr.report(held, cycles(), A)
+results.append(check("a rise held over the last three cycles fails growth", {"g": r19["groups"]["webviews"]["growth"]}, {"g": "FAIL"}))
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
