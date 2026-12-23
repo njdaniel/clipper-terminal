@@ -163,7 +163,7 @@ def provenance(symbol: str, timeframe: str) -> dict:
     if symbol in fixtures.REAL:
         p = fixtures.realdata.provenance(symbol)
         return {"classification": "exchange aggressor flag (is_buyer_maker)", "real_market_data": True,
-                "provider": p["provider"], "licence": p["licence"], "built_from": p["built_from"]}
+                "provider": p["provider"], "licence": p["licence"], "built_from": p.get("built_from")}
     return {"generator": TAPE_GENERATOR, "version": TAPE_VERSION, "base_seed": fixtures.BASE_SEED,
             "classification": "lee_ready (quote rule, tick rule at the midpoint)", "real_market_data": False,
             "note": "synthetic trades and quotes made from each fixture bar; sizes sum to the bar's volume"}

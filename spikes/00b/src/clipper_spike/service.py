@@ -37,7 +37,7 @@ from fastapi import Depends, FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import __version__, control, fixtures, indicators, launcher, workspace, lease, paths, publication, drawings, templates, datasets, symbols
+from . import __version__, control, fixtures, indicators, launcher, workspace, lease, paths, publication, drawings, templates, datasets, symbols, replay
 from .auth import Credentials, open_db
 from .peer import PROTOCOL_VERSION, PeerCheckedH11
 
@@ -650,6 +650,28 @@ def market_trades(request: Request, symbol: str, timeframe: str, count: int = 50
     return _market(lambda: indicators.trades(symbol, timeframe, count, end, fast, slow))
 
 
+def _replay(symbol: str, timeframe: str, start: float | None, end: float | None, cursor: str | None, limit: int):
+    """Draft F2: one bounded batch of a window's trades (replay.py). Window defaults: the last bar."""
+    def go():
+        t = fixtures.series(symbol, timeframe)[0]
+        s = t[-1] if start is None else start
+        e = s + fixtures.TIMEFRAMES[timeframe] if end is None else end
+        try:
+            return replay.ticks(symbol, timeframe, s, e, cursor, limit)
+        except replay.ReplayError as x:
+            return JSONResponse(status_code=400, content={"error": "bad_window", "detail": str(x)})
+    return _market(go)
+
+
+@native.get("/v1/market/replay/ticks")
+def market_replay_ticks(request: Request, symbol: str, timeframe: str, start: float | None = None,
+                        end: float | None = None, cursor: str | None = None, limit: int = replay.DEFAULT_TICKS,
+                        purpose: str = "personal"):
+    if err := _market_read(request, limit, replay.MAX_TICKS) or _licence(symbol, purpose):
+        return err
+    return _replay(symbol, timeframe, start, end, cursor, limit)
+
+
 # ---- 0D prototype: chart workspace (state of record, revisions, change log). CLI needs no grant (same UID);
 # an MCP principal needs workspace:read to read and workspace:write to change a chart.
 def _ws_scope(request: Request, scope: str) -> str:
@@ -997,6 +1019,22 @@ def web_trades(request: Request, symbol: str, timeframe: str, count: int = 5000,
         return JSONResponse(status_code=400, content={"error": "bad_params", "detail": str(e)})
     except KeyError:
         return JSONResponse(status_code=404, content={"error": "unknown_series", "catalog": fixtures.catalog()})
+
+
+# Draft F2: the replay mode's trades, a bounded batch per request (the page pages through a window with `cursor`).
+@web.get("/v1/replay/ticks")
+def web_replay_ticks(request: Request, symbol: str, timeframe: str, start: float | None = None,
+                     end: float | None = None, cursor: str | None = None, limit: int = replay.DEFAULT_TICKS):
+    rec, err = _web_auth(request)
+    if err:
+        return err
+    if "workspace:read" not in rec["scopes"]:
+        return JSONResponse(status_code=403, content={"error": "scope"})
+    if not 1 <= limit <= replay.MAX_TICKS:
+        return JSONResponse(status_code=400, content={"error": "count_out_of_range", "max": replay.MAX_TICKS})
+    if err := _licence(symbol):
+        return err
+    return _replay(symbol, timeframe, start, end, cursor, limit)
 
 
 # 0D prototype: the chart page reads and changes its chart through the workspace, and follows the change log

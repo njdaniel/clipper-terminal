@@ -114,7 +114,8 @@ def get(client, path, symbol, headers=None, **kw):
 
 
 DATA_ROUTES = {(native, "/v1/market/bars"), (native, "/v1/market/indicators"), (native, "/v1/market/trades"),
-               (web, "/v1/bars"), (web, "/v1/indicators"), (web, "/v1/trades")}
+               (web, "/v1/bars"), (web, "/v1/indicators"), (web, "/v1/trades"),
+               (native, "/v1/market/replay/ticks"), (web, "/v1/replay/ticks")}          # F2: replay's trades
 EXEMPT = {"/v1/workspace/drawings": "the user's own drawings, not vendor data",
           "/v1/datasets/check": "the use check itself"}
 found = set()
