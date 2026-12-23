@@ -136,6 +136,13 @@ def bar_sides(symbol: str, timeframe: str, start: int, end: int) -> dict:
     timeframes."""
     if symbol in fixtures.REAL:
         return _real_sides(symbol, timeframe, start, end)
+    if symbol in fixtures.SESSIONED and timeframe != "1m":     # sums of each bar's 1m bars (by time bucket)
+        bk = fixtures.buckets(symbol, timeframe)[start:end]
+        if not bk:
+            return {"buy": [], "sell": [], "unclassified": []}
+        fine = bar_sides(symbol, "1m", bk[0][1], bk[-1][2])
+        o0 = bk[0][1]
+        return {key: [sum(vals[a - o0:b - o0]) for _, a, b in bk] for key, vals in fine.items()}
     if symbol in fixtures.COHERENT and timeframe != "1m":
         k = fixtures.TIMEFRAMES[timeframe] // fixtures.TIMEFRAMES["1m"]
         first = fixtures.history(symbol, "1m") - fixtures.history(symbol, timeframe) * k

@@ -15,7 +15,7 @@ import hashlib
 import math
 import random
 
-from . import realdata
+from . import realdata, sessions
 
 GENERATOR = "clipper_spike.fixtures.random_walk"
 GENERATOR_VERSION = 2   # v2: every series ends at END; history capped per timeframe (v1 ran daily bars to 2299)
@@ -37,6 +37,13 @@ SUBSTEPS = 4
 # 1m history (100k minutes, about 69 days), so coarse timeframes are short (1d: 69 bars).
 COHERENT = {"SYNM": (100.0, 0.30)}
 SYMBOLS.update(COHERENT)
+# Draft issues B2/D5: a synthetic US equity that trades only in its sessions (04:00-20:00 New York on NYSE trading
+# days; regular hours 09:30-16:00), so session VWAP, session breaks and extended-hours shading can be tried before
+# real US data. 1m bars are generated at session minutes only, with an overnight gap move and lighter volume
+# outside regular hours; every other timeframe is built from them by time bucket (1d: one bar per session day).
+SESSIONED = {"SYNU": (50.0, 0.35)}
+SESSIONED_CALENDAR, SESSIONED_REGULAR, SESSIONED_DAYS = "us-equity-eth", "us-equity-rth", 120
+SYMBOLS.update(SESSIONED)
 REAL = set(realdata.symbols())          # D39: real development data; every timeframe aggregated from 1m
 SYMBOLS.update({sym: (None, None) for sym in REAL})
 
@@ -48,6 +55,8 @@ def seed_for(symbol: str, timeframe: str) -> int:
 
 def history(symbol: str, timeframe: str) -> int:
     """Bars in the (symbol, timeframe) series."""
+    if symbol in SESSIONED:
+        return len(series(symbol, timeframe)[0])
     if symbol in REAL:
         return len(realdata.columns(symbol)["t"]) * TIMEFRAMES["1m"] // TIMEFRAMES[timeframe]
     if symbol in COHERENT:
@@ -62,6 +71,17 @@ def provenance(symbol: str, timeframe: str) -> dict:
                "bar_seconds": TIMEFRAMES[timeframe], "real_market_data": True}
         if timeframe != "1m":
             out["aggregated_from"] = "1m"
+        return out
+    if symbol in SESSIONED:
+        t = series(symbol, timeframe)[0]
+        price, vol = SYMBOLS[symbol]
+        out = {"generator": GENERATOR + "_sessioned", "generator_version": 1, "seed": seed_for(symbol, "1m"),
+               "base_seed": BASE_SEED, "start_price": price, "annual_volatility": vol, "start": t[0],
+               "end": END, "bars": len(t), "bar_seconds": TIMEFRAMES[timeframe], "calendar": SESSIONED_CALENDAR,
+               "regular_calendar": SESSIONED_REGULAR, "session": sessions.CALENDARS[SESSIONED_CALENDAR]["summary"],
+               "corporate_actions": "none (synthetic; no splits or dividends)", "real_market_data": False}
+        if timeframe != "1m":
+            out["aggregated_from"] = "1m (by time bucket; 1d by session day)"
         return out
     price, vol = SYMBOLS[symbol]
     n = history(symbol, timeframe)
@@ -80,6 +100,8 @@ def series(symbol: str, timeframe: str) -> tuple[list, list, list, list, list, l
     """All HISTORY[timeframe] bars as columns (t, o, h, l, c, v); prices rounded to 0.01."""
     if symbol not in SYMBOLS or timeframe not in TIMEFRAMES:
         raise KeyError(f"{symbol}/{timeframe}")
+    if symbol in SESSIONED:
+        return _sessioned_1m(symbol) if timeframe == "1m" else _bucketed(symbol, timeframe)
     if (symbol in COHERENT or symbol in REAL) and timeframe != "1m":
         return _aggregate(series(symbol, "1m"), TIMEFRAMES[timeframe] // TIMEFRAMES["1m"])
     if symbol in REAL:
@@ -120,6 +142,54 @@ def _aggregate(cols: tuple, k: int) -> tuple[list, list, list, list, list, list]
     return T, O, H, L, C, V
 
 
+def _sessioned_1m(symbol: str) -> tuple[list, list, list, list, list, list]:
+    cand = list(range(END - SESSIONED_DAYS * 86400, END, 60))
+    keep = [x for x, s_ in zip(cand, sessions.session_ids(cand, SESSIONED_CALENDAR, 60)) if s_ is not None]
+    regular = sessions.session_ids(keep, SESSIONED_REGULAR, 60)
+    rng = random.Random(seed_for(symbol, "1m"))
+    price, vol = SYMBOLS[symbol]
+    sigma = vol * math.sqrt(60 / (365 * 86400) / SUBSTEPS)
+    t, o, h, l, c, v = [], [], [], [], [], []
+    for i, x in enumerate(keep):
+        if i and x - keep[i - 1] > 60:                 # overnight or weekend: the price moves while closed
+            price *= math.exp(rng.gauss(0.0, vol * math.sqrt((x - keep[i - 1]) / (365 * 86400)) * 0.5))
+        op = hi = lo = price
+        for _ in range(SUBSTEPS):
+            price *= math.exp(rng.gauss(0.0, sigma))
+            hi, lo = max(hi, price), min(lo, price)
+        t.append(x); o.append(round(op, 2)); h.append(round(hi, 2)); l.append(round(lo, 2)); c.append(round(price, 2))
+        v.append(int(rng.lognormvariate(8.0, 0.6) if regular[i] is not None else rng.lognormvariate(5.5, 0.8)))
+    return t, o, h, l, c, v
+
+
+def buckets(symbol: str, timeframe: str) -> list[tuple[int, int, int]]:
+    """For a sessioned symbol: (bar time, first 1m index, end 1m index) of each bar of the timeframe."""
+    t1 = series(symbol, "1m")[0]
+    secs = TIMEFRAMES[timeframe]
+    if secs >= 86400:
+        keys = sessions.session_ids(t1, SESSIONED_CALENDAR, 60)
+        start = lambda k: int(__import__("datetime").datetime.fromisoformat(k).replace(
+            tzinfo=__import__("datetime").timezone.utc).timestamp())
+    else:
+        keys = [x // secs for x in t1]
+        start = lambda k: k * secs
+    out, a = [], 0
+    for i in range(1, len(t1) + 1):
+        if i == len(t1) or keys[i] != keys[a]:
+            out.append((start(keys[a]), a, i))
+            a = i
+    return out
+
+
+def _bucketed(symbol: str, timeframe: str) -> tuple[list, list, list, list, list, list]:
+    t1, o1, h1, l1, c1, v1 = series(symbol, "1m")
+    T, O, H, L, C, V = [], [], [], [], [], []
+    for bt, a, b in buckets(symbol, timeframe):
+        T.append(bt); O.append(o1[a]); H.append(max(h1[a:b])); L.append(min(l1[a:b])); C.append(c1[b - 1])
+        V.append(sum(v1[a:b]))
+    return T, O, H, L, C, V
+
+
 def sma(closes: list, period: int, start: int, end: int) -> list:
     """Simple moving average of closes over [start, end); None until `period` closes exist (service-computed)."""
     lo = max(0, start - period + 1)          # acc always holds closes[lo..i]
@@ -148,6 +218,9 @@ def catalog() -> dict:
     return {"symbols": sorted(SYMBOLS), "timeframes": list(TIMEFRAMES), "max_bars": MAX_BARS,
             "bars_per_timeframe": HISTORY, "last_bar_before": END,
             "coherent_symbols": {sym: {tf: history(sym, tf) for tf in TIMEFRAMES} for sym in COHERENT},
+            "sessioned_symbols": {sym: {"bars": {tf: history(sym, tf) for tf in TIMEFRAMES},
+                                        "calendar": SESSIONED_CALENDAR, "regular_calendar": SESSIONED_REGULAR}
+                                  for sym in SESSIONED},
             "real_symbols": {sym: {"bars": {tf: history(sym, tf) for tf in TIMEFRAMES},
                                    "provider": realdata.provenance(sym)["provider"],
                                    "licence": realdata.provenance(sym)["licence"],

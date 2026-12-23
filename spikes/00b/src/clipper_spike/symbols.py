@@ -36,8 +36,10 @@ def entries() -> list[dict]:
             e = _real_entry(sym)
         else:
             coherent = sym in fixtures.COHERENT
-            e = {"symbol": sym, "description": ("Synthetic market, one series across timeframes" if coherent
-                                                else f"Synthetic random walk {sym[-1]} (each timeframe its own series)"),
+            desc = ("Synthetic US equity, trades 04:00-20:00 New York on NYSE days (regular 09:30-16:00)"
+                    if sym in fixtures.SESSIONED else "Synthetic market, one series across timeframes" if coherent
+                    else f"Synthetic random walk {sym[-1]} (each timeframe its own series)")
+            e = {"symbol": sym, "description": desc,
                  "kind": "synthetic", "venue": None, "provider": "Clipper fixtures", "licence": "synthetic",
                  "real_market_data": False}
         e["bars"] = {tf: fixtures.history(sym, tf) for tf in fixtures.TIMEFRAMES}

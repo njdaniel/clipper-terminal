@@ -33,7 +33,8 @@ r = sy.search("btc")
 check("exact match first, then a symbol containing it", names(r)[:2] == ["BTCUSDT", "ETHBTC"]
       and r["results"][0]["match"] == "prefix" and r["results"][1]["match"] == "symbol", r)
 check("exact symbol ranks first", sy.search("SYNM")["results"][0]["match"] == "exact" and names(sy.search("SYNM"))[0] == "SYNM")
-check("prefix: SYN gives the five fixtures", names(sy.search("syn")) == ["SYNA", "SYNB", "SYNC", "SYND", "SYNM"], names(sy.search("syn")))
+check("prefix: SYN gives the six fixtures", names(sy.search("syn")) == ["SYNA", "SYNB", "SYNC", "SYND", "SYNM", "SYNU"], names(sy.search("syn")))
+check("description match: the sessioned US equity", names(sy.search("new york")) == ["SYNU"], names(sy.search("new york")))
 check("description match", names(sy.search("spot")) == ["BTCUSDT", "ETHBTC"]
       and sy.search("spot")["results"][0]["match"] == "description", sy.search("spot"))
 check("kind filter", names(sy.search("", kind="crypto")) == ["BTCUSDT", "ETHBTC"])
