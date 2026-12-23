@@ -152,6 +152,7 @@ function applyThin(force = false) {
   if (k === thinLevel && !force) return;
   thinLevel = k;
   for (const x of indSeries) x.series.setData(thin(x.full, k, x.histogram));
+  for (const x of cmpSeries) x.series.setData(thin(x.full, k, false));
   volume.setData(thin(volFull, k, true));
 }
 function drawIndicators() {
@@ -191,6 +192,14 @@ function drawIndicators() {
     });
   }
   layoutPanes();
+  applyScaleMode();
+}
+// The price pane's scale mode: the menu's choice, or percent while compare lines are shown. Indicator panes stay
+// linear: new panes take the price pane's right-scale options, so a pane made while percent or log was on kept it
+// (seen in the native check: RMI on a percent scale after compare was switched off).
+function applyScaleMode() {
+  chart.priceScale("right", 0).applyOptions({ mode: st.compare.length ? 2 : +$("scale").value });
+  for (let i = 1; i < chart.panes().length; i++) chart.priceScale("right", i).applyOptions({ mode: 0 });
 }
 // Pane heights (D1): each indicator pane gets up to a fifth of the chart and at least IND_MIN_PX, as long as the
 // price pane keeps PRICE_MIN of the height; past that the indicator panes share the rest equally. Set as stretch
@@ -244,7 +253,7 @@ async function drawCompare() {
   for (const c of cmpSeries) chart.removeSeries(c.series);
   cmpSeries = [];
   const on = st.compare.length > 0;
-  chart.priceScale("right").applyOptions({ mode: on ? 2 : +$("scale").value });
+  applyScaleMode();
   $("scale").disabled = on;
   if (!on || !bars) return;
   const have = new Set(bars.t), missing = [];
@@ -255,8 +264,8 @@ async function drawCompare() {
     if (!pts.length) { missing.push(sym); continue; }
     const s = chart.addSeries(LWC.LineSeries, { color: CMP_COLORS[i % CMP_COLORS.length], lineWidth: 1.5, title: sym,
                                                 priceLineVisible: false, crosshairMarkerVisible: false });
-    s.setData(pts);
-    cmpSeries.push({ sym, series: s, points: pts.length });
+    s.setData(thin(pts, thinLevel, false));                // thinned like the other series (native check: 40 -> 23 FPS unthinned)
+    cmpSeries.push({ sym, series: s, points: pts.length, full: pts });
   }
   if (missing.length) status(`no bars in common with ${st.symbol}: ${missing.join(", ")}`);
 }
@@ -700,7 +709,7 @@ async function main_() {
     $("tfs").append(b);
   }
   $("count").value = String(st.count); $("trades").checked = st.trades;
-  if (q.get("scale")) { $("scale").value = q.get("scale"); chart.priceScale("right").applyOptions({ mode: +q.get("scale") }); }
+  if (q.get("scale")) { $("scale").value = q.get("scale"); applyScaleMode(); }
   if (chartId) { $("detach").hidden = true; document.title = `Clipper chart ${chartId}`; }
 
   $("symbol").addEventListener("change", () => { st.symbol = $("symbol").value; reload(); push({ symbol: st.symbol });
@@ -734,7 +743,7 @@ async function main_() {
       await fetchIndicators(); drawIndicators(); updateLegend(null);
     } catch (err) { status("indicators: " + err); }
   });
-  $("scale").addEventListener("change", () => chart.priceScale("right").applyOptions({ mode: +$("scale").value }));
+  $("scale").addEventListener("change", applyScaleMode);
   $("auto").addEventListener("click", () => setAuto($("auto").getAttribute("aria-pressed") !== "true"));
   for (const b of $("ranges").children) b.addEventListener("click", () => showDays(+b.dataset.days));
   $("goto").addEventListener("change", () => gotoDate($("goto").value));

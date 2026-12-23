@@ -18,6 +18,16 @@ const api = async (path, body) => {
                                               body: JSON.stringify(body) } : {});
   return r.json();
 };
+// A chart change as another actor would make it: read the revision, retry if a window's own change got in first.
+const setChart = async (id, fields) => {
+  for (let i = 0; i < 6; i++) {
+    const w = await api(`/v1/workspace/charts/${id}`);
+    const r = await api(`/v1/workspace/charts/${id}`, { expected_revision: w.state.revision, ...fields });
+    if (!r.error) return r;
+    await new Promise((res) => setTimeout(res, 300));
+  }
+  throw new Error(`setChart ${id}: kept conflicting`);
+};
 const drawings = async () => (await api(`/v1/workspace/drawings?symbol=${SYM}`)).drawings;
 
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME || undefined });
@@ -281,7 +291,12 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
     times: cmpSeries[0].series.data().every((d) => bars.t.includes(d.time)) }));
   check("compare adds a percent line on the main bars' times", v.mode === 2 && v.sym === "SYNA" && v.n > 0 && v.times
         && v.scaleDisabled, JSON.stringify(v));
-  const ws1 = await api("/v1/workspace/charts/chart-911");
+  let ws1;
+  for (let i = 0; i < 25; i++) {                     // the page draws first and pushes in the background
+    ws1 = await api("/v1/workspace/charts/chart-911");
+    if (ws1.state.compare.length) break;
+    await c1.waitForTimeout(200);
+  }
   check("compare stored in the chart state", JSON.stringify(ws1.state.compare) === '["SYNA"]', JSON.stringify(ws1.state.compare));
   await c2.waitForFunction(() => cmpSeries.length === 1 && cmpSeries[0].sym === "SYNA", null, { timeout: 30000 })
     .then(() => check("second window follows the compare list", true), () => check("second window follows the compare list", false));
@@ -291,6 +306,25 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
     want: +document.getElementById("scale").value, disabled: document.getElementById("scale").disabled }));
   check("removing the last symbol restores the chosen scale", g.n === 0 && g.mode === g.want && !g.disabled, JSON.stringify(g));
   await c1.close(); await c2.close();
+}
+// D4 follow-ups from the native check: an indicator pane made while compare is on stays linear after compare goes;
+// compare lines are thinned with the rest at 10k bars.
+{
+  const c3 = await ctx.newPage(); c3.on("pageerror", (e) => errors.push(String(e)));
+  await setChart("chart-913", { compare: [], styles: {}, indicators: ["rsi:14"], timeframe: "1m", symbol: "SYNM" });
+  await c3.goto(`${BASE}/?chart=913&symbol=SYNM&timeframe=1m&count=10000&inds=rsi:14`);
+  await c3.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  await c3.waitForTimeout(1000);
+  await setChart("chart-913", { compare: ["SYNA"], styles: { "rsi:14": { hidden: true } } });
+  await c3.waitForFunction(() => cmpSeries.length === 1, null, { timeout: 30000 });
+  await c3.evaluate(() => chart.timeScale().fitContent()); await c3.waitForTimeout(800);
+  const th = await c3.evaluate(() => ({ shown: cmpSeries[0].series.data().length, full: cmpSeries[0].full.length, k: thinLevel }));
+  check("compare lines are thinned when zoomed out", th.k > 1 && th.shown < th.full, JSON.stringify(th));
+  await setChart("chart-913", { compare: [], styles: {} });
+  await c3.waitForFunction(() => cmpSeries.length === 0 && chart.panes().length === 2, null, { timeout: 30000 }).catch(() => {});
+  const modes = await c3.evaluate(() => chart.panes().map((_, i) => chart.priceScale("right", i).options().mode));
+  check("after compare, the price pane and the indicator pane are linear", JSON.stringify(modes) === "[0,0]", JSON.stringify(modes));
+  await c3.close();
 }
 // C2: magnet snaps a point near a bar's open/high/low/close to that price and the bar's time; off, it does not.
 {
