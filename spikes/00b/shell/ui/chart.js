@@ -233,7 +233,10 @@ const SESS = (() => {
     pattern = ctx.createPattern(c, "repeat"); patternFor = ctx; patternTheme = dark;
     return pattern;
   }
-  let lo = 0, hi = -1, half = 0.5, dark = true;        // set by draw(), read by paint()
+  // Zoomed out so far that a session is under MIN_SESSION_PX wide, breaks are left out (a line per day would grey
+  // the chart); extended-hours runs under MIN_RUN_PX likewise. Zoom in and they come back.
+  const MIN_SESSION_PX = 12, MIN_RUN_PX = 3;
+  let lo = 0, hi = -1, half = 0.5, spacing = 1, dark = true;   // set by draw(), read by paint()
   const ts = () => chart.timeScale();
   function paint({ context: ctx, mediaSize }) {
     const H = mediaSize.height, T = ts();
@@ -245,6 +248,7 @@ const SESS = (() => {
         const a = T.logicalToCoordinate(runA[r]), b = T.logicalToCoordinate(runB[r] - 1);
         if (a === null || b === null) continue;
         const x0 = a - half, w = b - a + 2 * half;
+        if (w < MIN_RUN_PX) continue;                  // zoomed far out: a sliver per day would only be noise
         ctx.fillStyle = dark ? "rgba(41, 98, 255, 0.07)" : "rgba(41, 98, 255, 0.05)"; ctx.fillRect(x0, 0, w, H);
         ctx.fillStyle = hatch(ctx, dark); ctx.fillRect(x0, 0, w, H);
         const vis0 = Math.max(x0, 0), vis1 = Math.min(x0 + w, mediaSize.width);
@@ -257,7 +261,7 @@ const SESS = (() => {
         }
       }
     }
-    if (cfg.breaks && brk.length) {
+    if (cfg.breaks && brk.length && spacing * bars.t.length / brk.length >= MIN_SESSION_PX) {
       let r = 0, h = brk.length;
       while (r < h) { const m = (r + h) >> 1; if (brk[m] < lo) r = m + 1; else h = m; }
       ctx.strokeStyle = dark ? "rgba(149, 152, 161, 0.45)" : "rgba(106, 109, 120, 0.45)";
@@ -275,7 +279,7 @@ const SESS = (() => {
     if (!(cfg.breaks && brk.length) && !(cfg.shading && runA.length)) return;
     const vr = ts().getVisibleLogicalRange(); if (!vr) return;
     lo = Math.floor(vr.from) - 1; hi = Math.ceil(vr.to) + 1;
-    half = Math.max(0.5, ts().options().barSpacing / 2); dark = theme !== "light";
+    spacing = ts().options().barSpacing; half = Math.max(0.5, spacing / 2); dark = theme !== "light";
     target.useMediaCoordinateSpace(paint);
   } };
   const view = { renderer: () => renderer, zOrder: () => "bottom" };
