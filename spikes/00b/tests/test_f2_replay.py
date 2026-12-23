@@ -115,7 +115,19 @@ check("every batch holds at most its limit", all(replay.ticks("SYNA", "1m", a, z
 check("trades inside the window, in time order", all(a <= x[0] < z for x in ticks1)
       and all(p[0] <= q[0] for p, q in zip(ticks1, ticks1[1:])), ticks1[:2])
 check("each trade names its chart bar", all(t[x[4]] <= x[0] < t[x[4]] + 60 for x in ticks1))
-check("bar_times maps those bars to their times", r1["bar_times"] == [[i, t[i]] for i in sorted({x[4] for x in ticks1})])
+check("bar_times maps those bars to their times", [x[:2] for x in r1["bar_times"]] == [[i, t[i]] for i in sorted({x[4] for x in ticks1})])
+su = fixtures.series("SYNU", "5m")[0]
+mk = fixtures.session_marks("SYNU", "5m", len(su) - 400, len(su))
+allbt = []
+cur_ = None
+while True:
+    r_ = replay.ticks("SYNU", "5m", su[-400], su[-1] + 300, cur_, replay.MAX_TICKS)
+    allbt += r_["bar_times"]; cur_ = r_["next"]
+    if cur_ is None:
+        break
+check("bar_times carry each bar's session start and extended-hours flag (D5), as the bars route marks them",
+      {x[0] - (len(su) - 400) for x in allbt if x[2]} == set(mk["breaks"]) and {x[0] - (len(su) - 400) for x in allbt if x[3]}
+      == set(mk["extended"]) and mk["breaks"] and mk["extended"], (len(mk["breaks"]), len(mk["extended"])))
 check("window exhausted: next is None and next_tick_t is the first trade at or after the end",
       r1["next"] is None and r1["next_tick_t"] == window("SYNA", "1m", z, z + 60)[0][0][0], r1["next_tick_t"])
 mid = ticks1[5][0]

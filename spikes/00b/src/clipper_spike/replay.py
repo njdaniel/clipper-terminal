@@ -16,6 +16,7 @@ Sources (D38: trades are the standard tick):
 A batch holds at most `limit` trades with start <= t < end; `next` is the cursor of the first trade not sent (pass
 it back with the same window), None once the window is exhausted. Then `next_tick_t` is the time of the first
 trade at or after `end`, if any, so a replay can skip a closed market instead of waiting through it (a time only).
+`bar_times` lists each bar the batch touches: [index, time, a session starts at it, outside regular hours].
 Throwaway prototype (informs Epic 03/07).
 """
 from __future__ import annotations
@@ -192,11 +193,14 @@ def ticks(symbol: str, timeframe: str, start: float, end: float, cursor: str | N
         base["size_scale"] = 1
         base["classification"] = "lee_ready (quote rule, tick rule at the midpoint), from the previous bar's close"
     t = fixtures.series(symbol, timeframe)[0]
-    seen = sorted({r[4] for r in rows})
+    seen = sorted({r[4] for r in rows if 0 <= r[4] < len(t)})
+    # each bar's own session marks (D5): a session starts at it, it is outside regular hours; times only
+    sm = fixtures.session_marks(symbol, timeframe, seen[0], seen[-1] + 1) if seen else {"breaks": [], "extended": []}
+    brk, ext = {seen[0] + x for x in sm["breaks"]} if seen else set(), {seen[0] + x for x in sm["extended"]} if seen else set()
     return {**base, "available": True, "count": len(rows), "next": nxt, "next_tick_t": after if nxt is None else None,
             "ticks": {"t": [r[0] for r in rows], "p": [r[1] for r in rows], "s": [r[2] for r in rows],
                       "side": [r[3] for r in rows], "b": [r[4] for r in rows]},
-            "bar_times": [[i, t[i]] for i in seen if 0 <= i < len(t)]}
+            "bar_times": [[i, t[i], i in brk, i in ext] for i in seen]}
 
 
 def bar_from_ticks(symbol: str, timeframe: str, i: int) -> dict | None:
