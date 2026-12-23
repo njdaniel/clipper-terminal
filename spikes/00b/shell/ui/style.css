@@ -83,3 +83,15 @@ footer .credit { margin-left: auto; }
   border: 1px solid var(--line); padding: 6px 8px; border-radius: 4px; display: flex; gap: 6px; align-items: center; }
 #notebox[hidden] { display: none; }
 #notebox input { width: 160px; }
+
+/* F2 replay */
+#replaybar { display: flex; gap: 8px; align-items: center; padding: 4px 8px; background: var(--panel);
+  border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+#replaybar[hidden] { display: none; }
+#replaybar button, #replaybar select { background: var(--ctl); color: var(--fg); border: 1px solid var(--ctl-border);
+  border-radius: 3px; padding: 3px 7px; font: inherit; color-scheme: var(--scheme); }
+#replaybar button:disabled { opacity: 0.5; }
+#replaybar button[aria-pressed="true"] { border-color: #2962ff; color: var(--strong); }
+#rpclock { color: var(--strong); }
+#rpinfo { color: var(--muted); }
+#chart.replay-pick { cursor: col-resize; }

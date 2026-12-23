@@ -3,7 +3,8 @@
 <link rel="stylesheet" href="style.css">
 <script src="vendor/lightweight-charts-5.3.0.standalone.production.js" defer></script>
 <script src="drawings.js" defer></script>
-<script src="chart.js" defer></script></head>
+<script src="chart.js" defer></script>
+<script src="replay.js" defer></script></head>
 <body>
 <header id="bar" role="toolbar" aria-label="Chart controls">
   <select id="symbol" aria-label="Symbol" title="Symbol"></select>
@@ -90,6 +91,7 @@
   <select id="count" aria-label="Bars loaded" title="Bars loaded">
     <option>1000</option><option selected>5000</option><option>10000</option><option>50000</option>
   </select>
+  <button id="replay" type="button" aria-pressed="false" title="Replay: pick a bar, then play the trades after it (Alt+K)">Replay</button>
   <span class="spacer"></span>
   <select id="synclink" aria-label="Sync link group" title="Link group: linked charts share the crosshair and time range on any symbol; unlinked charts share the crosshair by symbol">
     <option value="">No link</option><option value="A">Link A</option><option value="B">Link B</option>
@@ -106,6 +108,19 @@
   <span id="fps" aria-live="off">– FPS</span>
   <span class="badge" id="databadge" title="Proof 0C prototype: synthetic data only (D25)">SYNTHETIC</span>
 </header>
+<div id="replaybar" role="toolbar" aria-label="Replay controls" hidden>
+  <strong>Replay</strong>
+  <button id="rpplay" type="button" aria-pressed="false" title="Play or pause (Space)">Play</button>
+  <button id="rpbar" type="button" title="Step one bar: finish the forming bar (.)">Step bar</button>
+  <button id="rptick" type="button" title="Step one tick batch: the next trades with one timestamp (,)">Step tick</button>
+  <select id="rpspeed" aria-label="Replay speed" title="Replay speed (+ and -)">
+    <option value="1">1x</option><option value="2">2x</option><option value="5">5x</option><option value="10">10x</option>
+    <option value="25">25x</option><option value="50">50x</option><option value="100">100x</option><option value="0">Max</option>
+  </select>
+  <span id="rpclock" title="Replay clock, in the chart's time zone"></span>
+  <span id="rpinfo" aria-live="off"></span>
+  <button id="rpexit" type="button" title="Leave replay (Alt+K)">Exit</button>
+</div>
 <main id="chart" tabindex="0" aria-label="Price chart" aria-describedby="charthelp">
   <div id="legend" aria-live="off"></div>
   <p id="charthelp" class="sr-only">Arrow keys step through the bars, Shift with an arrow by ten, Home and End jump to the first and last bar on screen, Escape stops. Each bar is read out.</p>
