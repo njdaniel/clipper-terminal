@@ -192,6 +192,17 @@ def main() -> int:
         return market_call("trades", market.trade_rows, symbol=symbol, timeframe=timeframe, count=bars,
                            fast=fast, slow=slow, purpose=purpose)
 
+    @server.tool()
+    def get_replay_ticks(symbol: str, timeframe: str, start: float | None = None, end: float | None = None,
+                         cursor: str | None = None, limit: int = 1000, purpose: str = "personal") -> dict:
+        """Draft F2: the trades with start <= time < end (UTC seconds; default: the last bar), as the chart's
+        replay mode plays them, in time order, at most `limit` (<= 20000) per call; pass `next` back as `cursor`
+        for the rest of the window. Each trade: price, size, aggressor side (real symbols: the exchange flag;
+        fixtures: a synthetic tape classified with Lee-Ready) and the bar it falls in. next_tick_t: where trading
+        resumes after an exhausted window (a closed market). purpose: see check_data_use."""
+        return market_call("replay/ticks", market.tick_rows, symbol=symbol, timeframe=timeframe, start=start, end=end,
+                           cursor=cursor, limit=limit, purpose=purpose)
+
     # ---- 0D prototype: chart workspace. Needs workspace:read to read and workspace:write to change a chart.
     # Every change carries the revision the agent last saw; a stale one returns conflict with the current state.
     def ws_call(method: str, path: str, body: dict | None = None) -> dict:

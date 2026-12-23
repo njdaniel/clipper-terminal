@@ -149,9 +149,9 @@ check("backtest job on an ended dataset refused before it starts", r.status_code
 
 # MCP tools pass the purpose through (the tools live inside mcp_stub.main; checked at the source)
 src = open(os.path.join(HERE, "..", "src", "clipper_spike", "mcp_stub.py")).read()
-check("MCP get_bars, get_indicators, get_backtest_trades take and pass purpose",
-      all(f"def {t}(" in src for t in ("get_bars", "get_indicators", "get_backtest_trades"))
-      and src.count("purpose=purpose)") == 3 and src.count('purpose: str = "personal"') == 3)
+check("MCP get_bars, get_indicators, get_backtest_trades, get_replay_ticks take and pass purpose",
+      all(f"def {t}(" in src for t in ("get_bars", "get_indicators", "get_backtest_trades", "get_replay_ticks"))
+      and src.count("purpose=purpose)") == 4 and src.count('purpose: str = "personal"') == 4)
 
 
 def run_cli(*argv):

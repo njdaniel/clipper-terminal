@@ -254,6 +254,28 @@ check("MCP principal with market:read is served", native.get("/v1/market/replay/
 check("unknown series 404", web.get("/v1/replay/ticks", params={**q, "symbol": "NOPE"}).status_code == 404)
 check("default window: the last bar", web.get("/v1/replay/ticks", params={"symbol": "SYNA", "timeframe": "1m"}).json()["start"]
       == t[-1])
+import contextlib, io  # noqa: E401,E402
+from clipper_spike import cli, market  # noqa: E402
+
+
+def run_cli(*argv):
+    """The real CLI parser and command code, with its socket call answered by the service app in-process."""
+    cli.native_request = lambda method, path, body=None, headers=None, timeout=30, **kw: (
+        lambda r: (r.status_code, r.json()))(native.request(method, path, json=body, headers=headers or {}))
+    sys.argv = ["clipper", *argv]
+    o = io.StringIO()
+    with contextlib.redirect_stdout(o), contextlib.redirect_stderr(io.StringIO()):
+        code = cli.main()
+    return code, o.getvalue()
+
+
+code, o = run_cli("market", "ticks", "SYNA", "1m", "--start", str(a), "--end", str(z), "--limit", "7", "--json")
+v = json.loads(o) if code == 0 else {}
+check("CLI market ticks: one batch as rows (aggressor, bar index), next to continue", code == 0 and v["count"] == 7
+      and [r_["price"] for r_ in v["trades"]] == [x[1] for x in ticks1[:7]] and v["next"] and v["synthetic"], (code, o[:200]))
+check("MCP view: the same rows (market.tick_rows on the native route)", market.tick_rows(rn.json())["trades"] == v.get("trades"))
+src_mcp = open(os.path.join(HERE, "..", "src", "clipper_spike", "mcp_stub.py")).read()
+check("MCP tool get_replay_ticks calls the native replay route", "def get_replay_ticks" in src_mcp and '"replay/ticks"' in src_mcp)
 src = open(os.path.join(HERE, "..", "..", "00c", "dev-browser.py")).read()
 check("dev proxy allows the web route", '"/v1/replay/ticks"' in src)
 

@@ -48,6 +48,18 @@ def trade_rows(d: dict) -> dict:
             "synthetic": not d["provenance"]["real_market_data"]}
 
 
+def tick_rows(d: dict) -> dict:
+    """Draft F2: one batch of a window's trades (the replay route); `next` continues the window."""
+    T = d["ticks"]
+    side = {1: "buy", -1: "sell", 0: None}
+    rows = [{"time": dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"), "price": p,
+             "size": s, "aggressor": side[x], "bar_index": b} for t, p, s, x, b in zip(T["t"], T["p"], T["s"], T["side"], T["b"])]
+    return {"symbol": d["symbol"], "timeframe": d["timeframe"], "window": [d["start"], d["end"]], "count": d["count"],
+            "next": d["next"], "next_tick_t": d["next_tick_t"], "available": d["available"],
+            "classification": d.get("classification"), "trades": rows,
+            "synthetic": not d["tape"]["real_market_data"], **({"reason": d["reason"]} if "reason" in d else {})}
+
+
 def table(rows: list[dict]) -> str:
     """Plain aligned text table for a terminal."""
     if not rows:
