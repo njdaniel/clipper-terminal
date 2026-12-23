@@ -186,8 +186,10 @@ def ticks(symbol: str, timeframe: str, start: float, end: float, cursor: str | N
                     "reason": f"no tick file for {symbol} (spikes/00c/realdata/replay_ticks.py makes one)"}
         rows, nxt, after = got
         base["classification"] = "exchange aggressor flag (is_buyer_maker)"
+        base["size_scale"] = real_ticks(symbol)[2]["size_scale"]     # sum sizes as integers of 1/size_scale
     else:
         rows, nxt, after = _synthetic(symbol, timeframe, start, end, cursor, limit)
+        base["size_scale"] = 1
         base["classification"] = "lee_ready (quote rule, tick rule at the midpoint), from the previous bar's close"
     t = fixtures.series(symbol, timeframe)[0]
     seen = sorted({r[4] for r in rows})
@@ -207,9 +209,11 @@ def bar_from_ticks(symbol: str, timeframe: str, i: int) -> dict | None:
     px, vol, buy, sell, cur = [], 0, 0, 0, None
     while True:
         r = ticks(symbol, timeframe, t[i], nxt_t, cur, MAX_TICKS)
+        k = r["size_scale"]
         for p, s, side, b in zip(r["ticks"]["p"], r["ticks"]["s"], r["ticks"]["side"], r["ticks"]["b"]):
             if b != i:
                 continue
+            s = round(s * k)                                # integers: a float sum of millions of sizes drifts
             px.append(p); vol += s
             if side > 0:
                 buy += s
@@ -220,6 +224,6 @@ def bar_from_ticks(symbol: str, timeframe: str, i: int) -> dict | None:
             break
     if not px:
         return None
-    r8 = (lambda x: round(x, 8)) if isinstance(vol, float) else (lambda x: x)
+    r8 = (lambda x: round(x / k, 8)) if k != 1 else (lambda x: x)
     return {"o": px[0], "h": max(px), "l": min(px), "c": px[-1], "v": r8(vol), "buy": r8(buy), "sell": r8(sell),
             "trades": len(px)}
