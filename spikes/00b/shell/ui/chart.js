@@ -55,7 +55,9 @@ const chart = LWC.createChart($("chart"), {
   layout: { background: { type: "solid", color: "#0f1117" }, textColor: "#d1d4dc", attributionLogo: false,
             panes: { separatorColor: "#2a2e39", separatorHoverColor: "#2962ff55", enableResize: true } },
   grid: { vertLines: { color: "#1e222d" }, horzLines: { color: "#1e222d" } },
-  timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#2a2e39", rightOffset: 8 },
+  // minBarSpacing: the library's default (0.5 px) caps a 1,320 px chart at about 2,640 visible bars, so the
+  // 10k-visible-bar pan/zoom check (overview §10) could not show 10k bars; 0.05 px allows about 26,000.
+  timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#2a2e39", rightOffset: 8, minBarSpacing: 0.05 },
   rightPriceScale: { borderColor: "#2a2e39" },
   crosshair: { mode: LWC.CrosshairMode.Normal },
 });
@@ -289,7 +291,7 @@ function quantile(sorted, p) { return sorted[Math.min(sorted.length - 1, Math.ma
 async function panZoomBenchmark(seconds, visible) {
   const ts = chart.timeScale();
   const total = loadedBars;
-  const dts = [];
+  const dts = [], shown = [];
   const start = performance.now();
   let prev = start;
   for (;;) {
@@ -300,6 +302,8 @@ async function panZoomBenchmark(seconds, visible) {
     const width = visible * (1 + 0.2 * Math.sin(2 * Math.PI * el / 6));            // zoom ±20% around `visible`
     const centre = visible / 2 + (total - visible) * (0.5 - 0.5 * Math.cos(2 * Math.PI * el / 15)); // pan across
     ts.setVisibleLogicalRange({ from: centre - width / 2, to: centre + width / 2 });
+    const r = ts.getVisibleLogicalRange();
+    if (r) shown.push(r.to - r.from);              // what the chart actually shows, after its own clamping
   }
   const elapsed = prev - start;
   // worst 1 s window (frames whose end falls in it): "sustained" means no second drops below the floor
@@ -315,6 +319,8 @@ async function panZoomBenchmark(seconds, visible) {
   ts.fitContent();
   return { kind: "pan_zoom", seconds, elapsed_ms: elapsed, min_1s_fps: Number.isFinite(worst) ? worst : null,
            visible_bars: visible, loaded_bars: total, frames: fps.length,
+           shown_bars_median: shown.length ? quantile([...shown].sort((a, b) => a - b), 0.5) : null,
+           shown_bars_min: shown.length ? Math.min(...shown) : null,
            median_fps: quantile(fps, 0.5), p5_fps: quantile(fps, 0.05), p1_fps: quantile(fps, 0.01),
            max_frame_ms: ms[ms.length - 1], p99_frame_ms: quantile(ms, 0.99), chart_type: st.ctype,
            indicators: [...st.inds], device_pixel_ratio: window.devicePixelRatio, viewport: [innerWidth, innerHeight] };
