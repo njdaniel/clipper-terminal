@@ -145,6 +145,16 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Note (2026-12-22):** the chart library places day and month ticks in UTC, so a time-zone view means shifting
   every timestamp the page hands it (bars, indicators, drawings, crosshair sync, legend lookups) through one
   conversion; plan it as one change with tests, not a formatter tweak. The countdown needs live data.
+- **Spike progress (2026-12-23):** time zone per chart (UTC, local, IANA) in workspace state, validated by the
+  service, set from the zone menu, MCP `set_chart_timezone` and `clipper chart set --timezone`. One view-time layer
+  in `chart.js` (per-bar offsets from Intl, so DST is right): day ticks land on local midnight across the 2026 US
+  changes, a drawing placed in New York shows at the same bar in a Tokyo window, sync messages and saved data stay
+  UTC. Daily bars are not shifted. Countdown to the bar's close on the wall clock, shown only while the last bar's
+  period holds now (hidden on fixtures; the browser test sets the page's clock). Tests 24/24; 20 browser checks.
+  Left: the native-shell check on the virtual desktop and pan/zoom FPS with a zone on (not run); on sub-hour
+  timeframes the second pass of the hour repeated in November shows as the minute before 02:00; the countdown
+  against a live feed (a new bar at the close) waits for live data; zone choices beyond the menu's list are taken
+  from the state but not offered.
 - **Depends on:** none. **Lane:** D. **Plan:** E07.
 
 ### D7. Accessibility plugin and screen-reader pass (#35)
