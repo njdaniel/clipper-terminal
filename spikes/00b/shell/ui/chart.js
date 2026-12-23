@@ -55,6 +55,81 @@ let indData = null;       // last /v1/indicators response
 let tradeData = null;     // last /v1/trades response
 let loadedBars = 0;
 
+// ---------------------------------------------------------------- time zones (draft issue D6)
+// Lightweight Charts formats every time as UTC and puts day and month ticks at UTC midnight, so a chart in another
+// zone is shown by handing the library "view times": each UTC bar time plus its zone's offset at that instant (from
+// Intl, per bar, so DST is right on both sides of a change). Everything the page keeps, saves or sends stays UTC
+// (bars.t, drawings, crosshair and time sync, the trade list, MCP-visible state); only what goes into the library
+// is converted (V, viewOf) and only what comes out of it is converted back (U). Drawings and time sync work in
+// bar indices, so they need no conversion at all. View times must rise strictly: in the hour repeated when DST
+// ends, a bar whose local time is not after the previous bar's is put one second after it (so the second pass of
+// that hour shows as the last minute before it, on sub-hour timeframes; a known limit).
+const TZ = (() => {
+  const ZONES = ["UTC", "local", "America/New_York", "America/Chicago", "America/Los_Angeles", "Europe/London",
+                 "Europe/Berlin", "Asia/Tokyo", "Asia/Hong_Kong", "Asia/Kolkata", "Australia/Sydney"];
+  const localZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (e) { return "UTC"; } };
+  const resolve = (z) => (z === "local" ? localZone() : z || "UTC");
+  const isUtc = (z) => ["UTC", "Etc/UTC", "Etc/GMT", "GMT"].includes(resolve(z));
+  const fmts = new Map(), caches = new Map();
+  const formatter = (zone, extra) => {
+    const k = zone + (extra ? "|n" : "");
+    let f = fmts.get(k);
+    if (!f) { f = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric",
+              day: "numeric", hour: "numeric", minute: "numeric", second: "numeric", ...(extra || {}) }); fmts.set(k, f); }
+    return f;
+  };
+  // Seconds east of UTC at unix second t. Offsets are cached per 15 minutes: tz database transitions fall on
+  // quarter hours (UTC), so one lookup holds for its whole quarter.
+  function offsetAt(zone, t) {
+    zone = resolve(zone);
+    if (isUtc(zone)) return 0;
+    let c = caches.get(zone); if (!c) { c = new Map(); caches.set(zone, c); }
+    const k = Math.floor(t / 900);
+    let o = c.get(k);
+    if (o === undefined) {
+      const at = k * 900, p = {};
+      for (const x of formatter(zone).formatToParts(new Date(at * 1000))) p[x.type] = x.value;
+      o = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) / 1000 - at;
+      if (c.size > 500000) c.clear();
+      c.set(k, o);
+    }
+    return o;
+  }
+  function viewTimes(zone, ts) {                   // strictly rising view times for sorted UTC times
+    if (isUtc(zone)) return ts;
+    const out = new Array(ts.length);
+    let prev = -Infinity;
+    for (let i = 0; i < ts.length; i++) { let v = ts[i] + offsetAt(zone, ts[i]); if (v <= prev) v = prev + 1; out[i] = prev = v; }
+    return out;
+  }
+  // A wall-clock time (as seconds, read as UTC) back to UTC; in the repeated hour the first pass wins, in the
+  // skipped hour the time after the change.
+  function fromWall(zone, v) {
+    const before = offsetAt(zone, v - 86400), after = offsetAt(zone, v + 86400);
+    const hits = [...new Set([before, after])].map((o) => v - o).filter((u) => u + offsetAt(zone, u) === v);
+    return hits.length ? Math.min(...hits) : v - before;
+  }
+  const wall = (zone, t) => new Date((t + offsetAt(zone, t)) * 1000).toISOString().slice(0, 16).replace("T", " ");
+  function abbr(zone, t) {                         // "EST", "GMT+9", "UTC"
+    if (isUtc(zone)) return "UTC";
+    const p = formatter(resolve(zone), { timeZoneName: "short" }).formatToParts(new Date(t * 1000)).find((x) => x.type === "timeZoneName");
+    return p ? p.value : resolve(zone);
+  }
+  const city = (z) => z.split("/").pop().replace(/_/g, " ");          // short, to keep the toolbar narrow
+  const label = (zone) => (zone === "local" ? `Local (${city(localZone())})` : zone === "UTC" ? "UTC" : city(zone));
+  return Object.freeze({ ZONES, localZone, resolve, isUtc, offsetAt, viewTimes, fromWall, wall, abbr, label });
+})();
+let tzName = "UTC";       // the chart's zone, from its workspace state
+// Daily bars are dated by their day, as on other charting platforms: they are not shifted (in New York a UTC-midnight
+// bar would otherwise show as the evening before). Times on them (trades, drawings list) are still shown in the zone.
+const viewZone = () => ((TF_SECONDS[st.timeframe] || 0) >= 86400 ? "UTC" : tzName);
+let vt = [];              // bars.t as view times (the same array when the zone is UTC)
+const V = (t) => { const j = bars ? bisect(bars.t, t) : -1; return j >= 0 ? vt[j] : t + TZ.offsetAt(viewZone(), t); };   // UTC -> view
+const U = (v) => { const j = bisect(vt, v); return j >= 0 ? bars.t[j] : TZ.fromWall(viewZone(), v); };                       // view -> UTC
+const viewOf = (ts) => (bars && (ts === bars.t || (ts.length === bars.t.length && ts[0] === bars.t[0] && ts[ts.length - 1] === bars.t[bars.t.length - 1]))
+  ? vt : TZ.isUtc(viewZone()) ? ts : ts.map(V));
+const wallTime = (t) => TZ.wall(tzName, t);          // the trade list, the drawings list, read-outs
+
 // ---------------------------------------------------------------- chart
 const chart = LWC.createChart($("chart"), {
   autoSize: true,
@@ -154,14 +229,16 @@ const isOhlc = () => !["line", "area"].includes(st.ctype);
 
 function setMainData() {
   const d = bars, n = d.t.length, out = new Array(n);
-  if (isOhlc()) for (let i = 0; i < n; i++) out[i] = { time: d.t[i], open: d.o[i], high: d.h[i], low: d.l[i], close: d.c[i] };
-  else for (let i = 0; i < n; i++) out[i] = { time: d.t[i], value: d.c[i] };
+  vt = TZ.viewTimes(viewZone(), d.t);                      // D6: what the library is given (UTC stays in bars.t)
+  if (isOhlc()) for (let i = 0; i < n; i++) out[i] = { time: vt[i], open: d.o[i], high: d.h[i], low: d.l[i], close: d.c[i] };
+  else for (let i = 0; i < n; i++) out[i] = { time: vt[i], value: d.c[i] };
   main.setData(out);
   const vs = new Array(n);
-  for (let i = 0; i < n; i++) vs[i] = { time: d.t[i], value: d.v[i], color: d.c[i] >= d.o[i] ? UP + "55" : DOWN + "55" };
+  for (let i = 0; i < n; i++) vs[i] = { time: vt[i], value: d.v[i], color: d.c[i] >= d.o[i] ? UP + "55" : DOWN + "55" };
   volFull = vs;
   volume.setData(thin(vs, thinLevel, true));           // D2: the volume histogram is thinned like indicators
   applyTrades();
+  updateCountdown();                                   // D6: the last bar may be another one now
 }
 
 // ---------------------------------------------------------------- indicators (service-computed, overview §3)
@@ -227,7 +304,7 @@ function drawIndicators() {
   thinLevel = thinFor();
   let pane = 0;
   paneIds = [null];
-  const t = indData ? indData.t : [];
+  const t = indData ? viewOf(indData.t) : [];         // D6: view times
   for (const ind of indData ? indData.indicators : []) {
     const sty = st.styles[ind.id] || {};
     if (sty.hidden) continue;                          // B4: hidden in the chart, still on in the menu and state
@@ -261,7 +338,7 @@ function drawIndicators() {
   }
   // F1: the backtest's closed-trade equity in its own pane, below the indicators, while trade markers are on.
   if (st.trades && tradeData && tradeData.equity && tradeData.equity.length) {
-    const p = ++pane, eq = tradeData.equity, last = eq[eq.length - 1].value;
+    const p = ++pane, eq = tradeData.equity.map((x) => ({ ...x, time: V(x.time) })), last = eq[eq.length - 1].value;
     paneIds[p] = "equity";
     const s = chart.addSeries(LWC.LineSeries, { color: last >= 0 ? UP : DOWN, lineWidth: 1.5, lineType: 1,   // steps
       priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false,
@@ -347,8 +424,8 @@ function applyTrades() {
   if (!st.trades || !tradeData) { syncTradeList(); return; }
   const labels = tradeData.trades.length <= 40;     // text only when it stays readable
   const ms = tradeData.trades.map((x) => x.side === "buy"
-    ? { time: x.time, position: "belowBar", color: "#2962ff", shape: "arrowUp", text: labels ? "Buy" : "" }
-    : { time: x.time, position: "aboveBar", color: x.pnl >= 0 ? UP : DOWN, shape: "arrowDown",
+    ? { time: V(x.time), position: "belowBar", color: "#2962ff", shape: "arrowUp", text: labels ? "Buy" : "" }
+    : { time: V(x.time), position: "aboveBar", color: x.pnl >= 0 ? UP : DOWN, shape: "arrowDown",
         text: labels && x.pnl_pct !== undefined ? `${x.pnl >= 0 ? "+" : ""}${(+x.pnl_pct).toFixed(2)}%` : "" });
   markers = LWC.createSeriesMarkers(main, ms);
   const s = tradeData.summary;
@@ -371,7 +448,7 @@ function syncTradeList() {
   list.replaceChildren();
   const rows = st.trades && tradeData ? tradeData.trades : [];
   menu.hidden = !rows.length; $("tradecount").textContent = String(rows.length);
-  const when = (t) => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ");
+  const when = wallTime;                              // D6: in the chart's zone
   for (const x of rows.slice(-500)) {                 // the newest 500; the summary counts them all
     const li = document.createElement("li"), b = document.createElement("button");
     b.type = "button";
@@ -382,7 +459,7 @@ function syncTradeList() {
       const j = floorIndex(bars.t, x.time); if (j < 0) return;
       const r = chart.timeScale().getVisibleLogicalRange(), half = r ? (r.to - r.from) / 2 : 50;
       chart.timeScale().setVisibleLogicalRange({ from: j - half, to: j + half });
-      chart.setCrosshairPosition(bars.c[j], bars.t[j], main);
+      chart.setCrosshairPosition(bars.c[j], vt[j], main);
       const a = $("announce"); if (a) a.textContent = b.textContent;
     });
     li.append(b); list.append(li);
@@ -415,7 +492,7 @@ async function drawCompare() {
   for (const [i, sym] of st.compare.entries()) {
     const d = await api(`/v1/bars?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(st.timeframe)}&count=${st.count}`);
     const pts = [];
-    for (let j = 0; j < d.t.length; j++) if (have.has(d.t[j])) pts.push({ time: d.t[j], value: d.c[j] });
+    for (let j = 0; j < d.t.length; j++) if (have.has(d.t[j])) pts.push({ time: V(d.t[j]), value: d.c[j] });
     if (!pts.length) { missing.push(sym); continue; }
     const s = chart.addSeries(LWC.LineSeries, { color: CMP_COLORS[i % CMP_COLORS.length], lineWidth: 1.5, title: sym,
                                                 priceLineVisible: false, crosshairMarkerVisible: false });
@@ -539,13 +616,15 @@ const reload = () => load().then((r) => report({ kind: "first_chart", ...r, ...g
 // ---------------------------------------------------------------- legend
 const fmt = (x) => (x === undefined || x === null ? "–" : Math.abs(x) >= 1000 ? x.toFixed(2) : x.toPrecision(5).replace(/\.?0+$/, ""));
 const fmtVol = (v) => (v >= 1e6 ? (v / 1e6).toFixed(2) + "M" : v >= 1e3 ? (v / 1e3).toFixed(1) + "K" : String(v));
+let legendOnLast = true;
 function updateLegend(param) {
   if (!bars) return;
   let i = bars.t.length - 1;
   if (param && param.time !== undefined) {
-    const j = bisect(bars.t, param.time);
+    const j = bisect(vt, param.time);                 // the library's times are view times (D6)
     if (j >= 0) i = j;
   }
+  legendOnLast = i === bars.t.length - 1;
   const o = bars.o[i], h = bars.h[i], l = bars.l[i], c = bars.c[i], prev = i > 0 ? bars.c[i - 1] : o;
   const chg = c - prev, pct = (100 * chg) / prev, cls = chg >= 0 ? "up" : "down";
   const ind = indSeries.filter((s) => s.line !== "hist").map((s) => {   // vdelta's histogram is listed: it carries the value
@@ -558,19 +637,53 @@ function updateLegend(param) {
     return `<span class="k">${esc(label)}</span><span class="ind">${fmt(v)}</span>`;
   }).join("");
   const ha = st.ctype === "ha" ? " · HA" : "";
+  const zone = TZ.isUtc(viewZone()) ? "" : ` · ${TZ.abbr(tzName, bars.t[i])}`;       // D6
+  const left = i === bars.t.length - 1 ? countdownLeft() : null;
   $("legend").innerHTML =
-    `<span class="sym">${esc(st.symbol)} · ${esc(st.timeframe)}${ha}</span>` +
+    `<span class="sym">${esc(st.symbol)} · ${esc(st.timeframe)}${ha}${esc(zone)}</span>` +
     `<span class="k">O</span><span class="${cls}">${fmt(o)}</span><span class="k">H</span><span class="${cls}">${fmt(h)}</span>` +
     `<span class="k">L</span><span class="${cls}">${fmt(l)}</span><span class="k">C</span><span class="${cls}">${fmt(c)}</span>` +
     `<span class="${cls}"> ${chg >= 0 ? "+" : ""}${fmt(chg)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)</span>` +
-    `<span class="k">Vol</span><span>${fmtVol(bars.v[i])}</span><br>${ind}`;
+    `<span class="k">Vol</span><span>${fmtVol(bars.v[i])}</span>` +
+    (left === null ? "" : `<span class="k">Closes in</span><span class="cd">${fmtLeft(left)}</span>`) + `<br>${ind}`;
 }
+
+// Draft issue D6: countdown to the bar's close. There is no live feed, so it runs against the wall clock and the
+// timeframe: shown (in the legend on the last bar, and as a label on the price axis at the last close) only while
+// the last bar's period [t, t + timeframe) holds now, and gone once the bar's time is up. On fixtures, which end
+// 2026-12-01, it stays hidden; the browser test sets the page's clock inside the last bar to see it.
+const nowSec = () => Date.now() / 1000;
+let cdLine = null;
+function countdownLeft() {
+  if (!bars || !bars.t.length) return null;
+  const start = bars.t[bars.t.length - 1], end = start + (TF_SECONDS[st.timeframe] || 0), now = nowSec();
+  return now >= start && now < end ? Math.max(1, Math.ceil(end - now)) : null;
+}
+function fmtLeft(s) {
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = (n) => String(n).padStart(2, "0");
+  return h ? `${h}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`;
+}
+function updateCountdown() {
+  const left = countdownLeft();
+  if (cdLine && (left === null || cdLine.series !== main)) { try { cdLine.series.removePriceLine(cdLine.line); } catch (e) { /* series gone */ } cdLine = null; }
+  const el = $("legend").querySelector(".cd");
+  if (left === null) { if (el) updateLegend(null); return; }
+  // A second tag beside the last price's, in its colour: the price again and the time left as its title.
+  const n = bars.c.length, c = bars.c[n - 1], title = fmtLeft(left), col = c >= bars.o[n - 1] ? UP : DOWN;
+  const opts = { price: c, title, axisLabelColor: col, axisLabelTextColor: "#ffffff" };
+  if (!cdLine) cdLine = { series: main, line: main.createPriceLine({ ...opts, color: "rgba(0,0,0,0)", lineVisible: false,
+                                                                     axisLabelVisible: true, lineWidth: 1 }) };
+  else cdLine.line.applyOptions(opts);
+  if (el) el.textContent = title; else if (legendOnLast) updateLegend(null);
+}
+setInterval(updateCountdown, 1000);
 // Draft issue D7 (part): the chart from the keyboard. With the chart focused, arrows step a crosshair bar by bar
 // (Shift: ten), Home/End jump to the first/last bar on screen, Escape stops; the bar's values are read out through
 // a polite live region (the visual legend stays aria-live off so pointer moves are not read).
 let kbIndex = null, announceTimer = null;
 function barText(i) {
-  const d = new Date(bars.t[i] * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  const z = viewZone(), d = (TF_SECONDS[st.timeframe] || 0) >= 86400 ? TZ.wall("UTC", bars.t[i]).slice(0, 10)
+    : `${TZ.wall(z, bars.t[i])} ${TZ.abbr(z, bars.t[i])}`;                   // D6: in the chart's zone
   const prev = i > 0 ? bars.c[i - 1] : bars.o[i], pct = (100 * (bars.c[i] - prev)) / prev;
   const parts = [`${st.symbol} ${st.timeframe}, ${d}: open ${fmt(bars.o[i])}, high ${fmt(bars.h[i])}, low ${fmt(bars.l[i])}, ` +
                  `close ${fmt(bars.c[i])}, ${pct >= 0 ? "up" : "down"} ${Math.abs(pct).toFixed(2)} percent, volume ${fmtVol(bars.v[i])}`];
@@ -591,8 +704,8 @@ function kbMove(i) {
     const w = vr.to - vr.from, from = kbIndex < vr.from ? kbIndex - 2 : kbIndex - w + 3;
     ts.setVisibleLogicalRange({ from, to: from + w });
   }
-  chart.setCrosshairPosition(bars.c[kbIndex], bars.t[kbIndex], main);
-  updateLegend({ time: bars.t[kbIndex] });
+  chart.setCrosshairPosition(bars.c[kbIndex], vt[kbIndex], main);
+  updateLegend({ time: vt[kbIndex] });
   clearTimeout(announceTimer);
   announceTimer = setTimeout(() => { $("announce").textContent = barText(kbIndex); }, 150);
 }
@@ -639,7 +752,7 @@ function floorIndex(ts, t) {                       // last index with ts[i] <= t
 chart.subscribeCrosshairMove((param) => {
   if (!XH || xhApplying || !param.sourceEvent && param.time !== undefined) return;
   if (param.time !== undefined) xhLocalUntil = performance.now() + 250;
-  XH.postMessage({ from: XH_ID, symbol: st.symbol, time: param.time === undefined ? null : param.time });
+  XH.postMessage({ from: XH_ID, symbol: st.symbol, time: param.time === undefined ? null : U(param.time) });   // UTC
 });
 if (XH) XH.onmessage = ({ data: m }) => {
   if (!m || m.from === XH_ID || m.symbol !== st.symbol || !bars || performance.now() < xhLocalUntil) return;
@@ -648,7 +761,7 @@ if (XH) XH.onmessage = ({ data: m }) => {
     const j = m.time === null ? -1 : floorIndex(bars.t, m.time);
     if (j < 0 || (j === bars.t.length - 1 && m.time >= bars.t[j] + TF_SECONDS[st.timeframe])) {
       chart.clearCrosshairPosition(); xhShown = null;
-    } else { chart.setCrosshairPosition(bars.c[j], bars.t[j], main); xhShown = bars.t[j]; }
+    } else { chart.setCrosshairPosition(bars.c[j], vt[j], main); xhShown = bars.t[j]; }
   } finally { xhApplying = false; }
 };
 
@@ -703,20 +816,20 @@ function showDays(days) {
   if (!days) { chart.timeScale().fitContent(); return; }
   const from = last - days * 86400;
   if (from < first) status(`only ${((last - first) / 86400).toFixed(1)} days loaded; load more bars for ${days}D`);
-  chart.timeScale().setVisibleRange({ from: Math.max(first, from), to: last });
+  chart.timeScale().setVisibleRange({ from: V(Math.max(first, from)), to: V(last) });
   setAuto(true);
 }
 function gotoDate(iso) {
   if (!bars || !iso) return;
-  const t = Date.parse(iso + "T00:00:00Z") / 1000, first = bars.t[0], last = bars.t[bars.t.length - 1];
+  // D6: midnight of that date in the chart's zone (as a view time: the wall clock read as UTC)
+  const v = Date.parse(iso + "T00:00:00Z") / 1000, t = TZ.fromWall(viewZone(), v), first = bars.t[0], last = bars.t[bars.t.length - 1];
   if (t < first || t > last) {
-    status(`${iso} is outside the loaded range (${new Date(first * 1000).toISOString().slice(0, 10)} – ` +
-           `${new Date(last * 1000).toISOString().slice(0, 10)})`);
+    status(`${iso} is outside the loaded range (${wallTime(first).slice(0, 10)} – ${wallTime(last).slice(0, 10)})`);
     return;
   }
   const r = chart.timeScale().getVisibleRange();
   const half = r ? (r.to - r.from) / 2 : 43200;
-  chart.timeScale().setVisibleRange({ from: Math.max(first, t - half), to: Math.min(last, t + half) });
+  chart.timeScale().setVisibleRange({ from: Math.max(vt[0], v - half), to: Math.min(vt[vt.length - 1], v + half) });
 }
 
 // ---------------------------------------------------------------- screenshot
@@ -838,6 +951,7 @@ function syncControls() {
   syncStyleRows();
   for (const cb of $("inds").querySelectorAll("input[value]")) cb.checked = st.inds.has(cb.value);
   $("ctype").value = st.ctype;
+  syncZoneSelect();
 }
 // B4: one row per active indicator: first line's colour, width, hide. Changes go to the service as the chart's
 // whole style map (same revision rules as any chart change), so other windows and agents see them.
@@ -889,6 +1003,8 @@ async function applyState(w, quiet, force = false) {
   const indsChanged = !sameSet(inds, st.inds);
   const stylesChanged = JSON.stringify(w.styles || {}) !== JSON.stringify(st.styles);
   const compareChanged = JSON.stringify(w.compare || []) !== JSON.stringify(st.compare);
+  const zoneChanged = (w.timezone || "UTC") !== tzName;
+  tzName = w.timezone || "UTC";
   st.symbol = w.symbol; st.timeframe = w.timeframe; st.ctype = w.chart_type; st.inds = inds; rev = w.revision;
   st.styles = w.styles || {}; st.compare = w.compare || [];
   syncControls(); syncCompareList();
@@ -899,6 +1015,7 @@ async function applyState(w, quiet, force = false) {
     if (indsChanged) { await fetchIndicators(); drawIndicators(); }
     else if (stylesChanged) drawIndicators();
     if (compareChanged) await drawCompare();
+    if (zoneChanged) await applyZone();
     updateLegend(null);
   }
   if (!quiet) status(`${w.symbol} ${w.timeframe} · ${w.chart_type} · set by ${w.updated_by}`);
@@ -911,7 +1028,7 @@ let pushChain = Promise.resolve(), pendingPushes = 0, skippedState = false;
 // whole values (symbol, timeframe, chart type, a template) is sent again as it is; a change holding a collection
 // (styles, compare, indicators) is not retried, because sending its whole map or list again would undo a
 // concurrent change to another item: the service's state wins, as before.
-const WHOLE = new Set(["symbol", "timeframe", "chart_type"]);
+const WHOLE = new Set(["symbol", "timeframe", "chart_type", "timezone"]);
 function push(fields, rebase = null) {   // one at a time, so this window's quick changes never conflict with each other
   pendingPushes++;
   pushChain = pushChain.then(async () => {
@@ -974,6 +1091,30 @@ async function follow() {
   }
 }
 
+// D6: the chart's time zone. Changing it re-hands every series to the library in the new view times; the visible
+// bars stay the same (the library's range is in bar indices, which a zone does not change).
+function syncZoneSelect() {
+  const sel = $("tz");
+  if (![...sel.options].some((o) => o.value === tzName)) sel.add(new Option(TZ.label(tzName), tzName));
+  sel.value = tzName;
+  sel.title = `Times in ${tzName === "local" ? "this browser's zone, " + TZ.localZone() : tzName} (kept in the chart's state)`;
+}
+async function applyZone() {
+  if (!bars) return;
+  const r = chart.timeScale().getVisibleLogicalRange();
+  setMainData(); drawIndicators(); await drawCompare();
+  if (r) chart.timeScale().setVisibleLogicalRange(r);
+  DRAW.load(st.symbol).catch((e) => status("drawings: " + e));   // its list shows times in the zone
+  updateLegend(null); updateCountdown();
+}
+function setZone(z) {
+  if (z === tzName) return;
+  tzName = z; syncZoneSelect();
+  applyZone().catch((e) => status("time zone: " + e));
+  push({ timezone: z });
+  status(`times in ${TZ.label(z)}`);
+}
+
 // ---------------------------------------------------------------- UI wiring
 function setTimeframe(tf) {
   if (tf === st.timeframe) return;
@@ -1006,6 +1147,8 @@ async function main_() {
                (latest) => ({ indicators: [...new Set([...latest.indicators, id])] }));
     syncControls(); drawIndicators(); updateLegend(null);
   });
+  for (const z of TZ.ZONES) $("tz").add(new Option(TZ.label(z), z));
+  $("tz").addEventListener("change", () => setZone($("tz").value));
   for (const t of cat.timeframes) {
     const b = document.createElement("button");
     b.type = "button"; b.textContent = t; b.dataset.tf = t;
@@ -1157,6 +1300,7 @@ async function main_() {
   st.symbol = snap.state.symbol; st.timeframe = snap.state.timeframe; st.ctype = snap.state.chart_type;
   st.inds = new Set(snap.state.indicators); rev = snap.state.revision; st.styles = snap.state.styles || {};
   st.compare = snap.state.compare || [];
+  tzName = snap.state.timezone || "UTC";
   const fromUrl = {};
   for (const [k, f] of [["symbol", "symbol"], ["timeframe", "timeframe"], ["ctype", "chart_type"]])
     if (q.get(k) && q.get(k) !== snap.state[f]) { fromUrl[f] = q.get(k); st[k] = q.get(k); }

@@ -16,6 +16,7 @@ import re
 import sqlite3
 import threading
 import time
+import zoneinfo
 
 from . import fixtures, indicators
 
@@ -25,6 +26,9 @@ DEFAULT = {"symbol": "SYNA", "timeframe": "1m", "chart_type": "candles", "indica
 STYLE_COLOR = re.compile(r"#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?")
 STYLE_WIDTHS = (1, 1.5, 2, 3, 4)
 MAX_COMPARE = 3
+# Draft issue D6: the zone a chart shows its times in. "UTC", "local" (each browser's own zone) or an IANA name the
+# service's tz database knows. Display only: bars, drawings and sync messages stay in UTC.
+TIMEZONE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_+-]{0,30}(/[A-Za-z0-9_+-]{1,30}){0,2}")
 FOLLOWING_TTL = 40.0          # a window that polled within this many seconds is following the chart
 
 _followers: dict[str, float] = {}     # chart_id -> last poll (in-memory presentation hint, reset on restart)
@@ -50,6 +54,8 @@ def init_db(c: sqlite3.Connection) -> None:
         c.execute("ALTER TABLE ws_charts ADD COLUMN styles TEXT NOT NULL DEFAULT '{}'")
     if "compare" not in cols:                          # draft issue D4: symbols overlaid on the chart
         c.execute("ALTER TABLE ws_charts ADD COLUMN compare TEXT NOT NULL DEFAULT '[]'")
+    if "timezone" not in cols:                         # draft issue D6: the zone times are shown in
+        c.execute("ALTER TABLE ws_charts ADD COLUMN timezone TEXT NOT NULL DEFAULT 'UTC'")
 
 
 def check_id(chart_id: str) -> str:
@@ -61,7 +67,7 @@ def check_id(chart_id: str) -> str:
 def _row(r) -> dict:
     return {"chart_id": r[0], "symbol": r[1], "timeframe": r[2], "chart_type": r[3], "indicators": json.loads(r[4]),
             "revision": r[5], "updated": r[6], "updated_by": r[7], "styles": json.loads(r[8]) if len(r) > 8 else {},
-            "compare": json.loads(r[9]) if len(r) > 9 else []}
+            "compare": json.loads(r[9]) if len(r) > 9 else [], "timezone": r[10] if len(r) > 10 else "UTC"}
 
 
 def presentation(chart_id: str) -> str:
@@ -107,10 +113,30 @@ def validate(fields: dict) -> dict:
         if unknown:
             raise WorkspaceError(400, "unknown_symbol", symbols=unknown, known=sorted(fixtures.SYMBOLS))
         out["compare"] = list(dict.fromkeys(cmp_))
+    if "timezone" in fields:
+        out["timezone"] = validate_timezone(fields["timezone"])
     if not out:
         raise WorkspaceError(400, "nothing_to_change",
-                             fields=["symbol", "timeframe", "chart_type", "indicators", "styles", "compare"])
+                             fields=["symbol", "timeframe", "chart_type", "indicators", "styles", "compare", "timezone"])
     return out
+
+
+def validate_timezone(tz) -> str:
+    """ "UTC", "local" or an IANA zone name (e.g. America/New_York), canonical spelling for UTC/local."""
+    if not isinstance(tz, str):
+        raise WorkspaceError(400, "bad_timezone", detail="a string: UTC, local or an IANA zone name")
+    if tz.upper() in ("UTC", "Z", "ETC/UTC"):
+        return "UTC"
+    if tz.lower() == "local":
+        return "local"
+    if not TIMEZONE_NAME.fullmatch(tz) or ".." in tz:
+        raise WorkspaceError(400, "bad_timezone", detail=f"not a zone name: {tz[:40]!r}")
+    try:
+        zoneinfo.ZoneInfo(tz)
+    except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+        raise WorkspaceError(400, "unknown_timezone", detail=f"{tz} is not in the tz database",
+                             examples=["UTC", "local", "America/New_York", "Europe/London", "Asia/Tokyo"]) from None
+    return tz
 
 
 def validate_styles(raw) -> dict:
@@ -161,9 +187,9 @@ def get(c: sqlite3.Connection, chart_id: str, create: bool = True) -> dict:
         now = time.time()
         c.execute("BEGIN IMMEDIATE")
         try:
-            c.execute("INSERT OR IGNORE INTO ws_charts VALUES (?,?,?,?,?,?,?,?,?,?)",
+            c.execute("INSERT OR IGNORE INTO ws_charts VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                       (chart_id, DEFAULT["symbol"], DEFAULT["timeframe"], DEFAULT["chart_type"],
-                       json.dumps(DEFAULT["indicators"]), 1, now, "service", "{}", "[]"))
+                       json.dumps(DEFAULT["indicators"]), 1, now, "service", "{}", "[]", "UTC"))
             c.execute("COMMIT")
         except BaseException:
             c.execute("ROLLBACK")
@@ -189,10 +215,10 @@ def update(c: sqlite3.Connection, chart_id: str, expected_revision: int, fields:
             raise WorkspaceError(409, "conflict", current=_with_presentation(cur))
         new = {**cur, **changes, "revision": cur["revision"] + 1, "updated": time.time(), "updated_by": actor}
         c.execute("UPDATE ws_charts SET symbol=?, timeframe=?, chart_type=?, indicators=?, revision=?, updated=?, "
-                  "updated_by=?, styles=?, compare=? WHERE chart_id=?",
+                  "updated_by=?, styles=?, compare=?, timezone=? WHERE chart_id=?",
                   (new["symbol"], new["timeframe"], new["chart_type"], json.dumps(new["indicators"]),
                    new["revision"], new["updated"], actor, json.dumps(new["styles"]), json.dumps(new["compare"]),
-                   chart_id))
+                   new["timezone"], chart_id))
         seq = c.execute("INSERT INTO ws_changes(chart_id, revision, actor, fields, at) VALUES (?,?,?,?,?)",
                         (chart_id, new["revision"], actor, json.dumps(changes), new["updated"])).lastrowid
         c.execute("COMMIT")

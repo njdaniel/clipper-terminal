@@ -176,6 +176,7 @@ def main() -> int:
     cs.add_argument("--indicators", help="comma-separated, e.g. ema:20,rsi:14 (replaces the list; '' clears it)")
     cs.add_argument("--styles", help='indicator styles as JSON, e.g. \'{"rmi:14:5": {"width": 2}}\' (replaces them)')
     cs.add_argument("--compare", help="comma-separated symbols to overlay in percent (replaces them; '' clears)")
+    cs.add_argument("--timezone", help="time zone the chart shows: UTC, local or an IANA name, e.g. America/New_York")
     cs.add_argument("--rev", type=int, default=None, help="expected revision (default: read it first)")
     dr = sub.add_parser("drawing", help="chart drawings per symbol (workspace, D37)")
     drs = dr.add_subparsers(dest="sub", required=True)
@@ -316,7 +317,7 @@ def main() -> int:
                         return 1
                     rev = cur["revision"]
                 change = {"expected_revision": rev}
-                for k in ("symbol", "timeframe", "chart_type"):
+                for k in ("symbol", "timeframe", "chart_type", "timezone"):
                     if getattr(a, k) is not None:
                         change[k] = getattr(a, k)
                 if a.indicators is not None:

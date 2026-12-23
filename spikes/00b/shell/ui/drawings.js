@@ -368,7 +368,7 @@ const DRAW = (() => {
   // also a button here (select it and bring it into view) with its own delete button.
   const NAMES = { trend: "Trend line", ray: "Ray", xline: "Extended line", hline: "Horizontal line", rect: "Rectangle",
                   vline: "Vertical line", fib: "Fib retracement", channel: "Parallel channel", note: "Note", position: "Position" };
-  const when = (t) => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ");
+  const when = (t) => wallTime(t);                   // D6: in the chart's time zone (chart.js); points stay UTC
   function describe(d) {
     const [a, b, c] = d.points;
     if (d.kind === "hline") return `${NAMES.hline} at ${a.p.toFixed(2)}`;
