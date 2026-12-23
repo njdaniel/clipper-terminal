@@ -458,7 +458,7 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   await z.goto(`${BASE}/?chart=918`);
   await z.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
   await z.fill("#symsearch", "new york"); await z.waitForTimeout(600);
-  const opts = await z.evaluate(() => [...document.querySelectorAll("#symresults option")].map((o) => o.value));
+  const opts = await z.evaluate(() => [...document.querySelectorAll("#symresults [role=option] .s")].map((o) => o.textContent));
   check("search suggests SYNU for 'new york'", JSON.stringify(opts) === '["SYNU"]', JSON.stringify(opts));
   await z.press("#symsearch", "Enter");
   await z.waitForFunction(() => st.symbol === "SYNU" && /bars in/.test(document.getElementById("status").textContent), null,
@@ -1112,6 +1112,121 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
   const gone = await c.evaluate(() => ({ left: countdownLeft(), cd: !!document.querySelector("#legend .cd"), line: !!cdLine }));
   check("D6: countdown gone once the bar's time is up", gone.left === null && !gone.cd && !gone.line, JSON.stringify(gone));
   await c.close();
+}
+
+// D3: the symbol search box is a keyboard-first combobox: roles and states, debounced requests, arrows move the
+// active option (aria-activedescendant), Enter opens it through the chart's revisioned state, Escape closes the
+// list without resetting the chart, the result count is announced, a click opens a result, a catalog-only
+// instrument is marked and not opened, and names from the service cannot inject markup.
+{
+  await setChart("chart-951", { symbol: "SYNA", timeframe: "5m", indicators: [], styles: {}, compare: [], timezone: "UTC" });
+  const rev0 = (await api("/v1/workspace/charts/chart-951")).state.revision;
+  const s = await ctx.newPage(); s.on("pageerror", (e) => errors.push(String(e)));
+  let reqs = 0;
+  s.on("request", (r) => { if (r.url().includes("/v1/symbols/search")) reqs++; });
+  await s.goto(`${BASE}/?chart=951`);
+  await s.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  const aria = () => s.evaluate(() => { const b = document.getElementById("symsearch"), l = document.getElementById("symresults");
+    return { role: b.getAttribute("role"), controls: b.getAttribute("aria-controls"), exp: b.getAttribute("aria-expanded"),
+             ad: b.getAttribute("aria-activedescendant"), lrole: l.getAttribute("role"), hidden: l.hidden,
+             opts: [...l.querySelectorAll("[role=option]")].map((o) => ({ id: o.id, sel: o.getAttribute("aria-selected"),
+               s: o.querySelector(".s")?.textContent, m: o.querySelector(".m")?.textContent, dis: o.getAttribute("aria-disabled") })),
+             count: document.getElementById("symcount").textContent, countRole: document.getElementById("symcount").getAttribute("role"),
+             value: b.value, focus: document.activeElement.id }; });
+  let x = await aria();
+  check("D3 search: combobox controlling a listbox, collapsed at first", x.role === "combobox" && x.controls === "symresults"
+        && x.exp === "false" && x.lrole === "listbox" && x.hidden && x.countRole === "status", JSON.stringify(x));
+  await s.keyboard.press("/");
+  x = await aria();
+  check("D3 search: / focuses the box", x.focus === "symsearch", x.focus);
+  reqs = 0;
+  await s.keyboard.type("synm", { delay: 25 });
+  await s.waitForTimeout(500);
+  x = await aria();
+  check("D3 search: typing is debounced (one request for four quick keys)", reqs === 1, reqs);
+  check("D3 search: results listed, expanded, count announced", x.exp === "true" && !x.hidden && x.opts.length === 1
+        && x.opts[0].s === "SYNM" && /synthetic/.test(x.opts[0].m) && /Clipper fixtures/.test(x.opts[0].m) && x.count === "1 result",
+        JSON.stringify(x));
+  await s.fill("#symsearch", "syn"); await s.waitForTimeout(500);
+  x = await aria();
+  check("D3 search: 'syn' lists the six fixtures, none active yet", x.opts.map((o) => o.s).join() === "SYNA,SYNB,SYNC,SYND,SYNM,SYNU"
+        && x.count === "6 results" && !x.ad && x.opts.every((o) => o.sel === "false"), JSON.stringify(x));
+  await s.keyboard.press("ArrowDown"); await s.keyboard.press("ArrowDown"); await s.keyboard.press("ArrowDown");
+  x = await aria();
+  check("D3 search: Down moves the active option (aria-activedescendant, aria-selected), focus stays in the box",
+        x.ad === "symopt-2" && x.opts[2].sel === "true" && x.opts.filter((o) => o.sel === "true").length === 1 && x.focus === "symsearch",
+        JSON.stringify([x.ad, x.focus]));
+  await s.keyboard.press("ArrowUp");
+  const up = (await aria()).ad;
+  await s.keyboard.press("ArrowUp"); await s.keyboard.press("ArrowUp");
+  x = await aria();
+  check("D3 search: Up moves back and wraps to the last", up === "symopt-1" && x.ad === "symopt-5", JSON.stringify([up, x.ad]));
+  // Escape closes the list and keeps the text; the chart's own Escape (fit content) does not run
+  await s.evaluate(() => chart.timeScale().setVisibleLogicalRange({ from: 100, to: 200 }));
+  await s.waitForTimeout(100);
+  await s.keyboard.press("Escape");
+  x = await aria();
+  const rng = await s.evaluate(() => chart.timeScale().getVisibleLogicalRange());
+  check("D3 search: Escape closes the list, keeps the text, leaves the chart's view alone", x.hidden && x.exp === "false"
+        && !x.ad && x.value === "syn" && Math.round(rng.from) === 100 && Math.round(rng.to) === 200, JSON.stringify([x, rng]));
+  await s.keyboard.press("Escape");
+  const cleared = (await aria()).value;
+  await s.keyboard.press("Escape");
+  check("D3 search: Escape again clears the box, then returns to the chart", cleared === "" && (await aria()).focus === "chart",
+        JSON.stringify([cleared, (await aria()).focus]));
+  // Enter opens the active option through the chart's state
+  await s.focus("#symsearch"); await s.keyboard.type("syn"); await s.waitForTimeout(500);
+  await s.keyboard.press("ArrowDown"); await s.keyboard.press("ArrowDown");   // SYNB
+  await s.keyboard.press("Enter");
+  let ws = (await api("/v1/workspace/charts/chart-951")).state;
+  for (let i = 0; i < 20 && ws.symbol !== "SYNB"; i++) { await s.waitForTimeout(200); ws = (await api("/v1/workspace/charts/chart-951")).state; }
+  await s.waitForFunction(() => st.symbol === "SYNB" && /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 }).catch(() => {});
+  x = await aria();
+  check("D3 search: Enter opens the active option on the chart (service state, revision bumped), box cleared, focus on the chart",
+        ws.symbol === "SYNB" && ws.revision > rev0 && await s.evaluate(() => st.symbol === "SYNB" && document.getElementById("symbol").value === "SYNB")
+        && x.value === "" && x.hidden && x.focus === "chart", JSON.stringify([ws.symbol, x]));
+  // a mouse click opens a result too
+  await s.focus("#symsearch"); await s.keyboard.type("sync"); await s.waitForTimeout(500);
+  await s.click("#symopt-0");
+  ws = (await api("/v1/workspace/charts/chart-951")).state;
+  for (let i = 0; i < 20 && ws.symbol !== "SYNC"; i++) { await s.waitForTimeout(200); ws = (await api("/v1/workspace/charts/chart-951")).state; }
+  check("D3 search: clicking a result opens it", ws.symbol === "SYNC", ws.symbol);
+  await s.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 }).catch(() => {});
+  // Enter before the debounced search has run searches what the box holds, not the last list shown
+  await s.focus("#symsearch"); await s.keyboard.type("syn"); await s.waitForTimeout(500);
+  await s.screenshot({ path: `${OUT}/d3-search.png` });
+  await s.keyboard.type("d"); await s.keyboard.press("Enter");
+  ws = (await api("/v1/workspace/charts/chart-951")).state;
+  for (let i = 0; i < 20 && ws.symbol !== "SYND"; i++) { await s.waitForTimeout(200); ws = (await api("/v1/workspace/charts/chart-951")).state; }
+  check("D3 search: Enter straight after typing opens the match for the whole text", ws.symbol === "SYND", ws.symbol);
+  await s.waitForFunction(() => st.symbol === "SYND" && /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 }).catch(() => {});
+  // A catalog-only instrument and hostile names (served by a stubbed search route: the suite runs without a catalog)
+  const evil = '<img src=x onerror="window.__pwned=1">';
+  await s.route("**/v1/symbols/search**", (r) => r.fulfill({ status: 200, contentType: "application/json",
+    headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ query: "evil", kind: null, total: 2, results: [
+      { symbol: "EVIL<b>", description: evil, kind: "equity", venue: "<i>XNAS</i>", provider: "<script>window.__pwned=2</script>",
+        licence: "test", real_market_data: true, sources: ["Nautilus catalog"], chartable: false, bars: {},
+        instrument_id: "EVIL.XNAS", catalog: "catalog", match: "exact" },
+      { symbol: "SYND", description: "Synthetic random walk D", kind: "synthetic", venue: null, provider: "Clipper fixtures",
+        licence: "synthetic", real_market_data: false, sources: ["Clipper fixtures"], chartable: true, bars: {}, match: "description" }] }) }));
+  await s.focus("#symsearch"); await s.keyboard.type("evil"); await s.waitForTimeout(500);
+  const inj = await s.evaluate(() => ({ img: document.querySelectorAll("#symresults img, #symresults script, #symresults b, #symresults i").length,
+    pwned: window.__pwned, text: document.getElementById("symresults").textContent }));
+  x = await aria();
+  check("D3 search: names are text, not markup", inj.img === 0 && inj.pwned === undefined && inj.text.includes(evil)
+        && inj.text.includes("EVIL<b>"), JSON.stringify(inj));
+  check("D3 search: a catalog-only instrument is marked (in words) and its source shown", x.opts[0].dis === "true"
+        && /catalog only, no bars to chart/.test(x.opts[0].m) && /Nautilus catalog/.test(x.opts[0].m) && x.count === "2 results",
+        JSON.stringify(x.opts));
+  await s.keyboard.press("ArrowDown"); await s.keyboard.press("Enter");
+  await s.waitForTimeout(600);
+  ws = (await api("/v1/workspace/charts/chart-951")).state;
+  x = await aria();
+  check("D3 search: Enter on it does not switch the chart and says why", ws.symbol === "SYND"
+        && /EVIL\.XNAS is in the Nautilus catalog but the service has no bars for it yet/.test(x.count)
+        && /no bars/.test(await s.textContent("#status")), JSON.stringify([ws.symbol, x.count]));
+  await s.unroute("**/v1/symbols/search**");
+  await s.close();
 }
 
 for (const d of await drawings()) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });

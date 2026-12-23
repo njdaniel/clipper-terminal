@@ -146,6 +146,18 @@ views. Issues in different lanes can run at the same time; dependencies are list
 ### D3. Symbol search backed by the catalog (#31)
 - **Spike progress (2026-12-22):** search endpoint, MCP `search_symbols`, CLI `market search` over fixtures and real
   files; tests 13/13. Left: the page's search box, the Nautilus catalog's instruments as the source.
+- **Spike progress (2026-12-23, feat/31-search):** the catalog's instruments are search entries: every Nautilus
+  catalog under `CLIPPER_REAL_DATA` is read from its on-disk layout (instrument class and id from
+  `data/<class>/<id>/`, each dataset's first and last time from its file names), not by importing Nautilus (the
+  service has neither Nautilus nor pyarrow); provider and licence come from the catalog's provenance records. One the
+  service has bars for is one entry with both sources; one it has none for is listed as not chartable. The page's
+  box is a keyboard-first combobox: type to filter (150 ms debounce, older replies dropped), Up/Down, Enter opens
+  through the chart's revisioned state, Escape closes; each result shows symbol, name, kind, venue, source and
+  licence, as text only; the result count is announced. Tests: service 29/29 (two tiny catalogs written by
+  NautilusTrader 2.0.0rc9 in a temp dir), browser suite 157/157 (15 search checks).
+  Left: instrument details (base and quote currency, precision, so a currency pair can be told from FX) need a
+  Parquet reader in the service; charting a catalog-only instrument needs bars built from its catalog data (A1/A2);
+  no native-shell check (the box draws nothing on the chart).
 - **Depends on:** A1 or A2 for real symbols (works on fixtures meanwhile). **Lane:** D. **Plan:** E07.
 
 ### D4. Compare / overlay a second symbol (percent scale) (#32)

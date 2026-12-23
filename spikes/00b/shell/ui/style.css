@@ -83,3 +83,16 @@ footer .credit { margin-left: auto; }
   border: 1px solid var(--line); padding: 6px 8px; border-radius: 4px; display: flex; gap: 6px; align-items: center; }
 #notebox[hidden] { display: none; }
 #notebox input { width: 160px; }
+/* D3: symbol search (combobox + listbox). The active option has a border as well as a colour; catalog-only
+   instruments say so in words. */
+#symsearchbox { position: relative; }
+#symresults { position: absolute; z-index: 20; top: 28px; left: 0; width: 34em; max-height: 60vh; overflow-y: auto;
+  list-style: none; margin: 0; padding: 4px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
+#symresults li { display: grid; grid-template-columns: 7em 1fr; gap: 0 8px; padding: 4px 8px; cursor: pointer;
+  border-left: 3px solid transparent; }
+#symresults li[aria-selected="true"] { background: var(--line); border-left-color: #2962ff; }
+#symresults li[aria-disabled="true"] { cursor: default; }
+#symresults .s { font-weight: 600; color: var(--strong); }
+#symresults .d { color: var(--fg); }
+#symresults .m { grid-column: 2; color: var(--muted); font-size: 11px; }
+#symresults .empty { display: block; color: var(--muted); cursor: default; }

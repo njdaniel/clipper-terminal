@@ -1304,34 +1304,97 @@ async function main_() {
     if (b.dataset.del) deleteTemplate(b.dataset.del).catch((x) => status("template: " + x));
   });
   $("tplsave").addEventListener("click", () => saveTemplate().catch((e) => status("template: " + e)));
-  // Draft issue D3: symbol search box. Suggestions come from the service's search as you type; Enter (or picking a
-  // suggestion) opens the best match on this chart. "/" focuses the box.
-  let searchSeq = 0, lastResults = [];
-  const runSearch = async () => {
-    const q = $("symsearch").value.trim(), seq = ++searchSeq;
-    const r = await api(`/v1/symbols/search?q=${encodeURIComponent(q)}&limit=10`);
-    if (seq !== searchSeq) return;                     // a newer keystroke's search won
-    lastResults = r.results;
-    $("symresults").replaceChildren(...r.results.map((x) => new Option(`${x.description}${x.real_market_data ? " · real" : ""}`, x.symbol)));
+  // Draft issue D3: symbol search, a keyboard-first combobox (WAI-ARIA 1.2 combobox with a listbox popup). Typing
+  // asks the service's search, debounced (SEARCH_MS) and with an older reply dropped; Up/Down move the active option
+  // (aria-activedescendant, the focus stays in the box), Enter opens it, or the best match, on this chart through
+  // the chart's revisioned state (the symbol select's change -> push), Escape closes the list (again: clears the
+  // box, then returns to the chart). Each result shows symbol, name, kind and venue, and its data source; text goes
+  // in with textContent only. A catalog instrument the service has no bars for is listed, marked, and not opened.
+  // The result count is announced (#symcount). "/" focuses the box.
+  const SEARCH_MS = 150, SB = $("symsearch"), SL = $("symresults");
+  let searchSeq = 0, lastResults = [], shownQuery = null, active = -1, searchTimer = 0;
+  const canChart = (x) => x.chartable !== false && [...$("symbol").options].some((o) => o.value === x.symbol);
+  const setActive = (i) => {
+    active = i;
+    for (const li of SL.children) li.setAttribute("aria-selected", String(+li.dataset.index === i));
+    const li = SL.querySelector(`[data-index="${i}"]`);
+    if (li) { SB.setAttribute("aria-activedescendant", li.id); li.scrollIntoView({ block: "nearest" }); }
+    else SB.removeAttribute("aria-activedescendant");
   };
-  const openSymbol = (sym) => {
-    if (!sym || sym === st.symbol) return;
-    if (![...$("symbol").options].some((o) => o.value === sym)) return status(`${sym}: not a chartable symbol`);
-    $("symbol").value = sym; $("symbol").dispatchEvent(new Event("change"));
-    $("symsearch").value = ""; $("symsearch").blur();
+  const closeList = () => { SL.hidden = true; SB.setAttribute("aria-expanded", "false"); setActive(-1); };
+  const sourceOf = (x) => {                            // where it comes from, and its provenance (A4)
+    const src = x.sources || [], who = x.provider && !src.includes(x.provider) ? x.provider : "";
+    return [src.join(" + "), who, x.licence ? `licence ${x.licence}` : x.real_market_data ? "no provenance record" : ""]
+      .filter(Boolean).join(" · ");
   };
-  $("symsearch").addEventListener("input", () => {
-    const v = $("symsearch").value.trim().toUpperCase();
-    if (lastResults.some((x) => x.symbol === v)) return openSymbol(v);   // a suggestion was picked
-    runSearch().catch((e) => status("search: " + e));
-  });
-  $("symsearch").addEventListener("keydown", async (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      await runSearch().catch((x) => status("search: " + x));
-      if (lastResults.length) openSymbol(lastResults[0].symbol); else status(`no symbol matches "${$("symsearch").value}"`);
+  const el = (cls, text) => { const e = document.createElement("span"); e.className = cls; e.textContent = text ?? ""; return e; };
+  const render = (r, q) => {
+    lastResults = r.results; shownQuery = q;
+    const items = r.results.map((x, i) => {
+      const li = document.createElement("li");
+      li.id = `symopt-${i}`; li.dataset.index = i; li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false");
+      if (!canChart(x)) li.setAttribute("aria-disabled", "true");
+      li.append(el("s", x.symbol), el("d", x.description),
+                el("m", [x.kind, x.venue, sourceOf(x), canChart(x) ? "" : "catalog only, no bars to chart"].filter(Boolean).join(" · ")));
+      return li;
+    });
+    if (!items.length) {
+      const li = document.createElement("li");
+      li.className = "empty"; li.setAttribute("role", "option"); li.setAttribute("aria-disabled", "true");
+      li.textContent = "No symbols match"; items.push(li);
     }
-    if (e.key === "Escape") { $("symsearch").value = ""; $("symsearch").blur(); }
+    SL.replaceChildren(...items);
+    SL.hidden = false; SB.setAttribute("aria-expanded", "true"); setActive(-1);
+    const n = r.results.length;
+    $("symcount").textContent = !r.total ? "No symbols match" : `${r.total} result${r.total === 1 ? "" : "s"}`
+      + (r.total > n ? `, ${n} shown` : "");
+  };
+  const runSearch = async () => {
+    clearTimeout(searchTimer); searchTimer = 0;
+    const q = SB.value.trim(), seq = ++searchSeq;
+    const r = await api(`/v1/symbols/search?q=${encodeURIComponent(q)}&limit=20`);
+    if (seq !== searchSeq) return false;               // a newer keystroke's search won
+    render(r, q); return true;
+  };
+  const fresh = async () => {                          // results for what the box holds now
+    if (shownQuery !== SB.value.trim() || searchTimer || SL.hidden) await runSearch();
+  };
+  const openResult = (x) => {
+    if (!x) return status(`no symbol matches "${SB.value}"`);
+    if (!canChart(x)) {
+      const msg = `${x.instrument_id || x.symbol} is in the ${x.catalog ? "Nautilus catalog" : "search"} but the service has no bars for it yet`;
+      $("symcount").textContent = msg; return status(msg);
+    }
+    SB.value = ""; shownQuery = null; closeList();
+    if (x.symbol !== st.symbol) { $("symbol").value = x.symbol; $("symbol").dispatchEvent(new Event("change")); }
+    $("chart").focus();
+  };
+  SB.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => runSearch().catch((e) => status("search: " + e)), SEARCH_MS);
+  });
+  SB.addEventListener("keydown", async (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      await fresh().catch((x) => status("search: " + x));
+      const n = lastResults.length;
+      if (n) setActive(e.key === "ArrowDown" ? (active + 1) % n : (active <= 0 ? n - 1 : active - 1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const stale = shownQuery !== SB.value.trim() || searchTimer;
+      await fresh().catch((x) => status("search: " + x));
+      openResult(lastResults[stale || active < 0 ? 0 : active]);
+    } else if (e.key === "Escape") {
+      e.preventDefault(); e.stopPropagation();          // not the chart's Escape (reset the view)
+      if (!SL.hidden) closeList();
+      else if (SB.value) { SB.value = ""; shownQuery = null; }
+      else $("chart").focus();
+    } else if (e.key === "Tab") closeList();
+  });
+  SB.addEventListener("blur", () => closeList());
+  SL.addEventListener("mousedown", (e) => e.preventDefault());   // keep the focus in the box
+  SL.addEventListener("click", (e) => {
+    const li = e.target.closest("[data-index]"); if (li) openResult(lastResults[+li.dataset.index]);
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "/" && !e.target.closest("input, select, textarea")) { e.preventDefault(); $("symsearch").focus(); }
