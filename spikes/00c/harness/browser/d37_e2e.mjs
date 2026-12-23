@@ -61,11 +61,64 @@ check("zoomed out: indicator lines and volume thinned, first and last points kep
       && thinOut.n.every(([d, f]) => d < f) && await a.evaluate(() => indSeries.every((x) => {
         const d = x.series.data(); return d[0].time === x.full[0].time && d[d.length - 1].time === x.full[x.full.length - 1].time; })),
       JSON.stringify(thinOut));
+// D2 (candles): zoomed out the main series is one OHLC bar per bucket (first open, highest high, lowest low, last
+// close), every other bar whitespace, so the time scale still has every bar; the crosshair legend and the keyboard
+// readout show the real bar under the pointer, not its bucket.
+const agg = await a.evaluate(() => {
+  const d = main.data(), k = mainK, n = bars.t.length, at = new Map(d.map((x) => [x.time, x]));
+  let bad = 0;
+  for (let s = 0; s < n; s += k) {
+    const e = Math.min(n, s + k), x = at.get(bars.t[s]);
+    if (!x || x.open !== bars.o[s] || x.close !== bars.c[e - 1] || x.high !== Math.max(...bars.h.slice(s, e))
+        || x.low !== Math.min(...bars.l.slice(s, e))) bad++;
+  }
+  const ts = chart.timeScale(), idx = [1, k + 1, Math.floor(n / 2) + 1, n - 2].every((i) => ts.timeToIndex(bars.t[i], false) === i);
+  return { k, real: d.length, n, bad, idx, last: d[d.length - 1].close === bars.c[n - 1] };
+});
+check("zoomed out: candles aggregated per bucket (first open, max high, min low, last close), every bar kept on the time scale",
+      agg.k >= 2 && agg.real === Math.ceil(agg.n / agg.k) && agg.bad === 0 && agg.idx && agg.last, JSON.stringify(agg));
+{
+  await a.evaluate(() => { window.__xh = []; chart.subscribeCrosshairMove((q) => { if (q.time !== undefined)
+    window.__xh.push({ t: q.time, legend: document.getElementById("legend").textContent }); }); });
+  const box = await a.locator("#chart").boundingBox();
+  for (let i = 0; i < 16; i++) { await a.mouse.move(box.x + box.width * 0.5 + i * 0.7, box.y + 150); await a.waitForTimeout(40); }
+  const hv = await a.evaluate(() => {
+    const starts = new Set(main.data().map((x) => x.time));
+    return window.__xh.map((e) => { const i = bars.t.indexOf(e.t);
+      return { i, inside: !starts.has(e.t), ok: e.legend.includes(`O${fmt(bars.o[i])}H${fmt(bars.h[i])}L${fmt(bars.l[i])}C${fmt(bars.c[i])}`)
+        && e.legend.includes(`Vol${fmtVol(bars.v[i])}`) }; }); });
+  check("zoomed out: the crosshair legend shows the real bar under the pointer, also inside a bucket",
+        hv.length >= 4 && hv.every((e) => e.i >= 0 && e.ok) && hv.some((e) => e.inside), JSON.stringify(hv.slice(0, 8)));
+  await a.mouse.move(box.x + box.width + 50, box.y - 50);
+  const kb = await a.evaluate(async () => {
+    const starts = new Set(main.data().map((x) => x.time));
+    let j = Math.floor(bars.t.length / 2); while (starts.has(bars.t[j])) j++;   // a bar inside a bucket
+    kbMove(j); await new Promise((r) => setTimeout(r, 300));
+    const said = document.getElementById("announce").textContent;
+    kbStop();
+    return { j, said, want: `open ${fmt(bars.o[j])}, high ${fmt(bars.h[j])}, low ${fmt(bars.l[j])}, close ${fmt(bars.c[j])}`, k: thinLevel };
+  });
+  check("zoomed out: the keyboard readout reads the real bar inside a bucket", kb.k >= 2 && kb.said.includes(kb.want), JSON.stringify(kb));
+  // Hysteresis: a zoom hovering at a level boundary re-sets the data at most once.
+  const flap = await a.evaluate(async () => {
+    const ts = chart.timeScale(), w = ts.width(), n = bars.t.length, edge = 2 ** (Math.log2(mainK) - 0.5) * w;
+    let sets = 0; const orig = main.setData.bind(main); main.setData = (x) => { sets++; return orig(x); };
+    for (let i = 0; i < 30; i++) {
+      const span = Math.min(n - 1, edge * (i % 2 ? 1.04 : 0.96));
+      ts.setVisibleLogicalRange({ from: n - 1 - span, to: n - 1 }); await frame();
+    }
+    main.setData = orig; ts.fitContent(); await frame();
+    return { sets, edge };
+  });
+  check("zoomed out: a zoom hovering at a thinning level boundary does not re-set the candles each frame", flap.sets <= 1, JSON.stringify(flap));
+}
 await a.evaluate(() => chart.timeScale().setVisibleLogicalRange({ from: bars.t.length - 300, to: bars.t.length }));
 await a.waitForTimeout(300);
 const thinIn = await a.evaluate(() => ({ k: thinLevel, n: indSeries.map((x) => [x.series.data().length, x.full.length])
   .concat([[volume.data().length, volFull.length]]) }));
 check("zoomed in: full indicator and volume data", thinIn.k === 1 && thinIn.n.every(([d, f]) => d === f), JSON.stringify(thinIn));
+const mainIn = await a.evaluate(() => ({ k: mainK, real: main.data().length, n: bars.t.length }));
+check("zoomed in: every candle drawn again", mainIn.k === 1 && mainIn.real === mainIn.n, JSON.stringify(mainIn));
 await a.evaluate(() => chart.timeScale().fitContent());
 await a.waitForTimeout(300);
 const legend = await a.textContent("#legend");
@@ -569,6 +622,7 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   check("F1: summary names the max drawdown", /max drawdown [\d.]+/.test(got.summary), got.summary);
   check("F1: trade list shows every trade", !got.menuHidden && got.count === got.n && got.rows === Math.min(500, got.n), JSON.stringify(got));
   check("F1: equity ends at the net P&L", Math.abs(got.last - got.net) < 0.02, JSON.stringify(got));
+  await f.evaluate(() => { document.getElementById("indmenu").open = false; });   // its labels can cover the trade menu
   await f.click("#trademenu summary"); await f.waitForTimeout(200);
   const pick = await f.evaluate(() => { const bs = document.querySelectorAll("#tradelist button"); const b = bs[Math.floor(bs.length / 2)];
     b.click(); const x = tradeData.trades.slice(-500)[Math.floor(bs.length / 2)];

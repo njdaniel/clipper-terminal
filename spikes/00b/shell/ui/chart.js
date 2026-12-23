@@ -152,7 +152,9 @@ function setMainData() {
   const d = bars, n = d.t.length, out = new Array(n);
   if (isOhlc()) for (let i = 0; i < n; i++) out[i] = { time: d.t[i], open: d.o[i], high: d.h[i], low: d.l[i], close: d.c[i] };
   else for (let i = 0; i < n; i++) out[i] = { time: d.t[i], value: d.c[i] };
-  main.setData(out);
+  mainFull = out;
+  mainK = thinLevel;
+  main.setData(thinMain(out, thinLevel));              // D2: candles aggregated per bucket when zoomed out
   const vs = new Array(n);
   for (let i = 0; i < n; i++) vs[i] = { time: d.t[i], value: d.v[i], color: d.c[i] >= d.o[i] ? UP + "55" : DOWN + "55" };
   volFull = vs;
@@ -184,8 +186,33 @@ const indTitle = (ind) => `${(IND_NAMES[ind.kind] || ind.kind.toUpperCase())}${i
 // The picture is the same at that zoom (each bucket is about a pixel wide) with far fewer segments to rasterise;
 // zoomed in, the full data comes back. The first and last points are always kept (the last-value label), and the
 // legend reads values from the service response, never from the thinned series.
-const THIN_FROM = 2;
-let thinLevel = 1, volFull = [];
+// Candles (and the line/area main series) are aggregated too (thinMain): one OHLC bar per bucket (first open, highest
+// high, lowest low, last close) at the bucket's first bar time, and every other bar time kept as whitespace, so the
+// time scale keeps all its bars: logical indices, the range, drawings, markers, the crosshair and the legend/keyboard
+// readout (which read `bars`, the service response) stay on the real bars. Volume stays each bucket's largest bar,
+// not the sum: that is what the unthinned histogram shows at this zoom (the bars of one pixel overlap), and a sum
+// would rescale the volume pane by k at every level change. The level has hysteresis (THIN_HYST octaves either
+// way, and off only below THIN_FROM / 1.2 bars per pixel), so a zoom that hovers at a boundary does not re-set data.
+const THIN_FROM = 2, THIN_HYST = 0.75;
+let thinLevel = 1, volFull = [], mainFull = [], mainK = 1;
+function thinMain(pts, k) {
+  const n = pts.length;
+  if (k <= 1 || n < 3) return pts;
+  const out = new Array(n);
+  if (!isOhlc()) {                                     // line/area: min and max of each bucket, the rest whitespace
+    const keep = new Set(thin(pts, k, false).map((x) => x.time));
+    for (let i = 0; i < n; i++) out[i] = keep.has(pts[i].time) ? pts[i] : { time: pts[i].time };
+    return out;
+  }
+  for (let a = 0; a < n; a += k) {
+    const b = Math.min(n, a + k);
+    let h = pts[a].high, l = pts[a].low;
+    for (let i = a + 1; i < b; i++) { if (pts[i].high > h) h = pts[i].high; if (pts[i].low < l) l = pts[i].low; }
+    out[a] = { time: pts[a].time, open: pts[a].open, high: h, low: l, close: pts[b - 1].close };
+    for (let i = a + 1; i < b; i++) out[i] = { time: pts[i].time };
+  }
+  return out;
+}
 function thin(pts, k, histogram) {
   if (k <= 1 || pts.length < 3) return pts;
   const out = [pts[0]];
@@ -204,15 +231,17 @@ function thin(pts, k, histogram) {
   out.push(pts[pts.length - 1]);
   return out;
 }
-function thinFor() {
+function thinFor(cur = 1) {
   const r = chart.timeScale().getVisibleLogicalRange();
   const bpp = r ? (r.to - r.from) / Math.max(1, chart.timeScale().width()) : 0;
+  if (cur > 1 && bpp >= THIN_FROM / 1.2 && Math.abs(Math.log2(bpp) - Math.log2(cur)) <= THIN_HYST) return cur;
   return bpp < THIN_FROM ? 1 : 2 ** Math.round(Math.log2(bpp));
 }
 function applyThin(force = false) {
-  const k = thinFor();
-  if (k === thinLevel && !force) return;
+  const k = force ? thinFor() : thinFor(thinLevel);
+  if (k === thinLevel && k === mainK && !force) return;
   thinLevel = k;
+  if (main && mainFull.length && k !== mainK) { mainK = k; main.setData(thinMain(mainFull, k)); }
   for (const x of indSeries) x.series.setData(thin(x.full, k, x.histogram));
   for (const x of cmpSeries) x.series.setData(thin(x.full, k, false));
   volume.setData(thin(volFull, k, true));
