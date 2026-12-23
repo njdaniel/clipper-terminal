@@ -1,6 +1,6 @@
 {
   "identifier": "main",
-  "description": "Main window: shell bootstrap, probe report, and the chart workspace including detaching charts",
+  "description": "Main window: shell bootstrap, probe report, and the chart workspace including detaching charts and arranging windows for a saved layout (E2)",
   "windows": [
     "main"
   ],
@@ -11,6 +11,8 @@
     "allow-chart-bootstrap",
     "allow-chart-report",
     "allow-chart-state",
-    "allow-detach-chart"
+    "allow-detach-chart",
+    "allow-chart-windows",
+    "allow-arrange-windows"
   ]
 }

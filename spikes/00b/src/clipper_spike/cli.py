@@ -236,6 +236,27 @@ def main() -> int:
     ta.add_argument("name")
     ta.add_argument("chart_id", nargs="?", default="main")
     ta.add_argument("--rev", type=int, default=None, help="the chart's expected revision (default: read it first)")
+    lp = sub.add_parser("layout", help="saved layouts: open windows and their charts' whole state (workspace, E2)")
+    lps = lp.add_subparsers(dest="sub", required=True)
+    lps.add_parser("list")
+    lps.add_parser("windows", help="the window set the native shell reports as open now")
+    lsh = lps.add_parser("show")
+    lsh.add_argument("name")
+    lsv = lps.add_parser("save", help="create, or replace with --rev; the charts' state as the workspace has it now")
+    lsv.add_argument("name")
+    lsv.add_argument("--windows", default=None,
+                     help="comma-separated chart ids (e.g. main,chart-1), or JSON [{chart_id, x, y, w, h}]; "
+                          "default: what the shell has open now")
+    lsv.add_argument("--rev", type=int, default=None, help="the layout's revision, to replace it")
+    lap = lps.add_parser("apply", help="charts take their saved state; the shell opens, closes and places windows")
+    lap.add_argument("name")
+    lrn = lps.add_parser("rename")
+    lrn.add_argument("name")
+    lrn.add_argument("new_name")
+    lrn.add_argument("--rev", type=int, default=None, help="expected revision (default: read it first)")
+    ldl = lps.add_parser("delete")
+    ldl.add_argument("name")
+    ldl.add_argument("--rev", type=int, default=None, help="expected revision (default: read it first)")
     mcp = sub.add_parser("mcp").add_subparsers(dest="sub", required=True)
     g = mcp.add_parser("grant")
     g.add_argument("--client", required=True)
@@ -434,6 +455,41 @@ def main() -> int:
                     rev = cur["state"]["revision"] if "state" in cur else cur["revision"]
                 code, body = call("POST", f"/v1/workspace/charts/{a.chart_id}",
                                   {"expected_revision": rev, "indicators": t["indicators"], "styles": t["styles"]})
+        elif a.cmd == "layout":
+            from urllib.parse import quote
+            if a.sub == "list":
+                code, body = call("GET", "/v1/workspace/layouts")
+            elif a.sub == "windows":
+                code, body = call("GET", "/v1/workspace/windows")
+            elif a.sub == "show":
+                code, body = call("GET", f"/v1/workspace/layouts?name={quote(a.name)}")
+            elif a.sub == "save":
+                wins = None
+                if a.windows is not None:
+                    if a.windows.lstrip().startswith("["):
+                        try:
+                            wins = json.loads(a.windows)
+                        except ValueError as e:
+                            out({"error": "bad_windows_json", "detail": str(e)})
+                            return 2
+                    else:
+                        wins = [x.strip() for x in a.windows.split(",") if x.strip()]
+                code, body = call("POST", "/v1/workspace/layouts", {"name": a.name, "action": "save", "windows": wins,
+                                                                     "expected_revision": a.rev})
+            elif a.sub == "apply":
+                code, body = call("POST", "/v1/workspace/layouts", {"name": a.name, "action": "apply"})
+            else:                                          # rename, delete: under the layout's revision
+                rev = a.rev
+                if rev is None:
+                    code, cur = call("GET", f"/v1/workspace/layouts?name={quote(a.name)}")
+                    if code != 200:
+                        out({"http_status": code, "body": cur})
+                        return 1
+                    rev = cur["revision"]
+                req = {"name": a.name, "action": a.sub, "expected_revision": rev}
+                if a.sub == "rename":
+                    req["new_name"] = a.new_name
+                code, body = call("POST", "/v1/workspace/layouts", req)
         elif a.cmd == "market":
             if a.sub == "catalog":
                 code, body = call("GET", "/v1/market/catalog")

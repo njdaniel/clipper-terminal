@@ -37,7 +37,7 @@ from fastapi import Depends, FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import __version__, control, fixtures, indicators, launcher, workspace, lease, paths, publication, drawings, templates, datasets, symbols, replay
+from . import __version__, control, fixtures, indicators, launcher, workspace, lease, paths, publication, drawings, templates, layouts, datasets, symbols, replay
 from .auth import Credentials, open_db
 from .peer import PROTOCOL_VERSION, PeerCheckedH11
 
@@ -90,6 +90,7 @@ def db():
     workspace.init_db(c)
     drawings.init_db(c)
     templates.init_db(c)
+    layouts.init_db(c)
     return c
 
 
@@ -721,6 +722,31 @@ class TemplateSave(BaseModel):
     delete: bool = False
 
 
+class LayoutChange(BaseModel):
+    """E2: action save (windows None: the shell's reported window set), rename (new_name), delete or apply."""
+    name: str
+    action: str = "save"
+    windows: list | None = None
+    expected_revision: int | None = None               # save: None creates only; rename/delete: the current one
+    new_name: str | None = None
+
+
+class WindowsReport(BaseModel):
+    windows: list
+
+
+def _layout_action(c, req: LayoutChange, actor: str):
+    if req.action == "save":
+        return layouts.save(c, req.name, req.windows, req.expected_revision, actor)
+    if req.action == "rename":
+        return layouts.rename(c, req.name, req.new_name, req.expected_revision, actor)
+    if req.action == "delete":
+        return layouts.delete(c, req.name, req.expected_revision, actor)
+    if req.action == "apply":
+        return layouts.apply(c, req.name, actor)
+    raise workspace.WorkspaceError(400, "bad_action", known=["save", "rename", "delete", "apply"])
+
+
 class DrawingChange(BaseModel):
     expected_revision: int
     points: list | None = None
@@ -822,6 +848,28 @@ def ws_template_save(req: TemplateSave, request: Request):
             return templates.delete(c, req.name, req.expected_revision, actor)
         return templates.save(c, req.name, req.indicators, req.styles, req.expected_revision, actor)
     return _ws(run)
+
+
+# Draft issue E2: saved layouts (windows and their charts' whole state) and the shell's reported window set.
+@native.get("/v1/workspace/layouts")
+def ws_layouts(request: Request, name: str | None = None):
+    return _ws(lambda c: (_ws_scope(request, "workspace:read"),
+                          layouts.get(c, name) if name is not None else layouts.list_all(c))[1])
+
+
+@native.post("/v1/workspace/layouts")
+def ws_layout_change(req: LayoutChange, request: Request):
+    def run(c):
+        actor = _ws_scope(request, "workspace:write")
+        r = _layout_action(c, req, actor)
+        _append("workspace.log", {"event": f"layout_{req.action}", "name": req.name, "actor": actor})
+        return r
+    return _ws(run)
+
+
+@native.get("/v1/workspace/windows")
+def ws_windows(request: Request):
+    return _ws(lambda c: (_ws_scope(request, "workspace:read"), layouts.reported())[1])
 
 
 @native.get("/v1/mcp/whoami")
@@ -1065,7 +1113,8 @@ def web_ws_set(chart_id: str, req: ChartChange, request: Request):
 
 
 @web.get("/v1/workspace/changes")
-async def web_ws_changes(request: Request, after: int, chart: str, wait: float = 25.0, drawings_for: str = ""):
+async def web_ws_changes(request: Request, after: int, chart: str, wait: float = 25.0, drawings_for: str = "",
+                         layouts_too: int = 0):
     if err := _read_scope(request, 1):
         return err
     if not workspace.CHART_ID.fullmatch(chart):
@@ -1075,6 +1124,8 @@ async def web_ws_changes(request: Request, after: int, chart: str, wait: float =
         if drawings_for not in fixtures.SYMBOLS:
             return JSONResponse(status_code=400, content={"error": "unknown_symbol"})
         keys.append(drawings.log_key(drawings_for))
+    if layouts_too:                                    # E2: the shell's main window arranges windows on an apply
+        keys.append(layouts.LOG_KEY)
     deadline = time.monotonic() + max(0.0, min(wait, 25.0))
     while True:
         workspace.mark_following(chart)
@@ -1158,6 +1209,42 @@ def web_template_save(req: TemplateSave, request: Request):
                                   "actor": actor})
         return r
     return _ws(go)
+
+
+# Draft issue E2: layouts, the same rules as on the native socket; the shell's main window reports its window set.
+@web.get("/v1/workspace/layouts")
+def web_layouts(request: Request, name: str | None = None):
+    if err := _read_scope(request, 1):
+        return err
+    return _ws(lambda c: layouts.get(c, name) if name is not None else layouts.list_all(c))
+
+
+@web.post("/v1/workspace/layouts")
+def web_layout_change(req: LayoutChange, request: Request):
+    actor, err = _web_write(request)
+    if err:
+        return err
+
+    def go(c):
+        r = _layout_action(c, req, actor)
+        _append("workspace.log", {"event": f"layout_{req.action}", "name": req.name, "actor": actor})
+        return r
+    return _ws(go)
+
+
+@web.get("/v1/workspace/windows")
+def web_windows(request: Request):
+    if err := _read_scope(request, 1):
+        return err
+    return layouts.reported()
+
+
+@web.post("/v1/workspace/windows")
+def web_windows_report(req: WindowsReport, request: Request):
+    actor, err = _web_write(request)
+    if err:
+        return err
+    return _ws(lambda c: layouts.report_windows(req.windows, actor))
 
 
 TOPIC_SCOPES = {"status": "stream:status", "jobs": "stream:jobs"}
