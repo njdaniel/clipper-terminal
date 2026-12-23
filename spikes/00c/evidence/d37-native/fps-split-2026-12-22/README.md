@@ -39,3 +39,16 @@ Thinning lifts five indicators by about 50%. **With 10,000 bars shown even the p
 floor here** (median about 27, p5 about 19): the 10,000 candles and the volume histogram are now the cost.
 Software rendering on a loaded host is not the reference machine; #14 decides on the GPU machine, with the
 benchmark that now really shows 10,000 bars.
+
+## 3. Volume histogram thinned too (`vol-*`)
+
+The volume histogram on the price pane is thinned like the indicator histograms (each bucket's largest bar).
+Previous thinning build vs this one (shell `8cfe2fe9…`), alternated, medians of three rounds:
+
+| Setup | Indicators thinned (a / b) | + volume thinned (a / b) | p5 |
+|---|---|---|---|
+| No indicators | 28.6 / 29.4 | 40.0 / 38.5 | 21–22 → 29–30 |
+| All five | 18.5 / 19.2 | 22.7 / 22.2 | 15 → 17 |
+
+With 10,000 bars shown, the plain chart is now about 39 FPS median and p5 about 30 in software rendering on a
+loaded host; what remains is the 10,000 candles themselves.

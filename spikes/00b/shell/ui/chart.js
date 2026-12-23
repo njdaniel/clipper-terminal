@@ -91,7 +91,8 @@ function setMainData() {
   main.setData(out);
   const vs = new Array(n);
   for (let i = 0; i < n; i++) vs[i] = { time: d.t[i], value: d.v[i], color: d.c[i] >= d.o[i] ? UP + "55" : DOWN + "55" };
-  volume.setData(vs);
+  volFull = vs;
+  volume.setData(thin(vs, thinLevel, true));           // D2: the volume histogram is thinned like indicators
   applyTrades();
 }
 
@@ -119,7 +120,7 @@ const indTitle = (ind) => `${(IND_NAMES[ind.kind] || ind.kind.toUpperCase())}${i
 // zoomed in, the full data comes back. The first and last points are always kept (the last-value label), and the
 // legend reads values from the service response, never from the thinned series.
 const THIN_FROM = 2;
-let thinLevel = 1;
+let thinLevel = 1, volFull = [];
 function thin(pts, k, histogram) {
   if (k <= 1 || pts.length < 3) return pts;
   const out = [pts[0]];
@@ -148,6 +149,7 @@ function applyThin(force = false) {
   if (k === thinLevel && !force) return;
   thinLevel = k;
   for (const x of indSeries) x.series.setData(thin(x.full, k, x.histogram));
+  volume.setData(thin(volFull, k, true));
 }
 function drawIndicators() {
   clearIndicators();
