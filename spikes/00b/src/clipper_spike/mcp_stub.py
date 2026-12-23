@@ -236,6 +236,13 @@ def main() -> int:
         return change(chart_id, expected_revision, compare=symbols)
 
     @server.tool()
+    def set_chart_timezone(timezone: str, expected_revision: int, chart_id: str = "main") -> dict:
+        """The time zone a chart shows its times in: "UTC", "local" (the viewer's own zone) or an IANA name such as
+        "America/New_York", "Europe/London", "Asia/Tokyo". Display only: bar, drawing and trade times you read or
+        send stay unix seconds (UTC). Windows on the chart follow."""
+        return change(chart_id, expected_revision, timezone=timezone)
+
+    @server.tool()
     def search_symbols(query: str = "", kind: str | None = None, limit: int = 20) -> dict:
         """Find chartable symbols by symbol or description (case ignored): exact symbol first, then prefix, then
         contains, then description. kind: synthetic, crypto or equity. Each result says whether it is real market
