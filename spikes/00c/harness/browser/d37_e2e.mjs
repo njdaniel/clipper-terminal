@@ -1270,7 +1270,7 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
     await g.keyboard.press("Escape"); await g.keyboard.press("Escape"); await g.keyboard.press("Escape"); await g.focus("#chart");
     console.log("  axe-core " + await g.evaluate(() => axe.version) + ": " + runs.map((r) => `${r.label} [${r.all.join(" ") || "none"}]`).join("; "));
     check("D7: axe audit, no serious or critical violation (closed, light, each menu open, table focused, search open, replay bar)",
-          runs.length >= 11 && runs.every((r) => !r.bad.length), JSON.stringify(runs.filter((r) => r.bad.length)));
+          runs.length >= 11 && runs.every((r) => !r.bad.length) && runs.find((r) => r.label === "replay bar").all.length === 0, JSON.stringify(runs.filter((r) => r.bad.length)));
   } else console.log("SKIP D7: axe audit (set AXE to axe-core's axe.min.js to run it)");
   // the legend sits over the canvas, so axe cannot judge it: its colours against the chart background, both themes
   const contrast = await g.evaluate(() => {
@@ -1331,12 +1331,14 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
   const said0 = await g.evaluate(() => A11Y.stats.said);
   const w0 = await g.evaluate(() => { const r = chart.timeScale().getVisibleLogicalRange(); return r.to - r.from; });
   await g.focus("#chart");
+  const tz0 = Date.now();
   for (let i = 0; i < 8; i++) { await g.keyboard.press("Minus"); await g.waitForTimeout(30); }
+  const zSecs = (Date.now() - tz0) / 1000;      // under host load the presses can take seconds: the page may speak once a second
   await g.waitForTimeout(1300);
   const z = await g.evaluate(() => { const r = chart.timeScale().getVisibleLogicalRange(), a = Math.max(0, Math.ceil(r.from)), b = Math.min(bars.t.length - 1, Math.floor(r.to));
     return { w: r.to - r.from, said: A11Y.stats.said, text: $("announce").textContent, want: `${b - a + 1} bars on screen, from ${TZ.wall("America/New_York", bars.t[a])}` }; });
-  check("D7: minus zooms out from the keyboard; eight presses make at most two announcements, the last reads the new range",
-        z.w > w0 * 4 && z.said - said0 >= 1 && z.said - said0 <= 2 && z.text.startsWith(z.want), JSON.stringify({ w0, ...z, said0 }));
+  check("D7: minus zooms out from the keyboard; eight presses make at most two announcements (plus one a second if the presses took longer), the last reads the new range",
+        z.w > w0 * 4 && z.said - said0 >= 1 && z.said - said0 <= 2 + Math.floor(zSecs) && z.text.startsWith(z.want), JSON.stringify({ w0, ...z, said0, zSecs }));
   await g.keyboard.press("Equal"); await g.waitForTimeout(300);
   const r2 = await g.evaluate(() => chart.timeScale().getVisibleLogicalRange()), w2 = r2.to - r2.from;
   await g.keyboard.press("PageUp"); await g.waitForTimeout(300);
@@ -1347,7 +1349,9 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
   await g.evaluate(() => { const ts = chart.timeScale(), n = bars.t.length; ts.setVisibleLogicalRange({ from: n - 80, to: n - 1 }); });
   await g.waitForTimeout(1200);
   const s1 = await g.evaluate(() => A11Y.stats.said);
+  const th0 = Date.now();
   for (let i = 0; i < 30; i++) { await g.keyboard.press("ArrowLeft"); await g.waitForTimeout(25); }
+  const hSecs = (Date.now() - th0) / 1000;
   await g.waitForTimeout(1300);
   const held = await g.evaluate(() => { const i = kbIndex;
     const ema = indData.indicators.find((x) => x.id === "ema:20").lines.ema[i], rsi = indData.indicators.find((x) => x.id === "rsi:14").lines.rsi[i];
@@ -1355,7 +1359,7 @@ if (cat.real_symbols && cat.real_symbols.A4ENDED) {
     return { i, said: A11Y.stats.said, text: $("announce").textContent, when: `${TZ.wall("America/New_York", bars.t[i])} ${TZ.abbr("America/New_York", bars.t[i])}`,
              ema: `EMA 20 ${fmt(ema)}`, rsi: `RSI 14 ${fmt(rsi)}`, cmp: c ? `SYNA ${fmt(c.value)}` : null, close: `close ${fmt(bars.c[i])}` }; });
   check("D7: thirty quick arrow presses make at most three announcements; the last reads the bar reached",
-        held.said - s1 >= 1 && held.said - s1 <= 3 && held.text.includes(held.when) && held.text.includes(held.close), JSON.stringify({ s1, ...held }));
+        held.said - s1 >= 1 && held.said - s1 <= Math.max(3, 2 + Math.floor(hSecs)) && held.text.includes(held.when) && held.text.includes(held.close), JSON.stringify({ s1, ...held }));
   check("D7: the readout carries indicator and compare values at the bar (EMA, RSI, compared symbol), times in the zone",
         held.text.includes(held.ema) && held.text.includes(held.rsi) && !!held.cmp && held.text.includes(held.cmp), held.text);
   await g.keyboard.press("Escape");
