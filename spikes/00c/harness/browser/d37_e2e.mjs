@@ -186,6 +186,7 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
 }
 // E1: crosshair sync between windows on the same symbol (any timeframe), not to other symbols, no echo.
 {
+  for (const id of [905, 906, 907]) await setChart(`chart-${id}`, { sync: { link: null, crosshair: true, time: false } });
   const mk = async (id, sym, tf) => { const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));
     await q.goto(`${BASE}/?chart=${id}&symbol=${sym}&timeframe=${tf}&inds=`);
     await q.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
@@ -502,8 +503,9 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
 // E1 (rest): Sync time. A wheel zoom on one chart moves another window (other timeframe) to the same time range;
 // with Sync time off in the second window it stays put.
 {
-  await setChart("chart-921", { symbol: "SYNM", timeframe: "1h", indicators: [], styles: {}, compare: [] });
-  await setChart("chart-922", { symbol: "SYNM", timeframe: "15m", indicators: [], styles: {}, compare: [] });
+  const unl = { link: null, crosshair: true, time: false };
+  await setChart("chart-921", { symbol: "SYNM", timeframe: "1h", indicators: [], styles: {}, compare: [], sync: unl });
+  await setChart("chart-922", { symbol: "SYNM", timeframe: "15m", indicators: [], styles: {}, compare: [], sync: unl });
   const openP = async (n) => { const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));
     await q.goto(`${BASE}/?chart=${n}`);
     await q.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
@@ -528,6 +530,169 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
         JSON.stringify([before, after]));
   await sa.click("#timesync");                             // leave the preference off for later checks
   await sa.close(); await sb.close();
+}
+// E1 (rest): sync settings per chart, in the workspace state. Link group A holds a SYNA 1h and a SYNB 1h chart;
+// an unlinked SYNA 1h chart has Sync time on too. Scrolling the first moves the second (another symbol), not the
+// third; the crosshair crosses symbols inside the group and does not leave it. An agent's change (unlink, crosshair
+// off) is followed by the open window. The old per-browser Sync time preference moves onto a chart once.
+{
+  const T = (n) => `chart-${n}`;
+  await setChart(T(925), { symbol: "SYNA", timeframe: "1h", indicators: [], styles: {}, compare: [], sync: { link: "A", crosshair: true, time: true } });
+  await setChart(T(926), { symbol: "SYNB", timeframe: "1h", indicators: [], styles: {}, compare: [], sync: { link: "A", crosshair: true, time: true } });
+  await setChart(T(927), { symbol: "SYNA", timeframe: "1h", indicators: [], styles: {}, compare: [], sync: { link: null, crosshair: true, time: true } });
+  const openP = async (n) => { const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));
+    await q.goto(`${BASE}/?chart=${n}`);
+    await q.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+    return q; };
+  const ga = await openP(925), gb = await openP(926), gc = await openP(927);
+  const ui = await gb.evaluate(() => ({ link: document.getElementById("synclink").value,
+    time: document.getElementById("timesync").getAttribute("aria-pressed"), xh: document.getElementById("xhsync").getAttribute("aria-pressed") }));
+  check("E1 per chart: the window shows its chart's link and sync settings", ui.link === "A" && ui.time === "true" && ui.xh === "true", JSON.stringify(ui));
+  const range = (q) => q.evaluate(() => { const v = chart.timeScale().getVisibleLogicalRange(); return [timeAt(v.from), timeAt(v.to)]; });
+  const box = await ga.locator("#chart").boundingBox();
+  const wheel = async (dy, n) => { await ga.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+    for (let i = 0; i < n; i++) { await ga.mouse.wheel(0, dy); await ga.waitForTimeout(120); } await ga.waitForTimeout(800); };
+  const c0 = await range(gc);
+  await wheel(-240, 4);
+  const ra = await range(ga), rb = await range(gb), rc = await range(gc);
+  check("E1 link A: a chart on another symbol follows the time range", Math.abs(ra[0] - rb[0]) < 7200 && Math.abs(ra[1] - rb[1]) < 7200,
+        JSON.stringify([ra, rb]));
+  check("E1 link A: an unlinked chart with Sync time on stays put", Math.abs(rc[0] - c0[0]) < 1 && Math.abs(rc[1] - c0[1]) < 1,
+        JSON.stringify([c0, rc]));
+  await ga.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.3);
+  await ga.mouse.move(box.x + box.width * 0.52, box.y + box.height * 0.3);
+  await ga.waitForTimeout(400);
+  const hov = await ga.evaluate((px) => chart.timeScale().coordinateToTime(px), box.width * 0.52);
+  const xb = await gb.evaluate(() => xhShown), xc = await gc.evaluate(() => xhShown);
+  check("E1 link A: the crosshair reaches the SYNB chart in the group", xb !== null && xb <= hov && hov < xb + 3600, `${hov} ${xb}`);
+  check("E1 link A: the crosshair does not reach the unlinked SYNA chart", xc === null, xc);
+  await ga.mouse.move(box.x + box.width * 0.5, box.y - 30); await ga.waitForTimeout(300);
+  // an agent turns the crosshair off for the SYNB chart; the open window follows and ignores the group's pointer
+  await setChart(T(926), { sync: { crosshair: false } });
+  await gb.waitForFunction(() => document.getElementById("xhsync").getAttribute("aria-pressed") === "false", null, { timeout: 30000 })
+    .catch(() => {});
+  await ga.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.3);
+  await ga.mouse.move(box.x + box.width * 0.42, box.y + box.height * 0.3);
+  await ga.waitForTimeout(400);
+  const xb2 = await gb.evaluate(() => ({ shown: xhShown, sync: st.sync }));
+  check("E1: crosshair off (set by an agent) is followed and kept", xb2.shown === null && xb2.sync.crosshair === false
+        && xb2.sync.link === "A" && xb2.sync.time === true, JSON.stringify(xb2));
+  await ga.mouse.move(box.x + box.width * 0.5, box.y - 30); await ga.waitForTimeout(300);
+  // an agent unlinks the SYNB chart: it leaves group A and no longer follows its time range
+  await setChart(T(926), { sync: { link: "" } });
+  await gb.waitForFunction(() => document.getElementById("synclink").value === "", null, { timeout: 30000 }).catch(() => {});
+  const b0 = await range(gb);
+  await wheel(240, 3);
+  const b1 = await range(gb), a1 = await range(ga);
+  check("E1: unlinked by an agent, it no longer follows group A", Math.abs(b1[0] - b0[0]) < 1 && Math.abs(b1[1] - b0[1]) < 1
+        && Math.abs(a1[0] - ra[0]) > 1, JSON.stringify([b0, b1, a1]));
+  // the page's own controls: link the unlinked SYNA chart to A from its menu; it now follows the group and the
+  // setting is stored on its chart (one partial change, the other keys kept)
+  await gc.selectOption("#synclink", "A");
+  let w7;
+  for (let i = 0; i < 25; i++) { w7 = await api(`/v1/workspace/charts/${T(927)}`); if (w7.state.sync.link === "A") break; await gc.waitForTimeout(200); }
+  check("E1: the link menu stores the group on the chart", JSON.stringify(w7.state.sync) === '{"link":"A","crosshair":true,"time":true}',
+        JSON.stringify(w7.state.sync));
+  await wheel(-240, 2);
+  const a2 = await range(ga), c2 = await range(gc);
+  check("E1: newly linked, it follows group A", Math.abs(a2[0] - c2[0]) < 7200 && Math.abs(a2[1] - c2[1]) < 7200, JSON.stringify([a2, c2]));
+  await gc.click("#timesync");
+  for (let i = 0; i < 25; i++) { w7 = await api(`/v1/workspace/charts/${T(927)}`); if (!w7.state.sync.time) break; await gc.waitForTimeout(200); }
+  check("E1: the Sync time button stores time off on its chart only", w7.state.sync.time === false
+        && (await api(`/v1/workspace/charts/${T(925)}`)).state.sync.time === true, JSON.stringify(w7.state.sync));
+  for (const q of [ga, gb, gc]) await q.close();
+  // migration: a browser that had the old per-browser Sync time on carries it onto the next chart opened, once
+  await setChart(T(928), { symbol: "SYNM", timeframe: "1h", indicators: [], styles: {}, compare: [], sync: { link: null, crosshair: true, time: false } });
+  const m = await ctx.newPage(); m.on("pageerror", (e) => errors.push(String(e)));
+  await m.goto(`${BASE}/?chart=928`);
+  await m.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  await m.evaluate(() => localStorage.setItem("clipper.timesync", "1"));
+  await m.reload();
+  await m.waitForFunction(() => document.getElementById("timesync").getAttribute("aria-pressed") === "true", null, { timeout: 30000 }).catch(() => {});
+  let w8;
+  for (let i = 0; i < 25; i++) { w8 = await api(`/v1/workspace/charts/${T(928)}`); if (w8.state.sync.time) break; await m.waitForTimeout(200); }
+  const left = await m.evaluate(() => localStorage.getItem("clipper.timesync"));
+  check("E1: the old per-browser Sync time moves onto the chart once", w8.state.sync.time === true && left === null, JSON.stringify([w8.state.sync, left]));
+  await setChart(T(928), { sync: { time: false } });
+  await m.close();
+}
+// D4 (rest): compare with gaps. SYNU trades only in its sessions, SYNA around the clock (synthetic fixtures). On
+// SYNA, the SYNU line breaks at each gap (no segment drawn across it) and keeps only bars both have; the percent
+// baseline is the first visible bar both have, even with the left edge inside a SYNU gap. On SYNU, the SYNA line
+// keeps only SYNU's bar times.
+{
+  await setChart("chart-931", { symbol: "SYNA", timeframe: "1m", indicators: [], styles: {}, compare: ["SYNU"] });
+  const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));
+  await q.goto(`${BASE}/?chart=931`);
+  await q.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent) && cmpSeries.length === 1, null, { timeout: 30000 });
+  const u = await api(`/v1/bars?symbol=SYNU&timeframe=1m&count=5000`);
+  const g = await q.evaluate((ut) => {
+    const x = cmpSeries[0], have = new Set(ut), onT = new Set(bars.t);
+    const gi = x.full.findIndex((p) => p.gap);
+    return { gaps: x.gaps, n: x.full.length, onlyCommon: x.full.every((p) => have.has(p.time) && onT.has(p.time)),
+      missing: bars.t.filter((t) => !have.has(t)).length, gapAt: gi < 0 ? null : x.full[gi].time, after: gi < 0 ? null : x.full[gi + 1].time,
+      clear: x.series.data().filter((d) => d.color === "rgba(0,0,0,0)").length };
+  }, u.t);
+  check("D4 gaps: SYNU on SYNA keeps only bars both have, and has gaps", g.onlyCommon && g.gaps >= 1 && g.missing > 0, JSON.stringify(g));
+  check("D4 gaps: each gap ends the line (its last point draws nothing onward)", g.clear >= g.gaps, JSON.stringify(g));
+  // pixels: with the gap in the middle of the chart, no compare-coloured pixel between the gap's two ends
+  const px = await q.evaluate(async ({ a, b }) => {
+    const ia = bars.t.indexOf(a), ib = bars.t.indexOf(b);
+    chart.timeScale().setVisibleLogicalRange({ from: ia - (ib - ia) * 0.3, to: ib + (ib - ia) * 0.3 });
+    await new Promise((r) => setTimeout(r, 400));
+    const xa = chart.timeScale().logicalToCoordinate(ia), xb = chart.timeScale().logicalToCoordinate(ib);
+    const ratio = window.devicePixelRatio || 1;
+    let inGap = 0, outside = 0;
+    for (const cv of document.querySelectorAll("#chart canvas")) {
+      if (!cv.width || !cv.height) continue;
+      const r = cv.getBoundingClientRect(), pr = chart.panes()[0].getHTMLElement().getBoundingClientRect();
+      if (r.top > pr.top + 5 || r.height < 100) continue;                    // the price pane's canvases only
+      const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+      const off = (pr.left - r.left);
+      for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
+        const i = (y * cv.width + x) * 4;
+        if (Math.abs(d[i] - 0x21) < 12 && Math.abs(d[i + 1] - 0x96) < 12 && Math.abs(d[i + 2] - 0xf3) < 12) {
+          const cx = x / ratio - off;
+          if (cx > xa + 4 && cx < xb - 4) inGap++; else outside++;
+        }
+      }
+    }
+    return { inGap, outside, xa, xb };
+  }, { a: g.gapAt, b: g.after });
+  check("D4 gaps: no compare line drawn across the gap", px.inGap === 0 && px.outside > 50, JSON.stringify(px));
+  await q.screenshot({ path: `${OUT}/d4-compare-gap.png` });
+  // baseline: left edge inside the SYNU gap (fractional too): the SYNU line meets SYNA at the first common bar
+  const bl = await q.evaluate(async (b) => {
+    const ib = bars.t.indexOf(b), x = cmpSeries[0], vb = x.full[x.full.findIndex((p) => p.time === b)].value, out = [];
+    for (const off of [-40, -40.3, -40.7, 0, 25]) {
+      chart.timeScale().setVisibleLogicalRange({ from: ib + off, to: ib + off + 300 });
+      await new Promise((r) => setTimeout(r, 250));
+      const L = Math.floor(ib + off), j = Math.max(L, ib);             // first common visible bar
+      const pj = x.full.find((p) => p.time === bars.t[j]);
+      out.push({ off, anchor: !!x.anchor, dy: Math.abs(x.series.priceToCoordinate(pj.value) - main.priceToCoordinate(bars.c[j])),
+                 zero: Math.abs(main.priceToCoordinate(bars.c[L]) - x.series.priceToCoordinate(x.anchor ? x.anchor.value : pj.value)) });
+    }
+    return out;
+  }, g.after);
+  check("D4 baseline: the lines meet at the first common visible bar (left edge in a gap, whole or part bar, or on a common bar)",
+        bl.every((r) => r.dy < 0.6 && r.zero < 0.6) && bl[0].anchor && !bl[3].anchor, JSON.stringify(bl));
+  // the other way round: SYNU main, SYNA compared (5,000 SYNA minutes cover only the last SYNU sessions): only
+  // SYNU's bar times; the baseline is the first common bar with the left edge before SYNA starts and after it
+  await setChart("chart-931", { symbol: "SYNU", compare: ["SYNA"] });
+  await q.waitForFunction(() => st.symbol === "SYNU" && cmpSeries.length === 1 && cmpSeries[0].sym === "SYNA", null, { timeout: 30000 });
+  const r2 = await q.evaluate(async () => { const onT = new Set(bars.t), x = cmpSeries[0], out = [];
+    const i0 = bars.t.indexOf(x.full[0].time), n = bars.t.length;
+    for (const from of [i0 - 50.5, n - 600]) {
+      chart.timeScale().setVisibleLogicalRange({ from, to: from + 500 });
+      await new Promise((r) => setTimeout(r, 250));
+      const j = Math.max(Math.floor(from), i0), pj = x.full.find((p) => p.time === bars.t[j]);
+      out.push({ from, anchor: !!x.anchor, dy: pj ? Math.abs(x.series.priceToCoordinate(pj.value) - main.priceToCoordinate(bars.c[j])) : null });
+    }
+    return { onMain: x.series.data().every((d) => onT.has(d.time)), gaps: x.gaps, n: x.full.length, bars: n, out }; });
+  check("D4 gaps: SYNA on SYNU keeps SYNU's bar times; lines meet at the first common bar",
+        r2.onMain && r2.gaps === 0 && r2.out.every((r) => r.dy !== null && r.dy < 0.6) && r2.out[0].anchor && !r2.out[1].anchor, JSON.stringify(r2));
+  await setChart("chart-931", { compare: [] });
+  await q.close();
 }
 // Conflict rebase: a window that has not yet seen an agent's style change edits another indicator's style; the
 // window's one edit is made again on the latest state, so both survive (no lost update). A collection change with no
@@ -569,6 +734,7 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   check("F1: summary names the max drawdown", /max drawdown [\d.]+/.test(got.summary), got.summary);
   check("F1: trade list shows every trade", !got.menuHidden && got.count === got.n && got.rows === Math.min(500, got.n), JSON.stringify(got));
   check("F1: equity ends at the net P&L", Math.abs(got.last - got.net) < 0.02, JSON.stringify(got));
+  await f.evaluate(() => { document.getElementById("indmenu").open = false; });   // its panel can cover the Trades menu
   await f.click("#trademenu summary"); await f.waitForTimeout(200);
   const pick = await f.evaluate(() => { const bs = document.querySelectorAll("#tradelist button"); const b = bs[Math.floor(bs.length / 2)];
     b.click(); const x = tradeData.trades.slice(-500)[Math.floor(bs.length / 2)];

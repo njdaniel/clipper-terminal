@@ -91,7 +91,12 @@
     <option>1000</option><option selected>5000</option><option>10000</option><option>50000</option>
   </select>
   <span class="spacer"></span>
-  <button id="timesync" type="button" aria-pressed="false" title="Sync time: scrolling here moves other windows with Sync time on">Sync time</button>
+  <select id="synclink" aria-label="Sync link group" title="Link group: linked charts share the crosshair and time range on any symbol; unlinked charts share the crosshair by symbol">
+    <option value="">No link</option><option value="A">Link A</option><option value="B">Link B</option>
+    <option value="C">Link C</option><option value="D">Link D</option>
+  </select>
+  <button id="xhsync" type="button" aria-pressed="true" title="Sync crosshair: show the crosshair where a synced chart is pointed at">Sync crosshair</button>
+  <button id="timesync" type="button" aria-pressed="false" title="Sync time (this chart): scrolling here moves synced charts with Sync time on">Sync time</button>
   <button id="sessions" type="button" aria-pressed="true" title="Session breaks and extended-hours shading (Alt+B)">Sessions</button>
   <button id="theme" type="button" title="Light or dark theme (Alt+L)">Light</button>
   <button id="shot" type="button" title="Save a screenshot (Alt+S)">Screenshot</button>

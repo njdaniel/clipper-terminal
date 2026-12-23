@@ -174,6 +174,9 @@ def main() -> int:
     cs.add_argument("--indicators", help="comma-separated, e.g. ema:20,rsi:14 (replaces the list; '' clears it)")
     cs.add_argument("--styles", help='indicator styles as JSON, e.g. \'{"rmi:14:5": {"width": 2}}\' (replaces them)')
     cs.add_argument("--compare", help="comma-separated symbols to overlay in percent (replaces them; '' clears)")
+    cs.add_argument("--link", help="sync group name for crosshair and time sync ('' unlinks)")
+    cs.add_argument("--sync-crosshair", choices=["on", "off"], help="show synced charts' crosshair here")
+    cs.add_argument("--sync-time", choices=["on", "off"], help="scroll and zoom with synced charts")
     cs.add_argument("--rev", type=int, default=None, help="expected revision (default: read it first)")
     dr = sub.add_parser("drawing", help="chart drawings per symbol (workspace, D37)")
     drs = dr.add_subparsers(dest="sub", required=True)
@@ -319,6 +322,10 @@ def main() -> int:
                     change["indicators"] = [x for x in a.indicators.split(",") if x]
                 if a.compare is not None:
                     change["compare"] = [x for x in a.compare.split(",") if x]
+                sync = {k: v for k, v in (("link", a.link), ("crosshair", a.sync_crosshair),
+                                              ("time", a.sync_time)) if v is not None}
+                if sync:                                       # E1: only the settings given change
+                    change["sync"] = {k: (v == "on" if k != "link" else v) for k, v in sync.items()}
                 if a.styles is not None:
                     try:
                         change["styles"] = json.loads(a.styles)
