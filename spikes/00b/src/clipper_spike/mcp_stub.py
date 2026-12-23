@@ -229,6 +229,12 @@ def main() -> int:
         {} resets every indicator to its default look. Hidden indicators stay on the chart's list."""
         return change(chart_id, expected_revision, styles=styles)
 
+    @server.tool()
+    def set_chart_compare(symbols: list[str], expected_revision: int, chart_id: str = "main") -> dict:
+        """Overlay up to three other symbols on a chart as lines in percent from the first visible bar (see
+        market_catalog); [] removes them. Windows on the chart follow."""
+        return change(chart_id, expected_revision, compare=symbols)
+
     # ---- D37 prototype: drawings belong to a symbol and show in every window on it, on any timeframe.
     @server.tool()
     def list_drawings(symbol: str) -> dict:

@@ -23,6 +23,7 @@ CHART_ID = re.compile(r"(main|chart-[0-9]{1,6}|b[0-9]{1,6})")
 DEFAULT = {"symbol": "SYNA", "timeframe": "1m", "chart_type": "candles", "indicators": ["ema:20", "rsi:14"]}
 STYLE_COLOR = re.compile(r"#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?")
 STYLE_WIDTHS = (1, 1.5, 2, 3, 4)
+MAX_COMPARE = 3
 FOLLOWING_TTL = 40.0          # a window that polled within this many seconds is following the chart
 
 _followers: dict[str, float] = {}     # chart_id -> last poll (in-memory presentation hint, reset on restart)
@@ -43,8 +44,11 @@ def init_db(c: sqlite3.Connection) -> None:
         seq INTEGER PRIMARY KEY AUTOINCREMENT, chart_id TEXT NOT NULL, revision INTEGER NOT NULL,
         actor TEXT NOT NULL, fields TEXT NOT NULL, at REAL NOT NULL)""")
     # Indicator styles (draft issue B4), added after the first databases were made: add the column if missing.
-    if "styles" not in [r[1] for r in c.execute("PRAGMA table_info(ws_charts)")]:
+    cols = [r[1] for r in c.execute("PRAGMA table_info(ws_charts)")]
+    if "styles" not in cols:
         c.execute("ALTER TABLE ws_charts ADD COLUMN styles TEXT NOT NULL DEFAULT '{}'")
+    if "compare" not in cols:                          # draft issue D4: symbols overlaid on the chart
+        c.execute("ALTER TABLE ws_charts ADD COLUMN compare TEXT NOT NULL DEFAULT '[]'")
 
 
 def check_id(chart_id: str) -> str:
@@ -55,7 +59,8 @@ def check_id(chart_id: str) -> str:
 
 def _row(r) -> dict:
     return {"chart_id": r[0], "symbol": r[1], "timeframe": r[2], "chart_type": r[3], "indicators": json.loads(r[4]),
-            "revision": r[5], "updated": r[6], "updated_by": r[7], "styles": json.loads(r[8]) if len(r) > 8 else {}}
+            "revision": r[5], "updated": r[6], "updated_by": r[7], "styles": json.loads(r[8]) if len(r) > 8 else {},
+            "compare": json.loads(r[9]) if len(r) > 9 else []}
 
 
 def presentation(chart_id: str) -> str:
@@ -93,9 +98,17 @@ def validate(fields: dict) -> dict:
         out["indicators"] = list(dict.fromkeys(ids))          # canonical ids, order kept, no duplicates
     if "styles" in fields:
         out["styles"] = validate_styles(fields["styles"])
+    if "compare" in fields:
+        cmp_ = fields["compare"]
+        if not isinstance(cmp_, list) or len(cmp_) > MAX_COMPARE or not all(isinstance(x, str) for x in cmp_):
+            raise WorkspaceError(400, "bad_compare", detail=f"a list of at most {MAX_COMPARE} symbols")
+        unknown = [x for x in cmp_ if x not in fixtures.SYMBOLS]
+        if unknown:
+            raise WorkspaceError(400, "unknown_symbol", symbols=unknown, known=sorted(fixtures.SYMBOLS))
+        out["compare"] = list(dict.fromkeys(cmp_))
     if not out:
         raise WorkspaceError(400, "nothing_to_change",
-                             fields=["symbol", "timeframe", "chart_type", "indicators", "styles"])
+                             fields=["symbol", "timeframe", "chart_type", "indicators", "styles", "compare"])
     return out
 
 
@@ -141,9 +154,9 @@ def get(c: sqlite3.Connection, chart_id: str, create: bool = True) -> dict:
         now = time.time()
         c.execute("BEGIN IMMEDIATE")
         try:
-            c.execute("INSERT OR IGNORE INTO ws_charts VALUES (?,?,?,?,?,?,?,?,?)",
+            c.execute("INSERT OR IGNORE INTO ws_charts VALUES (?,?,?,?,?,?,?,?,?,?)",
                       (chart_id, DEFAULT["symbol"], DEFAULT["timeframe"], DEFAULT["chart_type"],
-                       json.dumps(DEFAULT["indicators"]), 1, now, "service", "{}"))
+                       json.dumps(DEFAULT["indicators"]), 1, now, "service", "{}", "[]"))
             c.execute("COMMIT")
         except BaseException:
             c.execute("ROLLBACK")
@@ -169,9 +182,10 @@ def update(c: sqlite3.Connection, chart_id: str, expected_revision: int, fields:
             raise WorkspaceError(409, "conflict", current=_with_presentation(cur))
         new = {**cur, **changes, "revision": cur["revision"] + 1, "updated": time.time(), "updated_by": actor}
         c.execute("UPDATE ws_charts SET symbol=?, timeframe=?, chart_type=?, indicators=?, revision=?, updated=?, "
-                  "updated_by=?, styles=? WHERE chart_id=?",
+                  "updated_by=?, styles=?, compare=? WHERE chart_id=?",
                   (new["symbol"], new["timeframe"], new["chart_type"], json.dumps(new["indicators"]),
-                   new["revision"], new["updated"], actor, json.dumps(new["styles"]), chart_id))
+                   new["revision"], new["updated"], actor, json.dumps(new["styles"]), json.dumps(new["compare"]),
+                   chart_id))
         seq = c.execute("INSERT INTO ws_changes(chart_id, revision, actor, fields, at) VALUES (?,?,?,?,?)",
                         (chart_id, new["revision"], actor, json.dumps(changes), new["updated"])).lastrowid
         c.execute("COMMIT")

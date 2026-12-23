@@ -199,6 +199,38 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   check("leaving the chart clears the other window", await y.evaluate(() => xhShown) === null);
   for (const q of [x, y, z]) await q.close();
 }
+// D4: compare symbols are lines in percent from the chart's state; a second window follows; removing restores the
+// chosen price scale.
+{
+  const url911 = `${BASE}/?chart=911&symbol=SYNM&timeframe=1h&inds=`;
+  const w0 = await api("/v1/workspace/charts/chart-911");
+  if (w0.state && w0.state.compare && w0.state.compare.length)
+    await api("/v1/workspace/charts/chart-911", { expected_revision: w0.state.revision, compare: [] });
+  const open911 = async () => { const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));
+    await q.goto(url911);
+    await q.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+    return q; };
+  const c1 = await open911(), c2 = await open911();
+  await c1.click("#cmpmenu summary");
+  await c1.selectOption("#cmpsym", "SYNA");
+  await c1.click("#cmpadd");
+  await c1.waitForFunction(() => cmpSeries.length === 1, null, { timeout: 15000 });
+  const v = await c1.evaluate(() => ({ mode: chart.priceScale("right").options().mode, n: cmpSeries[0].points,
+    sym: cmpSeries[0].sym, scaleDisabled: document.getElementById("scale").disabled,
+    times: cmpSeries[0].series.data().every((d) => bars.t.includes(d.time)) }));
+  check("compare adds a percent line on the main bars' times", v.mode === 2 && v.sym === "SYNA" && v.n > 0 && v.times
+        && v.scaleDisabled, JSON.stringify(v));
+  const ws1 = await api("/v1/workspace/charts/chart-911");
+  check("compare stored in the chart state", JSON.stringify(ws1.state.compare) === '["SYNA"]', JSON.stringify(ws1.state.compare));
+  await c2.waitForFunction(() => cmpSeries.length === 1 && cmpSeries[0].sym === "SYNA", null, { timeout: 30000 })
+    .then(() => check("second window follows the compare list", true), () => check("second window follows the compare list", false));
+  await c1.click('#cmplist button[data-sym="SYNA"]');
+  await c1.waitForTimeout(600);
+  const g = await c1.evaluate(() => ({ n: cmpSeries.length, mode: chart.priceScale("right").options().mode,
+    want: +document.getElementById("scale").value, disabled: document.getElementById("scale").disabled }));
+  check("removing the last symbol restores the chosen scale", g.n === 0 && g.mode === g.want && !g.disabled, JSON.stringify(g));
+  await c1.close(); await c2.close();
+}
 // C2: magnet snaps a point near a bar's open/high/low/close to that price and the bar's time; off, it does not.
 {
   const q = await ctx.newPage(); q.on("pageerror", (e) => errors.push(String(e)));

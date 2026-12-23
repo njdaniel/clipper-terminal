@@ -662,6 +662,7 @@ class ChartChange(BaseModel):
     chart_type: str | None = None
     indicators: list[str] | None = None
     styles: dict | None = None                         # B4: indicator id -> {colors, width, hidden}
+    compare: list[str] | None = None                   # D4: symbols overlaid in percent
 
     def fields(self) -> dict:
         return {k: v for k, v in self.model_dump().items() if k != "expected_revision" and v is not None}

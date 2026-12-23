@@ -44,6 +44,7 @@ const st = {
   ctype: q.get("ctype") || "candles", trades: q.get("trades") === "1",
   inds: new Set(q.has("inds") ? q.get("inds").split(",").filter(Boolean) : ["ema:20", "rsi:14"]),
   styles: {},             // B4: indicator id -> {colors, width, hidden}, from the service's chart state
+  compare: [],            // D4: symbols overlaid in percent, from the service's chart state
 };   // query params let a view be reopened or shared, e.g. ?ctype=ha&inds=bb:20:2,macd:12:26:9&trades=1
 let bars = null;          // last /v1/bars response
 let indData = null;       // last /v1/indicators response
@@ -233,6 +234,46 @@ async function fetchTrades() {
   tradeData = st.trades ? await api(`/v1/trades?${qs()}`) : null;
 }
 
+// Compare (draft issue D4): other symbols as lines on the price scale, which switches to percent while any are
+// shown, so every series starts from 0% at the first visible bar (the library normalises each one). A compare
+// series keeps only the main series' bar times, so the time scale (and the drawings, thinning and crosshair code
+// that map its indices to bars) is unchanged; a symbol with no common bars says so.
+const CMP_COLORS = ["#2196f3", "#ff9800", "#e91e63"];
+let cmpSeries = [];
+async function drawCompare() {
+  for (const c of cmpSeries) chart.removeSeries(c.series);
+  cmpSeries = [];
+  const on = st.compare.length > 0;
+  chart.priceScale("right").applyOptions({ mode: on ? 2 : +$("scale").value });
+  $("scale").disabled = on;
+  if (!on || !bars) return;
+  const have = new Set(bars.t), missing = [];
+  for (const [i, sym] of st.compare.entries()) {
+    const d = await api(`/v1/bars?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(st.timeframe)}&count=${st.count}`);
+    const pts = [];
+    for (let j = 0; j < d.t.length; j++) if (have.has(d.t[j])) pts.push({ time: d.t[j], value: d.c[j] });
+    if (!pts.length) { missing.push(sym); continue; }
+    const s = chart.addSeries(LWC.LineSeries, { color: CMP_COLORS[i % CMP_COLORS.length], lineWidth: 1.5, title: sym,
+                                                priceLineVisible: false, crosshairMarkerVisible: false });
+    s.setData(pts);
+    cmpSeries.push({ sym, series: s, points: pts.length });
+  }
+  if (missing.length) status(`no bars in common with ${st.symbol}: ${missing.join(", ")}`);
+}
+function syncCompareList() {
+  const ul = $("cmplist");
+  ul.replaceChildren();
+  for (const sym of st.compare) {
+    const li = document.createElement("li"), x = document.createElement("button");
+    x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", `Stop comparing ${sym}`); x.dataset.sym = sym;
+    li.append(`${sym} `, x); ul.append(li);
+  }
+}
+function setCompare(list) {
+  st.compare = list; syncCompareList(); push({ compare: list });
+  drawCompare().catch((e) => status("compare: " + e));
+}
+
 // D39: real development data says so, with its licence and attribution; fixtures keep the SYNTHETIC badge.
 function showProvenance(p) {
   const real = p.real_market_data === true;
@@ -251,6 +292,7 @@ async function load() {
   bars = b;
   showProvenance(b.provenance || {});
   setMainData();
+  await drawCompare();
   drawIndicators();
   DRAW.load(st.symbol).catch((e) => status("drawings: " + e));   // D37: this symbol's drawings
   chart.timeScale().fitContent();
@@ -543,15 +585,17 @@ async function applyState(w, quiet, force = false) {
   const typeChanged = w.chart_type !== st.ctype;
   const indsChanged = !sameSet(inds, st.inds);
   const stylesChanged = JSON.stringify(w.styles || {}) !== JSON.stringify(st.styles);
+  const compareChanged = JSON.stringify(w.compare || []) !== JSON.stringify(st.compare);
   st.symbol = w.symbol; st.timeframe = w.timeframe; st.ctype = w.chart_type; st.inds = inds; rev = w.revision;
-  st.styles = w.styles || {};
-  syncControls();
+  st.styles = w.styles || {}; st.compare = w.compare || [];
+  syncControls(); syncCompareList();
   if (typeChanged) makeMain();
   if (needBars) await reload();
   else {
     if (typeChanged) { setMainData(); }
     if (indsChanged) { await fetchIndicators(); drawIndicators(); }
     else if (stylesChanged) drawIndicators();
+    if (compareChanged) await drawCompare();
     updateLegend(null);
   }
   if (!quiet) status(`${w.symbol} ${w.timeframe} · ${w.chart_type} · set by ${w.updated_by}`);
@@ -629,7 +673,7 @@ function setTimeframe(tf) {
 async function main_() {
   DRAW.init();
   const cat = await api("/v1/fixtures");
-  for (const s of cat.symbols) $("symbol").add(new Option(s, s));
+  for (const s of cat.symbols) { $("symbol").add(new Option(s, s)); $("cmpsym").add(new Option(s, s)); }
   for (const [k, v] of Object.entries(cat.indicators || {}))
     $("addkind").add(new Option(`${k.toUpperCase()}${v.defaults.length ? " (" + v.defaults.join(", ") + ")" : ""}`, k));
   $("addkind").addEventListener("change", () => {
@@ -671,6 +715,16 @@ async function main_() {
     setMainData(); updateLegend(null);
   });
   $("indstyles").addEventListener("change", styleChanged);
+  $("cmpadd").addEventListener("click", () => {
+    const sym = $("cmpsym").value;
+    if (sym === st.symbol || st.compare.includes(sym)) return status(`${sym} is already on the chart`);
+    if (st.compare.length >= 3) return status("at most three symbols to compare");
+    setCompare([...st.compare, sym]);
+  });
+  $("cmplist").addEventListener("click", (e) => {
+    const sym = e.target.dataset && e.target.dataset.sym;
+    if (sym) setCompare(st.compare.filter((x) => x !== sym));
+  });
   $("inds").addEventListener("change", async (e) => {
     if (e.target.type !== "checkbox") return;          // the add-indicator select and parameter box are in here too
     try {
@@ -740,6 +794,7 @@ async function main_() {
   cursor = snap.cursor;
   st.symbol = snap.state.symbol; st.timeframe = snap.state.timeframe; st.ctype = snap.state.chart_type;
   st.inds = new Set(snap.state.indicators); rev = snap.state.revision; st.styles = snap.state.styles || {};
+  st.compare = snap.state.compare || [];
   const fromUrl = {};
   for (const [k, f] of [["symbol", "symbol"], ["timeframe", "timeframe"], ["ctype", "chart_type"]])
     if (q.get(k) && q.get(k) !== snap.state[f]) { fromUrl[f] = q.get(k); st[k] = q.get(k); }

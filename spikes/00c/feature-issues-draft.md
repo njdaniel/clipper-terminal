@@ -113,6 +113,8 @@ views. Issues in different lanes can run at the same time; dependencies are list
 - **Depends on:** A1 or A2 for real symbols (works on fixtures meanwhile). **Lane:** D. **Plan:** E07.
 
 ### D4. Compare / overlay a second symbol (percent scale)
+- **Spike done (2026-12-22):** up to three symbols in percent, in the chart's workspace state; Compare menu, MCP
+  `set_chart_compare`, CLI `--compare`; browser-checked. Left: product path, compare on real data with gaps.
 - **Depends on:** none. **Lane:** D. **Plan:** E07.
 
 ### D5. Session breaks and extended-hours shading (session-highlighting plugin)

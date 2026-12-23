@@ -69,5 +69,19 @@ check("migrated database stores styles", ws.get(old, "main")["styles"] == {"ema:
 ws.init_db(old)
 check("init_db is idempotent", ws.get(old, "main")["styles"] == {"ema:20": {"width": 3}})
 
+# Draft issue D4: compare symbols in the same state.
+c3 = sqlite3.connect(":memory:", isolation_level=None)
+ws.init_db(c3)
+g = ws.get(c3, "main")
+check("new chart compares nothing", g["compare"] == [])
+ws.update(c3, "main", g["revision"], {"compare": ["SYNB", "SYNC", "SYNB"]}, "test")
+check("compare stored, duplicates dropped", ws.get(c3, "main")["compare"] == ["SYNB", "SYNC"])
+r3 = ws.get(c3, "main")["revision"]
+check("refused: unknown compare symbol",
+      refused(lambda: ws.update(c3, "main", r3, {"compare": ["NOPE"]}, "test"), "unknown_symbol"))
+check("refused: more than three", refused(lambda: ws.update(c3, "main", r3, {"compare": ["SYNA", "SYNB", "SYNC", "SYND"]},
+                                                           "test"), "bad_compare"))
+check("migrated database reads compare as empty", ws.get(old, "main")["compare"] == [])
+
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
