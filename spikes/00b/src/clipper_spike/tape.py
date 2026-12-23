@@ -118,10 +118,24 @@ def _chunk(symbol: str, timeframe: str, k: int) -> tuple[tuple, tuple, tuple]:
     return tuple(buy), tuple(sell), tuple(unk)
 
 
+def _real_sides(symbol: str, timeframe: str, start: int, end: int) -> dict:
+    """D39: exchange-flagged aggressor volume per bar (every trade has a side; nothing unclassified)."""
+    d = fixtures.realdata.columns(symbol)
+    k = fixtures.TIMEFRAMES[timeframe] // fixtures.TIMEFRAMES["1m"]
+    out = {"buy": [], "sell": [], "unclassified": []}
+    for j in range(start, end):
+        out["buy"].append(round(sum(d["buy"][j * k:(j + 1) * k]), 8))
+        out["sell"].append(round(sum(d["sell"][j * k:(j + 1) * k]), 8))
+        out["unclassified"].append(0)
+    return out
+
+
 def bar_sides(symbol: str, timeframe: str, start: int, end: int) -> dict:
     """Buy, sell and unclassified volume per fixture bar in [start, end), from the synthetic tape. For a coherent
     symbol (fixtures.COHERENT) a coarse bar's sides are the sums of its 1m bars', so delta agrees across
     timeframes."""
+    if symbol in fixtures.REAL:
+        return _real_sides(symbol, timeframe, start, end)
     if symbol in fixtures.COHERENT and timeframe != "1m":
         k = fixtures.TIMEFRAMES[timeframe] // fixtures.TIMEFRAMES["1m"]
         first = fixtures.history(symbol, "1m") - fixtures.history(symbol, timeframe) * k
@@ -136,6 +150,10 @@ def bar_sides(symbol: str, timeframe: str, start: int, end: int) -> dict:
 
 
 def provenance(symbol: str, timeframe: str) -> dict:
+    if symbol in fixtures.REAL:
+        p = fixtures.realdata.provenance(symbol)
+        return {"classification": "exchange aggressor flag (is_buyer_maker)", "real_market_data": True,
+                "provider": p["provider"], "licence": p["licence"], "built_from": p["built_from"]}
     return {"generator": TAPE_GENERATOR, "version": TAPE_VERSION, "base_seed": fixtures.BASE_SEED,
             "classification": "lee_ready (quote rule, tick rule at the midpoint)", "real_market_data": False,
             "note": "synthetic trades and quotes made from each fixture bar; sizes sum to the bar's volume"}

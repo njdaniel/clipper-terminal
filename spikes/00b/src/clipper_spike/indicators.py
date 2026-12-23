@@ -166,7 +166,8 @@ def _trade_lines(symbol: str, timeframe: str, kind: str, start: int, end: int) -
     sides = tape.bar_sides(symbol, timeframe, s0, end)
     delta = [b - s for b, s in zip(sides["buy"], sides["sell"])]
     unk = sum(sides["unclassified"][start - s0:])
-    source = {"measured": True, "from": "trades", "classification": "lee_ready",
+    source = {"measured": True, "from": "trades",
+              "classification": "exchange_flag" if symbol in fixtures.REAL else "lee_ready",
               "unclassified_volume": unk, "tape": tape.provenance(symbol, timeframe)}
     if kind == "vdelta":
         return {"delta": [float(x) for x in delta[start - s0:]]}, source
@@ -219,7 +220,7 @@ def _session_cumsum(t: list, xs: list) -> list:
 
 
 def _r(x):
-    return None if x is None else round(x, 4)
+    return None if x is None else round(x, 8)   # 8: crypto sizes have 5+ decimals (D39)
 
 
 def indicators(symbol: str, timeframe: str, count: int, end: int | None, spec_text: str) -> dict:

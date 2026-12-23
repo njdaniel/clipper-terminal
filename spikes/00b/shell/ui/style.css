@@ -24,6 +24,7 @@ summary::after { content: " ▾"; color: #9598a1; }
 .spacer { flex: 1; }
 #fps { font-variant-numeric: tabular-nums; min-width: 5em; color: #9598a1; }
 .badge { padding: 2px 6px; border: 1px solid #f0b90b; color: #f0b90b; border-radius: 3px; font-size: 11px; }
+.badge.real { border-color: #26a69a; color: #26a69a; }
 #chart { flex: 1; min-height: 0; position: relative; }
 #legend { position: absolute; z-index: 5; top: 6px; left: 8px; pointer-events: none; font-size: 12px;
           font-variant-numeric: tabular-nums; line-height: 1.5; text-shadow: 0 0 3px #0f1117; }

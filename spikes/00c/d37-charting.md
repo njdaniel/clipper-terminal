@@ -29,30 +29,57 @@ same files (`drawings.js` is embedded like `chart.js`).
 | CLI | `cli.py`, `drawings.get` | `clipper drawing list SYM \| create SYM KIND T:P [T:P] \| move ID T:P [T:P] \| style ID \| delete ID`, each change with `--rev` or the current revision read first (native `GET /v1/workspace/drawings/{id}`). Checked against the dev service: create, move, style, stale-revision 409, delete, 404 after delete, bad points 400. |
 | Dev browser proxy | `spikes/00c/dev-browser.py` | Forwards `/v1/workspace/drawings[/<id>]` (GET and same-origin POST). |
 
+## Real development data (D39)
+
+Binance public spot trades for BTCUSDT, 2026-12-14 to 2026-12-20 (7 UTC days), through NautilusTrader:
+
+1. `spikes/00c/realdata/binance_import.py` (stock `nautilus_trader==2.0.0rc9`, run with `-I`) checks each zip
+   against Binance's published SHA-256, writes every trade as a `TradeTick` (`BTCUSDT.BINANCE`, aggressor from
+   `is_buyer_maker`) to a `ParquetDataCatalog`, reads the day back, and builds 1m bars with buy and sell volume
+   **from the read-back ticks**.
+2. **Catalog round trip:** 33,451,550 trades written and read back, equal row for row (a running SHA-256 over id,
+   price, size, side and timestamp matches the CSV's) on all 7 days.
+3. **Bars from ticks:** all 10,080 1m bars equal Binance's own 1m klines exactly: open, high, low, close, volume,
+   trade count and taker-buy volume. This is D38's "bars built from ticks match" evidence, on real data.
+4. The service serves the derived bars as symbol `BTCUSDT` when `CLIPPER_REAL_DATA` names the data directory
+   (`realdata.py`); every timeframe is aggregated from 1m (like SYNM), and volume delta and CVD use the exchange's
+   aggressor flag (`classification: "exchange_flag"`, nothing unclassified). The page shows a green
+   **REAL · DEV DATA** badge and the credit "Data: Binance Vision (data.binance.vision) (CC BY-NC-SA 4.0)".
+
+Evidence: `evidence/d39-binance/import-2026-12-22/` (summary with hashes and check results, and the import log;
+no data rows). The import took 258 s and peaked at 3.9 GiB (one day of ticks in memory at a time). Real trades
+share microsecond timestamps, and catalog files need disjoint closed intervals, so the importer only ends a file
+where the timestamp changes (the first try failed on exactly that).
+
+The raw zips, the catalog and the derived file stay outside the repo (licence: personal, non-commercial, with
+attribution). To reproduce: download `BTCUSDT-trades-<day>.zip` and `BTCUSDT-1m-<day>.zip` with their
+`.CHECKSUM` files from `data.binance.vision/data/spot/daily/`, run the importer with `--raw <zips> --out <dir>
+--days ...`, then start the dev service with `CLIPPER_REAL_DATA=<dir>`.
+
+Limits: trades only (spot public data has no top-of-book history, so no quotes and no quote-driven fills);
+crypto trades 24/7, so the session is the UTC day; 7 days of history (1d has 7 bars).
+
 ## Tests
 
 | Test | Result |
 |---|---|
 | `python3 -I spikes/00b/tests/test_d37_indicators.py`: hand-calculated RMI, VWAP, delta and CVD values; ids, panes, labels; VWAP inside the session's range; trade CVD per session and mid-session requests; workspace accepts the ids | 18/18 |
 | `python3 -I spikes/00b/tests/test_d37_tape.py`: Lee–Ready hand cases (quote rule, prevailing quote strictly before, tick rule, zero tick, unclassified), per-bar aggregation, the tape matches its bar, determinism, every bar's volume accounted for, range independence across a cache chunk | 9/9 |
-| `python3 -I spikes/00b/tests/test_d37_drawings.py`: create, revisions, conflict, style merge, delete, change log, 12 refusals | 26/26 |
-| `spikes/00c/harness/browser/d37_e2e.mjs` (headless Chromium through dev-browser, its own chart `chart-900` and symbol SYND): panes and legend, each tool creates a stored drawing, a second window sees it through the change feed, drag moves it without panning, Delete removes it in both windows, the drawings list names and selects them, custom indicator parameters (added, canonical, refused out of range, removed), stale write refused, drawings survive a timeframe change, no unexpected page errors | 23/23 |
+| `python3 -I spikes/00b/tests/test_d37_drawings.py`: create, revisions, conflict, style merge, delete, change log, read one (404 unknown, 400 malformed), 12 refusals | 30/30 |
+| `python3 -I spikes/00b/tests/test_d39_realdata.py`: real symbols beside the fixtures from a made-up derived file: catalog with licence and attribution, 1m equals the file, coarser timeframes aggregated, real provenance, exchange-flagged sides summed per bar, delta = buy − sell, partial days refused, nothing real without `CLIPPER_REAL_DATA` | 13/13 |
+| `spikes/00c/harness/browser/d37_e2e.mjs` (headless Chromium through dev-browser, its own chart `chart-900` and symbol SYND): panes and legend, each tool creates a stored drawing, a second window sees it through the change feed, drag moves it without panning, Delete removes it in both windows, the drawings list names and selects them, custom indicator parameters (added, canonical, refused out of range, removed), stale write refused, drawings survive a timeframe change, SYNTHETIC badge on fixtures; with real data: REAL badge, Binance credit, delta titled "(trades)"; no 404 on any page request, no unexpected page errors | 27/27 |
 
 Run the browser test with `PLAYWRIGHT=<playwright package dir> CHROME=<chromium binary> node
 spikes/00c/harness/browser/d37_e2e.mjs http://127.0.0.1:5174 <out dir>`; it deletes every drawing it made.
 
 ## Not yet
 
-- **Real trades and quotes**: needs a provider (D5 check). The classification and aggregation are ready for them;
-  until then `vdelta`/`cvd` run on the synthetic tape and say so.
+- **Real quotes, and real US-equity trades**: need a provider account (D38). Real crypto trades are in (D39, above);
+  the Lee–Ready classifier stays for feeds without an aggressor flag.
 - **Synthetic timeframes are not one market for SYNA–SYND**: each of their timeframes is its own random walk (SYND
   is about 0.75 on 5m and about 7.5 on 15m), so a drawing made on one timeframe lands off-price on another. **Use
   SYNM for drawings**: only its 1m series is generated and every other timeframe is aggregated from it (as bars
   will be from ticks under D38), and its volume delta is summed from the 1m tape, so drawings, VWAP and delta agree
   across timeframes. Its history is the 1m history (about 69 days; 1d has 69 bars). Tests:
   `spikes/00b/tests/test_d37_coherent.py` (17/17).
-- **Native shell run**: the files are embedded in the shell, but the drawings have only been exercised in a
-  browser (Chromium). WebKitGTK and frame-rate checks with drawings on screen come with the next shell build.
-- **Spec text**: overview §10 still says "No drawing tools or editor in alpha"; D37 amends it, to be applied
-  with the other ADR amendments in Epic 00E.
 - Magnet snap to OHLC, text labels, extended lines: not in D37's basic set.

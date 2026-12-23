@@ -22,7 +22,8 @@ const drawings = async () => (await api(`/v1/workspace/drawings?symbol=${SYM}`))
 
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME || undefined });
 const ctx = await browser.newContext({ viewport: { width: 1400, height: 860 } });
-const errors = [];
+const errors = [], notFound = [];
+ctx.on("response", (r) => { if (r.status() === 404) notFound.push(new URL(r.url()).pathname); });
 async function open() {
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(String(e)));
@@ -133,11 +134,32 @@ await a.waitForFunction(() => /bars in/.test(document.getElementById("status").t
 check("drawings survive a timeframe change", await a.evaluate(() => DRAW.count()) === 3);
 await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
 
+// D39: real development data is labelled as such and credited; fixtures keep the SYNTHETIC badge.
+check("fixture chart shows the SYNTHETIC badge", (await a.textContent("#databadge")).trim() === "SYNTHETIC");
+const cat = await api("/v1/fixtures");
+if (cat.real_symbols && cat.real_symbols.BTCUSDT) {
+  const r = await ctx.newPage();
+  r.on("pageerror", (e) => errors.push(String(e)));
+  await r.goto(`${BASE}/?chart=901&symbol=BTCUSDT&timeframe=15m&inds=vwap,vdelta,cvd`);
+  await r.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  const badge = (await r.textContent("#databadge")).trim(), credit = await r.textContent("#datacredit");
+  check("real chart: REAL badge and Binance credit", /^REAL/.test(badge) && /Binance Vision/.test(credit) && /CC BY-NC-SA/.test(credit),
+        `${badge} | ${credit}`);
+  const titles = await r.evaluate(() => indData.indicators.map(indTitle).join(" | "));
+  check("real delta is from trades, not synthetic", /\(trades\)/.test(titles) && !/synthetic trades/.test(titles), titles.slice(0, 200));
+  await r.screenshot({ path: `${OUT}/d39-btcusdt-15m.png` });
+  await r.close();
+} else console.log("SKIP real-data checks (no BTCUSDT: CLIPPER_REAL_DATA unset)");
+
 for (const d of await drawings()) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
 check("cleanup", (await drawings()).length === 0);
 // one 400 is expected: the deliberate out-of-range indicator parameter (the browser logs the refused request)
 const n400 = errors.filter((e) => /status of 400/.test(e)).length;
-const real = errors.filter((e) => !/favicon/.test(e) && !/status of 400/.test(e));
+// Chromium's "Failed to load resource" console line has no URL, so 404s are judged by the responses the pages
+// fetched instead (the browser's own favicon request is not reported as one, and the page has no favicon).
+const bad404 = notFound.filter((u) => u !== "/favicon.ico");
+check("no 404 on any page request", bad404.length === 0, bad404.join(" "));
+const real = errors.filter((e) => !/favicon/.test(e) && !/status of 400/.test(e) && !/status of 404/.test(e));
 check("exactly the one expected 400", n400 === 1, n400);
 check("no page errors", real.length === 0, real.join(" | ").slice(0, 400));
 await browser.close();

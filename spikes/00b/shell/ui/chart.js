@@ -170,6 +170,15 @@ async function fetchTrades() {
   tradeData = st.trades ? await api(`/v1/trades?${qs()}`) : null;
 }
 
+// D39: real development data says so, with its licence and attribution; fixtures keep the SYNTHETIC badge.
+function showProvenance(p) {
+  const real = p.real_market_data === true;
+  $("databadge").textContent = real ? "REAL · DEV DATA" : "SYNTHETIC";
+  $("databadge").classList.toggle("real", real);
+  $("databadge").title = real ? `${p.provider}; ${p.licence}; ${p.terms || ""}`.trim()
+                              : "Proof 0C prototype: synthetic data only (D25)";
+  $("datacredit").textContent = real ? `${p.attribution} (${p.licence}).` : "Data: seeded synthetic random walk.";
+}
 async function load() {
   const t0 = performance.now();
   status(`loading ${st.symbol} ${st.timeframe} × ${st.count}…`);
@@ -177,6 +186,7 @@ async function load() {
   const [b] = await Promise.all([api(`/v1/bars?${qs()}${tf}`), fetchIndicators(), fetchTrades()]);
   const t1 = performance.now();
   bars = b;
+  showProvenance(b.provenance || {});
   setMainData();
   drawIndicators();
   DRAW.load(st.symbol).catch((e) => status("drawings: " + e));   // D37: this symbol's drawings
