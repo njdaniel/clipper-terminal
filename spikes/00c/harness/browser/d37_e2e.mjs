@@ -569,6 +569,8 @@ await a.screenshot({ path: `${OUT}/d37-drawings-15m.png` });
   check("F1: summary names the max drawdown", /max drawdown [\d.]+/.test(got.summary), got.summary);
   check("F1: trade list shows every trade", !got.menuHidden && got.count === got.n && got.rows === Math.min(500, got.n), JSON.stringify(got));
   check("F1: equity ends at the net P&L", Math.abs(got.last - got.net) < 0.02, JSON.stringify(got));
+  // the Indicators menu is still open and can cover the Trades menu (its panel is as wide as its widest row): close it
+  await f.evaluate(() => { document.getElementById("indmenu").open = false; });
   await f.click("#trademenu summary"); await f.waitForTimeout(200);
   const pick = await f.evaluate(() => { const bs = document.querySelectorAll("#tradelist button"); const b = bs[Math.floor(bs.length / 2)];
     b.click(); const x = tradeData.trades.slice(-500)[Math.floor(bs.length / 2)];
@@ -695,6 +697,172 @@ if (cat.real_symbols && cat.real_symbols.BTCUSDT) {
   await r.screenshot({ path: `${OUT}/d39-btcusdt-15m.png` });
   await r.close();
 } else console.log("SKIP real-data checks (no BTCUSDT: CLIPPER_REAL_DATA unset)");
+
+// D6: time zones. The chart's zone is workspace state (an agent sets it here through the API, as MCP and the CLI
+// do); the library gets view times, so day ticks land on local midnight on both sides of the 2026 US DST changes
+// (local midnights from Python's zoneinfo); every series and the crosshair round-trip to the UTC bar times; the
+// hour repeated in November keeps view times rising on 1m; daily bars are not shifted; a drawing placed in New York
+// is stored in UTC and shows at the same bar in a Tokyo window; crosshair sync messages are UTC; the zone menu
+// changes the state and a second window follows; "local" is the browser's own zone.
+{
+  const NY_MID = { "03-07": 1772859600, "03-08": 1772946000, "03-09": 1773028800, "03-10": 1773115200,
+                   "10-31": 1793419200, "11-01": 1793505600, "11-02": 1793595600, "11-03": 1793682000 };
+  const TOKYO_MID = { "03-08": 1772895600, "03-09": 1772982000 };
+  const ZSYM = "SYNA";
+  const zdrawings = async () => (await api(`/v1/workspace/drawings?symbol=${ZSYM}`)).drawings;
+  for (const d of await zdrawings()) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
+  await setChart("chart-930", { symbol: ZSYM, timeframe: "1h", indicators: ["ema:20"], styles: {}, compare: [], timezone: "America/New_York" });
+  await setChart("chart-931", { symbol: ZSYM, timeframe: "1h", indicators: [], styles: {}, compare: [], timezone: "Asia/Tokyo" });
+  const openZ = async (n, count, c = ctx) => {
+    const p = await c.newPage();
+    p.on("pageerror", (e) => errors.push(String(e)));
+    p.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    await p.goto(`${BASE}/?chart=${n}&count=${count}`);
+    await p.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+    return p;
+  };
+  // Day/month/year tick marks the library places over [a, b] (UTC), as UTC times.
+  const dayTicks = (p, a, b) => p.evaluate(async ([a, b]) => {
+    const rec = [];
+    chart.applyOptions({ timeScale: { tickMarkFormatter: (t, type) => { if (type <= 2) rec.push(U(t)); return null; } } });
+    chart.timeScale().setVisibleRange({ from: V(a), to: V(b) });
+    for (let i = 0; i < 4; i++) await frame();
+    return [...new Set(rec)].sort((x, y) => x - y);
+  }, [a, b]);
+  const z = await openZ(930, 10000);
+  const z0 = await z.evaluate(() => ({ tz: tzName, sel: $("tz").value, legend: $("legend").textContent }));
+  check("D6: the chart's zone comes from its state (menu and legend)", z0.tz === "America/New_York" && z0.sel === z0.tz
+        && /· EST/.test(z0.legend), JSON.stringify(z0));
+  const rt = await z.evaluate(() => ({ rising: vt.every((v, i) => !i || v > vt[i - 1]),
+    back: bars.t.every((t, i) => U(vt[i]) === t), main: main.data().every((d, i) => d.time === vt[i]),
+    ind: indSeries.every((s) => s.full.every((d) => U(d.time) === bars.t[bisect(vt, d.time)])),
+    shift: [TZ.wall(tzName, 1772949600), TZ.wall(tzName, 1772953200), vt[bisect(bars.t, 1772949600)] - 1772949600,
+            vt[bisect(bars.t, 1772953200)] - 1772953200] }));
+  check("D6: view times rise, every series is in them, and each maps back to its UTC bar", rt.rising && rt.back && rt.main && rt.ind,
+        JSON.stringify(rt));
+  check("D6: per-bar offset from the bar's own time (01:00 EST, then 03:00 EDT on 2026-03-08)",
+        JSON.stringify(rt.shift) === JSON.stringify(["2026-03-08 01:00", "2026-03-08 03:00", -18000, -14400]), JSON.stringify(rt.shift));
+  const mar = await dayTicks(z, NY_MID["03-07"] - 6 * 3600, NY_MID["03-10"] + 6 * 3600);
+  const nyM = new Set(Object.values(NY_MID));
+  check("D6: 1h New York, March DST: day ticks on local midnight (Mar 8 05:00Z, Mar 9 04:00Z)", mar.length >= 2
+        && mar.every((t) => nyM.has(t)) && mar.includes(NY_MID["03-08"]) && mar.includes(NY_MID["03-09"]), JSON.stringify(mar));
+  const nov = await dayTicks(z, NY_MID["10-31"] - 6 * 3600, NY_MID["11-03"] + 6 * 3600);
+  check("D6: 1h New York, November DST: day ticks on local midnight (Nov 1 04:00Z, Nov 2 05:00Z)", nov.length >= 2
+        && nov.every((t) => nyM.has(t)) && nov.includes(NY_MID["11-01"]) && nov.includes(NY_MID["11-02"]), JSON.stringify(nov));
+  const fw = await z.evaluate(() => [TZ.fromWall("America/New_York", Date.parse("2026-03-08T02:30:00Z") / 1000),
+                                     TZ.fromWall("America/New_York", Date.parse("2026-11-01T01:30:00Z") / 1000)]);
+  check("D6: wall time back to UTC (skipped 02:30 -> 03:30 EDT; repeated 01:30 -> the first)",
+        fw[0] === Date.parse("2026-03-08T07:30:00Z") / 1000 && fw[1] === Date.parse("2026-11-01T05:30:00Z") / 1000, JSON.stringify(fw));
+  // go-to date is midnight in the chart's zone
+  await z.fill("#goto", "2026-03-09"); await z.waitForTimeout(300);
+  const gm = await z.evaluate(() => { const r = chart.timeScale().getVisibleRange(); return U((r.from + r.to) / 2); });
+  check("D6: go to date centres local midnight", Math.abs(gm - NY_MID["03-09"]) <= 3600, gm);
+
+  // Tokyo window, same symbol: crosshair sync is UTC; a drawing placed in New York shows at the same bar there.
+  const k = await openZ(931, 10000);
+  const tk = await dayTicks(k, TOKYO_MID["03-08"] - 6 * 3600, TOKYO_MID["03-09"] + 6 * 3600);
+  check("D6: Tokyo window: day ticks on Tokyo midnight (15:00Z)", tk.includes(TOKYO_MID["03-08"]) && tk.includes(TOKYO_MID["03-09"])
+        && tk.every((t) => (t + 9 * 3600) % 86400 === 0), JSON.stringify(tk));
+  for (const p of [z, k]) await p.evaluate(() => { chart.timeScale().setVisibleLogicalRange({ from: bars.t.length - 200, to: bars.t.length }); });
+  await z.waitForTimeout(300);
+  const zb = await z.locator("#chart").boundingBox();
+  const px = { x: zb.x + zb.width * 0.5, y: zb.y + zb.height * 0.3 };
+  await z.mouse.move(px.x - 20, px.y); await z.mouse.move(px.x, px.y); await z.waitForTimeout(400);
+  const sent = await z.evaluate((x) => U(chart.timeScale().coordinateToTime(x)), px.x - zb.x);
+  const shown = await k.evaluate(() => xhShown);
+  check("D6: crosshair sync carries UTC: the Tokyo window shows the New York window's bar", sent && shown === sent, `${sent} vs ${shown}`);
+  await z.mouse.move(zb.x + 5, zb.y + zb.height + 40);
+  await z.click('#drawtools button[data-tool="vline"]');
+  await z.mouse.click(px.x, px.y); await z.waitForTimeout(600);
+  const zd = await zdrawings();
+  check("D6: a drawing placed in New York is stored in UTC at the pointer's instant", zd.length === 1
+        && Math.abs(zd[0].points[0].t - sent) < 3600, JSON.stringify(zd.map((d) => d.points)));
+  await k.waitForFunction(() => DRAW.count() === 1, null, { timeout: 30000 }).catch(() => {});
+  if (zd.length === 1) {
+    const t = zd[0].points[0].t;
+    const inZ = await z.evaluate((t) => ({ j: floorIndex(bars.t, t), list: $("drawlist").textContent, wall: wallTime(t) }), t);
+    const inK = await k.evaluate((t) => { const j = floorIndex(bars.t, t), ts = chart.timeScale();
+      return { j, n: DRAW.count(), list: $("drawlist").textContent, wall: wallTime(t),
+               atBar: U(ts.coordinateToTime(ts.logicalToCoordinate(j))) === bars.t[j], off: vt[j] - bars.t[j] }; }, t);
+    check("D6: the Tokyo window shows it at the same bar (same instant), listed in Tokyo time", inK.n === 1 && inK.j === inZ.j
+          && inK.atBar && inK.off === 9 * 3600 && inK.list.includes(inK.wall) && inZ.list.includes(inZ.wall)
+          && Date.parse(inK.wall + "Z") - Date.parse(inZ.wall + "Z") === 14 * 3600 * 1000, JSON.stringify({ inZ, inK }));
+  }
+  for (const d of await zdrawings()) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
+
+  // the zone menu: state changes, the visible bars stay, a second window on the chart follows
+  const z2 = await openZ(930, 10000);
+  const before = await z.evaluate(() => chart.timeScale().getVisibleLogicalRange());
+  await z.selectOption("#tz", "Europe/London"); await z.waitForTimeout(800);
+  const ws930 = await api("/v1/workspace/charts/chart-930");
+  const after = await z.evaluate(() => ({ r: chart.timeScale().getVisibleLogicalRange(), off: vt[vt.length - 1] - bars.t[bars.t.length - 1] }));
+  check("D6: zone menu sets the chart's state; same bars on screen", ws930.state.timezone === "Europe/London" && after.off === 0
+        && Math.abs(after.r.from - before.from) < 0.5 && Math.abs(after.r.to - before.to) < 0.5, JSON.stringify({ s: ws930.state.timezone, after, before }));
+  await z2.waitForFunction(() => tzName === "Europe/London" && $("tz").value === "Europe/London", null, { timeout: 30000 })
+    .then(() => check("D6: a second window on the chart follows the zone", true), () => check("D6: a second window on the chart follows the zone", false));
+  // daily bars are dated by their day: not shifted
+  await setChart("chart-930", { timeframe: "1d", timezone: "America/New_York" });
+  await z.waitForFunction(() => st.timeframe === "1d" && tzName === "America/New_York" && bars && bars.t[1] - bars.t[0] === 86400, null, { timeout: 30000 });
+  await z.waitForTimeout(300);
+  const dly = await z.evaluate(() => ({ same: vt.every((v, i) => v === bars.t[i]), legend: $("legend").textContent.slice(0, 30) }));
+  check("D6: daily bars keep their date (no shift) in New York", dly.same && !/EST|EDT/.test(dly.legend), JSON.stringify(dly));
+  for (const p of [z, z2, k]) await p.close();
+
+  // 1m across the November change: the repeated hour keeps view times rising; ticks on local midnight
+  await setChart("chart-930", { timeframe: "1m", timezone: "America/New_York" });
+  const m = await openZ(930, 50000);
+  const mr = await m.evaluate(() => {
+    let nudged = 0; for (let i = 0; i < vt.length; i++) if (vt[i] !== bars.t[i] + TZ.offsetAt(tzName, bars.t[i])) nudged++;
+    return { n: bars.t.length, rising: vt.every((v, i) => !i || v > vt[i - 1]), back: bars.t.every((t, i) => U(vt[i]) === t), nudged,
+             after: TZ.wall(tzName, Date.parse("2026-11-01T07:01:00Z") / 1000) };
+  });
+  check("D6: 1m over the November repeated hour: view times rise, map back, only that hour is moved", mr.rising && mr.back
+        && mr.nudged > 0 && mr.nudged <= 61 && mr.after === "2026-11-01 02:01", JSON.stringify(mr));
+  const mt = await dayTicks(m, NY_MID["10-31"] + 12 * 3600, NY_MID["11-02"] + 12 * 3600);
+  check("D6: 1m New York: day ticks on local midnight across the change", mt.includes(NY_MID["11-01"]) && mt.includes(NY_MID["11-02"])
+        && mt.every((t) => nyM.has(t)), JSON.stringify(mt));
+  await m.close();
+  await setChart("chart-930", { timeframe: "1h", timezone: "UTC" });
+
+  // "local": each browser's own zone (this context runs in Australia/Brisbane, +10:00, no DST)
+  await setChart("chart-933", { symbol: ZSYM, timeframe: "1h", indicators: [], styles: {}, compare: [], timezone: "local" });
+  const lctx = await browser.newContext({ viewport: { width: 1400, height: 860 }, timezoneId: "Australia/Brisbane" });
+  const lp = await openZ(933, 1000, lctx);
+  const lo = await lp.evaluate(() => ({ tz: tzName, res: TZ.resolve(tzName), opt: $("tz").selectedOptions[0].textContent,
+                                         off: vt[0] - bars.t[0] }));
+  check("D6: local is the browser's zone (Australia/Brisbane here) and stays 'local' in the state", lo.tz === "local" && lo.res === "Australia/Brisbane"
+        && lo.off === 36000 && /Local \(Brisbane\)/.test(lo.opt)
+        && (await api("/v1/workspace/charts/chart-933")).state.timezone === "local", JSON.stringify(lo));
+  await lctx.close();
+  await setChart("chart-933", { timezone: "UTC" });
+}
+
+// D6: countdown to the bar's close. Fixture data ends 2026-12-01, so on today's clock the last bar is long closed
+// and nothing shows; with the page's clock set (Playwright's clock) inside the last 5m bar, the legend and a price
+// axis tag count down; past the bar's end they go.
+{
+  const c = await ctx.newPage();
+  c.on("pageerror", (e) => errors.push(String(e)));
+  await c.goto(`${BASE}/?chart=932&symbol=SYNA&timeframe=5m`);
+  await c.waitForFunction(() => /bars in/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+  await c.waitForTimeout(1200);
+  const off = await c.evaluate(() => ({ left: countdownLeft(), cd: !!document.querySelector("#legend .cd"), line: !!cdLine }));
+  check("D6: countdown hidden when the last bar is not current", off.left === null && !off.cd && !off.line, JSON.stringify(off));
+  const last = await c.evaluate(() => bars.t[bars.t.length - 1]);
+  await c.clock.setSystemTime(new Date((last + 90) * 1000));
+  await c.waitForTimeout(1500);
+  const on = await c.evaluate(() => ({ left: countdownLeft(), cd: document.querySelector("#legend .cd")?.textContent,
+                                        title: cdLine && cdLine.line.options().title, price: cdLine && cdLine.line.options().price,
+                                        close: bars.c[bars.c.length - 1] }));
+  check("D6: countdown in the legend and on the price axis while the last bar is open", on.left > 200 && on.left <= 210
+        && /^03:[23]\d$/.test(on.cd) && on.title === on.cd && on.price === on.close, JSON.stringify(on));
+  await c.screenshot({ path: `${OUT}/d6-countdown.png` });
+  await c.clock.setSystemTime(new Date((last + 301) * 1000));
+  await c.waitForTimeout(1500);
+  const gone = await c.evaluate(() => ({ left: countdownLeft(), cd: !!document.querySelector("#legend .cd"), line: !!cdLine }));
+  check("D6: countdown gone once the bar's time is up", gone.left === null && !gone.cd && !gone.line, JSON.stringify(gone));
+  await c.close();
+}
 
 for (const d of await drawings()) await api(`/v1/workspace/drawings/${d.id}`, { expected_revision: d.revision, delete: true });
 check("cleanup", (await drawings()).length === 0);
