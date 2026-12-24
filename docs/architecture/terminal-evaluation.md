@@ -1,6 +1,7 @@
 # Open-source trading terminals: evaluation for issue #17
 
-**Status:** decision spike, 2026-12-23. A recommendation for the maintainer, not a decision. Nothing here
+**Status:** decision spike, 2026-12-23. **Accepted by the maintainer 2026-12-23 (D40):** continue Clipper,
+reuse selectively. Decisions 2 to 5 below are still open. Nothing here
 changes an ADR, a Phase 0 gate or the renderer choice, and no candidate code was copied into Clipper.
 **Issue:** #17. **Branch:** `spike/17-terminal-eval` (from `main`).
 
@@ -322,7 +323,8 @@ The guest was shut down afterwards. The candidates' binaries and caches stay ins
 
 ## Decisions for the maintainer
 
-1. Accept "continue Clipper, reuse selectively", or ask for a deeper look at one candidate.
+1. ~~Accept "continue Clipper, reuse selectively", or ask for a deeper look at one candidate.~~ Accepted
+   2026-12-23 (D40).
 2. Is a GPL-3.0-only or third-party AGPL import ever acceptable? The recommendation is no, because of D3. If
    the answer is no, add a line to `CONTRIBUTING.md` under "needs review".
 3. Should a native chart surface be the named fallback if #14 and #10 both fail? (Step 2.)
