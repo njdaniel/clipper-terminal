@@ -725,3 +725,128 @@ Asking upstream for a Python setter stays open as a later improvement.
 - §7, "The latch" becomes *"commands receipted but still in Clipper's dispatch
   queue (in front of the engine, whose own sandbox latency is zero), which are not
   yet working orders, are withdrawn"*.
+
+### D37. Alpha charting adds RMI, VWAP, volume delta and basic drawings
+
+**Decision (2026-12-22):** this amends the alpha chart scope (overview §"Charts",
+Epic 07) and moves part of Epic 10 into alpha.
+- **Indicators in alpha:** EMA and RSI (already in scope), plus **RMI** and
+  **VWAP**. All are service-computed, so the chart and the agent see identical
+  values. VWAP resets at a declared session anchor (regular-hours open by
+  default), which depends on the Epic 03 calendar.
+- **Volume delta in alpha.** True delta needs trade-level data (aggressor side,
+  or trades classified against the bid/ask). Where only bars are available, the
+  series is a bar-based estimate and is labelled as one; it never presents an
+  estimate as measured delta. This commits alpha to at least one data path with
+  trades or quotes (D5 provider check; D25 still governs Phase 0 fixtures).
+- **Basic drawings in alpha:** trend line, horizontal line, ray and rectangle.
+  They are stored in the service's workspace state, so they survive restarts
+  and stay in step across docked and detached windows. This replaces "No
+  drawing tools or editor in alpha"; the editor stays out of alpha.
+- **Epic 10 keeps** further indicator families and further drawing tools.
+
+**Why:** the maintainer wants the everyday TradingView set (indicators and
+trendlines) available in alpha, after the side-by-side comparison of 12-22.
+
+**Open:** which drawing plugin base to use (Lightweight Charts' plugin
+examples include a trend line), and the volume-delta data source. Phase 0
+proofs are unchanged; 0C's chart benchmarks should add an indicator load
+closer to this set before results are final.
+
+### D38. Tick-level data (trades and quotes) through NautilusTrader; Databento first
+
+**Decision (2026-12-22):** this amends ADR-012 (data) and D5.
+- **NautilusTrader for all of it.** The engine, backtests, sandbox paper
+  sessions and the data catalog stay on NautilusTrader (D1, D13). Paper trading
+  is Nautilus's sandbox simulating fills inside Clipper, not a broker's paper
+  account; providers only supply market data.
+- **Tick-level data is the standard** for paper sessions and short-horizon
+  backtests: trades and top-of-book quotes, stored as Nautilus `TradeTick` and
+  `QuoteTick` in the catalog. Fills then match real quote updates (ADR-013's
+  `after_watermark` rule), and volume delta comes from classified trades (D37).
+- **Bars stay** for charts and long backtests. Where ticks exist, bars are
+  aggregated from them so a chart and the ticks agree; daily and minute bars
+  from a provider remain valid on their own where no ticks are held.
+- **First source: Databento**, through the existing Nautilus adapter. Its
+  trades-with-best-bid-and-offer schema is the input the classification needs,
+  and the new-account credit covers development on a few symbols. Interactive
+  Brokers (Nautilus adapter) is the candidate for live data later. Sources
+  without a Nautilus adapter (Alpaca) come in only through import.
+- **Order-book depth (L2/L3) is not required.** D30 stands: fill quantities on
+  top-of-book data are indicative only, and say so.
+
+**Why:** the maintainer wants Nautilus throughout and tick-level data. The
+provider check (`docs/architecture/data-provider-check.md`, 2026-12-22) found
+Databento the best fit for trades with quotes per dollar, with a Nautilus
+adapter.
+
+**Consequences:**
+- Size and cost grow: ticks are far larger than bars (Databento bills per GB;
+  disk and backtest time grow too). The D5 budget decision still comes after
+  real costs are measured.
+- Licences: each dataset records its provider and licence, so exports are
+  filtered (D25) and data is purged when a licence ends.
+- Phase 0 is unchanged: synthetic fixtures (bars plus quotes, D25) remain the
+  Phase 0 data. Real ticks start with Epic 03.
+
+**Spec change:** ADR-012 is updated in the same change as this decision (at the
+maintainer's request), rather than waiting for Epic 00E.
+
+**Amendment (2026-12-22): strategies may use ticks too.** Strategies can
+subscribe to trade and quote ticks as well as bars, through NautilusTrader's
+own handlers, in backtests and paper sessions. This removes "tick-level
+strategies" from the overview's out-of-scope list. ADR-013's matching rule is
+unchanged: an order still fills only on a new feed event after the decision
+watermark. Read tools gain tick access (`get_ticks`, `research:read`).
+
+
+### D39. Binance public trades as development data
+
+**Decision (2026-12-22):** the maintainer approved using Binance's free public
+data (`data.binance.vision`) to develop tick handling while US-equity data
+waits on a provider account (D38). Scope:
+- **Development and testing only.** Crypto stays outside ADR-012's alpha
+  scope; nothing here adds crypto as a product market.
+- **Through NautilusTrader.** Trades are imported as `TradeTick` into a
+  Parquet catalog and read back from it; bars and volume delta are built from
+  the read-back ticks, which also exercises D38's catalog round trip and
+  bars-from-ticks evidence on real data.
+- **Exchange-flagged aggressor side.** Binance marks each trade's taker
+  (`is_buyer_maker`), so delta needs no Lee–Ready inference; the classifier
+  stays for feeds without a flag.
+- **Licence:** CC BY-NC-SA 4.0 with Binance's terms (personal,
+  non-commercial, attribution "Binance Vision"). Raw files, the catalog and
+  derived bars stay outside the public repo; evidence holds counts, hashes and
+  check results only. The UI badge and credit line name the source when it is
+  shown.
+- **No quotes.** Spot public data has trades and klines but no top-of-book
+  history, so fills against real quotes still wait on D38's equity source.
+
+### D40. Continue Clipper; reuse open-source terminals selectively
+
+**Decision (2026-12-23):** the maintainer accepted the issue #17 recommendation
+(`docs/architecture/terminal-evaluation.md` on `spike/17-terminal-eval`,
+a7a514e): keep building Clipper on its current architecture. No candidate
+(DegenView, Opentern, Sandchart, OpenCharts, or the nine others checked) is
+adopted or forked. Designs may be borrowed, and permissively licensed code
+reused case by case, each with its licence recorded. Reasons: no candidate
+integrates NautilusTrader or Databento (D1, D13, D38), none has Clipper's
+grants, approvals, controller model or MCP halt, and the named projects are
+weeks old with one dominant author. No ADR or Phase 0 gate changes.
+
+Still open from the evaluation: GPL/AGPL imports (recommended: never, for
+D3), a native chart surface as the named fallback if #14 and #10 both fail,
+Opentern's indicator outputs as a test oracle, and Lightweight Charts 5.4.0
+in Epic 07.
+
+### D41. No GPL or AGPL imports; Lightweight Charts 5.4.0
+
+**Decision (2026-12-23), from the issue #17 evaluation:**
+- **No third-party GPL or AGPL code** (any version) is copied, vendored or
+  shipped with Clipper, although both are compatible with Clipper's AGPLv3:
+  importing it would block dual licensing (D3). `CONTRIBUTING.md` lists them
+  as not accepted. This rules out reusing DegenView's code (GPL-3.0-only);
+  its designs can still be studied.
+- **Lightweight Charts moves from 5.3.0 to 5.4.0** (released 2026-12-09,
+  Apache-2.0). The spike's vendored copy is upgraded on `spike/d37-charting`
+  and re-tested there; Epic 07 builds on 5.4.0.

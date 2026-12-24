@@ -1,0 +1,12 @@
+{
+  "identifier": "chart",
+  "description": "Detached chart windows (proof 0C): their own bearer, measurement reports and series state only. Denied the main window's commands (bootstrap, rebootstrap, report, detach_chart).",
+  "windows": [
+    "chart-*"
+  ],
+  "permissions": [
+    "allow-chart-bootstrap",
+    "allow-chart-report",
+    "allow-chart-state"
+  ]
+}

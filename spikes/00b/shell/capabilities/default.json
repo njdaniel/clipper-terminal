@@ -1,12 +1,16 @@
 {
   "identifier": "main",
-  "description": "Main window: shell bootstrap and probe report only",
+  "description": "Main window: shell bootstrap, probe report, and the chart workspace including detaching charts",
   "windows": [
     "main"
   ],
   "permissions": [
     "allow-bootstrap",
     "allow-rebootstrap",
-    "allow-report"
+    "allow-report",
+    "allow-chart-bootstrap",
+    "allow-chart-report",
+    "allow-chart-state",
+    "allow-detach-chart"
   ]
 }

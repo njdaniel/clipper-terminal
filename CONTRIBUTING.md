@@ -53,8 +53,11 @@ Do all of the following in the same pull request that adds the dependency:
 1. **Check compatibility.** The dependency's license must be compatible with
    AGPLv3 for the way it is used:
    - **Generally compatible:** MIT, BSD-2-Clause, BSD-3-Clause, ISC, Zlib,
-     Apache-2.0, MPL-2.0, LGPL-2.1-or-later, LGPL-3.0, GPL-3.0, AGPL-3.0,
-     Unlicense, CC0-1.0.
+     Apache-2.0, MPL-2.0, LGPL-2.1-or-later, LGPL-3.0, Unlicense, CC0-1.0.
+   - **Not accepted:** third-party code under GPL (any version) or AGPL (any
+     version), even though it is compatible with AGPLv3. Importing it would
+     block dual licensing of Clipper (D3, D41). This covers copied source,
+     vendored files and linked libraries shipped with Clipper.
    - **Incompatible or needs review:** GPL-2.0-only, CDDL, EPL-1.0, SSPL,
      BUSL, "Commons Clause", any non-commercial or field-of-use restriction,
      proprietary, or no license at all. Do not add these without written

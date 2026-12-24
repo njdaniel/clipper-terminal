@@ -1,0 +1,43 @@
+{
+ "reference_only": true,
+ "startup": {
+  "spawn_to_chart_s": 2.488,
+  "navigation": {
+   "dcl_ms": 476.2000000178814,
+   "load_ms": 0
+  },
+  "chart": {
+   "symbol": "BATS:AAPL",
+   "resolution": "D"
+  },
+  "bars": 300
+ },
+ "bench": {
+  "median_fps": 59.9,
+  "p5_fps": 59.7,
+  "p1_fps": 44.8,
+  "p99_frame_ms": 16.8,
+  "max_frame_ms": 100.0,
+  "min_1s_fps": 54.5,
+  "runs": 2
+ },
+ "switch": {
+  "n": 10,
+  "median_drawn_ms": 295.0,
+  "p95_drawn_ms": 495.2,
+  "median_callback_ms": 238.2,
+  "timed_out": 0
+ },
+ "memory_mib": {
+  "peak_footprint": 1087.5,
+  "steady_footprint_median": 816.2,
+  "by_type_last": {
+   "browser": 96.4,
+   "zygote": 20.9,
+   "gpu-process": 97.6,
+   "utility": 29.1,
+   "renderer": 843.6
+  },
+  "processes_last": 12
+ }
+}
