@@ -49,7 +49,7 @@ const DRAWINGS_JS: &[u8] = include_bytes!("../ui/drawings.js");   // D37 drawing
 const REPLAY_JS: &[u8] = include_bytes!("../ui/replay.js");       // F2 tick replay
 const GRID_JS: &[u8] = include_bytes!("../ui/grid.js");           // E3 multi-chart grid
 const STYLE_CSS: &[u8] = include_bytes!("../ui/style.css");
-const LWC_JS: &[u8] = include_bytes!("../ui/vendor/lightweight-charts-5.3.0.standalone.production.js");
+const LWC_JS: &[u8] = include_bytes!("../ui/vendor/lightweight-charts-5.4.0.standalone.production.js");
 const PROBE_HTML: &[u8] = include_bytes!("../ui/probe.html");
 const PROBE_JS: &[u8] = include_bytes!("../ui/probe.js");
 
@@ -794,7 +794,7 @@ fn main() {
                 "/replay.js" => (REPLAY_JS, "text/javascript; charset=utf-8", 200),
                 "/grid.js" => (GRID_JS, "text/javascript; charset=utf-8", 200),
                 "/style.css" => (STYLE_CSS, "text/css; charset=utf-8", 200),
-                "/vendor/lightweight-charts-5.3.0.standalone.production.js" =>
+                "/vendor/lightweight-charts-5.4.0.standalone.production.js" =>
                     (LWC_JS, "text/javascript; charset=utf-8", 200),
                 "/probe.html" => (PROBE_HTML, "text/html; charset=utf-8", 200),
                 "/probe.js" => (PROBE_JS, "text/javascript; charset=utf-8", 200),
