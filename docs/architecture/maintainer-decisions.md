@@ -821,3 +821,20 @@ waits on a provider account (D38). Scope:
   shown.
 - **No quotes.** Spot public data has trades and klines but no top-of-book
   history, so fills against real quotes still wait on D38's equity source.
+
+### D40. Continue Clipper; reuse open-source terminals selectively
+
+**Decision (2026-12-23):** the maintainer accepted the issue #17 recommendation
+(`docs/architecture/terminal-evaluation.md` on `spike/17-terminal-eval`,
+a7a514e): keep building Clipper on its current architecture. No candidate
+(DegenView, Opentern, Sandchart, OpenCharts, or the nine others checked) is
+adopted or forked. Designs may be borrowed, and permissively licensed code
+reused case by case, each with its licence recorded. Reasons: no candidate
+integrates NautilusTrader or Databento (D1, D13, D38), none has Clipper's
+grants, approvals, controller model or MCP halt, and the named projects are
+weeks old with one dominant author. No ADR or Phase 0 gate changes.
+
+Still open from the evaluation: GPL/AGPL imports (recommended: never, for
+D3), a native chart surface as the named fallback if #14 and #10 both fail,
+Opentern's indicator outputs as a test oracle, and Lightweight Charts 5.4.0
+in Epic 07.
