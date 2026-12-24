@@ -838,3 +838,15 @@ Still open from the evaluation: GPL/AGPL imports (recommended: never, for
 D3), a native chart surface as the named fallback if #14 and #10 both fail,
 Opentern's indicator outputs as a test oracle, and Lightweight Charts 5.4.0
 in Epic 07.
+
+### D41. No GPL or AGPL imports; Lightweight Charts 5.4.0
+
+**Decision (2026-12-23), from the issue #17 evaluation:**
+- **No third-party GPL or AGPL code** (any version) is copied, vendored or
+  shipped with Clipper, although both are compatible with Clipper's AGPLv3:
+  importing it would block dual licensing (D3). `CONTRIBUTING.md` lists them
+  as not accepted. This rules out reusing DegenView's code (GPL-3.0-only);
+  its designs can still be studied.
+- **Lightweight Charts moves from 5.3.0 to 5.4.0** (released 2026-12-09,
+  Apache-2.0). The spike's vendored copy is upgraded on `spike/d37-charting`
+  and re-tested there; Epic 07 builds on 5.4.0.
